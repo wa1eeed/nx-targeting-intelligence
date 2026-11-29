@@ -12,6 +12,7 @@ import {
   Sparkles,
   CheckCircle2,
   XCircle,
+  LayoutDashboard,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
@@ -41,6 +42,7 @@ export default async function DashboardPage() {
   return (
     <div>
       <PageHeader
+        icon={<LayoutDashboard className="size-5" />}
         title="مركز القيادة"
         description="نظرة حية على الاستهداف والتسويق وتطوير الأعمال. كل الأرقام من قاعدة البيانات الفعلية."
       />
@@ -114,7 +116,7 @@ export default async function DashboardPage() {
                     <Link
                       key={o.id}
                       href={`/targeting/${o.companyId}`}
-                      className="flex items-center justify-between gap-3 py-3 hover:opacity-80"
+                      className="flex items-center justify-between gap-3 py-3 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors"
                     >
                       <div className="min-w-0">
                         <div className="text-sm font-medium truncate">{o.company?.nameAr || o.company?.nameEn}</div>

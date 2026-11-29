@@ -81,7 +81,7 @@ export default async function CampaignDetail({ params }: { params: { id: string 
               {c.opportunities.length ? (
                 <div className="divide-y divide-border">
                   {c.opportunities.map((o) => (
-                    <Link key={o.id} href={`/targeting/${o.companyId}`} className="flex items-center justify-between gap-3 py-3 hover:opacity-80">
+                    <Link key={o.id} href={`/targeting/${o.companyId}`} className="flex items-center justify-between gap-3 py-3 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors">
                       <div className="min-w-0">
                         <div className="text-sm font-medium truncate">{o.company?.nameAr || o.company?.nameEn}</div>
                         <div className="text-xs text-muted-foreground truncate">{o.need}</div>
@@ -108,7 +108,7 @@ export default async function CampaignDetail({ params }: { params: { id: string 
               {c.companies.length ? (
                 <div className="divide-y divide-border">
                   {c.companies.map((co) => (
-                    <Link key={co.id} href={`/targeting/${co.id}`} className="flex items-center justify-between gap-3 py-3 hover:opacity-80">
+                    <Link key={co.id} href={`/targeting/${co.id}`} className="flex items-center justify-between gap-3 py-3 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors">
                       <div className="min-w-0">
                         <div className="text-sm font-medium truncate">{co.nameAr || co.nameEn}</div>
                         <div className="text-xs text-muted-foreground truncate">{[co.sector, co.city].filter(Boolean).join(" · ")}</div>

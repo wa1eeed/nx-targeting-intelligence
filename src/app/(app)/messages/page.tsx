@@ -30,6 +30,7 @@ export default async function MessagesPage() {
   return (
     <div>
       <PageHeader
+        icon={<Mail className="size-5" />}
         title="المراسلات"
         description="ستظهر هنا الرسائل التي أعدّها Claude للمراجعة والإرسال عند تحقق شروط الأهلية. لا تُرسل أي رسالة قبل اعتمادها."
       />
@@ -53,7 +54,7 @@ export default async function MessagesPage() {
               {outbound.length ? (
                 <div className="divide-y divide-border">
                   {outbound.map((e) => (
-                    <div key={e.id} className="py-3 flex items-start justify-between gap-3">
+                    <div key={e.id} className="py-3 -mx-2 px-2 rounded-lg hover:bg-accent/50 transition-colors flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="text-sm font-medium truncate">{e.subject}</div>
                         <div className="text-[11px] text-muted-foreground" dir="ltr">{e.toEmail} · {formatDateTime(e.createdAt)}</div>

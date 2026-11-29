@@ -13,6 +13,7 @@ export default async function CampaignsPage() {
   return (
     <div>
       <PageHeader
+        icon={<Megaphone className="size-5" />}
         title="حملات الاستهداف"
         description="الحملة مجموعة تعليمات وأهداف يقرأها Claude في كل تشغيل. حدّد ما تريد بيعه ومن تريد استهدافه، وسيتولى Claude البحث والتحليل وفق هذه المعايير."
         action={
@@ -25,7 +26,8 @@ export default async function CampaignsPage() {
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
           {campaigns.map((c) => (
             <Link key={c.id} href={`/campaigns/${c.id}`}>
-              <Card className="h-full hover:border-primary/50 transition-colors">
+              <Card className="h-full hover:border-primary/50 transition-colors overflow-hidden">
+                <div className={`h-1 ${c.status === "Active" ? "bg-gradient-to-l from-primary/70 to-primary/10" : "bg-muted"}`} />
                 <CardContent className="pt-5">
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <h3 className="font-semibold leading-tight">{c.name}</h3>

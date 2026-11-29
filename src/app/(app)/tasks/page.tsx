@@ -30,6 +30,7 @@ export default async function TasksPage() {
   return (
     <div>
       <PageHeader
+        icon={<ListChecks className="size-5" />}
         title="المهام وسجل العمليات"
         description="كلّف Claude بلغة طبيعية. يقرأ المهام المعلقة عبر MCP عند تشغيل Cowork. يعرض السجل العمليات الفعلية، لا مجرد وصف."
       />

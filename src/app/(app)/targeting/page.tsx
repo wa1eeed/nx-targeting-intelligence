@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search, Building2, Radar, Plus, Globe, Mail, Phone, MessageCircle } from "lucide-react";
+import { Search, Building2, Radar, Plus, Globe, Mail, Phone, MessageCircle, Crosshair } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Input, Select } from "@/components/ui/input";
@@ -52,6 +52,7 @@ export default async function TargetingPage({
   return (
     <div>
       <PageHeader
+        icon={<Crosshair className="size-5" />}
         title="الاستهداف"
         description="الشركات والفرص ومؤشرات الاحتياج في مكان واحد. يكتشف Claude الشركات ويقيّم ملاءمتها ويسجّل الفرص بالأدلة."
         action={<AddCompany />}

@@ -1,4 +1,4 @@
-import { Plug, Mail, ShieldCheck } from "lucide-react";
+import { Plug, Mail, ShieldCheck, Settings as SettingsIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
@@ -17,6 +17,7 @@ export default async function SettingsPage() {
   return (
     <div>
       <PageHeader
+        icon={<SettingsIcon className="size-5" />}
         title="الإعدادات والمعرفة التجارية"
         description="المصدر الذي يقرأ منه Claude معلومات NX وسياساتها وحدودها. حدّثها لتوجيه عمله."
       />
