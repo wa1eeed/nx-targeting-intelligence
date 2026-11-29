@@ -12,30 +12,65 @@ import {
   Target,
   Sparkles,
   Link2,
+  Building2,
+  FileText,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { CompletenessBar } from "@/components/ui/completeness-bar";
 import { FitBadge, OpportunityStatusBadge, PriorityBadge, EmailStatusBadge } from "@/lib/labels";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { getCompany } from "@/lib/services/companies";
 import { AddContact } from "./add-contact";
 import { AddOpportunity } from "./add-opportunity";
+import { EditCompany } from "./edit-company";
 
 export const dynamic = "force-dynamic";
 
-function Row({ icon, label, value, href }: { icon: React.ReactNode; label: string; value?: string | null; href?: string }) {
-  if (!value) return null;
+/** One contact channel tile — clickable when it has a value, muted when empty. */
+function Channel({
+  icon,
+  label,
+  value,
+  href,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value?: string | null;
+  href?: string;
+}) {
+  const has = !!value;
+  const body = (
+    <div
+      className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${
+        has ? "border-border hover:border-primary/50 hover:bg-accent" : "border-dashed border-border/70"
+      }`}
+    >
+      <span className={has ? "text-primary" : "text-muted-foreground/50"}>{icon}</span>
+      <div className="min-w-0">
+        <div className="text-[11px] text-muted-foreground">{label}</div>
+        <div className={`text-sm truncate ${has ? "" : "text-muted-foreground/60"}`} dir={has ? "ltr" : "rtl"}>
+          {value || "غير متوفر"}
+        </div>
+      </div>
+    </div>
+  );
+  if (has && href) {
+    return (
+      <a href={href} target="_blank" rel="noreferrer" className="block">
+        {body}
+      </a>
+    );
+  }
+  return body;
+}
+
+function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value?: string | null }) {
   return (
-    <div className="flex items-center gap-2.5 text-sm py-1.5">
-      <span className="text-muted-foreground shrink-0">{icon}</span>
-      <span className="text-muted-foreground w-28 shrink-0">{label}</span>
-      {href ? (
-        <a href={href} target="_blank" rel="noreferrer" dir="ltr" className="text-primary hover:underline truncate">
-          {value}
-        </a>
-      ) : (
-        <span dir="auto" className="truncate">{value}</span>
-      )}
+    <div className="flex items-start gap-2.5 text-sm py-1.5">
+      <span className="text-muted-foreground shrink-0 mt-0.5">{icon}</span>
+      <span className="text-muted-foreground w-24 shrink-0">{label}</span>
+      <span dir="auto" className={value ? "" : "text-muted-foreground/60"}>{value || "—"}</span>
     </div>
   );
 }
@@ -45,6 +80,8 @@ export default async function CompanyProfile({ params }: { params: { id: string 
   if (!c) notFound();
 
   const sources = Array.isArray(c.dataSources) ? (c.dataSources as any[]) : [];
+  const waHref = c.whatsappLink || (c.whatsapp ? `https://wa.me/${c.whatsapp.replace(/[^0-9]/g, "")}` : undefined);
+  const siteHref = c.website ? (c.website.startsWith("http") ? c.website : `https://${c.website}`) : undefined;
 
   return (
     <div>
@@ -53,75 +90,68 @@ export default async function CompanyProfile({ params }: { params: { id: string 
         عودة إلى الاستهداف
       </Link>
 
-      <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
-        <div>
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl font-bold">{c.nameAr || c.nameEn}</h1>
-            <FitBadge rating={c.fitRating} />
-            <Badge variant="muted">{c.dataCompleteness}٪ اكتمال البيانات</Badge>
+      {/* Header */}
+      <Card className="mb-5 overflow-hidden">
+        <div className="h-1.5 bg-gradient-to-l from-primary/70 to-primary/20" />
+        <CardContent className="pt-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-4 min-w-0">
+              <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Building2 className="size-7" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-2xl font-bold leading-tight">{c.nameAr || c.nameEn}</h1>
+                {c.nameAr && c.nameEn ? <p className="text-sm text-muted-foreground mt-0.5" dir="ltr">{c.nameEn}</p> : null}
+                <div className="flex items-center gap-2 flex-wrap mt-2">
+                  <FitBadge rating={c.fitRating} />
+                  {c.sector ? <Badge variant="secondary">{c.sector}</Badge> : null}
+                  {c.city || c.country ? (
+                    <Badge variant="muted">
+                      <MapPin className="size-3 ml-1" />
+                      {[c.city, c.country].filter(Boolean).join("، ")}
+                    </Badge>
+                  ) : null}
+                  {c.companySize ? <Badge variant="muted"><Users className="size-3 ml-1" />{c.companySize}</Badge> : null}
+                </div>
+                {c.activity ? <p className="text-sm text-muted-foreground mt-2 max-w-2xl">{c.activity}</p> : null}
+              </div>
+            </div>
+            <div className="flex flex-col items-end gap-3">
+              <EditCompany company={c} />
+              <div className="w-44">
+                <div className="text-[11px] text-muted-foreground mb-1 text-left">اكتمال البيانات</div>
+                <CompletenessBar value={c.dataCompleteness} />
+              </div>
+            </div>
           </div>
-          {c.nameAr && c.nameEn ? <p className="text-sm text-muted-foreground mt-1" dir="ltr">{c.nameEn}</p> : null}
-          <p className="text-sm text-muted-foreground mt-1">
-            {[c.sector, c.activity].filter(Boolean).join(" · ")}
-          </p>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="space-y-5">
+        <div className="lg:col-span-2 space-y-5">
+          {/* Contact channels */}
           <Card>
             <CardHeader>
-              <CardTitle>بيانات التواصل</CardTitle>
-            </CardHeader>
-            <CardContent className="divide-y divide-border/60">
-              <Row icon={<MapPin className="size-4" />} label="الموقع" value={[c.city, c.region, c.country].filter(Boolean).join("، ")} />
-              <Row icon={<Globe className="size-4" />} label="الموقع" value={c.website} href={c.website ? (c.website.startsWith("http") ? c.website : `https://${c.website}`) : undefined} />
-              <Row icon={<Mail className="size-4" />} label="بريد رئيسي" value={c.email} href={c.email ? `mailto:${c.email}` : undefined} />
-              <Row icon={<Mail className="size-4" />} label="بريد المبيعات" value={c.salesEmail} href={c.salesEmail ? `mailto:${c.salesEmail}` : undefined} />
-              <Row icon={<Mail className="size-4" />} label="بريد المشتريات" value={c.procurementEmail} href={c.procurementEmail ? `mailto:${c.procurementEmail}` : undefined} />
-              <Row icon={<Phone className="size-4" />} label="هاتف" value={c.phone} />
-              <Row icon={<Smartphone className="size-4" />} label="جوال" value={c.mobile} />
-              <Row icon={<MessageCircle className="size-4" />} label="واتساب" value={c.whatsapp} href={c.whatsappLink || undefined} />
-              <Row icon={<Link2 className="size-4" />} label="السجل التجاري" value={c.commercialReg} />
-              <Row icon={<Users className="size-4" />} label="الحجم" value={c.companySize} />
-              <Row icon={<Link2 className="size-4" />} label="تسجيل الموردين" value={c.supplierRegUrl} href={c.supplierRegUrl || undefined} />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>المصادر والتحقق</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Phone className="size-4 text-primary" />قنوات التواصل</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-xs text-muted-foreground mb-2">
-                الاكتشاف: {c.discoverySource || "—"} · {formatDate(c.discoveredAt)}
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                <Channel icon={<Globe className="size-4" />} label="الموقع الإلكتروني" value={c.website} href={siteHref} />
+                <Channel icon={<Mail className="size-4" />} label="البريد الرئيسي" value={c.email} href={c.email ? `mailto:${c.email}` : undefined} />
+                <Channel icon={<Mail className="size-4" />} label="بريد المبيعات" value={c.salesEmail} href={c.salesEmail ? `mailto:${c.salesEmail}` : undefined} />
+                <Channel icon={<Mail className="size-4" />} label="بريد المشتريات" value={c.procurementEmail} href={c.procurementEmail ? `mailto:${c.procurementEmail}` : undefined} />
+                <Channel icon={<Phone className="size-4" />} label="الهاتف الثابت" value={c.phone} href={c.phone ? `tel:${c.phone}` : undefined} />
+                <Channel icon={<Smartphone className="size-4" />} label="الجوال" value={c.mobile} href={c.mobile ? `tel:${c.mobile}` : undefined} />
+                <Channel icon={<MessageCircle className="size-4" />} label="واتساب" value={c.whatsapp} href={waHref} />
+                <Channel icon={<FileText className="size-4" />} label="السجل التجاري" value={c.commercialReg} />
               </div>
-              {sources.length ? (
-                <ul className="space-y-2">
-                  {sources.map((s, i) => (
-                    <li key={i} className="text-sm">
-                      <a href={s.url} target="_blank" rel="noreferrer" dir="ltr" className="text-primary hover:underline break-all">
-                        {s.label || s.url}
-                      </a>
-                      {s.verifiedAt ? <span className="text-[11px] text-muted-foreground"> · {formatDate(s.verifiedAt)}</span> : null}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-muted-foreground">لا توجد مصادر مسجّلة بعد.</p>
-              )}
             </CardContent>
           </Card>
-        </div>
 
-        <div className="lg:col-span-2 space-y-5">
           {c.claudeAnalysis ? (
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Sparkles className="size-4 text-primary" />
-                  تحليل Claude
-                </CardTitle>
+                <CardTitle className="flex items-center gap-2"><Sparkles className="size-4 text-primary" />تحليل Claude</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">{c.claudeAnalysis}</p>
@@ -131,10 +161,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
 
           <Card>
             <CardHeader className="flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Target className="size-4 text-primary" />
-                الفرص ({c.opportunities.length})
-              </CardTitle>
+              <CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />الفرص ({c.opportunities.length})</CardTitle>
               <AddOpportunity companyId={c.id} />
             </CardHeader>
             <CardContent>
@@ -164,10 +191,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
 
           <Card>
             <CardHeader className="flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Users className="size-4 text-primary" />
-                جهات الاتصال ({c.contacts.length})
-              </CardTitle>
+              <CardTitle className="flex items-center gap-2"><Users className="size-4 text-primary" />جهات الاتصال ({c.contacts.length})</CardTitle>
               <AddContact companyId={c.id} />
             </CardHeader>
             <CardContent>
@@ -181,8 +205,8 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                       </div>
                       <div className="text-xs text-muted-foreground">{[ct.title, ct.department].filter(Boolean).join(" · ")}</div>
                       <div className="text-xs text-muted-foreground mt-1 flex flex-wrap gap-x-3" dir="ltr">
-                        {ct.email ? <span>{ct.email}</span> : null}
-                        {ct.mobile ? <span>{ct.mobile}</span> : null}
+                        {ct.email ? <a href={`mailto:${ct.email}`} className="hover:text-primary">{ct.email}</a> : null}
+                        {ct.mobile ? <a href={`tel:${ct.mobile}`} className="hover:text-primary">{ct.mobile}</a> : null}
                         {ct.whatsapp ? <span>wa: {ct.whatsapp}</span> : null}
                       </div>
                     </div>
@@ -196,10 +220,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Mail className="size-4 text-primary" />
-                المراسلات
-              </CardTitle>
+              <CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />المراسلات</CardTitle>
             </CardHeader>
             <CardContent>
               {c.emails.length ? (
@@ -218,6 +239,40 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">لا توجد مراسلات مرتبطة بهذه الشركة.</p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-5">
+          <Card>
+            <CardHeader><CardTitle>معلومات</CardTitle></CardHeader>
+            <CardContent className="divide-y divide-border/60">
+              <InfoRow icon={<MapPin className="size-4" />} label="العنوان" value={c.address || [c.city, c.region, c.country].filter(Boolean).join("، ")} />
+              <InfoRow icon={<Users className="size-4" />} label="الحجم" value={c.companySize} />
+              <InfoRow icon={<Building2 className="size-4" />} label="النشاط" value={c.activity} />
+              <InfoRow icon={<Link2 className="size-4" />} label="تسجيل الموردين" value={c.supplierRegUrl} />
+              <InfoRow icon={<Sparkles className="size-4" />} label="الاكتشاف" value={`${c.discoverySource || "—"} · ${formatDate(c.discoveredAt)}`} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle>المصادر والتحقق</CardTitle></CardHeader>
+            <CardContent>
+              {sources.length ? (
+                <ul className="space-y-2">
+                  {sources.map((s, i) => (
+                    <li key={i} className="text-sm">
+                      <a href={s.url} target="_blank" rel="noreferrer" dir="ltr" className="text-primary hover:underline break-all">
+                        {s.label || s.url}
+                      </a>
+                      {s.verifiedAt ? <span className="text-[11px] text-muted-foreground"> · {formatDate(s.verifiedAt)}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">لا توجد مصادر مسجّلة بعد.</p>
               )}
             </CardContent>
           </Card>

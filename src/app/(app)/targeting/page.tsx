@@ -1,11 +1,33 @@
 import Link from "next/link";
-import { Search, Building2, Radar, Plus } from "lucide-react";
+import { Search, Building2, Radar, Plus, Globe, Mail, Phone, MessageCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { CompletenessBar } from "@/components/ui/completeness-bar";
 import { FitBadge } from "@/lib/labels";
 import { formatDate } from "@/lib/utils";
+
+function ChannelDots({ c }: { c: any }) {
+  const items = [
+    { on: !!c.website, icon: Globe, label: "موقع" },
+    { on: !!(c.email || c.salesEmail), icon: Mail, label: "بريد" },
+    { on: !!(c.phone || c.mobile), icon: Phone, label: "هاتف" },
+    { on: !!c.whatsapp, icon: MessageCircle, label: "واتساب" },
+  ];
+  return (
+    <div className="flex items-center gap-1.5">
+      {items.map((it, i) => {
+        const Icon = it.icon;
+        return (
+          <span key={i} title={it.label} className={it.on ? "text-primary" : "text-muted-foreground/30"}>
+            <Icon className="size-3.5" />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 import { searchCompanies } from "@/lib/services/companies";
 import { getActivityFeed } from "@/lib/services/stats";
 import { AddCompany } from "./add-company";
@@ -69,18 +91,19 @@ export default async function TargetingPage({
               {items.length ? (
                 <div className="divide-y divide-border">
                   {items.map((c) => (
-                    <Link key={c.id} href={`/targeting/${c.id}`} className="flex items-center justify-between gap-3 py-3 hover:opacity-80">
-                      <div className="min-w-0">
+                    <Link key={c.id} href={`/targeting/${c.id}`} className="flex items-center justify-between gap-3 py-3 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors">
+                      <div className="min-w-0 flex-1">
                         <div className="text-sm font-medium truncate">{c.nameAr || c.nameEn}</div>
                         <div className="text-xs text-muted-foreground truncate">
                           {[c.sector, c.city, c.country].filter(Boolean).join(" · ") || "—"}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[11px] text-muted-foreground tabular-nums">{c.dataCompleteness}٪ بيانات</span>
+                      <div className="hidden sm:block w-20"><CompletenessBar value={c.dataCompleteness} /></div>
+                      <ChannelDots c={c} />
+                      <div className="flex items-center gap-2 shrink-0 w-20 justify-end">
                         <span className="text-xs text-muted-foreground">{c._count.opportunities} فرصة</span>
-                        <FitBadge rating={c.fitRating} />
                       </div>
+                      <FitBadge rating={c.fitRating} />
                     </Link>
                   ))}
                 </div>
