@@ -60,16 +60,22 @@ docker compose up -d --build
 
 1. اربط مستودع GitHub في Coolify واختر **Docker Compose**.
 2. اضبط متغيّرات البيئة من `.env.example` في Coolify (لا تلتزم `.env`).
-3. النطاق المقترح: `sales.nx.sa` → يوجّه إلى خدمة `app` على المنفذ 3000 (Coolify يتولى TLS).
+3. النطاق: `isales.nx.sa` → اضبطه على خدمة **`app`** (منفذ 3000؛ Coolify يتولى TLS).
+   ملاحظة: `docker-compose.yml` يستخدم `expose` لا `ports`، وبروكسي Coolify يوجّه النطاق داخلياً.
 4. خدمة `db` داخلية فقط — لا تنشر منفذها.
 5. أعد النشر عند كل Push؛ الهجرات/المزامنة تُنفّذ تلقائياً عند الإقلاع.
 
 ## ربط Claude Cowork (Remote MCP)
 
-أضف Custom Connector في Claude:
+أضف Custom Connector في Claude. موصّلات Claude تحاول OAuth تلقائياً، لذا الطريقة
+الموصى بها هي **الرمز داخل الرابط** (بلا Header وبلا OAuth):
 
-- **URL**: `https://sales.nx.sa/api/mcp`
-- **Authorization**: `Bearer <MCP_TOKEN>` (نفس قيمة `MCP_TOKEN`).
+- **URL**: `https://isales.nx.sa/api/mcp/<MCP_TOKEN>`
+
+يتحقق الخادم من الرمز من المسار، ويعيد `404` لمسارات `/.well-known/*` و`403` بلا
+`WWW-Authenticate` للرمز الخاطئ، فلا يبدأ Claude أي تسجيل OAuth. تعامل مع الرابط
+كسرّ (الرمز جزء منه). طريقة الـ Header (`Authorization: Bearer <MCP_TOKEN>` على
+`/api/mcp`) تبقى متاحة لـ MCP Inspector وcurl.
 
 ثم ضع محتوى مجلد `cowork/` كـ Skill لـ Claude:
 `SKILL.md` (التعليمات العامة) و`research-task.md` / `marketing-task.md` / `followup-task.md`.
@@ -88,7 +94,7 @@ npx @modelcontextprotocol/inspector
 ## إعداد Resend
 
 - `RESEND_API_KEY` و`RESEND_FROM` لتفعيل الإرسال (بدونها: المسودات والاعتماد تعمل، الإرسال معطّل).
-- Webhook التسليم → `https://sales.nx.sa/api/webhooks/resend` مع `RESEND_WEBHOOK_SECRET` (توقيع Svix).
+- Webhook التسليم → `https://isales.nx.sa/api/webhooks/resend` مع `RESEND_WEBHOOK_SECRET` (توقيع Svix).
 - للبريد الوارد: فعّل Resend Inbound ووجّهه إلى نفس الـ Webhook.
 
 ## أدوات MCP (ملخص)
