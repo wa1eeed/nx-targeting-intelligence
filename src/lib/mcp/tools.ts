@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { logOperation } from "@/lib/services/logger";
-import { getSettings, appendLearning, getOperationLimits } from "@/lib/services/settings";
-import { getActiveCampaigns, getCampaignDetails } from "@/lib/services/campaigns";
+import { getSettings, appendLearning, getOperationLimits, updateSettings } from "@/lib/services/settings";
+import { getActiveCampaigns, getCampaignDetails, upsertCampaign } from "@/lib/services/campaigns";
 import {
   upsertCompany,
   getCompany,
@@ -406,6 +406,56 @@ export const tools: McpTool[] = [
     description: "ملخص الأداء: الإحصائيات وتوزيع الفرص ونتائج الحملات.",
     schema: z.object({}),
     handler: async () => getPerformanceSummary(),
+  },
+  {
+    name: "update_settings",
+    description:
+      "حدّث المعرفة التجارية والسياسات (معلومات NX، المنتجات، الأسعار، العملاء المثاليون، السياسات، حدود العمليات). يحدّث الحقول المُرسلة فقط ولا يمسح غيرها.",
+    schema: z.object({
+      companyProfile: z.any().optional(),
+      products: z.array(z.any()).optional(),
+      pricing: z.array(z.any()).optional(),
+      idealCustomers: z.array(z.any()).optional(),
+      claudeGeneralInstructions: z.string().optional(),
+      researchPolicy: z.string().optional(),
+      marketingPolicy: z.string().optional(),
+      followupPolicy: z.string().optional(),
+      operationLimits: z.any().optional(),
+      mcpSettings: z.any().optional(),
+      resendSettings: z.any().optional(),
+    }),
+    handler: async (a) => {
+      await updateSettings(a);
+      return { ok: true };
+    },
+  },
+  {
+    name: "upsert_campaign",
+    description:
+      "أنشئ أو حدّث حملة استهداف (مرّر id للتحديث). الحملة مجموعة تعليمات وأهداف يقرأها Claude في كل تشغيل.",
+    schema: z.object({
+      id: z.string().optional(),
+      name: z.string().optional(),
+      objective: z.string().optional(),
+      product: z.string().optional(),
+      targetDescription: z.string().optional(),
+      geoMarket: z.string().optional(),
+      targetingCriteria: z.string().optional(),
+      needSignals: z.string().optional(),
+      exclusionCriteria: z.string().optional(),
+      preferredSources: z.string().optional(),
+      minQualification: z.number().int().min(0).max(100).optional(),
+      companiesPerRun: z.number().int().min(1).max(100).optional(),
+      extraInstructions: z.string().optional(),
+      priority: z.enum(["Low", "Medium", "High", "Urgent"]).optional(),
+      status: z.enum(["Draft", "Active", "Paused", "Archived"]).optional(),
+      mode: z.enum(["ResearchOnly", "ManualApproval", "RestrictedAutoSend"]).optional(),
+      dailyEmailLimit: z.number().int().min(0).optional(),
+    }),
+    handler: async (a) => {
+      const c = await upsertCampaign(a);
+      return { id: c.id, name: c.name, status: c.status };
+    },
   },
 ];
 
