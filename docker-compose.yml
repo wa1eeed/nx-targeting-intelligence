@@ -18,9 +18,11 @@ services:
       RESEND_WEBHOOK_SECRET: "${RESEND_WEBHOOK_SECRET:-}"
       APP_URL: "${APP_URL:-http://localhost:3000}"
       NODE_ENV: "production"
-    ports:
-      # Only the app is exposed. The DB port is NOT published to the host/internet.
-      - "3000:3000"
+    # No host port binding — Coolify's reverse proxy routes the domain to this
+    # container over the internal network using the exposed port below. (Avoids
+    # "port is already allocated" when 3000 is taken on the host.)
+    expose:
+      - "3000"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 30s

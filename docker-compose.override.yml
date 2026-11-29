@@ -1,0 +1,7 @@
+# Local development override — auto-merged by `docker compose up` locally.
+# Coolify passes `-f docker-compose.yml` explicitly, so it ignores this file:
+# in production the app is reached only through Coolify's proxy (no host port).
+services:
+  app:
+    ports:
+      - "3000:3000"
