@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea, Field } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { saveSettingsAction } from "@/lib/actions/settings";
+import { OfferingsEditor } from "./offerings-editor";
 
 function pretty(v: unknown) {
   try {
@@ -41,19 +42,19 @@ export function SettingsForm({ settings }: { settings: any }) {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>المعرفة التجارية (JSON)</CardTitle></CardHeader>
-        <CardContent className="space-y-4">
-          <Field label="معلومات NX Solutions" hint="حقول حرة مثل الاسم والنبذة والموقع والبريد.">
+        <CardHeader>
+          <CardTitle>عروض NX: الخدمات والمنتجات والأسعار</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <OfferingsEditor initial={Array.isArray(settings.offerings) ? settings.offerings : []} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>معلومات NX Solutions</CardTitle></CardHeader>
+        <CardContent>
+          <Field label="معلومات الشركة" hint="حقول حرة مثل الاسم والنبذة والموقع والبريد (JSON).">
             <Textarea name="companyProfile" defaultValue={pretty(settings.companyProfile)} rows={5} className="font-mono text-xs" dir="ltr" />
-          </Field>
-          <Field label="المنتجات والخدمات" hint="مصفوفة من العناصر: name, summary, idealFor.">
-            <Textarea name="products" defaultValue={pretty(settings.products)} rows={5} className="font-mono text-xs" dir="ltr" />
-          </Field>
-          <Field label="الأسعار والمزايا المعتمدة">
-            <Textarea name="pricing" defaultValue={pretty(settings.pricing)} rows={4} className="font-mono text-xs" dir="ltr" />
-          </Field>
-          <Field label="العملاء المثاليون لكل منتج">
-            <Textarea name="idealCustomers" defaultValue={pretty(settings.idealCustomers)} rows={4} className="font-mono text-xs" dir="ltr" />
           </Field>
         </CardContent>
       </Card>

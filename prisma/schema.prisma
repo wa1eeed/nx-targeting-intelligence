@@ -114,6 +114,10 @@ enum OperationStatus {
 model Setting {
   id                        String   @id @default("singleton")
   companyProfile            Json     @default("{}")
+  // Flexible offerings catalogue: [{ name, description }] — free description may
+  // include pricing and ideal-customer notes. Replaces the old products/pricing/
+  // idealCustomers trio in the UI (columns kept for backward compatibility).
+  offerings                 Json     @default("[]")
   products                  Json     @default("[]")
   pricing                   Json     @default("[]")
   idealCustomers            Json     @default("[]")

@@ -9,6 +9,7 @@ export async function getSettings() {
 export async function updateSettings(data: Record<string, unknown>) {
   const allowed = [
     "companyProfile",
+    "offerings",
     "products",
     "pricing",
     "idealCustomers",
