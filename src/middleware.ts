@@ -10,7 +10,10 @@ function secretKey() {
 }
 
 // Routes that never require a session.
-const PUBLIC_PATHS = ["/login", "/api/mcp", "/api/health", "/api/webhooks"];
+// `/.well-known` is public so OAuth-discovery probes from MCP clients (e.g.
+// Claude connectors) get a clean 404 instead of a 307 redirect to /login —
+// a redirect makes the client think an OAuth sign-in flow exists and fail DCR.
+const PUBLIC_PATHS = ["/login", "/api/mcp", "/api/health", "/api/webhooks", "/.well-known"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
