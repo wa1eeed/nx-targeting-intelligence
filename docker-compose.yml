@@ -1,0 +1,51 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-nx}:${POSTGRES_PASSWORD:-nx_local_pass}@db:5432/${POSTGRES_DB:-nx_targeting}?schema=public"
+      AUTH_SECRET: "${AUTH_SECRET}"
+      ADMIN_EMAIL: "${ADMIN_EMAIL}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD}"
+      MCP_TOKEN: "${MCP_TOKEN}"
+      RESEND_API_KEY: "${RESEND_API_KEY:-}"
+      RESEND_FROM: "${RESEND_FROM:-}"
+      RESEND_WEBHOOK_SECRET: "${RESEND_WEBHOOK_SECRET:-}"
+      APP_URL: "${APP_URL:-http://localhost:3000}"
+      NODE_ENV: "production"
+    ports:
+      # Only the app is exposed. The DB port is NOT published to the host/internet.
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-nx}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-nx_local_pass}"
+      POSTGRES_DB: "${POSTGRES_DB:-nx_targeting}"
+    volumes:
+      - nx_pgdata:/var/lib/postgresql/data
+    # No `ports:` block on purpose — the database is reachable only on the
+    # internal Docker network, never exposed to the host or the internet.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nx} -d ${POSTGRES_DB:-nx_targeting}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  nx_pgdata:
+    driver: local

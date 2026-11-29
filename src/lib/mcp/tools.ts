@@ -1,0 +1,449 @@
+import { z } from "zod";
+import { logOperation } from "@/lib/services/logger";
+import { getSettings, appendLearning, getOperationLimits } from "@/lib/services/settings";
+import { getActiveCampaigns, getCampaignDetails } from "@/lib/services/campaigns";
+import {
+  upsertCompany,
+  getCompany,
+  searchCompanies,
+  getCompaniesWithMissingData,
+  upsertContact,
+  getCompanyContacts,
+} from "@/lib/services/companies";
+import {
+  upsertOpportunity,
+  updateOpportunity,
+  listOpportunities,
+  getPendingFollowups,
+} from "@/lib/services/opportunities";
+import {
+  getPendingTasks,
+  claimTask,
+  completeTask,
+  failTask,
+} from "@/lib/services/tasks";
+import {
+  createEmailDraft,
+  approveEmail,
+  sendApprovedEmail,
+  getEmailHistory,
+  checkEligibility,
+  getInboundEmails,
+} from "@/lib/services/emails";
+import { publishBriefing } from "@/lib/services/briefings";
+import { getPerformanceSummary } from "@/lib/services/stats";
+
+export type ToolContext = { source: "mcp" };
+
+export type McpTool = {
+  name: string;
+  description: string;
+  schema: z.ZodTypeAny;
+  handler: (args: any, ctx: ToolContext) => Promise<unknown>;
+};
+
+const eligibilityEnum = z.enum(["Unknown", "Eligible", "Ineligible", "Unsubscribed"]);
+
+const companyShape = {
+  id: z.string().optional(),
+  nameEn: z.string().optional(),
+  nameAr: z.string().optional(),
+  sector: z.string().optional(),
+  activity: z.string().optional(),
+  description: z.string().optional(),
+  companySize: z.string().optional(),
+  commercialReg: z.string().optional(),
+  country: z.string().optional(),
+  region: z.string().optional(),
+  city: z.string().optional(),
+  address: z.string().optional(),
+  website: z.string().optional(),
+  domain: z.string().optional(),
+  email: z.string().optional(),
+  salesEmail: z.string().optional(),
+  procurementEmail: z.string().optional(),
+  adminEmail: z.string().optional(),
+  phone: z.string().optional(),
+  mobile: z.string().optional(),
+  whatsapp: z.string().optional(),
+  whatsappLink: z.string().optional(),
+  socialLinks: z.record(z.string()).optional(),
+  contactFormUrl: z.string().optional(),
+  supplierRegUrl: z.string().optional(),
+  discoverySource: z.string().optional(),
+  claudeAnalysis: z.string().optional(),
+  fitScore: z.number().int().min(0).max(100).optional(),
+  fitRating: z.enum(["Unknown", "Low", "Medium", "High"]).optional(),
+  dataSources: z.array(z.any()).optional(),
+  notes: z.string().optional(),
+  campaignId: z.string().optional(),
+};
+
+export const tools: McpTool[] = [
+  {
+    name: "get_workspace_context",
+    description:
+      "اقرأ السياق التشغيلي: معلومات NX والمنتجات والأسعار والسياسات وحدود العمليات والحملات النشطة. ابدأ كل مهمة بهذه الأداة.",
+    schema: z.object({}),
+    handler: async () => {
+      const [settings, campaigns, limits] = await Promise.all([
+        getSettings(),
+        getActiveCampaigns(),
+        getOperationLimits(),
+      ]);
+      return {
+        company: settings.companyProfile,
+        products: settings.products,
+        pricing: settings.pricing,
+        idealCustomers: settings.idealCustomers,
+        policies: {
+          general: settings.claudeGeneralInstructions,
+          research: settings.researchPolicy,
+          marketing: settings.marketingPolicy,
+          followup: settings.followupPolicy,
+        },
+        learnings: settings.learnings,
+        operationLimits: limits,
+        activeCampaigns: campaigns.map((c) => ({
+          id: c.id,
+          name: c.name,
+          objective: c.objective,
+          product: c.product,
+          mode: c.mode,
+          priority: c.priority,
+          companiesPerRun: c.companiesPerRun,
+          minQualification: c.minQualification,
+        })),
+      };
+    },
+  },
+  {
+    name: "get_active_campaigns",
+    description: "قائمة الحملات النشطة مع عدد الشركات والفرص والمراسلات.",
+    schema: z.object({}),
+    handler: async () => getActiveCampaigns(),
+  },
+  {
+    name: "get_campaign_details",
+    description: "تفاصيل حملة محددة مع الشركات والفرص المرتبطة.",
+    schema: z.object({ campaignId: z.string() }),
+    handler: async (a) => getCampaignDetails(a.campaignId),
+  },
+  {
+    name: "search_companies",
+    description: "ابحث وصفِّ الشركات. يدعم البحث النصي والتصفية والترقيم.",
+    schema: z.object({
+      query: z.string().optional(),
+      sector: z.string().optional(),
+      country: z.string().optional(),
+      fitRating: z.enum(["Unknown", "Low", "Medium", "High"]).optional(),
+      campaignId: z.string().optional(),
+      take: z.number().int().min(1).max(100).optional(),
+      skip: z.number().int().min(0).optional(),
+      orderBy: z.enum(["recent", "fit", "completeness"]).optional(),
+    }),
+    handler: async (a) => searchCompanies(a),
+  },
+  {
+    name: "get_company_details",
+    description: "ملف شركة شامل: البيانات وجهات الاتصال والفرص والمراسلات.",
+    schema: z.object({ companyId: z.string() }),
+    handler: async (a) => getCompany(a.companyId),
+  },
+  {
+    name: "upsert_company",
+    description:
+      "أنشئ أو حدّث شركة. يمنع التكرار عبر النطاق أو الاسم. لا يمسح القيم الموجودة عند إرسال حقول ناقصة. سجّل مصادر البيانات.",
+    schema: z.object(companyShape),
+    handler: async (a) => {
+      const r = await upsertCompany(a);
+      return { id: r.company.id, created: r.created, dataCompleteness: r.company.dataCompleteness };
+    },
+  },
+  {
+    name: "update_company_contact_data",
+    description:
+      "حدّث بيانات التواصل لشركة موجودة (بريد المبيعات/الإدارة، الهاتف، الجوال، الواتساب، روابط التواصل). مرّر companyId.",
+    schema: z.object({
+      companyId: z.string(),
+      email: z.string().optional(),
+      salesEmail: z.string().optional(),
+      procurementEmail: z.string().optional(),
+      adminEmail: z.string().optional(),
+      phone: z.string().optional(),
+      mobile: z.string().optional(),
+      whatsapp: z.string().optional(),
+      whatsappLink: z.string().optional(),
+      socialLinks: z.record(z.string()).optional(),
+      contactFormUrl: z.string().optional(),
+      supplierRegUrl: z.string().optional(),
+      dataSources: z.array(z.any()).optional(),
+    }),
+    handler: async (a) => {
+      const { companyId, ...rest } = a;
+      const r = await upsertCompany({ id: companyId, ...rest });
+      return { id: r.company.id, dataCompleteness: r.company.dataCompleteness };
+    },
+  },
+  {
+    name: "get_companies_with_missing_data",
+    description: "الشركات ذات البيانات الناقصة (الأقل اكتمالاً أولاً) — قائمة عمل الإثراء.",
+    schema: z.object({ take: z.number().int().min(1).max(100).optional() }),
+    handler: async (a) => getCompaniesWithMissingData(a.take ?? 25),
+  },
+  {
+    name: "upsert_contact",
+    description: "أضف أو حدّث جهة اتصال مرتبطة بشركة، مع أهلية كل قناة تواصل.",
+    schema: z.object({
+      id: z.string().optional(),
+      companyId: z.string(),
+      name: z.string().optional(),
+      title: z.string().optional(),
+      department: z.string().optional(),
+      email: z.string().optional(),
+      phone: z.string().optional(),
+      mobile: z.string().optional(),
+      whatsapp: z.string().optional(),
+      profileUrl: z.string().optional(),
+      source: z.string().optional(),
+      emailEligibility: eligibilityEnum.optional(),
+      whatsappEligibility: eligibilityEnum.optional(),
+      phoneEligibility: eligibilityEnum.optional(),
+      smsEligibility: eligibilityEnum.optional(),
+      notes: z.string().optional(),
+    }),
+    handler: async (a) => {
+      const c = await upsertContact(a);
+      return { id: c.id };
+    },
+  },
+  {
+    name: "get_company_contacts",
+    description: "جهات الاتصال المسجلة لشركة.",
+    schema: z.object({ companyId: z.string() }),
+    handler: async (a) => getCompanyContacts(a.companyId),
+  },
+  {
+    name: "list_opportunities",
+    description: "قائمة الفرص مع التصفية حسب الحالة والأولوية والحملة والشركة.",
+    schema: z.object({
+      status: z.string().optional(),
+      priority: z.string().optional(),
+      campaignId: z.string().optional(),
+      companyId: z.string().optional(),
+      minScore: z.number().int().optional(),
+      take: z.number().int().min(1).max(100).optional(),
+      skip: z.number().int().min(0).optional(),
+    }),
+    handler: async (a) => listOpportunities(a),
+  },
+  {
+    name: "upsert_opportunity",
+    description:
+      "سجّل فرصة مؤهلة. يتطلب companyId والاحتياج need. أرفق الأدلة evidence (نص، رابط، تاريخ) ودرجة التأهيل.",
+    schema: z.object({
+      id: z.string().optional(),
+      companyId: z.string().optional(),
+      campaignId: z.string().nullable().optional(),
+      need: z.string().optional(),
+      targetingReason: z.string().optional(),
+      evidence: z.array(z.any()).optional(),
+      qualificationScore: z.number().int().min(0).max(100).optional(),
+      confidence: z.number().int().min(0).max(100).optional(),
+      product: z.string().optional(),
+      outreachStrategy: z.string().optional(),
+      estimatedValue: z.number().nullable().optional(),
+      currency: z.string().optional(),
+      status: z.string().optional(),
+      priority: z.string().optional(),
+      nextAction: z.string().optional(),
+      followupAt: z.string().nullable().optional(),
+      notes: z.string().optional(),
+    }),
+    handler: async (a) => {
+      const r = await upsertOpportunity(a);
+      return { id: r.opportunity.id, created: r.created };
+    },
+  },
+  {
+    name: "update_opportunity",
+    description: "حدّث حالة أو أولوية أو الإجراء التالي أو موعد المتابعة لفرصة.",
+    schema: z.object({
+      id: z.string(),
+      status: z.string().optional(),
+      priority: z.string().optional(),
+      nextAction: z.string().optional(),
+      followupAt: z.string().nullable().optional(),
+      notes: z.string().optional(),
+      qualificationScore: z.number().int().optional(),
+    }),
+    handler: async (a) => {
+      const { id, ...rest } = a;
+      const o = await updateOpportunity(id, rest);
+      return { id: o.id, status: o.status };
+    },
+  },
+  {
+    name: "get_pending_tasks",
+    description: "المهام المعلقة بترتيب الأولوية. يستعيد المهام المتوقفة تلقائياً.",
+    schema: z.object({ take: z.number().int().min(1).max(50).optional() }),
+    handler: async (a) => getPendingTasks(a.take ?? 10),
+  },
+  {
+    name: "claim_task",
+    description: "احجز مهمة للتنفيذ (يمنع التنفيذ المتكرر). أعد claimToken لاستخدامه عند الإكمال.",
+    schema: z.object({ taskId: z.string() }),
+    handler: async (a) => claimTask(a.taskId),
+  },
+  {
+    name: "complete_task",
+    description: "أكمل مهمة محجوزة وسجّل النتيجة. يتطلب claimToken الصحيح.",
+    schema: z.object({ taskId: z.string(), claimToken: z.string(), result: z.any().optional() }),
+    handler: async (a) => completeTask(a.taskId, a.claimToken, a.result),
+  },
+  {
+    name: "fail_task",
+    description: "علّم مهمة بأنها فشلت مع سبب الخطأ. يتطلب claimToken.",
+    schema: z.object({ taskId: z.string(), claimToken: z.string(), error: z.string() }),
+    handler: async (a) => failTask(a.taskId, a.claimToken, a.error),
+  },
+  {
+    name: "create_email_draft",
+    description:
+      "أنشئ مسودة رسالة مخصصة (لا تُرسل). اربطها بالشركة والفرصة والحملة وسبب الاستهداف. الإرسال يحتاج اعتماداً.",
+    schema: z.object({
+      toEmail: z.string(),
+      subject: z.string(),
+      body: z.string(),
+      language: z.string().optional(),
+      companyId: z.string().optional(),
+      contactId: z.string().optional(),
+      opportunityId: z.string().optional(),
+      campaignId: z.string().optional(),
+      targetingReason: z.string().optional(),
+    }),
+    handler: async (a) => {
+      const e = await createEmailDraft(a, "mcp");
+      return { id: e.id, status: e.status };
+    },
+  },
+  {
+    name: "approve_email",
+    description:
+      "اعتمد مسودة للإرسال. عبر MCP لا يُسمح بالاعتماد إلا إذا كانت الحملة في وضع RestrictedAutoSend؛ غير ذلك الاعتماد قرار بشري من الواجهة.",
+    schema: z.object({ emailId: z.string() }),
+    handler: async (a) => {
+      const e = await approveEmail(a.emailId, "claude-mcp", "mcp");
+      return { id: e.id, status: e.status };
+    },
+  },
+  {
+    name: "get_email_eligibility",
+    description: "تحقق من أهلية عنوان بريد قبل الإرسال (قائمة المنع، أهلية جهة الاتصال، حالة الحملة والحدود).",
+    schema: z.object({
+      toEmail: z.string(),
+      contactId: z.string().optional(),
+      campaignId: z.string().optional(),
+    }),
+    handler: async (a) => checkEligibility(a),
+  },
+  {
+    name: "send_approved_email",
+    description:
+      "أرسل رسالة معتمدة فقط. يتحقق Backend من الاعتماد والأهلية والحدود ويستخدم Idempotency Key. لا يمكن تجاوز هذه الضوابط.",
+    schema: z.object({ emailId: z.string(), idempotencyKey: z.string().optional() }),
+    handler: async (a) => sendApprovedEmail({ id: a.emailId, idempotencyKey: a.idempotencyKey }),
+  },
+  {
+    name: "get_email_history",
+    description: "سجل المراسلات (صادر/وارد) مع التصفية.",
+    schema: z.object({
+      companyId: z.string().optional(),
+      campaignId: z.string().optional(),
+      direction: z.enum(["Outbound", "Inbound"]).optional(),
+      status: z.string().optional(),
+      take: z.number().int().min(1).max(100).optional(),
+    }),
+    handler: async (a) => getEmailHistory(a),
+  },
+  {
+    name: "get_inbound_emails",
+    description: "الردود الواردة المسجلة.",
+    schema: z.object({ take: z.number().int().min(1).max(100).optional() }),
+    handler: async (a) => getInboundEmails(a.take ?? 50),
+  },
+  {
+    name: "get_pending_followups",
+    description: "الفرص التي حان موعد متابعتها.",
+    schema: z.object({ take: z.number().int().min(1).max(100).optional() }),
+    handler: async (a) => getPendingFollowups(a.take ?? 50),
+  },
+  {
+    name: "publish_briefing",
+    description: "انشر إحاطة تنفيذية داخل المنصة لتظهر في مركز القيادة.",
+    schema: z.object({
+      title: z.string(),
+      content: z.string(),
+      highlights: z.array(z.string()).optional(),
+      period: z.string().optional(),
+    }),
+    handler: async (a) => {
+      const b = await publishBriefing({ ...a, createdBy: "mcp" });
+      return { id: b.id };
+    },
+  },
+  {
+    name: "save_business_learning",
+    description: "احفظ درساً أو ملاحظة تجارية مكتسبة لتحسين الاستهداف لاحقاً.",
+    schema: z.object({ note: z.string(), context: z.string().optional() }),
+    handler: async (a) => {
+      await appendLearning(a.note, a.context);
+      return { ok: true };
+    },
+  },
+  {
+    name: "get_performance_summary",
+    description: "ملخص الأداء: الإحصائيات وتوزيع الفرص ونتائج الحملات.",
+    schema: z.object({}),
+    handler: async () => getPerformanceSummary(),
+  },
+];
+
+export const toolMap = new Map(tools.map((t) => [t.name, t]));
+
+/** Validate + run a tool, logging the real operation. */
+export async function runTool(name: string, rawArgs: unknown, ctx: ToolContext) {
+  const tool = toolMap.get(name);
+  if (!tool) throw new Error(`unknown tool: ${name}`);
+  const parsed = tool.schema.safeParse(rawArgs ?? {});
+  if (!parsed.success) {
+    await logOperation({
+      tool: name,
+      source: ctx.source,
+      status: "error",
+      summary: `رفض إدخال غير صالح: ${name}`,
+      detail: { issues: parsed.error.issues },
+    });
+    throw new Error(`invalid arguments: ${parsed.error.issues.map((i) => i.path.join(".") + " " + i.message).join("; ")}`);
+  }
+  try {
+    const result = await tool.handler(parsed.data, ctx);
+    await logOperation({
+      tool: name,
+      source: ctx.source,
+      status: "ok",
+      summary: `تنفيذ ${name}`,
+      detail: { args: parsed.data },
+    });
+    return result;
+  } catch (e: any) {
+    await logOperation({
+      tool: name,
+      source: ctx.source,
+      status: "error",
+      summary: `خطأ في ${name}: ${e?.message ?? "unknown"}`,
+      detail: { args: parsed.data },
+    });
+    throw e;
+  }
+}

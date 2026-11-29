@@ -1,0 +1,300 @@
+import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
+
+// Fields that count toward the data-completeness indicator.
+const COMPLETENESS_FIELDS = [
+  "nameEn",
+  "nameAr",
+  "sector",
+  "activity",
+  "description",
+  "country",
+  "city",
+  "website",
+  "domain",
+  "email",
+  "salesEmail",
+  "phone",
+  "mobile",
+  "whatsapp",
+  "commercialReg",
+  "companySize",
+] as const;
+
+export function computeCompleteness(c: Record<string, unknown>): number {
+  let filled = 0;
+  for (const f of COMPLETENESS_FIELDS) {
+    const v = c[f];
+    if (v !== null && v !== undefined && String(v).trim() !== "") filled++;
+  }
+  return Math.round((filled / COMPLETENESS_FIELDS.length) * 100);
+}
+
+function normalizeDomain(input?: string | null): string | null {
+  if (!input) return null;
+  let d = input.trim().toLowerCase();
+  d = d.replace(/^https?:\/\//, "").replace(/^www\./, "");
+  d = d.split("/")[0];
+  return d || null;
+}
+
+export type CompanyInput = Partial<{
+  nameAr: string;
+  nameEn: string;
+  sector: string;
+  activity: string;
+  description: string;
+  companySize: string;
+  commercialReg: string;
+  country: string;
+  region: string;
+  city: string;
+  address: string;
+  website: string;
+  domain: string;
+  email: string;
+  salesEmail: string;
+  procurementEmail: string;
+  adminEmail: string;
+  phone: string;
+  mobile: string;
+  whatsapp: string;
+  whatsappLink: string;
+  socialLinks: Record<string, string>;
+  contactFormUrl: string;
+  supplierRegUrl: string;
+  discoverySource: string;
+  claudeAnalysis: string;
+  fitScore: number;
+  fitRating: "Unknown" | "Low" | "Medium" | "High";
+  dataSources: unknown[];
+  notes: string;
+  campaignId: string;
+  id: string;
+}>;
+
+/**
+ * Upsert a company with de-duplication. Matches an existing company by
+ * normalized domain, else by (nameEn + country). Only overwrites a field when a
+ * non-empty value is supplied, so partial enrichment never erases known data.
+ */
+export async function upsertCompany(input: CompanyInput) {
+  const domain = normalizeDomain(input.domain ?? input.website);
+
+  let existing = null as Awaited<ReturnType<typeof prisma.company.findFirst>> | null;
+  if (input.id) {
+    existing = await prisma.company.findUnique({ where: { id: input.id } });
+  }
+  if (!existing && domain) {
+    existing = await prisma.company.findFirst({ where: { domain } });
+  }
+  if (!existing && input.nameEn) {
+    existing = await prisma.company.findFirst({
+      where: {
+        nameEn: { equals: input.nameEn, mode: "insensitive" },
+        ...(input.country ? { country: input.country } : {}),
+      },
+    });
+  }
+
+  const data: Prisma.CompanyUncheckedCreateInput | Prisma.CompanyUpdateInput = {};
+  const assign = (k: string, v: unknown) => {
+    if (v !== undefined && v !== null && !(typeof v === "string" && v.trim() === "")) {
+      (data as any)[k] = v;
+    }
+  };
+  assign("nameAr", input.nameAr);
+  assign("nameEn", input.nameEn);
+  assign("sector", input.sector);
+  assign("activity", input.activity);
+  assign("description", input.description);
+  assign("companySize", input.companySize);
+  assign("commercialReg", input.commercialReg);
+  assign("country", input.country);
+  assign("region", input.region);
+  assign("city", input.city);
+  assign("address", input.address);
+  assign("website", input.website);
+  if (domain) (data as any).domain = domain;
+  assign("email", input.email);
+  assign("salesEmail", input.salesEmail);
+  assign("procurementEmail", input.procurementEmail);
+  assign("adminEmail", input.adminEmail);
+  assign("phone", input.phone);
+  assign("mobile", input.mobile);
+  assign("whatsapp", input.whatsapp);
+  assign("whatsappLink", input.whatsappLink);
+  if (input.socialLinks) (data as any).socialLinks = input.socialLinks;
+  assign("contactFormUrl", input.contactFormUrl);
+  assign("supplierRegUrl", input.supplierRegUrl);
+  assign("discoverySource", input.discoverySource);
+  assign("claudeAnalysis", input.claudeAnalysis);
+  if (typeof input.fitScore === "number") (data as any).fitScore = input.fitScore;
+  assign("fitRating", input.fitRating);
+  if (input.dataSources) (data as any).dataSources = input.dataSources;
+  assign("notes", input.notes);
+
+  let company;
+  if (existing) {
+    company = await prisma.company.update({ where: { id: existing.id }, data });
+  } else {
+    if (!input.nameEn) throw new Error("nameEn is required to create a company");
+    company = await prisma.company.create({
+      data: data as Prisma.CompanyUncheckedCreateInput,
+    });
+  }
+
+  // Link to campaign if provided.
+  if (input.campaignId) {
+    await prisma.company.update({
+      where: { id: company.id },
+      data: { campaigns: { connect: { id: input.campaignId } } },
+    });
+  }
+
+  // Recompute completeness from the persisted row.
+  const completeness = computeCompleteness(company as unknown as Record<string, unknown>);
+  company = await prisma.company.update({
+    where: { id: company.id },
+    data: { dataCompleteness: completeness },
+  });
+
+  return { company, created: !existing };
+}
+
+export async function getCompany(id: string) {
+  return prisma.company.findUnique({
+    where: { id },
+    include: {
+      contacts: { orderBy: { createdAt: "desc" } },
+      opportunities: { orderBy: { updatedAt: "desc" }, include: { campaign: true } },
+      emails: { orderBy: { createdAt: "desc" }, take: 50 },
+      campaigns: true,
+    },
+  });
+}
+
+export async function searchCompanies(opts: {
+  query?: string;
+  sector?: string;
+  country?: string;
+  fitRating?: string;
+  campaignId?: string;
+  take?: number;
+  skip?: number;
+  orderBy?: "recent" | "fit" | "completeness";
+}) {
+  const where: Prisma.CompanyWhereInput = {};
+  if (opts.query) {
+    where.OR = [
+      { nameEn: { contains: opts.query, mode: "insensitive" } },
+      { nameAr: { contains: opts.query, mode: "insensitive" } },
+      { domain: { contains: opts.query, mode: "insensitive" } },
+      { sector: { contains: opts.query, mode: "insensitive" } },
+      { city: { contains: opts.query, mode: "insensitive" } },
+    ];
+  }
+  if (opts.sector) where.sector = opts.sector;
+  if (opts.country) where.country = opts.country;
+  if (opts.fitRating) where.fitRating = opts.fitRating as any;
+  if (opts.campaignId) where.campaigns = { some: { id: opts.campaignId } };
+
+  const orderBy: Prisma.CompanyOrderByWithRelationInput =
+    opts.orderBy === "fit"
+      ? { fitScore: "desc" }
+      : opts.orderBy === "completeness"
+        ? { dataCompleteness: "asc" }
+        : { updatedAt: "desc" };
+
+  const take = Math.min(opts.take ?? 25, 100);
+  const [items, total] = await Promise.all([
+    prisma.company.findMany({
+      where,
+      orderBy,
+      take,
+      skip: opts.skip ?? 0,
+      include: { _count: { select: { opportunities: true, contacts: true } } },
+    }),
+    prisma.company.count({ where }),
+  ]);
+  return { items, total, take, skip: opts.skip ?? 0 };
+}
+
+export async function getCompaniesWithMissingData(take = 25) {
+  // Lowest completeness first — the enrichment work queue for Claude.
+  return prisma.company.findMany({
+    where: { dataCompleteness: { lt: 100 } },
+    orderBy: { dataCompleteness: "asc" },
+    take: Math.min(take, 100),
+  });
+}
+
+// ---- Contacts ----
+
+export type ContactInput = Partial<{
+  name: string;
+  title: string;
+  department: string;
+  email: string;
+  phone: string;
+  mobile: string;
+  whatsapp: string;
+  profileUrl: string;
+  source: string;
+  emailEligibility: string;
+  whatsappEligibility: string;
+  phoneEligibility: string;
+  smsEligibility: string;
+  notes: string;
+}> & { companyId: string; id?: string };
+
+export async function upsertContact(input: ContactInput) {
+  if (input.id) {
+    return prisma.contact.update({
+      where: { id: input.id },
+      data: cleanContact(input),
+    });
+  }
+  // Dedup by (companyId + email) when email present.
+  if (input.email) {
+    const existing = await prisma.contact.findFirst({
+      where: { companyId: input.companyId, email: input.email },
+    });
+    if (existing) {
+      return prisma.contact.update({ where: { id: existing.id }, data: cleanContact(input) });
+    }
+  }
+  if (!input.name) throw new Error("name is required to create a contact");
+  return prisma.contact.create({
+    data: { companyId: input.companyId, name: input.name, ...cleanContact(input) },
+  });
+}
+
+function cleanContact(input: ContactInput) {
+  const d: Record<string, unknown> = {};
+  const fields = [
+    "name",
+    "title",
+    "department",
+    "email",
+    "phone",
+    "mobile",
+    "whatsapp",
+    "profileUrl",
+    "source",
+    "notes",
+    "emailEligibility",
+    "whatsappEligibility",
+    "phoneEligibility",
+    "smsEligibility",
+  ];
+  for (const f of fields) {
+    const v = (input as any)[f];
+    if (v !== undefined && v !== null && String(v).trim() !== "") d[f] = v;
+  }
+  return d;
+}
+
+export async function getCompanyContacts(companyId: string) {
+  return prisma.contact.findMany({ where: { companyId }, orderBy: { createdAt: "desc" } });
+}

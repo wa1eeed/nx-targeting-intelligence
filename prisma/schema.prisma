@@ -1,0 +1,431 @@
+// NX Targeting Intelligence — data model
+// Single app, single Postgres database. Claude (via MCP) reads/writes through
+// the shared service layer only — never direct DB access.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =========================================================================
+// Enums
+// =========================================================================
+
+enum CampaignStatus {
+  Draft
+  Active
+  Paused
+  Archived
+}
+
+// Operating mode controls how far Claude may go with outreach.
+enum CampaignMode {
+  ResearchOnly
+  ManualApproval
+  RestrictedAutoSend
+}
+
+enum Priority {
+  Low
+  Medium
+  High
+  Urgent
+}
+
+enum FitRating {
+  Unknown
+  Low
+  Medium
+  High
+}
+
+enum OpportunityStatus {
+  New
+  Qualified
+  Contacted
+  Replied
+  Won
+  Lost
+  OnHold
+}
+
+enum TaskType {
+  Research
+  Marketing
+  Followup
+  Enrichment
+  Custom
+}
+
+enum TaskStatus {
+  Pending
+  Running
+  Completed
+  Failed
+  Cancelled
+}
+
+enum EmailDirection {
+  Outbound
+  Inbound
+}
+
+enum EmailStatus {
+  Draft
+  Approved
+  Queued
+  Sent
+  Delivered
+  Opened
+  Clicked
+  Bounced
+  Complained
+  Failed
+  Received
+}
+
+// Eligibility of a single contact channel.
+enum ChannelEligibility {
+  Unknown
+  Eligible
+  Ineligible
+  Unsubscribed
+}
+
+enum OperationSource {
+  mcp
+  ui
+  system
+}
+
+enum OperationStatus {
+  ok
+  error
+}
+
+// =========================================================================
+// Settings (singleton — business knowledge)
+// =========================================================================
+
+model Setting {
+  id                        String   @id @default("singleton")
+  companyProfile            Json     @default("{}")
+  products                  Json     @default("[]")
+  pricing                   Json     @default("[]")
+  idealCustomers            Json     @default("[]")
+  claudeGeneralInstructions String   @default("")
+  researchPolicy            String   @default("")
+  marketingPolicy           String   @default("")
+  followupPolicy            String   @default("")
+  learnings                 Json     @default("[]")
+  operationLimits           Json     @default("{}")
+  mcpSettings               Json     @default("{}")
+  resendSettings            Json     @default("{}")
+  updatedAt                 DateTime @updatedAt
+}
+
+// =========================================================================
+// Campaigns
+// =========================================================================
+
+model Campaign {
+  id                String         @id @default(cuid())
+  name              String
+  objective         String         @default("")
+  product           String         @default("")
+  targetDescription String         @default("")
+  geoMarket         String         @default("")
+  targetingCriteria String         @default("")
+  needSignals       String         @default("")
+  exclusionCriteria String         @default("")
+  preferredSources  String         @default("")
+  minQualification  Int            @default(50)
+  companiesPerRun   Int            @default(10)
+  extraInstructions String         @default("")
+  priority          Priority       @default(Medium)
+  status            CampaignStatus @default(Draft)
+  mode              CampaignMode   @default(ManualApproval)
+
+  // Sending controls (per-campaign outreach policy)
+  dailyEmailLimit   Int            @default(20)
+  sendWindowStart   String         @default("09:00")
+  sendWindowEnd     String         @default("17:00")
+  followupEnabled   Boolean        @default(true)
+  sendingPaused     Boolean        @default(false)
+
+  companies         Company[]      @relation("CampaignCompanies")
+  opportunities     Opportunity[]
+  emails            EmailMessage[]
+  tasks             Task[]
+
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([status])
+  @@index([priority])
+}
+
+// =========================================================================
+// Companies
+// =========================================================================
+
+model Company {
+  id            String   @id @default(cuid())
+
+  nameAr        String?
+  nameEn        String
+  sector        String?
+  activity      String?
+  description   String?
+  companySize   String?
+  commercialReg String?
+
+  country       String?
+  region        String?
+  city          String?
+  address       String?
+
+  website       String?
+  domain        String?  @unique
+
+  email            String?
+  salesEmail       String?
+  procurementEmail String?
+  adminEmail       String?
+  phone            String?
+  mobile           String?
+  whatsapp         String?
+  whatsappLink     String?
+  socialLinks      Json    @default("{}")
+  contactFormUrl   String?
+  supplierRegUrl   String?
+
+  discoverySource String?
+  discoveredAt    DateTime @default(now())
+
+  claudeAnalysis  String?
+  fitScore        Int      @default(0)
+  fitRating       FitRating @default(Unknown)
+
+  dataSources     Json     @default("[]") // [{label,url,verifiedAt}]
+  dataCompleteness Int     @default(0)     // 0..100, computed by service
+  notes           String?
+
+  contacts        Contact[]
+  opportunities   Opportunity[]
+  emails          EmailMessage[]
+  campaigns       Campaign[] @relation("CampaignCompanies")
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([fitRating])
+  @@index([country])
+  @@index([sector])
+}
+
+// =========================================================================
+// Contacts
+// =========================================================================
+
+model Contact {
+  id         String   @id @default(cuid())
+  companyId  String
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  name       String
+  title      String?
+  department String?
+  email      String?
+  phone      String?
+  mobile     String?
+  whatsapp   String?
+  profileUrl String?
+
+  source     String?
+  verifiedAt DateTime?
+
+  emailEligibility    ChannelEligibility @default(Unknown)
+  whatsappEligibility ChannelEligibility @default(Unknown)
+  phoneEligibility    ChannelEligibility @default(Unknown)
+  smsEligibility      ChannelEligibility @default(Unknown)
+
+  notes      String?
+
+  emails     EmailMessage[]
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([companyId])
+}
+
+// =========================================================================
+// Opportunities
+// =========================================================================
+
+model Opportunity {
+  id                 String   @id @default(cuid())
+  companyId          String
+  company            Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  campaignId         String?
+  campaign           Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  need               String
+  targetingReason    String?
+  evidence           Json     @default("[]") // [{text,url,date}]
+  qualificationScore Int      @default(0)
+  confidence         Int      @default(0)    // 0..100
+  product            String?
+  outreachStrategy   String?
+  estimatedValue     Float?
+  currency           String?  @default("SAR")
+
+  status             OpportunityStatus @default(New)
+  priority           Priority @default(Medium)
+  nextAction         String?
+  followupAt         DateTime?
+  notes              String?
+
+  emails             EmailMessage[]
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([companyId])
+  @@index([campaignId])
+  @@index([status])
+  @@index([priority])
+  @@index([followupAt])
+}
+
+// =========================================================================
+// Email messages (outbound drafts/sends + inbound replies)
+// =========================================================================
+
+model EmailMessage {
+  id             String   @id @default(cuid())
+  direction      EmailDirection @default(Outbound)
+
+  companyId      String?
+  company        Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  contactId      String?
+  contact        Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  opportunityId  String?
+  opportunity    Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  campaignId     String?
+  campaign       Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  toEmail        String
+  fromEmail      String?
+  subject        String
+  body           String   @default("")
+  language       String   @default("ar")
+  targetingReason String?
+
+  status         EmailStatus @default(Draft)
+  providerMessageId String?  @unique
+  idempotencyKey String?   @unique
+  approvedAt     DateTime?
+  approvedBy     String?
+  sentAt         DateTime?
+  deliveryEvents Json      @default("[]")
+
+  // inbound / threading
+  inReplyToId    String?
+  inReplyTo      EmailMessage?  @relation("EmailThread", fields: [inReplyToId], references: [id], onDelete: SetNull)
+  replies        EmailMessage[] @relation("EmailThread")
+  receivedAt     DateTime?
+  raw            Json?
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([direction])
+  @@index([status])
+  @@index([companyId])
+  @@index([toEmail])
+}
+
+// =========================================================================
+// Suppression list (do-not-contact)
+// =========================================================================
+
+model Suppression {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  reason    String?
+  createdAt DateTime @default(now())
+}
+
+// =========================================================================
+// Tasks (assignments for Claude) + claim fields
+// =========================================================================
+
+model Task {
+  id              String     @id @default(cuid())
+  type            TaskType   @default(Research)
+  instructions    String
+  status          TaskStatus @default(Pending)
+  priority        Priority   @default(Medium)
+
+  campaignId      String?
+  campaign        Campaign?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  claimToken      String?
+  claimedAt       DateTime?
+  claimExpiresAt  DateTime?
+
+  result          Json?
+  error           String?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  createdBy       OperationSource @default(ui)
+
+  logs            OperationLog[]
+
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  @@index([status])
+  @@index([priority])
+}
+
+// =========================================================================
+// Operation log (real actions through MCP / UI)
+// =========================================================================
+
+model OperationLog {
+  id        String   @id @default(cuid())
+  tool      String
+  source    OperationSource @default(mcp)
+  status    OperationStatus @default(ok)
+  summary   String
+  detail    Json?
+  taskId    String?
+  task      Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([tool])
+}
+
+// =========================================================================
+// Executive briefings (written by Claude)
+// =========================================================================
+
+model Briefing {
+  id         String   @id @default(cuid())
+  title      String
+  content    String
+  highlights Json     @default("[]")
+  period     String?
+  createdBy  OperationSource @default(mcp)
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}

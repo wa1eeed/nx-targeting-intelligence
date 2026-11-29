@@ -1,0 +1,42 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { upsertCampaign } from "@/lib/services/campaigns";
+import { logOperation } from "@/lib/services/logger";
+
+const NUM = (v: FormDataEntryValue | null, d: number) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : d;
+};
+
+export async function saveCampaignAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "") || undefined;
+  const data = {
+    id,
+    name: String(formData.get("name") ?? "").trim(),
+    objective: String(formData.get("objective") ?? ""),
+    product: String(formData.get("product") ?? ""),
+    targetDescription: String(formData.get("targetDescription") ?? ""),
+    geoMarket: String(formData.get("geoMarket") ?? ""),
+    targetingCriteria: String(formData.get("targetingCriteria") ?? ""),
+    needSignals: String(formData.get("needSignals") ?? ""),
+    exclusionCriteria: String(formData.get("exclusionCriteria") ?? ""),
+    preferredSources: String(formData.get("preferredSources") ?? ""),
+    extraInstructions: String(formData.get("extraInstructions") ?? ""),
+    minQualification: NUM(formData.get("minQualification"), 50),
+    companiesPerRun: NUM(formData.get("companiesPerRun"), 10),
+    dailyEmailLimit: NUM(formData.get("dailyEmailLimit"), 20),
+    sendWindowStart: String(formData.get("sendWindowStart") ?? "09:00"),
+    sendWindowEnd: String(formData.get("sendWindowEnd") ?? "17:00"),
+    priority: String(formData.get("priority") ?? "Medium"),
+    status: String(formData.get("status") ?? "Draft"),
+    mode: String(formData.get("mode") ?? "ManualApproval"),
+    followupEnabled: formData.get("followupEnabled") === "on",
+    sendingPaused: formData.get("sendingPaused") === "on",
+  };
+  if (!data.name) return;
+  const c = await upsertCampaign(data);
+  await logOperation({ tool: "ui.save_campaign", source: "ui", summary: `حفظ حملة: ${c.name}` });
+  revalidatePath("/campaigns");
+  redirect(`/campaigns/${c.id}`);
+}

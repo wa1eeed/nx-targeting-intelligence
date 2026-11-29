@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 220 20% 98%;
+    --foreground: 222 25% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 25% 12%;
+    --primary: 221 70% 52%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 222 25% 20%;
+    --muted: 220 14% 95%;
+    --muted-foreground: 220 10% 46%;
+    --accent: 221 60% 95%;
+    --accent-foreground: 221 70% 40%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 14% 90%;
+    --input: 220 14% 90%;
+    --ring: 221 70% 52%;
+    --radius: 0.7rem;
+  }
+
+  .dark {
+    --background: 224 30% 7%;
+    --foreground: 220 15% 92%;
+    --card: 224 26% 10%;
+    --card-foreground: 220 15% 92%;
+    --primary: 217 85% 62%;
+    --primary-foreground: 224 40% 8%;
+    --secondary: 223 20% 15%;
+    --secondary-foreground: 220 15% 88%;
+    --muted: 223 20% 14%;
+    --muted-foreground: 220 12% 60%;
+    --accent: 223 25% 17%;
+    --accent-foreground: 217 85% 72%;
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 223 18% 18%;
+    --input: 223 18% 20%;
+    --ring: 217 85% 62%;
+  }
+
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@layer utilities {
+  .glass {
+    background: hsl(var(--card) / 0.7);
+    backdrop-filter: blur(10px);
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}

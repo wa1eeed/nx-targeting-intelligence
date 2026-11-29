@@ -1,0 +1,321 @@
+import { prisma } from "@/lib/prisma";
+import { getEmailProvider } from "@/lib/email/provider";
+import { getOperationLimits } from "./settings";
+import { env } from "@/lib/env";
+import type { OperationSource, Prisma } from "@prisma/client";
+
+export type Eligibility = {
+  eligible: boolean;
+  reasons: string[];
+};
+
+/** Is this email address allowed to be contacted right now? */
+export async function checkEligibility(opts: {
+  toEmail: string;
+  contactId?: string | null;
+  campaignId?: string | null;
+}): Promise<Eligibility> {
+  const reasons: string[] = [];
+  const email = opts.toEmail.trim().toLowerCase();
+
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    return { eligible: false, reasons: ["invalid_email"] };
+  }
+
+  const suppressed = await prisma.suppression.findUnique({ where: { email } });
+  if (suppressed) reasons.push("suppressed");
+
+  if (opts.contactId) {
+    const contact = await prisma.contact.findUnique({ where: { id: opts.contactId } });
+    if (contact && (contact.emailEligibility === "Ineligible" || contact.emailEligibility === "Unsubscribed")) {
+      reasons.push(`contact_${contact.emailEligibility.toLowerCase()}`);
+    }
+  }
+
+  if (opts.campaignId) {
+    const campaign = await prisma.campaign.findUnique({ where: { id: opts.campaignId } });
+    if (campaign) {
+      if (campaign.sendingPaused) reasons.push("campaign_paused");
+      if (campaign.mode === "ResearchOnly") reasons.push("campaign_research_only");
+      // daily limit for this campaign
+      const sentToday = await countSentToday(campaign.id);
+      if (sentToday >= campaign.dailyEmailLimit) reasons.push("campaign_daily_limit_reached");
+    }
+  }
+
+  // Global daily cap
+  const limits = await getOperationLimits();
+  const globalSent = await countSentToday();
+  if (globalSent >= limits.maxEmailsPerDay) reasons.push("global_daily_limit_reached");
+
+  return { eligible: reasons.length === 0, reasons };
+}
+
+async function countSentToday(campaignId?: string) {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  return prisma.emailMessage.count({
+    where: {
+      direction: "Outbound",
+      sentAt: { gte: start },
+      status: { in: ["Sent", "Delivered", "Opened", "Clicked"] },
+      ...(campaignId ? { campaignId } : {}),
+    },
+  });
+}
+
+export type DraftInput = {
+  toEmail: string;
+  subject: string;
+  body: string;
+  language?: string;
+  companyId?: string | null;
+  contactId?: string | null;
+  opportunityId?: string | null;
+  campaignId?: string | null;
+  targetingReason?: string;
+  fromEmail?: string;
+};
+
+export async function createEmailDraft(input: DraftInput, source: OperationSource = "mcp") {
+  return prisma.emailMessage.create({
+    data: {
+      direction: "Outbound",
+      status: "Draft",
+      toEmail: input.toEmail.trim().toLowerCase(),
+      subject: input.subject,
+      body: input.body,
+      language: input.language ?? "ar",
+      companyId: input.companyId ?? undefined,
+      contactId: input.contactId ?? undefined,
+      opportunityId: input.opportunityId ?? undefined,
+      campaignId: input.campaignId ?? undefined,
+      targetingReason: input.targetingReason,
+      fromEmail: input.fromEmail ?? env.resendFrom ?? undefined,
+    },
+  });
+}
+
+/**
+ * Approve a draft. From the UI the manager may always approve. From MCP,
+ * approval is only allowed when the linked campaign is in RestrictedAutoSend
+ * mode — otherwise approval stays a human action (ManualApproval / ResearchOnly).
+ */
+export async function approveEmail(id: string, by: string, source: OperationSource) {
+  const email = await prisma.emailMessage.findUnique({ where: { id }, include: { campaign: true } });
+  if (!email) throw new Error("email not found");
+  if (email.direction !== "Outbound") throw new Error("only outbound emails can be approved");
+
+  if (source === "mcp") {
+    const mode = email.campaign?.mode;
+    if (mode !== "RestrictedAutoSend") {
+      throw new Error("mcp_approval_not_allowed: campaign is not in RestrictedAutoSend mode");
+    }
+  }
+
+  return prisma.emailMessage.update({
+    where: { id },
+    data: { status: "Approved", approvedAt: new Date(), approvedBy: by },
+  });
+}
+
+/**
+ * Send an approved email. Enforces: must be Approved, must pass eligibility,
+ * idempotency key prevents duplicate sends. MCP can never bypass these checks.
+ */
+export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: string }) {
+  const email = await prisma.emailMessage.findUnique({ where: { id: opts.id } });
+  if (!email) throw new Error("email not found");
+  if (email.direction !== "Outbound") throw new Error("not an outbound email");
+
+  // Idempotency: if already sent, return existing result.
+  if (["Sent", "Delivered", "Opened", "Clicked", "Queued"].includes(email.status)) {
+    return { ok: true as const, alreadySent: true, providerMessageId: email.providerMessageId };
+  }
+  if (email.status !== "Approved") {
+    return { ok: false as const, error: "not_approved" };
+  }
+
+  const elig = await checkEligibility({
+    toEmail: email.toEmail,
+    contactId: email.contactId,
+    campaignId: email.campaignId,
+  });
+  if (!elig.eligible) {
+    return { ok: false as const, error: "ineligible", reasons: elig.reasons };
+  }
+
+  const from = email.fromEmail || env.resendFrom;
+  if (!from) return { ok: false as const, error: "no_from_address" };
+
+  const idempotencyKey = opts.idempotencyKey || `email_${email.id}`;
+
+  const provider = getEmailProvider();
+  if (!provider.configured) {
+    return { ok: false as const, error: "provider_not_configured" };
+  }
+
+  // Mark Queued first (records intent, aids idempotency).
+  await prisma.emailMessage.update({
+    where: { id: email.id },
+    data: { status: "Queued", idempotencyKey },
+  });
+
+  const res = await provider.send({
+    to: email.toEmail,
+    from,
+    subject: email.subject,
+    html: email.body,
+    idempotencyKey,
+  });
+
+  if (!res.ok) {
+    await prisma.emailMessage.update({
+      where: { id: email.id },
+      data: { status: "Failed" },
+    });
+    return { ok: false as const, error: res.error };
+  }
+
+  await prisma.emailMessage.update({
+    where: { id: email.id },
+    data: { status: "Sent", sentAt: new Date(), providerMessageId: res.providerMessageId },
+  });
+  return { ok: true as const, providerMessageId: res.providerMessageId };
+}
+
+export async function getEmailHistory(opts: {
+  companyId?: string;
+  campaignId?: string;
+  direction?: string;
+  status?: string;
+  take?: number;
+  skip?: number;
+}) {
+  const where: Prisma.EmailMessageWhereInput = {};
+  if (opts.companyId) where.companyId = opts.companyId;
+  if (opts.campaignId) where.campaignId = opts.campaignId;
+  if (opts.direction) where.direction = opts.direction as any;
+  if (opts.status) where.status = opts.status as any;
+  const take = Math.min(opts.take ?? 50, 100);
+  const [items, total] = await Promise.all([
+    prisma.emailMessage.findMany({
+      where,
+      take,
+      skip: opts.skip ?? 0,
+      orderBy: { createdAt: "desc" },
+      include: { company: true, contact: true, campaign: true },
+    }),
+    prisma.emailMessage.count({ where }),
+  ]);
+  return { items, total };
+}
+
+export async function addSuppression(email: string, reason?: string) {
+  const e = email.trim().toLowerCase();
+  return prisma.suppression.upsert({
+    where: { email: e },
+    update: { reason },
+    create: { email: e, reason },
+  });
+}
+
+/** Record an inbound email (a reply). Matches to company/opportunity by sender. */
+export async function recordInbound(input: {
+  fromEmail: string;
+  toEmail: string;
+  subject: string;
+  body: string;
+  receivedAt?: Date;
+  raw?: unknown;
+}) {
+  const from = input.fromEmail.trim().toLowerCase();
+  const company = await prisma.company.findFirst({
+    where: {
+      OR: [{ email: from }, { salesEmail: from }, { adminEmail: from }, { procurementEmail: from }],
+    },
+  });
+  const contact = await prisma.contact.findFirst({ where: { email: from } });
+
+  // Try to thread to the most recent outbound to this address.
+  const parent = await prisma.emailMessage.findFirst({
+    where: { direction: "Outbound", toEmail: from },
+    orderBy: { sentAt: "desc" },
+  });
+
+  const msg = await prisma.emailMessage.create({
+    data: {
+      direction: "Inbound",
+      status: "Received",
+      fromEmail: from,
+      toEmail: input.toEmail,
+      subject: input.subject,
+      body: input.body,
+      receivedAt: input.receivedAt ?? new Date(),
+      raw: (input.raw ?? undefined) as any,
+      companyId: company?.id,
+      contactId: contact?.id,
+      opportunityId: parent?.opportunityId ?? undefined,
+      campaignId: parent?.campaignId ?? undefined,
+      inReplyToId: parent?.id,
+    },
+  });
+
+  // Mark related opportunity as Replied.
+  if (parent?.opportunityId) {
+    await prisma.opportunity.update({
+      where: { id: parent.opportunityId },
+      data: { status: "Replied" },
+    }).catch(() => {});
+  }
+  return msg;
+}
+
+export async function getInboundEmails(take = 50) {
+  return prisma.emailMessage.findMany({
+    where: { direction: "Inbound" },
+    orderBy: { receivedAt: "desc" },
+    take: Math.min(take, 100),
+    include: { company: true, contact: true },
+  });
+}
+
+/** Apply a Resend delivery webhook event to the matching message. */
+export async function applyDeliveryEvent(event: {
+  type: string;
+  providerMessageId?: string;
+  data?: unknown;
+}) {
+  if (!event.providerMessageId) return { ok: false, reason: "no_message_id" };
+  const email = await prisma.emailMessage.findUnique({
+    where: { providerMessageId: event.providerMessageId },
+  });
+  if (!email) return { ok: false, reason: "not_found" };
+
+  const map: Record<string, string> = {
+    "email.sent": "Sent",
+    "email.delivered": "Delivered",
+    "email.delivery_delayed": "Queued",
+    "email.opened": "Opened",
+    "email.clicked": "Clicked",
+    "email.bounced": "Bounced",
+    "email.complained": "Complained",
+  };
+  const newStatus = map[event.type];
+  const events = Array.isArray(email.deliveryEvents) ? (email.deliveryEvents as unknown[]) : [];
+  events.push({ type: event.type, at: new Date().toISOString() });
+
+  await prisma.emailMessage.update({
+    where: { id: email.id },
+    data: {
+      ...(newStatus ? { status: newStatus as any } : {}),
+      deliveryEvents: events as any,
+    },
+  });
+
+  // A bounce or complaint auto-suppresses the address.
+  if (event.type === "email.bounced" || event.type === "email.complained") {
+    await addSuppression(email.toEmail, event.type);
+  }
+  return { ok: true };
+}

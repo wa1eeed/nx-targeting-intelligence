@@ -1,0 +1,115 @@
+import { prisma } from "@/lib/prisma";
+import { randomUUID } from "crypto";
+import type { OperationSource, Prisma, TaskType } from "@prisma/client";
+
+const CLAIM_TTL_MS = 15 * 60 * 1000; // 15 min lease
+
+export async function createTask(input: {
+  instructions: string;
+  type?: TaskType;
+  priority?: string;
+  campaignId?: string | null;
+  createdBy?: OperationSource;
+}) {
+  return prisma.task.create({
+    data: {
+      instructions: input.instructions,
+      type: input.type ?? "Research",
+      priority: (input.priority as any) ?? "Medium",
+      campaignId: input.campaignId ?? undefined,
+      createdBy: input.createdBy ?? "ui",
+    },
+  });
+}
+
+export async function listTasks(opts: { status?: string; take?: number } = {}) {
+  const where: Prisma.TaskWhereInput = {};
+  if (opts.status) where.status = opts.status as any;
+  return prisma.task.findMany({
+    where,
+    orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
+    take: Math.min(opts.take ?? 50, 100),
+    include: { campaign: true },
+  });
+}
+
+export async function getPendingTasks(take = 10) {
+  // Recover tasks stuck in Running whose claim lease has expired.
+  await prisma.task.updateMany({
+    where: { status: "Running", claimExpiresAt: { lt: new Date() } },
+    data: { status: "Pending", claimToken: null, claimedAt: null, claimExpiresAt: null },
+  });
+  return prisma.task.findMany({
+    where: { status: "Pending" },
+    orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
+    take: Math.min(take, 50),
+    include: { campaign: true },
+  });
+}
+
+/**
+ * Atomically claim a task. Uses a conditional updateMany so two concurrent
+ * callers cannot both win the same task (prevents duplicate execution).
+ */
+export async function claimTask(taskId: string) {
+  // First expire stale leases.
+  await prisma.task.updateMany({
+    where: { id: taskId, status: "Running", claimExpiresAt: { lt: new Date() } },
+    data: { status: "Pending", claimToken: null },
+  });
+
+  const token = randomUUID();
+  const now = new Date();
+  const res = await prisma.task.updateMany({
+    where: { id: taskId, status: "Pending" },
+    data: {
+      status: "Running",
+      claimToken: token,
+      claimedAt: now,
+      claimExpiresAt: new Date(now.getTime() + CLAIM_TTL_MS),
+      startedAt: now,
+    },
+  });
+  if (res.count === 0) {
+    return { ok: false as const, reason: "already_claimed_or_not_pending" };
+  }
+  const task = await prisma.task.findUnique({ where: { id: taskId } });
+  return { ok: true as const, claimToken: token, task };
+}
+
+export async function completeTask(taskId: string, claimToken: string, result?: unknown) {
+  const res = await prisma.task.updateMany({
+    where: { id: taskId, claimToken, status: "Running" },
+    data: {
+      status: "Completed",
+      result: (result ?? undefined) as any,
+      completedAt: new Date(),
+      claimToken: null,
+      claimExpiresAt: null,
+    },
+  });
+  if (res.count === 0) return { ok: false as const, reason: "invalid_claim_or_not_running" };
+  return { ok: true as const };
+}
+
+export async function failTask(taskId: string, claimToken: string, error: string) {
+  const res = await prisma.task.updateMany({
+    where: { id: taskId, claimToken, status: "Running" },
+    data: {
+      status: "Failed",
+      error: error.slice(0, 2000),
+      completedAt: new Date(),
+      claimToken: null,
+      claimExpiresAt: null,
+    },
+  });
+  if (res.count === 0) return { ok: false as const, reason: "invalid_claim_or_not_running" };
+  return { ok: true as const };
+}
+
+export async function cancelTask(taskId: string) {
+  return prisma.task.update({
+    where: { id: taskId },
+    data: { status: "Cancelled", claimToken: null, claimExpiresAt: null },
+  });
+}

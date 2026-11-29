@@ -1,0 +1,80 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { upsertCompany, upsertContact } from "@/lib/services/companies";
+import { upsertOpportunity } from "@/lib/services/opportunities";
+import { logOperation } from "@/lib/services/logger";
+
+const str = (fd: FormData, k: string) => {
+  const v = String(fd.get(k) ?? "").trim();
+  return v || undefined;
+};
+
+export async function saveCompanyAction(formData: FormData) {
+  const r = await upsertCompany({
+    id: str(formData, "id"),
+    nameEn: str(formData, "nameEn"),
+    nameAr: str(formData, "nameAr"),
+    sector: str(formData, "sector"),
+    activity: str(formData, "activity"),
+    description: str(formData, "description"),
+    country: str(formData, "country"),
+    region: str(formData, "region"),
+    city: str(formData, "city"),
+    website: str(formData, "website"),
+    email: str(formData, "email"),
+    salesEmail: str(formData, "salesEmail"),
+    phone: str(formData, "phone"),
+    mobile: str(formData, "mobile"),
+    whatsapp: str(formData, "whatsapp"),
+    commercialReg: str(formData, "commercialReg"),
+    companySize: str(formData, "companySize"),
+    discoverySource: str(formData, "discoverySource") ?? "إدخال يدوي",
+    notes: str(formData, "notes"),
+  });
+  await logOperation({ tool: "ui.save_company", source: "ui", summary: `حفظ شركة: ${r.company.nameEn}` });
+  revalidatePath("/targeting");
+  revalidatePath(`/targeting/${r.company.id}`);
+  return { id: r.company.id };
+}
+
+export async function saveContactAction(formData: FormData) {
+  const companyId = String(formData.get("companyId") ?? "");
+  if (!companyId) return;
+  await upsertContact({
+    id: str(formData, "id"),
+    companyId,
+    name: str(formData, "name"),
+    title: str(formData, "title"),
+    department: str(formData, "department"),
+    email: str(formData, "email"),
+    phone: str(formData, "phone"),
+    mobile: str(formData, "mobile"),
+    whatsapp: str(formData, "whatsapp"),
+    profileUrl: str(formData, "profileUrl"),
+    source: str(formData, "source") ?? "إدخال يدوي",
+  });
+  await logOperation({ tool: "ui.save_contact", source: "ui", summary: `حفظ جهة اتصال لشركة ${companyId}` });
+  revalidatePath(`/targeting/${companyId}`);
+}
+
+export async function saveOpportunityAction(formData: FormData) {
+  const companyId = String(formData.get("companyId") ?? "");
+  const need = String(formData.get("need") ?? "").trim();
+  if (!companyId || !need) return;
+  const score = Number(formData.get("qualificationScore"));
+  await upsertOpportunity({
+    id: str(formData, "id"),
+    companyId,
+    need,
+    targetingReason: str(formData, "targetingReason"),
+    product: str(formData, "product"),
+    outreachStrategy: str(formData, "outreachStrategy"),
+    qualificationScore: Number.isFinite(score) ? score : 0,
+    priority: String(formData.get("priority") ?? "Medium"),
+    status: String(formData.get("status") ?? "New"),
+    campaignId: str(formData, "campaignId") ?? null,
+  });
+  await logOperation({ tool: "ui.save_opportunity", source: "ui", summary: `حفظ فرصة لشركة ${companyId}` });
+  revalidatePath(`/targeting/${companyId}`);
+  revalidatePath("/targeting");
+}
