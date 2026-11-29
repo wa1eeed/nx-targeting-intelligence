@@ -7,14 +7,15 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function unauthorized() {
+  // No `WWW-Authenticate` header on purpose: it would make MCP clients (e.g.
+  // Claude connectors) start an OAuth sign-in/registration flow. This server
+  // authenticates with a static Bearer token (or the token-in-URL route), so a
+  // plain 401 is returned with no auth challenge.
   return new NextResponse(
     JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unauthorized" } }),
     {
       status: 401,
-      headers: {
-        "content-type": "application/json",
-        "www-authenticate": 'Bearer realm="nx-mcp"',
-      },
+      headers: { "content-type": "application/json" },
     },
   );
 }
