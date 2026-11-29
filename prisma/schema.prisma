@@ -222,6 +222,7 @@ model Company {
   contacts        Contact[]
   opportunities   Opportunity[]
   emails          EmailMessage[]
+  activities      Activity[]
   campaigns       Campaign[] @relation("CampaignCompanies")
 
   createdAt       DateTime @default(now())
@@ -296,6 +297,8 @@ model Opportunity {
   notes              String?
 
   emails             EmailMessage[]
+  tasks              Task[]
+  activities         Activity[]
 
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
@@ -305,6 +308,24 @@ model Opportunity {
   @@index([status])
   @@index([priority])
   @@index([followupAt])
+}
+
+// Activity timeline entries (status changes, notes, emails, tasks…).
+model Activity {
+  id            String   @id @default(cuid())
+  type          String   // created | status_change | note | email | task | followup | update
+  summary       String
+  meta          Json?
+  opportunityId String?
+  opportunity   Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  companyId     String?
+  company       Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  source        OperationSource @default(ui)
+  createdAt     DateTime @default(now())
+
+  @@index([opportunityId])
+  @@index([companyId])
+  @@index([createdAt])
 }
 
 // =========================================================================
@@ -379,6 +400,8 @@ model Task {
 
   campaignId      String?
   campaign        Campaign?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  opportunityId   String?
+  opportunity     Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
 
   claimToken      String?
   claimedAt       DateTime?

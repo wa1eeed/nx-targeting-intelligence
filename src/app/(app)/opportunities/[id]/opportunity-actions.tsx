@@ -1,0 +1,146 @@
+"use client";
+import { useState } from "react";
+import { Pencil, Trash2, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input, Textarea, Field, Select } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  saveOpportunityAction,
+  deleteOpportunityAction,
+  addOpportunityTaskAction,
+  addOpportunityNoteAction,
+} from "@/lib/actions/opportunities";
+
+function dateVal(d: any) {
+  if (!d) return "";
+  try {
+    return new Date(d).toISOString().slice(0, 10);
+  } catch {
+    return "";
+  }
+}
+
+export function EditOpportunity({ opp, campaigns }: { opp: any; campaigns: { id: string; name: string }[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline"><Pencil className="size-4" />تعديل</Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>تعديل الفرصة</DialogTitle>
+          <DialogDescription>حدّث الحالة والأولوية والتأهيل والقيمة والإجراء التالي.</DialogDescription>
+        </DialogHeader>
+        <form
+          action={async (fd) => { await saveOpportunityAction(fd); setOpen(false); }}
+          className="grid grid-cols-2 gap-3"
+        >
+          <input type="hidden" name="id" value={opp.id} />
+          <div className="col-span-2">
+            <Field label="الاحتياج"><Input name="need" defaultValue={opp.need} required /></Field>
+          </div>
+          <Field label="الحالة">
+            <Select name="status" defaultValue={opp.status}>
+              <option value="New">جديدة</option>
+              <option value="Qualified">مؤهلة</option>
+              <option value="Contacted">تم التواصل</option>
+              <option value="Replied">ردّ وارد</option>
+              <option value="Won">مكسوبة</option>
+              <option value="Lost">خاسرة</option>
+              <option value="OnHold">معلقة</option>
+            </Select>
+          </Field>
+          <Field label="الأولوية">
+            <Select name="priority" defaultValue={opp.priority}>
+              <option value="Low">منخفضة</option>
+              <option value="Medium">متوسطة</option>
+              <option value="High">عالية</option>
+              <option value="Urgent">عاجلة</option>
+            </Select>
+          </Field>
+          <Field label="درجة التأهيل (0-100)"><Input name="qualificationScore" type="number" min={0} max={100} defaultValue={opp.qualificationScore} /></Field>
+          <Field label="الثقة (0-100)"><Input name="confidence" type="number" min={0} max={100} defaultValue={opp.confidence} /></Field>
+          <Field label="القيمة التقديرية"><Input name="estimatedValue" type="number" defaultValue={opp.estimatedValue ?? ""} dir="ltr" /></Field>
+          <Field label="العملة"><Input name="currency" defaultValue={opp.currency ?? "SAR"} dir="ltr" /></Field>
+          <Field label="المنتج/الخدمة"><Input name="product" defaultValue={opp.product ?? ""} /></Field>
+          <Field label="موعد المتابعة"><Input name="followupAt" type="date" defaultValue={dateVal(opp.followupAt)} dir="ltr" /></Field>
+          <div className="col-span-2">
+            <Field label="الإجراء التالي"><Input name="nextAction" defaultValue={opp.nextAction ?? ""} /></Field>
+          </div>
+          <div className="col-span-2">
+            <Field label="سبب الاستهداف"><Textarea name="targetingReason" defaultValue={opp.targetingReason ?? ""} rows={2} /></Field>
+          </div>
+          <div className="col-span-2">
+            <Field label="استراتيجية التواصل"><Textarea name="outreachStrategy" defaultValue={opp.outreachStrategy ?? ""} rows={2} /></Field>
+          </div>
+          <Field label="الحملة">
+            <Select name="campaignId" defaultValue={opp.campaignId ?? ""}>
+              <option value="">بدون حملة</option>
+              {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          </Field>
+          <div className="col-span-2">
+            <Field label="ملاحظات"><Textarea name="notes" defaultValue={opp.notes ?? ""} rows={2} /></Field>
+          </div>
+          <div className="col-span-2 flex gap-2 pt-2">
+            <Button type="submit">حفظ</Button>
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>إلغاء</Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function DeleteOpportunity({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" aria-label="حذف">
+          <Trash2 className="size-4" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>حذف الفرصة</DialogTitle>
+          <DialogDescription>سيُحذف هذا نهائياً مع مهامه وتايم‑لاينه. لا يمكن التراجع.</DialogDescription>
+        </DialogHeader>
+        <form action={deleteOpportunityAction} className="flex gap-2 justify-start">
+          <input type="hidden" name="id" value={id} />
+          <Button type="submit" variant="destructive">نعم، احذف</Button>
+          <Button type="button" variant="ghost" onClick={() => setOpen(false)}>إلغاء</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function AddTask({ opportunityId }: { opportunityId: string }) {
+  return (
+    <form action={addOpportunityTaskAction} className="flex items-center gap-2">
+      <input type="hidden" name="opportunityId" value={opportunityId} />
+      <input type="hidden" name="type" value="Followup" />
+      <Input name="instructions" placeholder="أضف مهمة لهذه الفرصة…" className="flex-1" required />
+      <Button type="submit" size="sm"><Plus className="size-4" />مهمة</Button>
+    </form>
+  );
+}
+
+export function AddNote({ opportunityId }: { opportunityId: string }) {
+  return (
+    <form action={addOpportunityNoteAction} className="flex items-center gap-2">
+      <input type="hidden" name="opportunityId" value={opportunityId} />
+      <Input name="note" placeholder="أضف ملاحظة للتايم‑لاين…" className="flex-1" required />
+      <Button type="submit" size="sm" variant="secondary"><Plus className="size-4" />ملاحظة</Button>
+    </form>
+  );
+}

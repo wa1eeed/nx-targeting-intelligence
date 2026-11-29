@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Crosshair,
+  Target,
   Megaphone,
   Mail,
   ListChecks,
@@ -15,6 +16,7 @@ import { cn } from "@/lib/utils";
 const nav = [
   { href: "/", label: "مركز القيادة", icon: LayoutDashboard },
   { href: "/targeting", label: "الاستهداف", icon: Crosshair },
+  { href: "/opportunities", label: "الفرص", icon: Target },
   { href: "/campaigns", label: "الحملات", icon: Megaphone },
   { href: "/messages", label: "المراسلات", icon: Mail },
   { href: "/tasks", label: "المهام والعمليات", icon: ListChecks },

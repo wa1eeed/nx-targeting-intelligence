@@ -6,13 +6,15 @@ import { getSettings } from "@/lib/services/settings";
 import { getEmailProvider } from "@/lib/email/provider";
 import { env } from "@/lib/env";
 import { SettingsForm } from "./settings-form";
+import { CopyField } from "@/components/ui/copy-field";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
   const settings = await getSettings();
   const providerReady = getEmailProvider().configured;
-  const mcpUrl = `${env.appUrl.replace(/\/$/, "")}/api/mcp`;
+  const base = env.appUrl.replace(/\/$/, "");
+  const connectorUrl = env.mcpToken ? `${base}/api/mcp/${env.mcpToken}` : `${base}/api/mcp/<MCP_TOKEN>`;
 
   return (
     <div>
@@ -30,23 +32,32 @@ export default async function SettingsPage() {
         <div className="space-y-5">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Plug className="size-4 text-primary" />ربط MCP</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Plug className="size-4 text-primary" />ربط Claude (MCP)</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm">
+            <CardContent className="space-y-4 text-sm">
               <div>
-                <div className="text-xs text-muted-foreground mb-1">نقطة النهاية (Remote MCP)</div>
-                <code className="block font-mono text-xs bg-muted rounded-md p-2 break-all" dir="ltr">{mcpUrl}</code>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-xs text-muted-foreground">رابط الموصّل (انسخه كما هو)</span>
+                  {env.mcpToken ? <Badge variant="success">جاهز</Badge> : <Badge variant="danger">الرمز غير مُعد</Badge>}
+                </div>
+                <CopyField value={connectorUrl} />
               </div>
+
               <div>
-                <div className="text-xs text-muted-foreground mb-1">المصادقة</div>
-                <code className="block font-mono text-xs bg-muted rounded-md p-2" dir="ltr">Authorization: Bearer &lt;MCP_TOKEN&gt;</code>
+                <div className="text-xs font-medium mb-1.5">خطوات الربط في Claude</div>
+                <ol className="text-xs text-muted-foreground space-y-1.5 leading-relaxed list-decimal pr-4">
+                  <li>في Claude: <span className="text-foreground">Settings → Connectors → Add custom connector</span>.</li>
+                  <li>الاسم: <span className="text-foreground">NX Targeting</span>، والرابط: الصق الرابط أعلاه كاملاً.</li>
+                  <li><span className="text-foreground">بدون</span> إضافة أي Header و<span className="text-foreground">بدون</span> OAuth.</li>
+                  <li>اضغط Add. إن ظهر «Couldn't determine sign-in» فاضغط <span className="text-foreground">Continue anyway</span>.</li>
+                  <li>لا تضغط زر Connect الأسود — يُفترض أن يظهر متّصلاً مباشرة.</li>
+                </ol>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">حالة الرمز:</span>
-                {env.mcpToken ? <Badge variant="success">مُعد</Badge> : <Badge variant="danger">غير مُعد</Badge>}
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                أضف هذه النقطة كـ Custom Connector في Claude، مع الرمز في المتغير <code className="font-mono">MCP_TOKEN</code>.
+
+              <p className="text-[11px] text-muted-foreground leading-relaxed border-t border-border pt-3">
+                الرمز مضمّن في الرابط، فعامله كسرّ. لمختبِر MCP أو curl يمكن استخدام
+                <code className="font-mono mx-1">{base}/api/mcp</code> مع ترويسة
+                <code className="font-mono mx-1" dir="ltr">Authorization: Bearer &lt;token&gt;</code>.
               </p>
             </CardContent>
           </Card>

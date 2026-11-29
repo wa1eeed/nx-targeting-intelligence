@@ -1,0 +1,211 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  ArrowRight,
+  Building2,
+  Target,
+  Mail,
+  ListChecks,
+  Activity as ActivityIcon,
+  Sparkles,
+  CalendarClock,
+  CheckCircle2,
+  FileText,
+  StickyNote,
+  RefreshCw,
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/page-header";
+import { OpportunityStatusBadge, PriorityBadge, TaskStatusBadge, EmailStatusBadge, taskStatusLabel } from "@/lib/labels";
+import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
+import { getOpportunity } from "@/lib/services/opportunities";
+import { listCampaigns } from "@/lib/services/campaigns";
+import { EditOpportunity, DeleteOpportunity, AddTask, AddNote } from "./opportunity-actions";
+
+export const dynamic = "force-dynamic";
+
+const activityIcon: Record<string, React.ReactNode> = {
+  created: <Sparkles className="size-3.5" />,
+  status_change: <RefreshCw className="size-3.5" />,
+  note: <StickyNote className="size-3.5" />,
+  email: <Mail className="size-3.5" />,
+  task: <ListChecks className="size-3.5" />,
+  update: <RefreshCw className="size-3.5" />,
+};
+
+function Detail({ label, value }: { label: string; value?: string | null }) {
+  if (!value) return null;
+  return (
+    <div className="py-2">
+      <div className="text-xs text-muted-foreground mb-0.5">{label}</div>
+      <div className="text-sm leading-relaxed whitespace-pre-wrap">{value}</div>
+    </div>
+  );
+}
+
+export default async function OpportunityDetail({ params }: { params: { id: string } }) {
+  const [o, campaigns] = await Promise.all([getOpportunity(params.id), listCampaigns()]);
+  if (!o) notFound();
+
+  const evidence = Array.isArray(o.evidence) ? (o.evidence as any[]) : [];
+
+  // Build a merged timeline: activities + emails (correspondence).
+  const timeline = [
+    ...o.activities.map((a) => ({ at: a.createdAt, type: a.type, summary: a.summary })),
+    ...o.emails.map((e) => ({
+      at: e.createdAt,
+      type: "email",
+      summary: `${e.direction === "Inbound" ? "رسالة واردة" : "رسالة صادرة"}: ${e.subject}`,
+    })),
+  ].sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime());
+
+  return (
+    <div>
+      <Link href="/opportunities" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4">
+        <ArrowRight className="size-4" />
+        عودة إلى الفرص
+      </Link>
+
+      <PageHeader
+        icon={<Target className="size-5" />}
+        title={o.need}
+        description={undefined}
+        action={
+          <div className="flex items-center gap-1">
+            <EditOpportunity opp={o} campaigns={campaigns.map((c) => ({ id: c.id, name: c.name }))} />
+            <DeleteOpportunity id={o.id} />
+          </div>
+        }
+      />
+
+      <div className="flex items-center gap-2 flex-wrap -mt-2 mb-6">
+        {o.company ? (
+          <Link href={`/targeting/${o.companyId}`}>
+            <Badge variant="secondary" className="gap-1"><Building2 className="size-3" />{o.company.nameAr || o.company.nameEn}</Badge>
+          </Link>
+        ) : null}
+        <PriorityBadge priority={o.priority} />
+        <OpportunityStatusBadge status={o.status} />
+        <Badge variant="muted">تأهيل {o.qualificationScore}٪ · ثقة {o.confidence}٪</Badge>
+        {o.estimatedValue ? <Badge variant="muted">{o.estimatedValue.toLocaleString("en")} {o.currency}</Badge> : null}
+        {o.campaign ? <Badge variant="outline">{o.campaign.name}</Badge> : null}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="lg:col-span-2 space-y-5">
+          <Card>
+            <CardHeader><CardTitle>التفاصيل</CardTitle></CardHeader>
+            <CardContent className="divide-y divide-border/60">
+              <Detail label="المنتج/الخدمة المناسبة" value={o.product} />
+              <Detail label="سبب الاستهداف" value={o.targetingReason} />
+              <Detail label="استراتيجية التواصل" value={o.outreachStrategy} />
+              <div className="py-2 flex items-center gap-2 text-sm">
+                <CalendarClock className="size-4 text-muted-foreground" />
+                <span className="text-muted-foreground">الإجراء التالي:</span>
+                <span>{o.nextAction || "—"}</span>
+                {o.followupAt ? <Badge variant="warning" className="mr-auto">متابعة {formatDate(o.followupAt)}</Badge> : null}
+              </div>
+              <Detail label="ملاحظات" value={o.notes} />
+            </CardContent>
+          </Card>
+
+          {evidence.length ? (
+            <Card>
+              <CardHeader><CardTitle className="flex items-center gap-2"><FileText className="size-4 text-primary" />الأدلة</CardTitle></CardHeader>
+              <CardContent>
+                <ul className="space-y-2">
+                  {evidence.map((ev, i) => (
+                    <li key={i} className="text-sm">
+                      <span>{ev.text}</span>
+                      {ev.url ? <a href={ev.url} target="_blank" rel="noreferrer" dir="ltr" className="text-primary hover:underline mr-2 break-all">{ev.url}</a> : null}
+                      {ev.date ? <span className="text-[11px] text-muted-foreground"> · {ev.date}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2"><ListChecks className="size-4 text-primary" />المهام ({o.tasks.length})</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              <AddTask opportunityId={o.id} />
+              {o.tasks.length ? (
+                <div className="divide-y divide-border">
+                  {o.tasks.map((t) => (
+                    <div key={t.id} className="py-2.5 flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-sm">{t.instructions}</div>
+                        <div className="text-[11px] text-muted-foreground" title={new Date(t.createdAt).toISOString()}>{timeAgo(t.createdAt)}</div>
+                      </div>
+                      <TaskStatusBadge status={t.status} />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">لا مهام بعد.</p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />سجل المراسلات ({o.emails.length})</CardTitle></CardHeader>
+            <CardContent>
+              {o.emails.length ? (
+                <div className="divide-y divide-border">
+                  {o.emails.map((e) => (
+                    <div key={e.id} className="py-2.5 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-sm truncate">{e.subject}</div>
+                        <div className="text-[11px] text-muted-foreground" dir="ltr">
+                          {e.direction === "Inbound" ? "← " : "→ "}{e.toEmail} · {formatDateTime(e.createdAt)}
+                        </div>
+                      </div>
+                      <EmailStatusBadge status={e.status} />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">لا مراسلات مرتبطة بهذه الفرصة بعد.</p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Timeline */}
+        <div className="space-y-5">
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2"><ActivityIcon className="size-4 text-primary" />التايم‑لاين</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <AddNote opportunityId={o.id} />
+              {timeline.length ? (
+                <ol className="relative border-r border-border pr-4 space-y-4">
+                  {timeline.map((ev, i) => (
+                    <li key={i} className="relative">
+                      <span className="absolute -right-[22px] top-0.5 flex size-5 items-center justify-center rounded-full bg-primary/10 text-primary">
+                        {activityIcon[ev.type] ?? <CheckCircle2 className="size-3.5" />}
+                      </span>
+                      <div className="text-sm leading-snug">{ev.summary}</div>
+                      <div className="text-[11px] text-muted-foreground" title={new Date(ev.at).toISOString()}>{timeAgo(ev.at)}</div>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="text-sm text-muted-foreground">لا نشاط بعد. ستظهر هنا تغيّرات الحالة والملاحظات والمراسلات.</p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle>معلومات</CardTitle></CardHeader>
+            <CardContent className="text-sm space-y-1.5">
+              <div className="flex justify-between"><span className="text-muted-foreground">أُنشئت</span><span title={new Date(o.createdAt).toISOString()}>{formatDateTime(o.createdAt)}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">آخر تحديث</span><span title={new Date(o.updatedAt).toISOString()}>{timeAgo(o.updatedAt)}</span></div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -9,6 +9,7 @@ export async function createTask(input: {
   type?: TaskType;
   priority?: string;
   campaignId?: string | null;
+  opportunityId?: string | null;
   createdBy?: OperationSource;
 }) {
   return prisma.task.create({
@@ -17,6 +18,7 @@ export async function createTask(input: {
       type: input.type ?? "Research",
       priority: (input.priority as any) ?? "Medium",
       campaignId: input.campaignId ?? undefined,
+      opportunityId: input.opportunityId ?? undefined,
       createdBy: input.createdBy ?? "ui",
     },
   });

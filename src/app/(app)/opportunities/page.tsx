@@ -1,0 +1,131 @@
+import Link from "next/link";
+import { Target, Search, ArrowLeft } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader, EmptyState } from "@/components/page-header";
+import { Input, Select } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { OpportunityStatusBadge, PriorityBadge } from "@/lib/labels";
+import { timeAgo } from "@/lib/utils";
+import { listOpportunities } from "@/lib/services/opportunities";
+import { listCampaigns } from "@/lib/services/campaigns";
+
+export const dynamic = "force-dynamic";
+
+export default async function OpportunitiesPage({
+  searchParams,
+}: {
+  searchParams: { q?: string; status?: string; priority?: string; campaignId?: string; sort?: string };
+}) {
+  const [{ items, total }, campaigns] = await Promise.all([
+    listOpportunities({
+      query: searchParams.q,
+      status: searchParams.status,
+      priority: searchParams.priority,
+      campaignId: searchParams.campaignId,
+      orderBy: (searchParams.sort as any) || "priority",
+      take: 100,
+    }),
+    listCampaigns(),
+  ]);
+
+  return (
+    <div>
+      <PageHeader
+        icon={<Target className="size-5" />}
+        title="الفرص"
+        description="كل الفرص المؤهّلة في مكان واحد — افرز، صفِّ، وافتح أي فرصة لإدارتها بالتفصيل."
+      />
+
+      <Card className="mb-4">
+        <CardContent className="pt-4">
+          <form method="get" className="flex flex-wrap items-end gap-2">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+              <Input name="q" defaultValue={searchParams.q} placeholder="ابحث بالاحتياج أو اسم الشركة" className="pr-9" />
+            </div>
+            <Select name="status" defaultValue={searchParams.status ?? ""} className="w-auto">
+              <option value="">كل الحالات</option>
+              <option value="New">جديدة</option>
+              <option value="Qualified">مؤهلة</option>
+              <option value="Contacted">تم التواصل</option>
+              <option value="Replied">ردّ وارد</option>
+              <option value="Won">مكسوبة</option>
+              <option value="Lost">خاسرة</option>
+              <option value="OnHold">معلقة</option>
+            </Select>
+            <Select name="priority" defaultValue={searchParams.priority ?? ""} className="w-auto">
+              <option value="">كل الأولويات</option>
+              <option value="Urgent">عاجلة</option>
+              <option value="High">عالية</option>
+              <option value="Medium">متوسطة</option>
+              <option value="Low">منخفضة</option>
+            </Select>
+            <Select name="campaignId" defaultValue={searchParams.campaignId ?? ""} className="w-auto">
+              <option value="">كل الحملات</option>
+              {campaigns.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </Select>
+            <Select name="sort" defaultValue={searchParams.sort ?? "priority"} className="w-auto">
+              <option value="priority">الأولوية</option>
+              <option value="score">الأعلى تأهيلاً</option>
+              <option value="value">الأعلى قيمة</option>
+              <option value="recent">الأحدث</option>
+            </Select>
+            <Button type="submit" variant="secondary">تطبيق</Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-0">
+          {items.length ? (
+            <div className="divide-y divide-border">
+              <div className="hidden md:flex items-center gap-3 px-4 py-2.5 text-[11px] text-muted-foreground font-medium bg-muted/40">
+                <span className="flex-1">الفرصة / الشركة</span>
+                <span className="w-14 text-center">التأهيل</span>
+                <span className="w-20 text-center">الأولوية</span>
+                <span className="w-24 text-center">الحالة</span>
+                <span className="w-24 text-left">القيمة</span>
+                <span className="w-20 text-left">آخر تحديث</span>
+              </div>
+              {items.map((o) => (
+                <Link
+                  key={o.id}
+                  href={`/opportunities/${o.id}`}
+                  className="flex items-center gap-3 px-4 py-3 hover:bg-accent transition-colors"
+                >
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium truncate">{o.need}</div>
+                    <div className="text-xs text-muted-foreground truncate">
+                      {o.company?.nameAr || o.company?.nameEn}
+                      {o.campaign ? ` · ${o.campaign.name}` : ""}
+                    </div>
+                  </div>
+                  <span className="w-14 text-center text-sm tabular-nums">{o.qualificationScore}٪</span>
+                  <span className="w-20 flex justify-center"><PriorityBadge priority={o.priority} /></span>
+                  <span className="w-24 flex justify-center"><OpportunityStatusBadge status={o.status} /></span>
+                  <span className="w-24 text-left text-xs tabular-nums text-muted-foreground">
+                    {o.estimatedValue ? `${o.estimatedValue.toLocaleString("en")} ${o.currency || ""}` : "—"}
+                  </span>
+                  <span className="w-20 text-left text-[11px] text-muted-foreground" title={new Date(o.updatedAt).toISOString()}>
+                    {timeAgo(o.updatedAt)}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="p-6">
+              <EmptyState
+                icon={<Target className="size-6" />}
+                title="لا توجد فرص مطابقة"
+                description="غيّر الفلاتر، أو كلّف Claude بجولة بحث لتسجيل فرص مؤهلة."
+              />
+            </div>
+          )}
+        </CardContent>
+      </Card>
+      <p className="text-xs text-muted-foreground mt-3">{total} فرصة</p>
+    </div>
+  );
+}

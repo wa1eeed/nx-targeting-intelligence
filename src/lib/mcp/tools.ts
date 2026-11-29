@@ -259,7 +259,7 @@ export const tools: McpTool[] = [
       notes: z.string().optional(),
     }),
     handler: async (a) => {
-      const r = await upsertOpportunity(a);
+      const r = await upsertOpportunity(a, "mcp");
       return { id: r.opportunity.id, created: r.created };
     },
   },
@@ -277,7 +277,7 @@ export const tools: McpTool[] = [
     }),
     handler: async (a) => {
       const { id, ...rest } = a;
-      const o = await updateOpportunity(id, rest);
+      const o = await updateOpportunity(id, rest, "mcp");
       return { id: o.id, status: o.status };
     },
   },

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import type { Prisma } from "@prisma/client";
+import type { OperationSource, Prisma } from "@prisma/client";
+import { logActivity } from "./activity";
 
 export type OpportunityInput = Partial<{
   id: string;
@@ -50,9 +51,16 @@ function clean(input: OpportunityInput) {
 }
 
 /** Create or update. De-dups a new opportunity by (companyId + need). */
-export async function upsertOpportunity(input: OpportunityInput) {
+export async function upsertOpportunity(input: OpportunityInput, source: OperationSource = "ui") {
   if (input.id) {
-    return { opportunity: await prisma.opportunity.update({ where: { id: input.id }, data: clean(input) }), created: false };
+    const before = await prisma.opportunity.findUnique({ where: { id: input.id } });
+    const opportunity = await prisma.opportunity.update({ where: { id: input.id }, data: clean(input) });
+    if (before && input.status && before.status !== input.status) {
+      await logActivity({ type: "status_change", summary: `تغيّرت الحالة: ${before.status} ← ${input.status}`, opportunityId: opportunity.id, companyId: opportunity.companyId, source });
+    } else {
+      await logActivity({ type: "update", summary: "تحديث الفرصة", opportunityId: opportunity.id, companyId: opportunity.companyId, source });
+    }
+    return { opportunity, created: false };
   }
   if (!input.companyId) throw new Error("companyId is required");
   if (!input.need) throw new Error("need is required");
@@ -61,7 +69,9 @@ export async function upsertOpportunity(input: OpportunityInput) {
     where: { companyId: input.companyId, need: { equals: input.need, mode: "insensitive" } },
   });
   if (existing) {
-    return { opportunity: await prisma.opportunity.update({ where: { id: existing.id }, data: clean(input) }), created: false };
+    const opportunity = await prisma.opportunity.update({ where: { id: existing.id }, data: clean(input) });
+    await logActivity({ type: "update", summary: "تحديث الفرصة", opportunityId: opportunity.id, companyId: opportunity.companyId, source });
+    return { opportunity, created: false };
   }
   const opportunity = await prisma.opportunity.create({
     data: {
@@ -70,11 +80,38 @@ export async function upsertOpportunity(input: OpportunityInput) {
       ...clean(input),
     } as Prisma.OpportunityUncheckedCreateInput,
   });
+  await logActivity({ type: "created", summary: `أُنشئت الفرصة: ${opportunity.need}`, opportunityId: opportunity.id, companyId: opportunity.companyId, source });
   return { opportunity, created: true };
 }
 
-export async function updateOpportunity(id: string, input: OpportunityInput) {
-  return prisma.opportunity.update({ where: { id }, data: clean(input) });
+export async function updateOpportunity(id: string, input: OpportunityInput, source: OperationSource = "ui") {
+  const before = await prisma.opportunity.findUnique({ where: { id } });
+  const opportunity = await prisma.opportunity.update({ where: { id }, data: clean(input) });
+  if (before && input.status && before.status !== input.status) {
+    await logActivity({ type: "status_change", summary: `تغيّرت الحالة: ${before.status} ← ${input.status}`, opportunityId: id, companyId: opportunity.companyId, source });
+  } else {
+    await logActivity({ type: "update", summary: "تحديث الفرصة", opportunityId: id, companyId: opportunity.companyId, source });
+  }
+  return opportunity;
+}
+
+export async function getOpportunity(id: string) {
+  return prisma.opportunity.findUnique({
+    where: { id },
+    include: {
+      company: true,
+      campaign: true,
+      emails: { orderBy: { createdAt: "desc" }, take: 50 },
+      tasks: { orderBy: { createdAt: "desc" } },
+      activities: { orderBy: { createdAt: "desc" }, take: 100 },
+    },
+  });
+}
+
+export async function deleteOpportunity(id: string) {
+  const opp = await prisma.opportunity.findUnique({ where: { id } });
+  await prisma.opportunity.delete({ where: { id } });
+  return opp;
 }
 
 export async function listOpportunities(opts: {
@@ -83,6 +120,8 @@ export async function listOpportunities(opts: {
   campaignId?: string;
   companyId?: string;
   minScore?: number;
+  query?: string;
+  orderBy?: "recent" | "score" | "value" | "priority";
   take?: number;
   skip?: number;
 }) {
@@ -92,14 +131,29 @@ export async function listOpportunities(opts: {
   if (opts.campaignId) where.campaignId = opts.campaignId;
   if (opts.companyId) where.companyId = opts.companyId;
   if (typeof opts.minScore === "number") where.qualificationScore = { gte: opts.minScore };
+  if (opts.query) {
+    where.OR = [
+      { need: { contains: opts.query, mode: "insensitive" } },
+      { company: { nameEn: { contains: opts.query, mode: "insensitive" } } },
+      { company: { nameAr: { contains: opts.query, mode: "insensitive" } } },
+    ];
+  }
 
-  const take = Math.min(opts.take ?? 25, 100);
+  const order: Record<string, Prisma.OpportunityOrderByWithRelationInput[]> = {
+    recent: [{ updatedAt: "desc" }],
+    score: [{ qualificationScore: "desc" }],
+    value: [{ estimatedValue: "desc" }],
+    priority: [{ priority: "desc" }, { qualificationScore: "desc" }, { updatedAt: "desc" }],
+  };
+  const orderBy = order[opts.orderBy ?? "priority"];
+
+  const take = Math.min(opts.take ?? 50, 100);
   const [items, total] = await Promise.all([
     prisma.opportunity.findMany({
       where,
       take,
       skip: opts.skip ?? 0,
-      orderBy: [{ priority: "desc" }, { qualificationScore: "desc" }, { updatedAt: "desc" }],
+      orderBy,
       include: { company: true, campaign: true },
     }),
     prisma.opportunity.count({ where }),
