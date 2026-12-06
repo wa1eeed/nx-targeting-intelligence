@@ -63,6 +63,7 @@ export type CompanyInput = Partial<{
   socialLinks: Record<string, string>;
   contactFormUrl: string;
   supplierRegUrl: string;
+  mapsUrl: string;
   discoverySource: string;
   claudeAnalysis: string;
   fitScore: number;
@@ -127,6 +128,7 @@ export async function upsertCompany(input: CompanyInput) {
   if (input.socialLinks) (data as any).socialLinks = input.socialLinks;
   assign("contactFormUrl", input.contactFormUrl);
   assign("supplierRegUrl", input.supplierRegUrl);
+  assign("mapsUrl", input.mapsUrl);
   assign("discoverySource", input.discoverySource);
   assign("claudeAnalysis", input.claudeAnalysis);
   if (typeof input.fitScore === "number") (data as any).fitScore = input.fitScore;

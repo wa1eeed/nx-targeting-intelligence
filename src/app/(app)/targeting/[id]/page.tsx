@@ -14,11 +14,20 @@ import {
   Link2,
   Building2,
   FileText,
+  Linkedin,
+  Twitter,
+  Instagram,
+  Facebook,
+  Youtube,
+  Ghost,
+  Music2,
+  ClipboardList,
+  ExternalLink,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CompletenessBar } from "@/components/ui/completeness-bar";
-import { FitBadge, OpportunityStatusBadge, PriorityBadge, EmailStatusBadge } from "@/lib/labels";
+import { FitBadge, OpportunityStatusBadge, PriorityBadge, EmailStatusBadge, opportunityStatusLabel } from "@/lib/labels";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { getCompany } from "@/lib/services/companies";
 import { AddContact } from "./add-contact";
@@ -27,50 +36,45 @@ import { EditCompany } from "./edit-company";
 
 export const dynamic = "force-dynamic";
 
-/** One contact channel tile — clickable when it has a value, muted when empty. */
-function Channel({
-  icon,
-  label,
-  value,
-  href,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value?: string | null;
-  href?: string;
-}) {
+const SOCIAL: Record<string, { icon: any; label: string; color: string }> = {
+  linkedin: { icon: Linkedin, label: "لينكدإن", color: "#0a66c2" },
+  x: { icon: Twitter, label: "X", color: "#1d9bf0" },
+  instagram: { icon: Instagram, label: "إنستغرام", color: "#e1306c" },
+  facebook: { icon: Facebook, label: "فيسبوك", color: "#1877f2" },
+  youtube: { icon: Youtube, label: "يوتيوب", color: "#ff0000" },
+  snapchat: { icon: Ghost, label: "سناب شات", color: "#f7b500" },
+  tiktok: { icon: Music2, label: "تيك توك", color: "#69c9d0" },
+};
+
+function normUrl(u?: string | null) {
+  if (!u) return undefined;
+  return u.startsWith("http") ? u : `https://${u}`;
+}
+
+function Channel({ icon, label, value, href }: { icon: React.ReactNode; label: string; value?: string | null; href?: string }) {
   const has = !!value;
   const body = (
-    <div
-      className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${
-        has ? "border-border hover:border-primary/50 hover:bg-accent" : "border-dashed border-border/70"
-      }`}
-    >
-      <span className={has ? "text-primary" : "text-muted-foreground/50"}>{icon}</span>
+    <div className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${has ? "border-border hover:border-primary/50 hover:bg-accent" : "border-dashed border-border/70"}`}>
+      <span className={has ? "text-primary" : "text-muted-foreground/40"}>{icon}</span>
       <div className="min-w-0">
         <div className="text-[11px] text-muted-foreground">{label}</div>
-        <div className={`text-sm truncate ${has ? "" : "text-muted-foreground/60"}`} dir={has ? "ltr" : "rtl"}>
-          {value || "غير متوفر"}
-        </div>
+        <div className={`text-sm truncate ${has ? "" : "text-muted-foreground/60"}`} dir={has ? "ltr" : "rtl"}>{value || "غير متوفر"}</div>
       </div>
     </div>
   );
-  if (has && href) {
-    return (
-      <a href={href} target="_blank" rel="noreferrer" className="block">
-        {body}
-      </a>
-    );
-  }
-  return body;
+  return has && href ? <a href={href} target="_blank" rel="noreferrer" className="block">{body}</a> : body;
 }
 
-function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value?: string | null }) {
+function InfoRow({ icon, label, value, href }: { icon: React.ReactNode; label: string; value?: string | null; href?: string }) {
   return (
     <div className="flex items-start gap-2.5 text-sm py-1.5">
       <span className="text-muted-foreground shrink-0 mt-0.5">{icon}</span>
-      <span className="text-muted-foreground w-24 shrink-0">{label}</span>
-      <span dir="auto" className={value ? "" : "text-muted-foreground/60"}>{value || "—"}</span>
+      <span className="text-muted-foreground w-20 shrink-0">{label}</span>
+      {href && value ? (
+        <a href={href} target="_blank" rel="noreferrer" dir="ltr" className="text-primary hover:underline truncate">{value}</a>
+      ) : (
+        <span dir="auto" className={value ? "truncate" : "text-muted-foreground/60"}>{value || "—"}</span>
+      )}
     </div>
   );
 }
@@ -80,14 +84,35 @@ export default async function CompanyProfile({ params }: { params: { id: string 
   if (!c) notFound();
 
   const sources = Array.isArray(c.dataSources) ? (c.dataSources as any[]) : [];
+  const social = (c.socialLinks ?? {}) as Record<string, string>;
+  const socialEntries = Object.entries(social).filter(([k, v]) => SOCIAL[k] && v);
   const waHref = c.whatsappLink || (c.whatsapp ? `https://wa.me/${c.whatsapp.replace(/[^0-9]/g, "")}` : undefined);
-  const siteHref = c.website ? (c.website.startsWith("http") ? c.website : `https://${c.website}`) : undefined;
+  const siteHref = normUrl(c.website);
+  const mapsHref =
+    c.mapsUrl ||
+    (c.city || c.address
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+          [c.nameEn, c.address || c.city, c.country].filter(Boolean).join(" "),
+        )}`
+      : undefined);
+
+  // Per-company mini funnel
+  const stages = ["Qualified", "Contacted", "Replied", "Won"] as const;
+  const stageCount = (s: string) => c.opportunities.filter((o) => o.status === s).length;
+  const maxStage = Math.max(1, ...stages.map(stageCount));
+
+  const RoundLink = ({ href, title, children, color }: { href: string; title: string; children: React.ReactNode; color?: string }) => (
+    <a href={href} target="_blank" rel="noreferrer" title={title}
+      className="flex size-9 items-center justify-center rounded-full border border-border bg-card hover:bg-accent transition-colors"
+      style={color ? { color } : undefined}>
+      {children}
+    </a>
+  );
 
   return (
     <div>
       <Link href="/targeting" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4">
-        <ArrowRight className="size-4" />
-        عودة إلى الاستهداف
+        <ArrowRight className="size-4" />عودة إلى الاستهداف
       </Link>
 
       {/* Header */}
@@ -105,15 +130,23 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                 <div className="flex items-center gap-2 flex-wrap mt-2">
                   <FitBadge rating={c.fitRating} />
                   {c.sector ? <Badge variant="secondary">{c.sector}</Badge> : null}
-                  {c.city || c.country ? (
-                    <Badge variant="muted">
-                      <MapPin className="size-3 ml-1" />
-                      {[c.city, c.country].filter(Boolean).join("، ")}
-                    </Badge>
-                  ) : null}
+                  {c.city || c.country ? <Badge variant="muted"><MapPin className="size-3 ml-1" />{[c.city, c.country].filter(Boolean).join("، ")}</Badge> : null}
                   {c.companySize ? <Badge variant="muted"><Users className="size-3 ml-1" />{c.companySize}</Badge> : null}
                 </div>
                 {c.activity ? <p className="text-sm text-muted-foreground mt-2 max-w-2xl">{c.activity}</p> : null}
+
+                {/* quick links row */}
+                <div className="flex items-center gap-2 flex-wrap mt-3">
+                  {siteHref ? <RoundLink href={siteHref} title="الموقع الإلكتروني"><Globe className="size-4" /></RoundLink> : null}
+                  {mapsHref ? <RoundLink href={mapsHref} title="خرائط قوقل" color="#1a73e8"><MapPin className="size-4" /></RoundLink> : null}
+                  {waHref ? <RoundLink href={waHref} title="واتساب" color="#25d366"><MessageCircle className="size-4" /></RoundLink> : null}
+                  {socialEntries.map(([k, v]) => {
+                    const S = SOCIAL[k];
+                    const Icon = S.icon;
+                    return <RoundLink key={k} href={normUrl(v)!} title={S.label} color={S.color}><Icon className="size-4" /></RoundLink>;
+                  })}
+                  {c.contactFormUrl ? <RoundLink href={normUrl(c.contactFormUrl)!} title="نموذج التواصل"><ClipboardList className="size-4" /></RoundLink> : null}
+                </div>
               </div>
             </div>
             <div className="flex flex-col items-end gap-3">
@@ -131,15 +164,15 @@ export default async function CompanyProfile({ params }: { params: { id: string 
         <div className="lg:col-span-2 space-y-5">
           {/* Contact channels */}
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Phone className="size-4 text-primary" />قنوات التواصل</CardTitle>
-            </CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Phone className="size-4 text-primary" />قنوات التواصل</CardTitle></CardHeader>
             <CardContent>
               <div className="grid sm:grid-cols-2 gap-2.5">
                 <Channel icon={<Globe className="size-4" />} label="الموقع الإلكتروني" value={c.website} href={siteHref} />
+                <Channel icon={<MapPin className="size-4" />} label="الموقع على الخريطة" value={mapsHref ? "خرائط قوقل" : null} href={mapsHref} />
                 <Channel icon={<Mail className="size-4" />} label="البريد الرئيسي" value={c.email} href={c.email ? `mailto:${c.email}` : undefined} />
                 <Channel icon={<Mail className="size-4" />} label="بريد المبيعات" value={c.salesEmail} href={c.salesEmail ? `mailto:${c.salesEmail}` : undefined} />
                 <Channel icon={<Mail className="size-4" />} label="بريد المشتريات" value={c.procurementEmail} href={c.procurementEmail ? `mailto:${c.procurementEmail}` : undefined} />
+                <Channel icon={<Mail className="size-4" />} label="بريد الإدارة" value={c.adminEmail} href={c.adminEmail ? `mailto:${c.adminEmail}` : undefined} />
                 <Channel icon={<Phone className="size-4" />} label="الهاتف الثابت" value={c.phone} href={c.phone ? `tel:${c.phone}` : undefined} />
                 <Channel icon={<Smartphone className="size-4" />} label="الجوال" value={c.mobile} href={c.mobile ? `tel:${c.mobile}` : undefined} />
                 <Channel icon={<MessageCircle className="size-4" />} label="واتساب" value={c.whatsapp} href={waHref} />
@@ -148,14 +181,35 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             </CardContent>
           </Card>
 
+          {/* Mini funnel */}
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />مسار البيع لهذه الشركة</CardTitle></CardHeader>
+            <CardContent>
+              {c.opportunities.length ? (
+                <div className="space-y-2.5">
+                  {stages.map((s) => {
+                    const n = stageCount(s);
+                    return (
+                      <div key={s} className="flex items-center gap-3">
+                        <span className="w-20 text-xs text-muted-foreground shrink-0">{opportunityStatusLabel[s]}</span>
+                        <div className="flex-1 h-5 rounded-md bg-muted overflow-hidden">
+                          <div className="h-full bg-primary/70 rounded-md transition-all" style={{ width: `${(n / maxStage) * 100}%` }} />
+                        </div>
+                        <span className="w-6 text-sm tabular-nums text-left">{n}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">لا فرص بعد لرسم المسار.</p>
+              )}
+            </CardContent>
+          </Card>
+
           {c.claudeAnalysis ? (
             <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Sparkles className="size-4 text-primary" />تحليل Claude</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">{c.claudeAnalysis}</p>
-              </CardContent>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Sparkles className="size-4 text-primary" />تحليل Claude</CardTitle></CardHeader>
+              <CardContent><p className="text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">{c.claudeAnalysis}</p></CardContent>
             </Card>
           ) : null}
 
@@ -168,7 +222,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
               {c.opportunities.length ? (
                 <div className="space-y-3">
                   {c.opportunities.map((o) => (
-                    <div key={o.id} className="rounded-lg border border-border p-3">
+                    <Link key={o.id} href={`/opportunities/${o.id}`} className="block rounded-lg border border-border p-3 hover:border-primary/50 hover:bg-accent/40 transition-colors">
                       <div className="flex items-center justify-between gap-2 mb-1">
                         <div className="font-medium text-sm">{o.need}</div>
                         <div className="flex items-center gap-2 shrink-0">
@@ -177,10 +231,8 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                           <OpportunityStatusBadge status={o.status} />
                         </div>
                       </div>
-                      {o.targetingReason ? <p className="text-xs text-muted-foreground leading-relaxed">{o.targetingReason}</p> : null}
-                      {o.product ? <div className="text-xs mt-1">المنتج المناسب: <span className="text-foreground">{o.product}</span></div> : null}
-                      {o.nextAction ? <div className="text-xs mt-1 text-muted-foreground">الإجراء التالي: {o.nextAction}{o.followupAt ? ` (${formatDate(o.followupAt)})` : ""}</div> : null}
-                    </div>
+                      {o.nextAction ? <div className="text-xs text-muted-foreground">الإجراء التالي: {o.nextAction}{o.followupAt ? ` (${formatDate(o.followupAt)})` : ""}</div> : null}
+                    </Link>
                   ))}
                 </div>
               ) : (
@@ -219,9 +271,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />المراسلات</CardTitle>
-            </CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />المراسلات</CardTitle></CardHeader>
             <CardContent>
               {c.emails.length ? (
                 <div className="divide-y divide-border">
@@ -229,9 +279,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                     <div key={e.id} className="py-2.5 flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <div className="text-sm truncate">{e.subject}</div>
-                        <div className="text-[11px] text-muted-foreground" dir="ltr">
-                          {e.direction === "Inbound" ? "← " : "→ "}{e.toEmail} · {formatDateTime(e.createdAt)}
-                        </div>
+                        <div className="text-[11px] text-muted-foreground" dir="ltr">{e.direction === "Inbound" ? "← " : "→ "}{e.toEmail} · {formatDateTime(e.createdAt)}</div>
                       </div>
                       <EmailStatusBadge status={e.status} />
                     </div>
@@ -249,13 +297,34 @@ export default async function CompanyProfile({ params }: { params: { id: string 
           <Card>
             <CardHeader><CardTitle>معلومات</CardTitle></CardHeader>
             <CardContent className="divide-y divide-border/60">
-              <InfoRow icon={<MapPin className="size-4" />} label="العنوان" value={c.address || [c.city, c.region, c.country].filter(Boolean).join("، ")} />
+              <InfoRow icon={<MapPin className="size-4" />} label="العنوان" value={c.address || [c.city, c.region, c.country].filter(Boolean).join("، ")} href={mapsHref} />
+              <InfoRow icon={<Globe className="size-4" />} label="الموقع" value={c.website} href={siteHref} />
               <InfoRow icon={<Users className="size-4" />} label="الحجم" value={c.companySize} />
               <InfoRow icon={<Building2 className="size-4" />} label="النشاط" value={c.activity} />
-              <InfoRow icon={<Link2 className="size-4" />} label="تسجيل الموردين" value={c.supplierRegUrl} />
+              <InfoRow icon={<FileText className="size-4" />} label="السجل التجاري" value={c.commercialReg} />
+              <InfoRow icon={<Link2 className="size-4" />} label="تسجيل موردين" value={c.supplierRegUrl} href={normUrl(c.supplierRegUrl)} />
               <InfoRow icon={<Sparkles className="size-4" />} label="الاكتشاف" value={`${c.discoverySource || "—"} · ${formatDate(c.discoveredAt)}`} />
             </CardContent>
           </Card>
+
+          {socialEntries.length ? (
+            <Card>
+              <CardHeader><CardTitle>التواصل الاجتماعي</CardTitle></CardHeader>
+              <CardContent className="space-y-2">
+                {socialEntries.map(([k, v]) => {
+                  const S = SOCIAL[k];
+                  const Icon = S.icon;
+                  return (
+                    <a key={k} href={normUrl(v)!} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 text-sm hover:text-primary">
+                      <Icon className="size-4" style={{ color: S.color }} />
+                      <span>{S.label}</span>
+                      <ExternalLink className="size-3 text-muted-foreground mr-auto" />
+                    </a>
+                  );
+                })}
+              </CardContent>
+            </Card>
+          ) : null}
 
           <Card>
             <CardHeader><CardTitle>المصادر والتحقق</CardTitle></CardHeader>
@@ -264,9 +333,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                 <ul className="space-y-2">
                   {sources.map((s, i) => (
                     <li key={i} className="text-sm">
-                      <a href={s.url} target="_blank" rel="noreferrer" dir="ltr" className="text-primary hover:underline break-all">
-                        {s.label || s.url}
-                      </a>
+                      <a href={s.url} target="_blank" rel="noreferrer" dir="ltr" className="text-primary hover:underline break-all">{s.label || s.url}</a>
                       {s.verifiedAt ? <span className="text-[11px] text-muted-foreground"> · {formatDate(s.verifiedAt)}</span> : null}
                     </li>
                   ))}

@@ -207,6 +207,7 @@ model Company {
   socialLinks      Json    @default("{}")
   contactFormUrl   String?
   supplierRegUrl   String?
+  mapsUrl          String?
 
   discoverySource String?
   discoveredAt    DateTime @default(now())

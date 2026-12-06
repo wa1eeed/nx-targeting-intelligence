@@ -16,6 +16,7 @@ import { saveCompanyAction } from "@/lib/actions/companies";
 export function EditCompany({ company }: { company: any }) {
   const [open, setOpen] = useState(false);
   const c = company;
+  const social = (c.socialLinks ?? {}) as Record<string, string>;
   const SectionTitle = ({ children }: { children: React.ReactNode }) => (
     <div className="col-span-2 text-xs font-semibold text-muted-foreground mt-2 pb-1 border-b border-border">
       {children}
@@ -70,6 +71,24 @@ export function EditCompany({ company }: { company: any }) {
           <Field label="الجوال"><Input name="mobile" defaultValue={c.mobile ?? ""} dir="ltr" /></Field>
           <Field label="واتساب (رقم)"><Input name="whatsapp" defaultValue={c.whatsapp ?? ""} dir="ltr" /></Field>
           <Field label="رابط واتساب"><Input name="whatsappLink" defaultValue={c.whatsappLink ?? ""} dir="ltr" placeholder="https://wa.me/..." /></Field>
+
+          <SectionTitle>الموقع والروابط</SectionTitle>
+          <div className="col-span-2">
+            <Field label="رابط خرائط قوقل" hint="رابط الموقع الدقيق إن وُجد؛ وإلا يُولَّد رابط بحث تلقائياً من الاسم والمدينة.">
+              <Input name="mapsUrl" defaultValue={c.mapsUrl ?? ""} dir="ltr" placeholder="https://maps.google.com/..." />
+            </Field>
+          </div>
+          <Field label="رابط نموذج التواصل"><Input name="contactFormUrl" defaultValue={c.contactFormUrl ?? ""} dir="ltr" /></Field>
+          <Field label="رابط تسجيل الموردين"><Input name="supplierRegUrl" defaultValue={c.supplierRegUrl ?? ""} dir="ltr" /></Field>
+
+          <SectionTitle>حسابات التواصل الاجتماعي</SectionTitle>
+          <Field label="لينكدإن"><Input name="social_linkedin" defaultValue={social.linkedin ?? ""} dir="ltr" /></Field>
+          <Field label="X (تويتر)"><Input name="social_x" defaultValue={social.x ?? ""} dir="ltr" /></Field>
+          <Field label="إنستغرام"><Input name="social_instagram" defaultValue={social.instagram ?? ""} dir="ltr" /></Field>
+          <Field label="فيسبوك"><Input name="social_facebook" defaultValue={social.facebook ?? ""} dir="ltr" /></Field>
+          <Field label="سناب شات"><Input name="social_snapchat" defaultValue={social.snapchat ?? ""} dir="ltr" /></Field>
+          <Field label="تيك توك"><Input name="social_tiktok" defaultValue={social.tiktok ?? ""} dir="ltr" /></Field>
+          <Field label="يوتيوب"><Input name="social_youtube" defaultValue={social.youtube ?? ""} dir="ltr" /></Field>
 
           <SectionTitle>أخرى</SectionTitle>
           <div className="col-span-2">

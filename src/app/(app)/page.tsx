@@ -24,20 +24,30 @@ import {
   getDashboardStats,
   getPriorityOpportunities,
   getRecentOperations,
+  getFunnel,
 } from "@/lib/services/stats";
 import { getLatestBriefing } from "@/lib/services/briefings";
 import { getActiveCampaigns } from "@/lib/services/campaigns";
+import { AlertTriangle, Filter } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const [stats, briefing, priority, ops, campaigns] = await Promise.all([
+  const [stats, briefing, priority, ops, campaigns, funnel] = await Promise.all([
     getDashboardStats(),
     getLatestBriefing(),
     getPriorityOpportunities(6),
     getRecentOperations(10),
     getActiveCampaigns(),
+    getFunnel(),
   ]);
+
+  const alerts = [
+    stats.followupsDue > 0 ? { href: "/opportunities?sort=recent", label: `${stats.followupsDue} متابعة مستحقة`, tone: "warn" } : null,
+    stats.drafts > 0 ? { href: "/messages", label: `${stats.drafts} مسودة بانتظار الاعتماد`, tone: "accent" } : null,
+    stats.pendingTasks > 0 ? { href: "/tasks", label: `${stats.pendingTasks} مهمة معلّقة لـ Claude`, tone: "accent" } : null,
+    stats.repliesReceived > 0 ? { href: "/messages", label: `${stats.repliesReceived} ردّ وارد`, tone: "ok" } : null,
+  ].filter(Boolean) as { href: string; label: string; tone: string }[];
 
   return (
     <div>
@@ -47,16 +57,27 @@ export default async function DashboardPage() {
         description="نظرة حية على الاستهداف والتسويق وتطوير الأعمال. كل الأرقام من قاعدة البيانات الفعلية."
       />
 
+      {alerts.length ? (
+        <div className="flex flex-wrap items-center gap-2 mb-5">
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><AlertTriangle className="size-4 text-amber-500" />يحتاج انتباهك:</span>
+          {alerts.map((a, i) => (
+            <Link key={i} href={a.href} className="text-xs font-medium rounded-full border px-3 py-1 transition-colors border-border hover:bg-accent">
+              {a.label}
+            </Link>
+          ))}
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 mb-6">
-        <StatCard label="الشركات المكتشفة" value={stats.companies} icon={<Building2 className="size-4" />} />
-        <StatCard label="الفرص المؤهلة" value={stats.qualifiedOpportunities} icon={<Target className="size-4" />} tone="primary" />
-        <StatCard label="اكتشافات اليوم" value={stats.discoveredToday} icon={<Activity className="size-4" />} />
-        <StatCard label="الحملات النشطة" value={stats.activeCampaigns} icon={<Megaphone className="size-4" />} />
-        <StatCard label="مسودات ومعتمدة" value={stats.drafts} icon={<FileText className="size-4" />} />
-        <StatCard label="رسائل مُرسلة" value={stats.sentTotal} icon={<Mail className="size-4" />} />
-        <StatCard label="ردود واردة" value={stats.repliesReceived} icon={<Inbox className="size-4" />} tone="success" />
-        <StatCard label="مهام معلقة" value={stats.pendingTasks} icon={<ListChecks className="size-4" />} tone="warning" />
-        <StatCard label="متابعات مستحقة" value={stats.followupsDue} icon={<CalendarClock className="size-4" />} tone="warning" />
+        <StatCard href="/targeting" label="الشركات المكتشفة" value={stats.companies} icon={<Building2 className="size-4" />} />
+        <StatCard href="/opportunities?status=Qualified" label="الفرص المؤهلة" value={stats.qualifiedOpportunities} icon={<Target className="size-4" />} tone="primary" />
+        <StatCard href="/targeting?order=recent" label="اكتشافات اليوم" value={stats.discoveredToday} icon={<Activity className="size-4" />} />
+        <StatCard href="/campaigns" label="الحملات النشطة" value={stats.activeCampaigns} icon={<Megaphone className="size-4" />} />
+        <StatCard href="/messages" label="مسودات ومعتمدة" value={stats.drafts} icon={<FileText className="size-4" />} />
+        <StatCard href="/messages" label="رسائل مُرسلة" value={stats.sentTotal} icon={<Mail className="size-4" />} />
+        <StatCard href="/messages" label="ردود واردة" value={stats.repliesReceived} icon={<Inbox className="size-4" />} tone="success" />
+        <StatCard href="/tasks" label="مهام معلقة" value={stats.pendingTasks} icon={<ListChecks className="size-4" />} tone="warning" />
+        <StatCard href="/opportunities?sort=recent" label="متابعات مستحقة" value={stats.followupsDue} icon={<CalendarClock className="size-4" />} tone="warning" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -140,8 +161,38 @@ export default async function DashboardPage() {
           </Card>
         </div>
 
-        {/* Recent real operations */}
+        {/* Funnel + recent operations */}
         <div className="space-y-5">
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle className="flex items-center gap-2">
+                <Filter className="size-4 text-primary" />
+                قمع المبيعات
+              </CardTitle>
+              <Link href="/funnel" className="text-xs text-primary hover:underline">التفاصيل</Link>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {funnel.stages.map((s, i) => {
+                  const first = Math.max(1, funnel.stages[0].count);
+                  return (
+                    <div key={s.key} className="flex items-center gap-2.5">
+                      <span className="w-20 text-[11px] text-muted-foreground shrink-0">{s.label}</span>
+                      <div className="flex-1 h-4 rounded bg-muted overflow-hidden">
+                        <div className="h-full rounded bg-primary" style={{ width: `${Math.max(6, (s.count / first) * 100)}%`, opacity: 1 - i * 0.12 }} />
+                      </div>
+                      <span className="w-6 text-xs tabular-nums text-left">{s.count}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-3 pt-3 border-t border-border text-xs text-muted-foreground flex justify-between">
+                <span>قيمة الـ pipeline</span>
+                <span className="text-foreground tabular-nums">{Math.round(funnel.pipelineValue).toLocaleString("en")} ر.س</span>
+              </div>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">

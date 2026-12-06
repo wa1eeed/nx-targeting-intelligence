@@ -9,7 +9,14 @@ const str = (fd: FormData, k: string) => {
   return v || undefined;
 };
 
+const SOCIAL_KEYS = ["linkedin", "x", "instagram", "facebook", "snapchat", "tiktok", "youtube"];
+
 export async function saveCompanyAction(formData: FormData) {
+  const social: Record<string, string> = {};
+  for (const k of SOCIAL_KEYS) {
+    const v = str(formData, `social_${k}`);
+    if (v) social[k] = v;
+  }
   const r = await upsertCompany({
     id: str(formData, "id"),
     nameEn: str(formData, "nameEn"),
@@ -30,6 +37,10 @@ export async function saveCompanyAction(formData: FormData) {
     mobile: str(formData, "mobile"),
     whatsapp: str(formData, "whatsapp"),
     whatsappLink: str(formData, "whatsappLink"),
+    mapsUrl: str(formData, "mapsUrl"),
+    contactFormUrl: str(formData, "contactFormUrl"),
+    supplierRegUrl: str(formData, "supplierRegUrl"),
+    socialLinks: Object.keys(social).length ? social : undefined,
     commercialReg: str(formData, "commercialReg"),
     companySize: str(formData, "companySize"),
     discoverySource: str(formData, "discoverySource") ?? "إدخال يدوي",

@@ -71,6 +71,7 @@ const companyShape = {
   socialLinks: z.record(z.string()).optional(),
   contactFormUrl: z.string().optional(),
   supplierRegUrl: z.string().optional(),
+  mapsUrl: z.string().optional(),
   discoverySource: z.string().optional(),
   claudeAnalysis: z.string().optional(),
   fitScore: z.number().int().min(0).max(100).optional(),
@@ -176,6 +177,7 @@ export const tools: McpTool[] = [
       socialLinks: z.record(z.string()).optional(),
       contactFormUrl: z.string().optional(),
       supplierRegUrl: z.string().optional(),
+      mapsUrl: z.string().optional(),
       dataSources: z.array(z.any()).optional(),
     }),
     handler: async (a) => {
