@@ -1,9 +1,11 @@
-import { Plug, Mail, ShieldCheck, Settings as SettingsIcon } from "lucide-react";
+import Link from "next/link";
+import { Plug, Mail, ShieldCheck, Settings as SettingsIcon, CheckCircle2, Circle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
 import { getSettings } from "@/lib/services/settings";
 import { getEmailProvider } from "@/lib/email/provider";
+import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
 import { SettingsForm } from "./settings-form";
 import { CopyField } from "@/components/ui/copy-field";
@@ -11,10 +13,20 @@ import { CopyField } from "@/components/ui/copy-field";
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const settings = await getSettings();
+  const [settings, campaignCount] = await Promise.all([getSettings(), prisma.campaign.count()]);
   const providerReady = getEmailProvider().configured;
   const base = env.appUrl.replace(/\/$/, "");
   const connectorUrl = env.mcpToken ? `${base}/api/mcp/${env.mcpToken}` : `${base}/api/mcp/<MCP_TOKEN>`;
+
+  const cp = (settings.companyProfile ?? {}) as Record<string, string>;
+  const offeringsCount = Array.isArray(settings.offerings) ? settings.offerings.length : 0;
+  const checklist = [
+    { label: "معلومات الشركة", done: !!cp.legalName },
+    { label: "عرض/خدمة واحدة على الأقل", done: offeringsCount > 0 },
+    { label: "ربط Claude عبر MCP", done: !!env.mcpToken },
+    { label: "أول حملة استهداف", done: campaignCount > 0, href: "/campaigns/new" },
+  ];
+  const doneCount = checklist.filter((i) => i.done).length;
 
   return (
     <div>
@@ -23,6 +35,33 @@ export default async function SettingsPage() {
         title="الإعدادات والمعرفة التجارية"
         description="المصدر الذي يقرأ منه Claude معلومات NX وسياساتها وحدودها. حدّثها لتوجيه عمله."
       />
+
+      {doneCount < checklist.length ? (
+        <Card className="mb-5 border-primary/30">
+          <CardContent className="pt-5">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-sm font-semibold">قائمة الإعداد الأولي</span>
+              <span className="text-xs text-muted-foreground">{doneCount} من {checklist.length}</span>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-2.5">
+              {checklist.map((i, idx) => {
+                const content = (
+                  <div className="flex items-center gap-2.5 text-sm">
+                    {i.done ? <CheckCircle2 className="size-4 text-emerald-500 shrink-0" /> : <Circle className="size-4 text-muted-foreground/50 shrink-0" />}
+                    <span className={i.done ? "text-muted-foreground line-through" : ""}>{i.label}</span>
+                    {!i.done && i.href ? <span className="text-xs text-primary mr-auto">إعداد ←</span> : null}
+                  </div>
+                );
+                return !i.done && i.href ? (
+                  <Link key={idx} href={i.href} className="hover:opacity-80">{content}</Link>
+                ) : (
+                  <div key={idx}>{content}</div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2">

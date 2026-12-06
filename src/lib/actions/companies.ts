@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { upsertCompany, upsertContact } from "@/lib/services/companies";
+import { redirect } from "next/navigation";
+import { upsertCompany, upsertContact, deleteCompany } from "@/lib/services/companies";
 import { upsertOpportunity } from "@/lib/services/opportunities";
 import { logOperation } from "@/lib/services/logger";
 
@@ -50,6 +51,16 @@ export async function saveCompanyAction(formData: FormData) {
   revalidatePath("/targeting");
   revalidatePath(`/targeting/${r.company.id}`);
   return { id: r.company.id };
+}
+
+export async function deleteCompanyAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const redirectTo = String(formData.get("redirectTo") ?? "");
+  if (!id) return;
+  const c = await deleteCompany(id);
+  await logOperation({ tool: "ui.delete_company", source: "ui", summary: `حذف شركة: ${c?.nameEn ?? id}` });
+  revalidatePath("/targeting");
+  if (redirectTo) redirect(redirectTo);
 }
 
 export async function saveContactAction(formData: FormData) {

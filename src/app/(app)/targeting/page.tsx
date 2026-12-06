@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search, Building2, Radar, Plus, Globe, Mail, Phone, MessageCircle, Crosshair } from "lucide-react";
+import { Search, Building2, Radar, Plus, Globe, Mail, Phone, MessageCircle, Crosshair, Pencil, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Input, Select } from "@/components/ui/input";
@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { CompletenessBar } from "@/components/ui/completeness-bar";
 import { FitBadge } from "@/lib/labels";
 import { formatDate } from "@/lib/utils";
+import { EditCompany } from "./[id]/edit-company";
+import { DeleteCompany } from "./[id]/delete-company";
 
 function ChannelDots({ c }: { c: any }) {
   const items = [
@@ -92,20 +94,24 @@ export default async function TargetingPage({
               {items.length ? (
                 <div className="divide-y divide-border">
                   {items.map((c) => (
-                    <Link key={c.id} href={`/targeting/${c.id}`} className="flex items-center justify-between gap-3 py-3 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors">
-                      <div className="min-w-0 flex-1">
-                        <div className="text-sm font-medium truncate">{c.nameAr || c.nameEn}</div>
-                        <div className="text-xs text-muted-foreground truncate">
-                          {[c.sector, c.city, c.country].filter(Boolean).join(" · ") || "—"}
+                    <div key={c.id} className="flex items-center gap-3 py-3 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors group">
+                      <Link href={`/targeting/${c.id}`} className="flex items-center gap-3 flex-1 min-w-0">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-medium truncate">{c.nameAr || c.nameEn}</div>
+                          <div className="text-xs text-muted-foreground truncate">
+                            {[c.sector, c.city, c.country].filter(Boolean).join(" · ") || "—"}
+                          </div>
                         </div>
+                        <div className="hidden md:block w-20"><CompletenessBar value={c.dataCompleteness} /></div>
+                        <ChannelDots c={c} />
+                        <span className="hidden sm:inline text-xs text-muted-foreground w-16 text-left">{c._count.opportunities} فرصة</span>
+                        <FitBadge rating={c.fitRating} />
+                      </Link>
+                      <div className="flex items-center shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">
+                        <EditCompany company={c} trigger={<Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label="تعديل"><Pencil className="size-3.5" /></Button>} />
+                        <DeleteCompany id={c.id} trigger={<Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-destructive" aria-label="حذف"><Trash2 className="size-3.5" /></Button>} />
                       </div>
-                      <div className="hidden sm:block w-20"><CompletenessBar value={c.dataCompleteness} /></div>
-                      <ChannelDots c={c} />
-                      <div className="flex items-center gap-2 shrink-0 w-20 justify-end">
-                        <span className="text-xs text-muted-foreground">{c._count.opportunities} فرصة</span>
-                      </div>
-                      <FitBadge rating={c.fitRating} />
-                    </Link>
+                    </div>
                   ))}
                 </div>
               ) : (

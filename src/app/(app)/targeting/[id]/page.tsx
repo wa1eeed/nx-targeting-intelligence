@@ -23,16 +23,30 @@ import {
   Music2,
   ClipboardList,
   ExternalLink,
+  Activity as ActivityIcon,
+  RefreshCw,
+  StickyNote,
+  CheckCircle2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CompletenessBar } from "@/components/ui/completeness-bar";
 import { FitBadge, OpportunityStatusBadge, PriorityBadge, EmailStatusBadge, opportunityStatusLabel } from "@/lib/labels";
-import { formatDate, formatDateTime } from "@/lib/utils";
+import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { getCompany } from "@/lib/services/companies";
 import { AddContact } from "./add-contact";
 import { AddOpportunity } from "./add-opportunity";
 import { EditCompany } from "./edit-company";
+import { DeleteCompany } from "./delete-company";
+
+const actIcon: Record<string, React.ReactNode> = {
+  created: <Sparkles className="size-3.5" />,
+  update: <RefreshCw className="size-3.5" />,
+  status_change: <RefreshCw className="size-3.5" />,
+  note: <StickyNote className="size-3.5" />,
+  email: <Mail className="size-3.5" />,
+  task: <Target className="size-3.5" />,
+};
 
 export const dynamic = "force-dynamic";
 
@@ -150,7 +164,10 @@ export default async function CompanyProfile({ params }: { params: { id: string 
               </div>
             </div>
             <div className="flex flex-col items-end gap-3">
-              <EditCompany company={c} />
+              <div className="flex items-center gap-1">
+                <EditCompany company={c} />
+                <DeleteCompany id={c.id} redirectTo="/targeting" />
+              </div>
               <div className="w-44">
                 <div className="text-[11px] text-muted-foreground mb-1 text-left">اكتمال البيانات</div>
                 <CompletenessBar value={c.dataCompleteness} />
@@ -306,6 +323,25 @@ export default async function CompanyProfile({ params }: { params: { id: string 
               <InfoRow icon={<Sparkles className="size-4" />} label="الاكتشاف" value={`${c.discoverySource || "—"} · ${formatDate(c.discoveredAt)}`} />
             </CardContent>
           </Card>
+
+          {c.activities.length ? (
+            <Card>
+              <CardHeader><CardTitle className="flex items-center gap-2"><ActivityIcon className="size-4 text-primary" />التايم‑لاين</CardTitle></CardHeader>
+              <CardContent>
+                <ol className="relative border-r border-border pr-4 space-y-3.5">
+                  {c.activities.map((a) => (
+                    <li key={a.id} className="relative">
+                      <span className="absolute -right-[22px] top-0.5 flex size-5 items-center justify-center rounded-full bg-primary/10 text-primary">
+                        {actIcon[a.type] ?? <CheckCircle2 className="size-3.5" />}
+                      </span>
+                      <div className="text-sm leading-snug">{a.summary}</div>
+                      <div className="text-[11px] text-muted-foreground" title={new Date(a.createdAt).toISOString()}>{timeAgo(a.createdAt)}</div>
+                    </li>
+                  ))}
+                </ol>
+              </CardContent>
+            </Card>
+          ) : null}
 
           {socialEntries.length ? (
             <Card>

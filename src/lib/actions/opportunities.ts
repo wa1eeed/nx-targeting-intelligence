@@ -39,6 +39,7 @@ export async function saveOpportunityAction(formData: FormData) {
     status: str(formData, "status"),
     nextAction: str(formData, "nextAction"),
     followupAt: str(formData, "followupAt") ?? null,
+    outcomeReason: str(formData, "outcomeReason"),
     notes: str(formData, "notes"),
     campaignId: str(formData, "campaignId") ?? null,
   });

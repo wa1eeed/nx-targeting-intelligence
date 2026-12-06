@@ -295,6 +295,7 @@ model Opportunity {
   priority           Priority @default(Medium)
   nextAction         String?
   followupAt         DateTime?
+  outcomeReason      String?
   notes              String?
 
   emails             EmailMessage[]

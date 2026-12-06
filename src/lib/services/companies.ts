@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
+import { logActivity } from "./activity";
 
 // Fields that count toward the data-completeness indicator.
 const COMPLETENESS_FIELDS = [
@@ -161,6 +162,12 @@ export async function upsertCompany(input: CompanyInput) {
     data: { dataCompleteness: completeness },
   });
 
+  await logActivity({
+    type: existing ? "update" : "created",
+    summary: existing ? "تحديث بيانات الشركة" : `أُضيفت الشركة: ${company.nameEn}`,
+    companyId: company.id,
+  });
+
   return { company, created: !existing };
 }
 
@@ -171,9 +178,16 @@ export async function getCompany(id: string) {
       contacts: { orderBy: { createdAt: "desc" } },
       opportunities: { orderBy: { updatedAt: "desc" }, include: { campaign: true } },
       emails: { orderBy: { createdAt: "desc" }, take: 50 },
+      activities: { orderBy: { createdAt: "desc" }, take: 50 },
       campaigns: true,
     },
   });
+}
+
+export async function deleteCompany(id: string) {
+  const c = await prisma.company.findUnique({ where: { id } });
+  await prisma.company.delete({ where: { id } });
+  return c;
 }
 
 export async function searchCompanies(opts: {

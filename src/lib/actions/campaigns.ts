@@ -1,8 +1,27 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { upsertCampaign } from "@/lib/services/campaigns";
+import { upsertCampaign, setCampaignStatus, deleteCampaign } from "@/lib/services/campaigns";
 import { logOperation } from "@/lib/services/logger";
+
+export async function toggleCampaignAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const status = String(formData.get("status") ?? "");
+  if (!id || !status) return;
+  await setCampaignStatus(id, status);
+  await logOperation({ tool: "ui.toggle_campaign", source: "ui", summary: `حالة الحملة ${id} ← ${status}` });
+  revalidatePath("/campaigns");
+  revalidatePath(`/campaigns/${id}`);
+}
+
+export async function deleteCampaignAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const c = await deleteCampaign(id);
+  await logOperation({ tool: "ui.delete_campaign", source: "ui", summary: `حذف حملة: ${c?.name ?? id}` });
+  revalidatePath("/campaigns");
+  redirect("/campaigns");
+}
 
 const NUM = (v: FormDataEntryValue | null, d: number) => {
   const n = Number(v);

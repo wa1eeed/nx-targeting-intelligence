@@ -26,14 +26,25 @@ export async function saveSettingsAction(formData: FormData) {
   setStr("researchPolicy");
   setStr("marketingPolicy");
   setStr("followupPolicy");
-  setJson("companyProfile", {});
   setJson("offerings", []);
-  setJson("products", []);
-  setJson("pricing", []);
-  setJson("idealCustomers", []);
-  setJson("operationLimits", {});
-  setJson("resendSettings", {});
-  setJson("mcpSettings", {});
+
+  // Friendly company-profile form → JSON object.
+  if (formData.get("company_legalName") !== null) {
+    const cp: Record<string, string> = {};
+    for (const k of ["legalName", "about", "website", "email"]) {
+      const v = String(formData.get(`company_${k}`) ?? "").trim();
+      if (v) cp[k] = v;
+    }
+    data.companyProfile = cp;
+  }
+  // Friendly operation-limits form → JSON object.
+  if (formData.get("limit_maxCompaniesPerRun") !== null) {
+    data.operationLimits = {
+      maxCompaniesPerRun: Number(formData.get("limit_maxCompaniesPerRun")) || 15,
+      maxEmailsPerDay: Number(formData.get("limit_maxEmailsPerDay")) || 20,
+      researchDepth: String(formData.get("limit_researchDepth") ?? "standard"),
+    };
+  }
 
   await updateSettings(data);
   await logOperation({ tool: "ui.save_settings", source: "ui", summary: "تحديث الإعدادات والمعرفة التجارية" });

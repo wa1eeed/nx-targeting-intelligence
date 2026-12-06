@@ -21,6 +21,7 @@ import { OpportunityStatusBadge, PriorityBadge, TaskStatusBadge, EmailStatusBadg
 import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { getOpportunity } from "@/lib/services/opportunities";
 import { listCampaigns } from "@/lib/services/campaigns";
+import { getSettings } from "@/lib/services/settings";
 import { EditOpportunity, DeleteOpportunity, AddTask, AddNote } from "./opportunity-actions";
 
 export const dynamic = "force-dynamic";
@@ -45,8 +46,9 @@ function Detail({ label, value }: { label: string; value?: string | null }) {
 }
 
 export default async function OpportunityDetail({ params }: { params: { id: string } }) {
-  const [o, campaigns] = await Promise.all([getOpportunity(params.id), listCampaigns()]);
+  const [o, campaigns, settings] = await Promise.all([getOpportunity(params.id), listCampaigns(), getSettings()]);
   if (!o) notFound();
+  const offerings = (Array.isArray(settings.offerings) ? (settings.offerings as any[]) : []).map((x) => x?.name).filter(Boolean) as string[];
 
   const evidence = Array.isArray(o.evidence) ? (o.evidence as any[]) : [];
 
@@ -73,7 +75,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         description={undefined}
         action={
           <div className="flex items-center gap-1">
-            <EditOpportunity opp={o} campaigns={campaigns.map((c) => ({ id: c.id, name: c.name }))} />
+            <EditOpportunity opp={o} campaigns={campaigns.map((c) => ({ id: c.id, name: c.name }))} offerings={offerings} />
             <DeleteOpportunity id={o.id} />
           </div>
         }
@@ -106,6 +108,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                 <span>{o.nextAction || "—"}</span>
                 {o.followupAt ? <Badge variant="warning" className="mr-auto">متابعة {formatDate(o.followupAt)}</Badge> : null}
               </div>
+              <Detail label="سبب الكسب / الخسارة" value={o.outcomeReason} />
               <Detail label="ملاحظات" value={o.notes} />
             </CardContent>
           </Card>

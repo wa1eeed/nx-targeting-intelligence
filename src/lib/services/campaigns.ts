@@ -64,3 +64,13 @@ export async function upsertCampaign(input: Record<string, unknown> & { id?: str
   if (!data.name) throw new Error("name is required");
   return prisma.campaign.create({ data: data as Prisma.CampaignUncheckedCreateInput });
 }
+
+export async function setCampaignStatus(id: string, status: string) {
+  return prisma.campaign.update({ where: { id }, data: { status: status as any } });
+}
+
+export async function deleteCampaign(id: string) {
+  const c = await prisma.campaign.findUnique({ where: { id } });
+  await prisma.campaign.delete({ where: { id } });
+  return c;
+}

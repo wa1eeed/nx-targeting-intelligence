@@ -13,6 +13,7 @@ import {
   campaignModeLabel,
 } from "@/lib/labels";
 import { getCampaignDetails } from "@/lib/services/campaigns";
+import { CampaignToggle, DeleteCampaign } from "../campaign-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -47,9 +48,16 @@ export default async function CampaignDetail({ params }: { params: { id: string 
           </div>
           <p className="text-sm text-muted-foreground mt-1 max-w-2xl leading-relaxed">{c.objective}</p>
         </div>
-        <Button asChild variant="outline">
-          <Link href={`/campaigns/${c.id}/edit`}><Pencil className="size-4" />تعديل</Link>
-        </Button>
+        <div className="flex items-center gap-2 flex-wrap">
+          <CampaignToggle id={c.id} status={c.status} />
+          <Button asChild variant="outline">
+            <Link href={`/opportunities?campaignId=${c.id}`}><Target className="size-4" />فرص الحملة</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href={`/campaigns/${c.id}/edit`}><Pencil className="size-4" />تعديل</Link>
+          </Button>
+          <DeleteCampaign id={c.id} />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">

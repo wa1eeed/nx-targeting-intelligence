@@ -259,6 +259,7 @@ export const tools: McpTool[] = [
       priority: z.string().optional(),
       nextAction: z.string().optional(),
       followupAt: z.string().nullable().optional(),
+      outcomeReason: z.string().optional(),
       notes: z.string().optional(),
     }),
     handler: async (a) => {
@@ -275,6 +276,7 @@ export const tools: McpTool[] = [
       priority: z.string().optional(),
       nextAction: z.string().optional(),
       followupAt: z.string().nullable().optional(),
+      outcomeReason: z.string().optional(),
       notes: z.string().optional(),
       qualificationScore: z.number().int().optional(),
     }),

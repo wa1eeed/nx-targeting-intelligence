@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { saveCompanyAction } from "@/lib/actions/companies";
 
-export function EditCompany({ company }: { company: any }) {
+export function EditCompany({ company, trigger }: { company: any; trigger?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const c = company;
   const social = (c.socialLinks ?? {}) as Record<string, string>;
@@ -25,10 +25,12 @@ export function EditCompany({ company }: { company: any }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">
-          <Pencil className="size-4" />
-          تعديل الملف
-        </Button>
+        {trigger ?? (
+          <Button variant="outline">
+            <Pencil className="size-4" />
+            تعديل الملف
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader>

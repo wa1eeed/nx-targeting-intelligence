@@ -19,6 +19,7 @@ export type OpportunityInput = Partial<{
   priority: string;
   nextAction: string;
   followupAt: string | null;
+  outcomeReason: string;
   notes: string;
 }>;
 
@@ -32,6 +33,7 @@ function clean(input: OpportunityInput) {
     "status",
     "priority",
     "nextAction",
+    "outcomeReason",
     "notes",
     "need",
   ];
