@@ -24,6 +24,7 @@ import {
 } from "@/lib/services/tasks";
 import {
   createEmailDraft,
+  updateEmailDraft,
   approveEmail,
   sendApprovedEmail,
   getEmailHistory,
@@ -308,7 +309,7 @@ export const tools: McpTool[] = [
   {
     name: "create_email_draft",
     description:
-      "أنشئ مسودة رسالة مخصصة (لا تُرسل). اربطها بالشركة والفرصة والحملة وسبب الاستهداف. الإرسال يحتاج اعتماداً.",
+      "أنشئ مسودة رسالة مخصصة (لا تُرسل). اربطها بالشركة والفرصة والحملة. أرفق دائماً: سبب اختيار اللغة (languageReason)، تحليل وضع الشركة (companyAnalysis)، سبب اختيار الصيغة/النبرة (formatRationale)، ونصائح الاستهداف (targetingAdvice). يمكن إضافة وسائط (صور/فيديو عبر رابط). الإرسال يحتاج اعتماداً.",
     schema: z.object({
       toEmail: z.string(),
       subject: z.string(),
@@ -319,9 +320,40 @@ export const tools: McpTool[] = [
       opportunityId: z.string().optional(),
       campaignId: z.string().optional(),
       targetingReason: z.string().optional(),
+      languageReason: z.string().optional(),
+      companyAnalysis: z.string().optional(),
+      formatRationale: z.string().optional(),
+      targetingAdvice: z.string().optional(),
+      media: z
+        .array(z.object({ type: z.enum(["image", "video"]), url: z.string(), caption: z.string().optional() }))
+        .optional(),
     }),
     handler: async (a) => {
       const e = await createEmailDraft(a, "mcp");
+      return { id: e.id, status: e.status };
+    },
+  },
+  {
+    name: "update_email_draft",
+    description:
+      "عدّل مسودة موجودة (الموضوع/المحتوى/اللغة/التحليل/النصائح/الوسائط). تعديل رسالة معتمدة يعيدها لمسودة لإعادة الاعتماد.",
+    schema: z.object({
+      emailId: z.string(),
+      subject: z.string().optional(),
+      body: z.string().optional(),
+      language: z.string().optional(),
+      targetingReason: z.string().optional(),
+      languageReason: z.string().optional(),
+      companyAnalysis: z.string().optional(),
+      formatRationale: z.string().optional(),
+      targetingAdvice: z.string().optional(),
+      media: z
+        .array(z.object({ type: z.enum(["image", "video"]), url: z.string(), caption: z.string().optional() }))
+        .optional(),
+    }),
+    handler: async (a) => {
+      const { emailId, ...rest } = a;
+      const e = await updateEmailDraft(emailId, rest);
       return { id: e.id, status: e.status };
     },
   },

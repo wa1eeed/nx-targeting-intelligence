@@ -10,6 +10,12 @@
 4. أعدّ محتوى مخصصاً وفق نشاط الشركة واحتياجها ونتائج التحليل وخدمات NX وأسعارها المعتمدة.
 5. `create_email_draft` مع: `toEmail`, `subject`, `body` (HTML), `language`,
    `companyId`, `opportunityId`, `campaignId`, `targetingReason`.
+   وأرفق **دائماً** (تظهر تحت الرسالة للمراجعة):
+   - `languageReason`: لماذا اخترت لغة الرسالة (عربي/إنجليزي) لهذه الجهة.
+   - `companyAnalysis`: تحليل موجز لوضع الشركة واحتياجها.
+   - `formatRationale`: لماذا اخترت هذه الصيغة/النبرة/الطول.
+   - `targetingAdvice`: نصائح استهداف ومتابعة عملية.
+   - عند الحاجة: `media` (صور/فيديو عبر رابط عام) لدعم العرض.
 6. الإرسال:
    - وضع `ManualApproval` أو `ResearchOnly`: **لا ترسل ولا تعتمد**. اترك المسودة للمراجعة البشرية.
    - وضع `RestrictedAutoSend` فقط: يمكنك `approve_email` ثم `send_approved_email`

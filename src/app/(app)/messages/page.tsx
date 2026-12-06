@@ -1,4 +1,4 @@
-import { Mail, Inbox, ShieldOff } from "lucide-react";
+import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { EmailStatusBadge } from "@/lib/labels";
@@ -6,6 +6,17 @@ import { formatDateTime } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
 import { prisma } from "@/lib/prisma";
 import { MessageActions } from "./message-actions";
+import { DraftEditor } from "./draft-editor";
+
+function Rationale({ icon, label, value }: { icon: React.ReactNode; label: string; value?: string | null }) {
+  if (!value) return null;
+  return (
+    <div className="flex items-start gap-2 text-xs">
+      <span className="text-primary shrink-0 mt-0.5">{icon}</span>
+      <span><span className="text-muted-foreground">{label}: </span>{value}</span>
+    </div>
+  );
+}
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +44,7 @@ export default async function MessagesPage() {
         icon={<Mail className="size-5" />}
         title="المراسلات"
         description="ستظهر هنا الرسائل التي أعدّها Claude للمراجعة والإرسال عند تحقق شروط الأهلية. لا تُرسل أي رسالة قبل اعتمادها."
+        action={<DraftEditor mode="create" />}
       />
 
       {!providerReady ? (
@@ -53,20 +65,58 @@ export default async function MessagesPage() {
             <CardContent>
               {outbound.length ? (
                 <div className="divide-y divide-border">
-                  {outbound.map((e) => (
-                    <div key={e.id} className="py-3 -mx-2 px-2 rounded-lg hover:bg-accent/50 transition-colors flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="text-sm font-medium truncate">{e.subject}</div>
-                        <div className="text-[11px] text-muted-foreground" dir="ltr">{e.toEmail} · {formatDateTime(e.createdAt)}</div>
-                        {e.company ? <div className="text-[11px] text-muted-foreground">{e.company.nameAr || e.company.nameEn}{e.campaign ? ` · ${e.campaign.name}` : ""}</div> : null}
-                        {e.targetingReason ? <div className="text-xs text-muted-foreground mt-1 line-clamp-2">{e.targetingReason}</div> : null}
+                  {outbound.map((e) => {
+                    const media = Array.isArray(e.media) ? (e.media as any[]) : [];
+                    const hasAnalysis = e.languageReason || e.companyAnalysis || e.formatRationale || e.targetingAdvice;
+                    const canEdit = e.status === "Draft" || e.status === "Approved";
+                    return (
+                      <div key={e.id} className="py-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="text-sm font-medium">{e.subject}</div>
+                            <div className="text-[11px] text-muted-foreground" dir="ltr">{e.toEmail} · {formatDateTime(e.createdAt)} · {e.language === "en" ? "EN" : "عربي"}</div>
+                            {e.company ? <div className="text-[11px] text-muted-foreground">{e.company.nameAr || e.company.nameEn}{e.campaign ? ` · ${e.campaign.name}` : ""}</div> : null}
+                          </div>
+                          <div className="flex flex-col items-end gap-2 shrink-0">
+                            <EmailStatusBadge status={e.status} />
+                            <div className="flex items-center gap-1.5">
+                              {canEdit ? <DraftEditor mode="edit" email={e} /> : null}
+                              <MessageActions id={e.id} status={e.status} />
+                            </div>
+                          </div>
+                        </div>
+
+                        {media.length ? (
+                          <div className="flex flex-wrap gap-2 mt-2">
+                            {media.map((m, i) =>
+                              m.type === "image" ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img key={i} src={m.url} alt={m.caption ?? ""} className="h-16 w-16 object-cover rounded-md border border-border" />
+                              ) : (
+                                <a key={i} href={m.url} target="_blank" rel="noreferrer" className="h-16 px-3 flex items-center gap-1.5 rounded-md border border-border text-xs hover:bg-accent">
+                                  ▶ {m.caption || "فيديو"}
+                                </a>
+                              ),
+                            )}
+                          </div>
+                        ) : null}
+
+                        {hasAnalysis ? (
+                          <details className="mt-2 rounded-lg bg-muted/40 p-3">
+                            <summary className="text-xs font-medium cursor-pointer text-primary">تحليل Claude ونصائح الاستهداف</summary>
+                            <div className="space-y-2 mt-2.5">
+                              <Rationale icon={<Languages className="size-3.5" />} label="سبب اختيار اللغة" value={e.languageReason} />
+                              <Rationale icon={<Building2 className="size-3.5" />} label="تحليل وضع الشركة" value={e.companyAnalysis} />
+                              <Rationale icon={<Type className="size-3.5" />} label="سبب اختيار الصيغة" value={e.formatRationale} />
+                              <Rationale icon={<Lightbulb className="size-3.5" />} label="نصائح الاستهداف" value={e.targetingAdvice} />
+                            </div>
+                          </details>
+                        ) : (
+                          <p className="text-[11px] text-muted-foreground mt-1.5">لا تحليل مرفق — عدّل الرسالة لإضافة سبب اللغة وتحليل الشركة ونصائح الاستهداف.</p>
+                        )}
                       </div>
-                      <div className="flex flex-col items-end gap-2 shrink-0">
-                        <EmailStatusBadge status={e.status} />
-                        <MessageActions id={e.id} status={e.status} />
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <EmptyState

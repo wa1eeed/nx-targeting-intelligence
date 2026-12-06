@@ -1,0 +1,118 @@
+"use client";
+import { useState } from "react";
+import { Pencil, Plus, Trash2, Image as ImageIcon, Video } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input, Textarea, Field, Select } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { createDraftAction, editDraftAction } from "@/lib/actions/emails";
+
+type Media = { type: "image" | "video"; url: string; caption?: string };
+
+function MediaEditor({ initial }: { initial: Media[] }) {
+  const [rows, setRows] = useState<Media[]>(initial);
+  const add = () => setRows((r) => [...r, { type: "image", url: "", caption: "" }]);
+  const upd = (i: number, p: Partial<Media>) => setRows((r) => r.map((x, idx) => (idx === i ? { ...x, ...p } : x)));
+  const del = (i: number) => setRows((r) => r.filter((_, idx) => idx !== i));
+  const clean = rows.filter((r) => r.url.trim());
+  return (
+    <div className="space-y-2">
+      <input type="hidden" name="media" value={JSON.stringify(clean)} />
+      {rows.map((row, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <Select value={row.type} onChange={(e) => upd(i, { type: e.target.value as any })} className="w-24 shrink-0">
+            <option value="image">صورة</option>
+            <option value="video">فيديو</option>
+          </Select>
+          <Input value={row.url} onChange={(e) => upd(i, { url: e.target.value })} placeholder="رابط الوسيط (https://…)" dir="ltr" className="flex-1" />
+          <Input value={row.caption ?? ""} onChange={(e) => upd(i, { caption: e.target.value })} placeholder="تعليق" className="w-28" />
+          <Button type="button" variant="ghost" size="icon" onClick={() => del(i)} className="shrink-0 text-muted-foreground hover:text-destructive">
+            <Trash2 className="size-4" />
+          </Button>
+        </div>
+      ))}
+      <Button type="button" variant="outline" size="sm" onClick={add}><Plus className="size-4" />إضافة صورة/فيديو</Button>
+      <p className="text-[11px] text-muted-foreground">الصور تظهر داخل الرسالة، والفيديو كرابط. استخدم روابط مستضافة علناً.</p>
+    </div>
+  );
+}
+
+export function DraftEditor({
+  mode,
+  email,
+  trigger,
+}: {
+  mode: "create" | "edit";
+  email?: any;
+  trigger?: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const e = email ?? {};
+  const action = mode === "edit" ? editDraftAction : createDraftAction;
+  const media: Media[] = Array.isArray(e.media) ? e.media : [];
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        {trigger ?? (
+          <Button size="sm" variant={mode === "edit" ? "outline" : "default"}>
+            <Pencil className="size-4" />{mode === "edit" ? "تعديل" : "رسالة جديدة"}
+          </Button>
+        )}
+      </DialogTrigger>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{mode === "edit" ? "تعديل الرسالة" : "رسالة جديدة"}</DialogTitle>
+          <DialogDescription>
+            {mode === "edit"
+              ? "تعديل رسالة معتمدة يعيدها لمسودة لإعادة الاعتماد قبل الإرسال."
+              : "أنشئ مسودة. لا تُرسل حتى تُعتمد."}
+          </DialogDescription>
+        </DialogHeader>
+        <form action={async (fd) => { await action(fd); setOpen(false); }} className="space-y-3 max-h-[70vh] overflow-y-auto pl-1">
+          {mode === "edit" ? <input type="hidden" name="id" value={e.id} /> : null}
+          {mode === "create" ? (
+            <Field label="إلى (بريد)"><Input name="toEmail" type="email" dir="ltr" required /></Field>
+          ) : null}
+          <div className="grid grid-cols-[1fr_auto] gap-3">
+            <Field label="الموضوع"><Input name="subject" defaultValue={e.subject ?? ""} required /></Field>
+            <Field label="اللغة">
+              <Select name="language" defaultValue={e.language ?? "ar"} className="w-24">
+                <option value="ar">عربي</option>
+                <option value="en">EN</option>
+              </Select>
+            </Field>
+          </div>
+          <Field label="المحتوى (HTML)"><Textarea name="body" defaultValue={e.body ?? ""} rows={6} dir="auto" /></Field>
+
+          <div>
+            <div className="text-sm font-medium mb-1.5">الوسائط (صور/فيديو)</div>
+            <MediaEditor initial={media} />
+          </div>
+
+          <details className="rounded-lg border border-border p-3" open>
+            <summary className="text-sm font-medium cursor-pointer">التحليل والنصائح (تظهر تحت الرسالة)</summary>
+            <div className="space-y-3 mt-3">
+              <Field label="سبب اختيار اللغة"><Textarea name="languageReason" defaultValue={e.languageReason ?? ""} rows={2} /></Field>
+              <Field label="تحليل وضع الشركة"><Textarea name="companyAnalysis" defaultValue={e.companyAnalysis ?? ""} rows={2} /></Field>
+              <Field label="سبب اختيار الصيغة/النبرة"><Textarea name="formatRationale" defaultValue={e.formatRationale ?? ""} rows={2} /></Field>
+              <Field label="نصائح الاستهداف"><Textarea name="targetingAdvice" defaultValue={e.targetingAdvice ?? ""} rows={2} /></Field>
+              <Field label="سبب الاستهداف"><Input name="targetingReason" defaultValue={e.targetingReason ?? ""} /></Field>
+            </div>
+          </details>
+
+          <div className="flex gap-2 pt-1">
+            <Button type="submit">{mode === "edit" ? "حفظ" : "إنشاء المسودة"}</Button>
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>إلغاء</Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

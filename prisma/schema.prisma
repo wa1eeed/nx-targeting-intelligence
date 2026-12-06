@@ -352,6 +352,14 @@ model EmailMessage {
   language       String   @default("ar")
   targetingReason String?
 
+  // Claude's reasoning shown beneath each message (why language/format, company
+  // situation, targeting advice) and media (images/video by URL).
+  languageReason  String?
+  companyAnalysis String?
+  formatRationale String?
+  targetingAdvice String?
+  media           Json     @default("[]") // [{type:"image"|"video", url, caption}]
+
   status         EmailStatus @default(Draft)
   providerMessageId String?  @unique
   idempotencyKey String?   @unique

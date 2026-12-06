@@ -4,6 +4,7 @@ import {
   approveEmail,
   sendApprovedEmail,
   createEmailDraft,
+  updateEmailDraft,
   addSuppression,
 } from "@/lib/services/emails";
 import { getSession } from "@/lib/auth";
@@ -32,6 +33,21 @@ export async function sendEmailAction(formData: FormData) {
   return res;
 }
 
+function parseMedia(fd: FormData) {
+  const raw = fd.get("media");
+  if (!raw) return undefined;
+  try {
+    const arr = JSON.parse(String(raw));
+    return Array.isArray(arr) ? arr : undefined;
+  } catch {
+    return undefined;
+  }
+}
+const s = (fd: FormData, k: string) => {
+  const v = String(fd.get(k) ?? "").trim();
+  return v || undefined;
+};
+
 export async function createDraftAction(formData: FormData) {
   const toEmail = String(formData.get("toEmail") ?? "").trim();
   const subject = String(formData.get("subject") ?? "").trim();
@@ -42,14 +58,38 @@ export async function createDraftAction(formData: FormData) {
       toEmail,
       subject,
       body,
-      companyId: String(formData.get("companyId") ?? "") || null,
-      opportunityId: String(formData.get("opportunityId") ?? "") || null,
-      campaignId: String(formData.get("campaignId") ?? "") || null,
-      targetingReason: String(formData.get("targetingReason") ?? ""),
+      language: s(formData, "language") ?? "ar",
+      companyId: s(formData, "companyId") ?? null,
+      opportunityId: s(formData, "opportunityId") ?? null,
+      campaignId: s(formData, "campaignId") ?? null,
+      targetingReason: s(formData, "targetingReason"),
+      languageReason: s(formData, "languageReason"),
+      companyAnalysis: s(formData, "companyAnalysis"),
+      formatRationale: s(formData, "formatRationale"),
+      targetingAdvice: s(formData, "targetingAdvice"),
+      media: parseMedia(formData),
     },
     "ui",
   );
   await logOperation({ tool: "ui.create_draft", source: "ui", summary: `مسودة إلى ${toEmail}` });
+  revalidatePath("/messages");
+}
+
+export async function editDraftAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  await updateEmailDraft(id, {
+    subject: s(formData, "subject"),
+    body: String(formData.get("body") ?? ""),
+    language: s(formData, "language"),
+    targetingReason: s(formData, "targetingReason"),
+    languageReason: s(formData, "languageReason"),
+    companyAnalysis: s(formData, "companyAnalysis"),
+    formatRationale: s(formData, "formatRationale"),
+    targetingAdvice: s(formData, "targetingAdvice"),
+    media: parseMedia(formData),
+  });
+  await logOperation({ tool: "ui.edit_draft", source: "ui", summary: `تعديل مسودة ${id}` });
   revalidatePath("/messages");
 }
 

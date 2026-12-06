@@ -64,6 +64,8 @@ async function countSentToday(campaignId?: string) {
   });
 }
 
+export type MediaItem = { type: "image" | "video"; url: string; caption?: string };
+
 export type DraftInput = {
   toEmail: string;
   subject: string;
@@ -74,6 +76,11 @@ export type DraftInput = {
   opportunityId?: string | null;
   campaignId?: string | null;
   targetingReason?: string;
+  languageReason?: string;
+  companyAnalysis?: string;
+  formatRationale?: string;
+  targetingAdvice?: string;
+  media?: MediaItem[];
   fromEmail?: string;
 };
 
@@ -91,9 +98,63 @@ export async function createEmailDraft(input: DraftInput, source: OperationSourc
       opportunityId: input.opportunityId ?? undefined,
       campaignId: input.campaignId ?? undefined,
       targetingReason: input.targetingReason,
+      languageReason: input.languageReason,
+      companyAnalysis: input.companyAnalysis,
+      formatRationale: input.formatRationale,
+      targetingAdvice: input.targetingAdvice,
+      media: (input.media ?? []) as any,
       fromEmail: input.fromEmail ?? env.resendFrom ?? undefined,
     },
   });
+}
+
+/** Edit a draft/approved outbound email. Editing an approved email reverts it
+ *  to Draft so it must be re-approved before sending. */
+export async function updateEmailDraft(id: string, input: Partial<DraftInput>) {
+  const email = await prisma.emailMessage.findUnique({ where: { id } });
+  if (!email) throw new Error("email not found");
+  if (email.direction !== "Outbound") throw new Error("only outbound emails can be edited");
+  if (!["Draft", "Approved"].includes(email.status)) {
+    throw new Error("only draft or approved emails can be edited");
+  }
+  const data: Record<string, unknown> = {};
+  const set = (k: string, v: unknown) => {
+    if (v !== undefined) data[k] = v;
+  };
+  set("subject", input.subject);
+  set("body", input.body);
+  set("language", input.language);
+  set("targetingReason", input.targetingReason);
+  set("languageReason", input.languageReason);
+  set("companyAnalysis", input.companyAnalysis);
+  set("formatRationale", input.formatRationale);
+  set("targetingAdvice", input.targetingAdvice);
+  if (input.media) data.media = input.media as any;
+  if (input.toEmail) data.toEmail = input.toEmail.trim().toLowerCase();
+  // Any content edit forces re-approval.
+  if (email.status === "Approved") {
+    data.status = "Draft";
+    data.approvedAt = null;
+    data.approvedBy = null;
+  }
+  return prisma.emailMessage.update({ where: { id }, data });
+}
+
+/** Build the final HTML: body + any media (images inline, video as a link). */
+function withMedia(body: string, media: unknown): string {
+  const items = Array.isArray(media) ? (media as MediaItem[]) : [];
+  if (!items.length) return body;
+  const blocks = items
+    .map((m) => {
+      if (m.type === "image") {
+        return `<p><img src="${m.url}" alt="${m.caption ?? ""}" style="max-width:100%;height:auto;border-radius:8px" />${
+          m.caption ? `<br/><span style="font-size:12px;color:#666">${m.caption}</span>` : ""
+        }</p>`;
+      }
+      return `<p>▶ <a href="${m.url}">${m.caption || "مشاهدة الفيديو"}</a></p>`;
+    })
+    .join("\n");
+  return `${body}\n${blocks}`;
 }
 
 /**
@@ -165,7 +226,7 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     to: email.toEmail,
     from,
     subject: email.subject,
-    html: email.body,
+    html: withMedia(email.body, email.media),
     idempotencyKey,
   });
 

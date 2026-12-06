@@ -8,6 +8,7 @@ import { OpportunityStatusBadge, PriorityBadge } from "@/lib/labels";
 import { timeAgo } from "@/lib/utils";
 import { listOpportunities } from "@/lib/services/opportunities";
 import { listCampaigns } from "@/lib/services/campaigns";
+import { DeleteOpportunity } from "./[id]/opportunity-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -88,30 +89,30 @@ export default async function OpportunitiesPage({
                 <span className="w-24 text-center">الحالة</span>
                 <span className="w-24 text-left">القيمة</span>
                 <span className="w-20 text-left">آخر تحديث</span>
+                <span className="w-8" />
               </div>
               {items.map((o) => (
-                <Link
-                  key={o.id}
-                  href={`/opportunities/${o.id}`}
-                  className="flex items-center gap-3 px-4 py-3 hover:bg-accent transition-colors"
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium truncate">{o.need}</div>
-                    <div className="text-xs text-muted-foreground truncate">
-                      {o.company?.nameAr || o.company?.nameEn}
-                      {o.campaign ? ` · ${o.campaign.name}` : ""}
+                <div key={o.id} className="flex items-center gap-3 px-4 py-3 hover:bg-accent transition-colors">
+                  <Link href={`/opportunities/${o.id}`} className="flex items-center gap-3 flex-1 min-w-0">
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium truncate">{o.need}</div>
+                      <div className="text-xs text-muted-foreground truncate">
+                        {o.company?.nameAr || o.company?.nameEn}
+                        {o.campaign ? ` · ${o.campaign.name}` : ""}
+                      </div>
                     </div>
-                  </div>
-                  <span className="w-14 text-center text-sm tabular-nums">{o.qualificationScore}٪</span>
-                  <span className="w-20 flex justify-center"><PriorityBadge priority={o.priority} /></span>
-                  <span className="w-24 flex justify-center"><OpportunityStatusBadge status={o.status} /></span>
-                  <span className="w-24 text-left text-xs tabular-nums text-muted-foreground">
-                    {o.estimatedValue ? `${o.estimatedValue.toLocaleString("en")} ${o.currency || ""}` : "—"}
-                  </span>
-                  <span className="w-20 text-left text-[11px] text-muted-foreground" title={new Date(o.updatedAt).toISOString()}>
-                    {timeAgo(o.updatedAt)}
-                  </span>
-                </Link>
+                    <span className="w-14 text-center text-sm tabular-nums">{o.qualificationScore}٪</span>
+                    <span className="hidden sm:flex w-20 justify-center"><PriorityBadge priority={o.priority} /></span>
+                    <span className="w-24 flex justify-center"><OpportunityStatusBadge status={o.status} /></span>
+                    <span className="hidden sm:block w-24 text-left text-xs tabular-nums text-muted-foreground">
+                      {o.estimatedValue ? `${o.estimatedValue.toLocaleString("en")} ${o.currency || ""}` : "—"}
+                    </span>
+                    <span className="hidden sm:block w-20 text-left text-[11px] text-muted-foreground" title={new Date(o.updatedAt).toISOString()}>
+                      {timeAgo(o.updatedAt)}
+                    </span>
+                  </Link>
+                  <DeleteOpportunity id={o.id} />
+                </div>
               ))}
             </div>
           ) : (
