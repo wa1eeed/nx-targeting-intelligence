@@ -20,31 +20,37 @@ export function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+// Timestamps are shown in clear English (Latin digits) across the whole
+// platform, using the Gregorian calendar, regardless of the UI language.
 export function formatDate(d: Date | string | null | undefined): string {
   if (!d) return "—";
   const date = typeof d === "string" ? new Date(d) : d;
-  return new Intl.DateTimeFormat("ar-SA", {
-    year: "numeric",
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
     month: "short",
-    day: "numeric",
+    year: "numeric",
   }).format(date);
 }
 
 export function formatDateTime(d: Date | string | null | undefined): string {
   if (!d) return "—";
   const date = typeof d === "string" ? new Date(d) : d;
-  return new Intl.DateTimeFormat("ar-SA", {
-    dateStyle: "medium",
-    timeStyle: "short",
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
   }).format(date);
 }
 
-/** Relative "time ago" in Arabic (e.g. "منذ ساعتين"). */
+/** Relative "time ago" in clear English (e.g. "3 days ago"). */
 export function timeAgo(d: Date | string | null | undefined): string {
   if (!d) return "—";
   const date = typeof d === "string" ? new Date(d) : d;
   const sec = Math.round((Date.now() - date.getTime()) / 1000);
-  const rtf = new Intl.RelativeTimeFormat("ar", { numeric: "auto" });
+  const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
   const units: [Intl.RelativeTimeFormatUnit, number][] = [
     ["year", 31536000],
     ["month", 2592000],
@@ -52,11 +58,11 @@ export function timeAgo(d: Date | string | null | undefined): string {
     ["hour", 3600],
     ["minute", 60],
   ];
-  if (sec < 45) return "الآن";
+  if (sec < 45) return "just now";
   for (const [unit, s] of units) {
     if (Math.abs(sec) >= s || unit === "minute") {
       return rtf.format(-Math.round(sec / s), unit);
     }
   }
-  return "الآن";
+  return "just now";
 }

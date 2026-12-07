@@ -69,6 +69,22 @@ export default async function CampaignDetail({ params }: { params: { id: string 
         </div>
       </div>
 
+      <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border bg-card card-elev p-4 text-sm">
+        <span className="font-semibold flex items-center gap-2"><Clock className="size-4 text-primary" />إعدادات الإرسال</span>
+        <span className="text-muted-foreground">الوضع: <span className="text-foreground font-medium">{campaignModeLabel[c.mode]}</span></span>
+        <span className="text-muted-foreground">نافذة الإرسال: <span className="text-foreground font-medium tabular-nums" dir="ltr">{c.sendWindowStart || "09:00"} – {c.sendWindowEnd || "17:00"}</span></span>
+        <span className="text-muted-foreground">الحد اليومي: <span className="text-foreground font-medium tabular-nums">{c.dailyEmailLimit}</span></span>
+        <span className="text-muted-foreground">الإرسال: <span className={c.sendingPaused ? "text-destructive font-medium" : "text-emerald-600 dark:text-emerald-400 font-medium"}>{c.sendingPaused ? "متوقف مؤقتاً" : "مفعّل"}</span></span>
+        <span className="text-muted-foreground">المتابعة: <span className="text-foreground font-medium">{c.followupEnabled ? "مفعّلة" : "متوقفة"}</span></span>
+        <Link href={`/campaigns/${c.id}/edit`} className="text-xs text-primary hover:underline mr-auto inline-flex items-center gap-1"><Pencil className="size-3.5" />تعديل</Link>
+      </div>
+
+      {c.mode === "ManualApproval" ? (
+        <div className="mb-6 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-2.5 text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
+          الوضع «اعتماد يدوي»: Claude يكتب المسودّات ولا يرسل — أنت تعتمد وترسل. لإرسال Claude تلقائياً غيّر الوضع إلى «إرسال تلقائي مقيّد».
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
         <StatCard label="الشركات" value={c._count.companies} icon={<Building2 className="size-4" />} />
         <StatCard label="الفرص" value={c._count.opportunities} icon={<Target className="size-4" />} tone="primary" />
