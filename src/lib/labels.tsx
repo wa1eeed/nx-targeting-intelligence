@@ -137,3 +137,37 @@ export function EmailStatusBadge({ status }: { status: string }) {
 export function FitBadge({ rating }: { rating: string }) {
   return <Badge variant={fitVariant[rating] ?? "muted"}>ملاءمة {fitLabel[rating] ?? rating}</Badge>;
 }
+
+/** Why an opportunity does / doesn't have outreach yet — makes the
+ *  qualified→contacted gap visible. Needs the company's email fields and the
+ *  opportunity's outbound emails (status only). */
+type OutreachCompany = {
+  email?: string | null;
+  salesEmail?: string | null;
+  procurementEmail?: string | null;
+  adminEmail?: string | null;
+};
+export type OutreachState = "contacted" | "draft" | "ready" | "noEmail";
+export function outreachState(
+  company: OutreachCompany | null | undefined,
+  emails?: { status: string; direction?: string }[],
+): OutreachState {
+  const out = (emails ?? []).filter((e) => (e.direction ?? "Outbound") === "Outbound");
+  if (out.some((e) => ["Sent", "Delivered", "Opened", "Clicked", "Queued"].includes(e.status))) return "contacted";
+  if (out.some((e) => ["Draft", "Approved"].includes(e.status))) return "draft";
+  const hasEmail = !!(company?.email || company?.salesEmail || company?.procurementEmail || company?.adminEmail);
+  return hasEmail ? "ready" : "noEmail";
+}
+const outreachMeta: Record<string, { label: string; variant: string }> = {
+  contacted: { label: "تم التواصل", variant: "success" },
+  draft: { label: "مسودّة جاهزة", variant: "default" },
+  ready: { label: "جاهزة للصياغة", variant: "warning" },
+  noEmail: { label: "لا بريد مؤكّد", variant: "muted" },
+};
+export function OutreachStateBadge({ state }: { state: OutreachState }) {
+  const m = outreachMeta[state];
+  return <Badge variant={m.variant as any}>{m.label}</Badge>;
+}
+export function OutreachBadge({ company, emails }: { company: OutreachCompany | null | undefined; emails?: { status: string; direction?: string }[] }) {
+  return <OutreachStateBadge state={outreachState(company, emails)} />;
+}

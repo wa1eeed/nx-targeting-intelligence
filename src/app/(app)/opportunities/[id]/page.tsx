@@ -17,7 +17,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
-import { OpportunityStatusBadge, PriorityBadge, TaskStatusBadge, EmailStatusBadge, taskStatusLabel } from "@/lib/labels";
+import { OpportunityStatusBadge, PriorityBadge, TaskStatusBadge, EmailStatusBadge, OutreachBadge, taskStatusLabel } from "@/lib/labels";
 import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { getOpportunity } from "@/lib/services/opportunities";
 import { listCampaigns } from "@/lib/services/campaigns";
@@ -89,6 +89,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         ) : null}
         <PriorityBadge priority={o.priority} />
         <OpportunityStatusBadge status={o.status} />
+        <OutreachBadge company={o.company} emails={o.emails} />
         <Badge variant="muted">تأهيل {o.qualificationScore}٪ · ثقة {o.confidence}٪</Badge>
         {o.estimatedValue ? <Badge variant="muted">{o.estimatedValue.toLocaleString("en")} {o.currency}</Badge> : null}
         {o.campaign ? <Badge variant="outline">{o.campaign.name}</Badge> : null}

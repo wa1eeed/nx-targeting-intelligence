@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { OpportunityStatusBadge, PriorityBadge } from "@/lib/labels";
+import { OpportunityStatusBadge, PriorityBadge, OutreachBadge } from "@/lib/labels";
 import { timeAgo } from "@/lib/utils";
 import { listOpportunities } from "@/lib/services/opportunities";
 import { listCampaigns } from "@/lib/services/campaigns";
@@ -119,7 +119,10 @@ export default async function OpportunitiesPage({
                 <div key={o.id} className="flex items-center gap-3 px-4 py-3 hover:bg-accent transition-colors">
                   <Link href={`/opportunities/${o.id}`} className="flex items-center gap-3 flex-1 min-w-0">
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium truncate">{o.need}</div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium truncate">{o.need}</span>
+                        <span className="shrink-0"><OutreachBadge company={o.company} emails={(o as any).emails} /></span>
+                      </div>
                       <div className="text-xs text-muted-foreground truncate">
                         {o.company?.nameAr || o.company?.nameEn}
                         {o.campaign ? ` · ${o.campaign.name}` : ""}

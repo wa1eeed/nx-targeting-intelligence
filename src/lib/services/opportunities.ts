@@ -156,7 +156,11 @@ export async function listOpportunities(opts: {
       take,
       skip: opts.skip ?? 0,
       orderBy,
-      include: { company: true, campaign: true },
+      include: {
+        company: true,
+        campaign: true,
+        emails: { where: { direction: "Outbound" }, select: { status: true } },
+      },
     }),
     prisma.opportunity.count({ where }),
   ]);

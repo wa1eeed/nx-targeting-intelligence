@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { PriorityBadge } from "@/lib/labels";
+import { PriorityBadge, OutreachStateBadge, type OutreachState } from "@/lib/labels";
 import { moveOpportunityStatusAction } from "@/lib/actions/opportunities";
 
 type Card = {
@@ -15,6 +15,7 @@ type Card = {
   priority: string;
   estimatedValue: number | null;
   currency: string;
+  outreach: OutreachState;
 };
 
 const COLUMNS: { key: string; label: string; accent: string }[] = [
@@ -106,6 +107,7 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
                         <PriorityBadge priority={c.priority} />
                         <span className="text-[11px] text-muted-foreground tabular-nums">{c.qualificationScore}٪</span>
                       </div>
+                      <div className="mt-1.5"><OutreachStateBadge state={c.outreach} /></div>
                       {c.estimatedValue ? (
                         <div className="text-[11px] text-muted-foreground tabular-nums mt-1">{c.estimatedValue.toLocaleString("en")} {c.currency}</div>
                       ) : null}

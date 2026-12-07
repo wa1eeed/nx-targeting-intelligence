@@ -3,6 +3,7 @@ import { Target, List } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { listOpportunities } from "@/lib/services/opportunities";
+import { outreachState } from "@/lib/labels";
 import { Board } from "./board-client";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ export default async function BoardPage() {
       priority: o.priority,
       estimatedValue: o.estimatedValue,
       currency: o.currency,
+      outreach: outreachState(o.company, (o as any).emails),
     });
   }
 
