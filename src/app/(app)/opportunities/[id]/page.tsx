@@ -13,16 +13,20 @@ import {
   FileText,
   StickyNote,
   RefreshCw,
+  Phone,
+  MessageCircle,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
-import { OpportunityStatusBadge, PriorityBadge, TaskStatusBadge, EmailStatusBadge, OutreachBadge, taskStatusLabel } from "@/lib/labels";
+import { OpportunityStatusBadge, PriorityBadge, TaskStatusBadge, EmailStatusBadge, OutreachBadge, outreachState, taskStatusLabel } from "@/lib/labels";
+import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { getOpportunity } from "@/lib/services/opportunities";
 import { listCampaigns } from "@/lib/services/campaigns";
 import { getSettings } from "@/lib/services/settings";
 import { EditOpportunity, DeleteOpportunity, AddTask, AddNote } from "./opportunity-actions";
+import { DraftEditor } from "@/app/(app)/messages/draft-editor";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +98,64 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         {o.estimatedValue ? <Badge variant="muted">{o.estimatedValue.toLocaleString("en")} {o.currency}</Badge> : null}
         {o.campaign ? <Badge variant="outline">{o.campaign.name}</Badge> : null}
       </div>
+
+      {(() => {
+        const st = outreachState(o.company, o.emails);
+        const toEmail =
+          o.company?.email || o.company?.salesEmail || o.company?.procurementEmail || o.company?.adminEmail || "";
+        const phone = o.company?.whatsapp || o.company?.mobile || o.company?.phone || "";
+        const waLink =
+          o.company?.whatsappLink ||
+          (o.company?.whatsapp ? `https://wa.me/${o.company.whatsapp.replace(/[^0-9]/g, "")}` : "");
+        if (st === "draft" || st === "contacted") {
+          return (
+            <div className="mb-6 flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-4 py-3">
+              <div className="text-sm flex items-center gap-2">
+                <Mail className="size-4 text-primary shrink-0" />
+                {st === "draft"
+                  ? "لهذه الفرصة مسودّة بريد — راجِعها واعتمِدها وأرسِلها من المراسلات."
+                  : "تم التواصل مع هذه الفرصة عبر البريد."}
+              </div>
+              <Link href="/messages" className="text-sm text-primary hover:underline shrink-0">فتح المراسلات ←</Link>
+            </div>
+          );
+        }
+        if (st === "ready") {
+          return (
+            <div className="mb-6 flex items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3">
+              <div className="text-sm flex items-center gap-2 min-w-0">
+                <Mail className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span className="truncate">بريد مؤكّد (<span dir="ltr">{toEmail}</span>) ولا مسودّة بعد.</span>
+              </div>
+              <DraftEditor
+                mode="create"
+                initial={{ toEmail, companyId: o.companyId, opportunityId: o.id, campaignId: o.campaignId ?? undefined }}
+                trigger={<Button size="sm"><Mail className="size-4" />أنشئ مسودّة</Button>}
+              />
+            </div>
+          );
+        }
+        return (
+          <div className="mb-6 rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm">
+            <div className="flex items-center gap-2 mb-1">
+              <Phone className="size-4 text-muted-foreground shrink-0" />
+              لا يوجد بريد مؤكّد لهذه الشركة — لن تجد لها مسودّة بريد.
+            </div>
+            <div className="text-xs text-muted-foreground">
+              القناة المتاحة: {phone ? <span dir="ltr">{phone}</span> : "—"}
+              {waLink ? (
+                <>
+                  {" · "}
+                  <a href={waLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+                    <MessageCircle className="size-3.5" />واتساب
+                  </a>
+                </>
+              ) : null}
+              . تواصل مباشرةً، أو كلّف Claude بالتحقّق من بريد رسمي لهذه الشركة.
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">

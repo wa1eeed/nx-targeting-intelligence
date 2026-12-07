@@ -45,16 +45,28 @@ function MediaEditor({ initial }: { initial: Media[] }) {
 
 type Template = { id: string; name: string; subject: string; body: string; language: string };
 
+type CreateInitial = {
+  toEmail?: string;
+  subject?: string;
+  body?: string;
+  companyId?: string;
+  opportunityId?: string;
+  campaignId?: string;
+};
+
 export function DraftEditor({
   mode,
   email,
   trigger,
   templates = [],
+  initial,
 }: {
   mode: "create" | "edit";
   email?: any;
   trigger?: React.ReactNode;
   templates?: Template[];
+  /** Prefill + link a new draft (e.g. created from an opportunity). */
+  initial?: CreateInitial;
 }) {
   const [open, setOpen] = useState(false);
   const e = email ?? {};
@@ -62,8 +74,8 @@ export function DraftEditor({
   const media: Media[] = Array.isArray(e.media) ? e.media : [];
 
   // Controlled so a template can prefill subject/body/language.
-  const [subject, setSubject] = useState<string>(e.subject ?? "");
-  const [body, setBody] = useState<string>(e.body ?? "");
+  const [subject, setSubject] = useState<string>(e.subject ?? initial?.subject ?? "");
+  const [body, setBody] = useState<string>(e.body ?? initial?.body ?? "");
   const [language, setLanguage] = useState<string>(e.language ?? "ar");
   const applyTemplate = (id: string) => {
     const t = templates.find((x) => x.id === id);
@@ -104,7 +116,12 @@ export function DraftEditor({
             </Field>
           ) : null}
           {mode === "create" ? (
-            <Field label="إلى (بريد)"><Input name="toEmail" type="email" dir="ltr" required /></Field>
+            <>
+              {initial?.companyId ? <input type="hidden" name="companyId" value={initial.companyId} /> : null}
+              {initial?.opportunityId ? <input type="hidden" name="opportunityId" value={initial.opportunityId} /> : null}
+              {initial?.campaignId ? <input type="hidden" name="campaignId" value={initial.campaignId} /> : null}
+              <Field label="إلى (بريد)"><Input name="toEmail" type="email" dir="ltr" defaultValue={initial?.toEmail ?? ""} required /></Field>
+            </>
           ) : null}
           <div className="grid grid-cols-[1fr_auto] gap-3">
             <Field label="الموضوع"><Input name="subject" value={subject} onChange={(ev) => setSubject(ev.target.value)} required /></Field>
