@@ -17,6 +17,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CollapsibleCard } from "@/components/ui/collapsible-card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
 import { OpportunityStatusBadge, PriorityBadge, TaskStatusBadge, EmailStatusBadge, OutreachBadge, outreachState, taskStatusLabel } from "@/lib/labels";
@@ -219,25 +220,21 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           </Card>
 
           {evidence.length ? (
-            <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2"><FileText className="size-4 text-primary" />الأدلة</CardTitle></CardHeader>
-              <CardContent>
-                <ul className="space-y-2">
-                  {evidence.map((ev, i) => (
-                    <li key={i} className="text-sm">
-                      <span>{ev.text}</span>
-                      {ev.url ? <a href={ev.url} target="_blank" rel="noreferrer" dir="ltr" className="text-primary hover:underline mr-2 break-all">{ev.url}</a> : null}
-                      {ev.date ? <span className="text-[11px] text-muted-foreground"> · {ev.date}</span> : null}
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
+            <CollapsibleCard title="الأدلة" icon={<FileText className="size-4 text-primary" />}>
+              <ul className="space-y-2">
+                {evidence.map((ev, i) => (
+                  <li key={i} className="text-sm">
+                    <span>{ev.text}</span>
+                    {ev.url ? <a href={ev.url} target="_blank" rel="noreferrer" dir="ltr" className="text-primary hover:underline mr-2 break-all">{ev.url}</a> : null}
+                    {ev.date ? <span className="text-[11px] text-muted-foreground"> · {ev.date}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </CollapsibleCard>
           ) : null}
 
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><ListChecks className="size-4 text-primary" />المهام ({o.tasks.length})</CardTitle></CardHeader>
-            <CardContent className="space-y-3">
+          <CollapsibleCard title={`المهام (${o.tasks.length})`} icon={<ListChecks className="size-4 text-primary" />}>
+            <div className="space-y-3">
               <AddTask opportunityId={o.id} />
               {o.tasks.length ? (
                 <div className="divide-y divide-border">
@@ -254,38 +251,34 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
               ) : (
                 <p className="text-sm text-muted-foreground">لا مهام بعد.</p>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </CollapsibleCard>
 
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />سجل المراسلات ({o.emails.length})</CardTitle></CardHeader>
-            <CardContent>
-              {o.emails.length ? (
-                <div className="divide-y divide-border">
-                  {o.emails.map((e) => (
-                    <div key={e.id} className="py-2.5 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="text-sm truncate">{e.subject}</div>
-                        <div className="text-[11px] text-muted-foreground" dir="ltr">
-                          {e.direction === "Inbound" ? "← " : "→ "}{e.toEmail} · {formatDateTime(e.createdAt)}
-                        </div>
+          <CollapsibleCard title={`سجل المراسلات (${o.emails.length})`} icon={<Mail className="size-4 text-primary" />}>
+            {o.emails.length ? (
+              <div className="divide-y divide-border">
+                {o.emails.map((e) => (
+                  <div key={e.id} className="py-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-sm truncate">{e.subject}</div>
+                      <div className="text-[11px] text-muted-foreground" dir="ltr">
+                        {e.direction === "Inbound" ? "← " : "→ "}{e.toEmail} · {formatDateTime(e.createdAt)}
                       </div>
-                      <EmailStatusBadge status={e.status} />
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">لا مراسلات مرتبطة بهذه الفرصة بعد.</p>
-              )}
-            </CardContent>
-          </Card>
+                    <EmailStatusBadge status={e.status} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">لا مراسلات مرتبطة بهذه الفرصة بعد.</p>
+            )}
+          </CollapsibleCard>
         </div>
 
         {/* Timeline */}
         <div className="space-y-5">
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><ActivityIcon className="size-4 text-primary" />التايم‑لاين</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
+          <CollapsibleCard title="التايم‑لاين" icon={<ActivityIcon className="size-4 text-primary" />} defaultOpen>
+            <div className="space-y-4">
               <AddNote opportunityId={o.id} />
               {timeline.length ? (
                 <ol className="relative border-r border-border pr-4 space-y-4">
@@ -302,8 +295,8 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
               ) : (
                 <p className="text-sm text-muted-foreground">لا نشاط بعد. ستظهر هنا تغيّرات الحالة والملاحظات والمراسلات.</p>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </CollapsibleCard>
 
           <Card>
             <CardHeader><CardTitle>معلومات</CardTitle></CardHeader>

@@ -29,6 +29,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CollapsibleCard } from "@/components/ui/collapsible-card";
 import { Badge } from "@/components/ui/badge";
 import { CompletenessBar } from "@/components/ui/completeness-bar";
 import { FitBadge, OpportunityStatusBadge, PriorityBadge, EmailStatusBadge, opportunityStatusLabel } from "@/lib/labels";
@@ -254,10 +255,9 @@ export default async function CompanyProfile({ params }: { params: { id: string 
           </Card>
 
           {c.claudeAnalysis ? (
-            <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2"><Sparkles className="size-4 text-primary" />تحليل Claude</CardTitle></CardHeader>
-              <CardContent><p className="text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">{c.claudeAnalysis}</p></CardContent>
-            </Card>
+            <CollapsibleCard title="تحليل Claude" icon={<Sparkles className="size-4 text-primary" />}>
+              <p className="text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">{c.claudeAnalysis}</p>
+            </CollapsibleCard>
           ) : null}
 
           <Card>
@@ -324,26 +324,23 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />المراسلات</CardTitle></CardHeader>
-            <CardContent>
-              {c.emails.length ? (
-                <div className="divide-y divide-border">
-                  {c.emails.map((e) => (
-                    <div key={e.id} className="py-2.5 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="text-sm truncate">{e.subject}</div>
-                        <div className="text-[11px] text-muted-foreground" dir="ltr">{e.direction === "Inbound" ? "← " : "→ "}{e.toEmail} · {formatDateTime(e.createdAt)}</div>
-                      </div>
-                      <EmailStatusBadge status={e.status} />
+          <CollapsibleCard title="المراسلات" icon={<Mail className="size-4 text-primary" />}>
+            {c.emails.length ? (
+              <div className="divide-y divide-border">
+                {c.emails.map((e) => (
+                  <div key={e.id} className="py-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-sm truncate">{e.subject}</div>
+                      <div className="text-[11px] text-muted-foreground" dir="ltr">{e.direction === "Inbound" ? "← " : "→ "}{e.toEmail} · {formatDateTime(e.createdAt)}</div>
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">لا توجد مراسلات مرتبطة بهذه الشركة.</p>
-              )}
-            </CardContent>
-          </Card>
+                    <EmailStatusBadge status={e.status} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">لا توجد مراسلات مرتبطة بهذه الشركة.</p>
+            )}
+          </CollapsibleCard>
         </div>
 
         {/* Sidebar */}
@@ -362,28 +359,24 @@ export default async function CompanyProfile({ params }: { params: { id: string 
           </Card>
 
           {c.activities.length ? (
-            <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2"><ActivityIcon className="size-4 text-primary" />التايم‑لاين</CardTitle></CardHeader>
-              <CardContent>
-                <ol className="relative border-r border-border pr-4 space-y-3.5">
-                  {c.activities.map((a) => (
-                    <li key={a.id} className="relative">
-                      <span className="absolute -right-[22px] top-0.5 flex size-5 items-center justify-center rounded-full bg-primary/10 text-primary">
-                        {actIcon[a.type] ?? <CheckCircle2 className="size-3.5" />}
-                      </span>
-                      <div className="text-sm leading-snug">{a.summary}</div>
-                      <div className="text-[11px] text-muted-foreground" title={new Date(a.createdAt).toISOString()}>{timeAgo(a.createdAt)}</div>
-                    </li>
-                  ))}
-                </ol>
-              </CardContent>
-            </Card>
+            <CollapsibleCard title="التايم‑لاين" icon={<ActivityIcon className="size-4 text-primary" />}>
+              <ol className="relative border-r border-border pr-4 space-y-3.5">
+                {c.activities.map((a) => (
+                  <li key={a.id} className="relative">
+                    <span className="absolute -right-[22px] top-0.5 flex size-5 items-center justify-center rounded-full bg-primary/10 text-primary">
+                      {actIcon[a.type] ?? <CheckCircle2 className="size-3.5" />}
+                    </span>
+                    <div className="text-sm leading-snug">{a.summary}</div>
+                    <div className="text-[11px] text-muted-foreground" title={new Date(a.createdAt).toISOString()}>{timeAgo(a.createdAt)}</div>
+                  </li>
+                ))}
+              </ol>
+            </CollapsibleCard>
           ) : null}
 
           {socialEntries.length ? (
-            <Card>
-              <CardHeader><CardTitle>التواصل الاجتماعي</CardTitle></CardHeader>
-              <CardContent className="space-y-2">
+            <CollapsibleCard title="التواصل الاجتماعي">
+              <div className="space-y-2">
                 {socialEntries.map(([k, v]) => {
                   const S = SOCIAL[k];
                   const Icon = S.icon;
@@ -395,33 +388,29 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                     </a>
                   );
                 })}
-              </CardContent>
-            </Card>
+              </div>
+            </CollapsibleCard>
           ) : null}
 
-          <Card>
-            <CardHeader><CardTitle>المصادر والتحقق</CardTitle></CardHeader>
-            <CardContent>
-              {sources.length ? (
-                <ul className="space-y-2">
-                  {sources.map((s, i) => (
-                    <li key={i} className="text-sm">
-                      <a href={s.url} target="_blank" rel="noreferrer" dir="ltr" className="text-primary hover:underline break-all">{s.label || s.url}</a>
-                      {s.verifiedAt ? <span className="text-[11px] text-muted-foreground"> · {formatDate(s.verifiedAt)}</span> : null}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-muted-foreground">لا توجد مصادر مسجّلة بعد.</p>
-              )}
-            </CardContent>
-          </Card>
+          <CollapsibleCard title="المصادر والتحقق">
+            {sources.length ? (
+              <ul className="space-y-2">
+                {sources.map((s, i) => (
+                  <li key={i} className="text-sm">
+                    <a href={s.url} target="_blank" rel="noreferrer" dir="ltr" className="text-primary hover:underline break-all">{s.label || s.url}</a>
+                    {s.verifiedAt ? <span className="text-[11px] text-muted-foreground"> · {formatDate(s.verifiedAt)}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">لا توجد مصادر مسجّلة بعد.</p>
+            )}
+          </CollapsibleCard>
 
           {c.notes ? (
-            <Card>
-              <CardHeader><CardTitle>ملاحظات</CardTitle></CardHeader>
-              <CardContent><p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">{c.notes}</p></CardContent>
-            </Card>
+            <CollapsibleCard title="ملاحظات">
+              <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">{c.notes}</p>
+            </CollapsibleCard>
           ) : null}
         </div>
       </div>
