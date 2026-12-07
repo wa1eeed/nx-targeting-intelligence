@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getEmailProvider } from "@/lib/email/provider";
 import { getOperationLimits, getResendFrom, getResendReplyTo, getEmailSignature, type EmailSignature } from "./settings";
+import { logActivity } from "./activity";
 import { env } from "@/lib/env";
 import type { OperationSource, Prisma } from "@prisma/client";
 
@@ -402,11 +403,19 @@ export async function recordInbound(input: {
     },
   });
 
-  // Mark related opportunity as Replied.
+  // A customer reply advances the opportunity to "Replied" (never downgrades a
+  // Won/Lost deal) and is logged to the timeline.
   if (parent?.opportunityId) {
-    await prisma.opportunity.update({
-      where: { id: parent.opportunityId },
-      data: { status: "Replied" },
+    const opp = await prisma.opportunity.findUnique({ where: { id: parent.opportunityId } });
+    if (opp && ["New", "Qualified", "Contacted"].includes(opp.status)) {
+      await prisma.opportunity.update({ where: { id: opp.id }, data: { status: "Replied" } }).catch(() => {});
+    }
+    await logActivity({
+      type: "email",
+      summary: `ردّ وارد من العميل: ${input.subject || "(بلا موضوع)"}`,
+      opportunityId: parent.opportunityId,
+      companyId: company?.id,
+      source: "system",
     }).catch(() => {});
   }
   return msg;
