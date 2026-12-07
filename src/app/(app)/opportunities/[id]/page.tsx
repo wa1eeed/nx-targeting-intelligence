@@ -26,7 +26,7 @@ import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { getOpportunity } from "@/lib/services/opportunities";
 import { listCampaigns } from "@/lib/services/campaigns";
 import { getSettings, getEmailSignature } from "@/lib/services/settings";
-import { EditOpportunity, DeleteOpportunity, AddTask, AddNote } from "./opportunity-actions";
+import { EditOpportunity, DeleteOpportunity, AddTask, AddNote, LogWhatsappContact } from "./opportunity-actions";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { MessageActions } from "@/app/(app)/messages/message-actions";
@@ -154,7 +154,12 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
               </div>
               <div className="text-xs text-muted-foreground">راسِل عبر واتساب مباشرةً من جهازك، أو كلّف Claude بالتحقّق من بريد رسمي.</div>
             </div>
-            {waNumber ? <WhatsAppButton number={waNumber} text={waText} /> : null}
+            {waNumber ? (
+              <div className="flex items-center gap-2 shrink-0">
+                <WhatsAppButton number={waNumber} text={waText} />
+                <LogWhatsappContact opportunityId={o.id} />
+              </div>
+            ) : null}
           </div>
         );
       })()}

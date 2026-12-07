@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
 import { upsertOpportunity, deleteOpportunity } from "@/lib/services/opportunities";
 import { createTask } from "@/lib/services/tasks";
 import { logActivity } from "@/lib/services/activity";
@@ -57,6 +58,22 @@ export async function moveOpportunityStatusAction(id: string, status: string) {
   revalidatePath("/opportunities/board");
   if (r.opportunity.companyId) revalidatePath(`/targeting/${r.opportunity.companyId}`);
   return { ok: true as const };
+}
+
+export async function logWhatsappContactAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const opp = await prisma.opportunity.findUnique({ where: { id } });
+  if (!opp) return;
+  // Advance the stage only when still early — never downgrade.
+  if (["New", "Qualified"].includes(opp.status)) {
+    await upsertOpportunity({ id, status: "Contacted" }, "ui");
+  }
+  await logActivity({ type: "note", summary: "تم التواصل عبر واتساب", opportunityId: id, companyId: opp.companyId, source: "ui" });
+  await logOperation({ tool: "ui.whatsapp_contact", source: "ui", summary: `تواصل واتساب لفرصة ${id}` });
+  revalidatePath(`/opportunities/${id}`);
+  revalidatePath("/opportunities");
+  if (opp.companyId) revalidatePath(`/targeting/${opp.companyId}`);
 }
 
 export async function deleteOpportunityAction(formData: FormData) {

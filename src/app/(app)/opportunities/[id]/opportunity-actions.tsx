@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { Pencil, Trash2, Plus } from "lucide-react";
+import { useState, useTransition } from "react";
+import { Pencil, Trash2, Plus, MessageCircle, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field, Select } from "@/components/ui/input";
 import {
@@ -16,7 +16,31 @@ import {
   deleteOpportunityAction,
   addOpportunityTaskAction,
   addOpportunityNoteAction,
+  logWhatsappContactAction,
 } from "@/lib/actions/opportunities";
+
+export function LogWhatsappContact({ opportunityId }: { opportunityId: string }) {
+  const [pending, start] = useTransition();
+  const [done, setDone] = useState(false);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      disabled={pending || done}
+      onClick={() =>
+        start(async () => {
+          const fd = new FormData();
+          fd.set("id", opportunityId);
+          await logWhatsappContactAction(fd);
+          setDone(true);
+        })
+      }
+    >
+      {done ? <Check className="size-4 text-emerald-500" /> : <MessageCircle className="size-4" />}
+      {done ? "سُجّل التواصل" : "سجّل: تم التواصل واتساب"}
+    </Button>
+  );
+}
 
 function dateVal(d: any) {
   if (!d) return "";
