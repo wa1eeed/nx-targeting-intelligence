@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Pencil, Plus, Trash2, Image as ImageIcon, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { UploadButton, type Uploaded } from "@/components/ui/upload-button";
 import { Input, Textarea, Field, Select } from "@/components/ui/input";
 import {
   Dialog,
@@ -21,6 +22,8 @@ function MediaEditor({ initial }: { initial: Media[] }) {
   const upd = (i: number, p: Partial<Media>) => setRows((r) => r.map((x, idx) => (idx === i ? { ...x, ...p } : x)));
   const del = (i: number) => setRows((r) => r.filter((_, idx) => idx !== i));
   const clean = rows.filter((r) => r.url.trim());
+  const onUploaded = (f: Uploaded) =>
+    setRows((r) => [...r, { type: f.kind === "video" ? "video" : "image", url: f.url, caption: "" }]);
   return (
     <div className="space-y-2">
       <input type="hidden" name="media" value={JSON.stringify(clean)} />
@@ -37,8 +40,11 @@ function MediaEditor({ initial }: { initial: Media[] }) {
           </Button>
         </div>
       ))}
-      <Button type="button" variant="outline" size="sm" onClick={add}><Plus className="size-4" />إضافة صورة/فيديو</Button>
-      <p className="text-[11px] text-muted-foreground">الصور تظهر داخل الرسالة، والفيديو كرابط. استخدم روابط مستضافة علناً.</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={add}><Plus className="size-4" />إضافة رابط</Button>
+        <UploadButton folder="media" accept="image/*,video/*" label="رفع صورة/فيديو" onUploaded={onUploaded} />
+      </div>
+      <p className="text-[11px] text-muted-foreground">ارفع من جهازك ويُخزَّن على R2 برابط عام، أو ألصق رابطاً. الصور تظهر داخل الرسالة والفيديو كرابط قابل للضغط.</p>
     </div>
   );
 }
@@ -51,6 +57,7 @@ function AttachmentsEditor({ initial }: { initial: Attachment[] }) {
   const upd = (i: number, p: Partial<Attachment>) => setRows((r) => r.map((x, idx) => (idx === i ? { ...x, ...p } : x)));
   const del = (i: number) => setRows((r) => r.filter((_, idx) => idx !== i));
   const clean = rows.filter((r) => r.url.trim() && r.filename.trim());
+  const onUploaded = (f: Uploaded) => setRows((r) => [...r, { filename: f.filename, url: f.url }]);
   return (
     <div className="space-y-2">
       <input type="hidden" name="attachments" value={JSON.stringify(clean)} />
@@ -63,8 +70,11 @@ function AttachmentsEditor({ initial }: { initial: Attachment[] }) {
           </Button>
         </div>
       ))}
-      <Button type="button" variant="outline" size="sm" onClick={add}><Plus className="size-4" />إضافة مرفق</Button>
-      <p className="text-[11px] text-muted-foreground">يُرفَق الملف من رابطه العام عند الإرسال عبر Resend. استخدم روابط مستضافة علناً.</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={add}><Plus className="size-4" />إضافة رابط</Button>
+        <UploadButton folder="email" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" label="رفع ملف" onUploaded={onUploaded} />
+      </div>
+      <p className="text-[11px] text-muted-foreground">ارفع من جهازك ويُخزَّن على R2، أو ألصق رابطاً عاماً. يُرفَق الملف عند الإرسال عبر Resend.</p>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plug, Mail, ShieldCheck, Settings as SettingsIcon, CheckCircle2, Circle, Stethoscope, Trash2 } from "lucide-react";
+import { Plug, Mail, ShieldCheck, Settings as SettingsIcon, CheckCircle2, Circle, Stethoscope, Trash2, HardDrive } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/page-header";
 import { getSettings, getEmailSignature } from "@/lib/services/settings";
 import { getEmailProvider } from "@/lib/email/provider";
+import { r2Configured, r2MissingKeys } from "@/lib/storage/r2";
 import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
 import { SettingsForm } from "./settings-form";
@@ -20,6 +21,8 @@ export const dynamic = "force-dynamic";
 export default async function SettingsPage() {
   const [settings, campaignCount, signature] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature()]);
   const providerReady = getEmailProvider().configured;
+  const r2Ready = r2Configured();
+  const r2Missing = r2MissingKeys();
   const base = env.appUrl.replace(/\/$/, "");
   const connectorUrl = env.mcpToken ? `${base}/api/mcp/${env.mcpToken}` : `${base}/api/mcp/<MCP_TOKEN>`;
 
@@ -144,6 +147,32 @@ export default async function SettingsPage() {
               <p className="text-xs text-muted-foreground leading-relaxed border-t border-border pt-2.5">
                 المفتاح يُضبط عبر <code className="font-mono">RESEND_API_KEY</code> في البيئة (سرّي، لا يُدار من هنا).
                 وجّه Webhook التسليم إلى <code className="font-mono">/api/webhooks/resend</code>.
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><HardDrive className="size-4 text-primary" />التخزين (R2)</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">الحالة:</span>
+                {r2Ready ? <Badge variant="success">مهيأ</Badge> : <Badge variant="warning">غير مهيأ</Badge>}
+              </div>
+              {r2Ready ? (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">الرابط العام:</span>
+                  <span dir="ltr" className="text-xs truncate">{env.r2PublicUrl}</span>
+                </div>
+              ) : (
+                <p className="text-[11px] text-muted-foreground">
+                  ينقصه: <span dir="ltr" className="font-mono">{r2Missing.join("، ")}</span>
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground leading-relaxed border-t border-border pt-2.5">
+                تُرفَع صور الرسائل ومرفقاتها إلى Cloudflare R2 برابط عام قابل للتضمين والتتبع.
+                اضبط في البيئة: <code className="font-mono">R2_ACCOUNT_ID</code>، <code className="font-mono">R2_ACCESS_KEY_ID</code>، <code className="font-mono">R2_SECRET_ACCESS_KEY</code>، <code className="font-mono">R2_BUCKET</code>، <code className="font-mono">R2_PUBLIC_URL</code> (كلها سرّية، لا تُدار من هنا).
               </p>
             </CardContent>
           </Card>

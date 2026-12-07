@@ -13,6 +13,14 @@ export const env = {
   resendWebhookSecret: process.env.RESEND_WEBHOOK_SECRET ?? "",
   appUrl: process.env.APP_URL ?? "http://localhost:3000",
   nodeEnv: process.env.NODE_ENV ?? "development",
+  // Cloudflare R2 (S3-compatible) for hosting email media & attachments.
+  r2AccountId: process.env.R2_ACCOUNT_ID ?? "",
+  r2AccessKeyId: process.env.R2_ACCESS_KEY_ID ?? "",
+  r2SecretAccessKey: process.env.R2_SECRET_ACCESS_KEY ?? "",
+  r2Bucket: process.env.R2_BUCKET ?? "",
+  // Public base URL that serves the bucket (r2.dev domain or a custom domain),
+  // e.g. https://media.nx.sa or https://pub-xxxx.r2.dev
+  r2PublicUrl: process.env.R2_PUBLIC_URL ?? "",
 };
 
 export function assertServerSecrets() {
