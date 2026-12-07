@@ -29,6 +29,7 @@ import { getSettings, getEmailSignature } from "@/lib/services/settings";
 import { EditOpportunity, DeleteOpportunity, AddTask, AddNote, LogWhatsappContact } from "./opportunity-actions";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
 import { WhatsAppButton } from "@/components/whatsapp-button";
+import { outreachTiming } from "@/lib/outreach";
 import { MessageActions } from "@/app/(app)/messages/message-actions";
 import { MessagePreview } from "@/app/(app)/messages/message-preview";
 import { renderEmailHtml } from "@/lib/services/emails";
@@ -118,13 +119,19 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         const companyName = o.company?.nameAr || o.company?.nameEn || "";
         const waText = `مرحباً${companyName ? ` ${companyName}` : ""}، معكم فريق NX Solutions.${o.product ? ` نوفّر ${o.product}.` : ""} هل يناسبكم التعرّف على التفاصيل؟`;
         if (st === "draft" || st === "contacted") {
+          const timing = outreachTiming(o.emails);
           return (
             <div className="mb-6 flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-4 py-3">
-              <div className="text-sm flex items-center gap-2">
+              <div className="text-sm flex items-center gap-2 flex-wrap">
                 <Mail className="size-4 text-primary shrink-0" />
                 {st === "draft"
                   ? "لهذه الفرصة مسودّة بريد — راجِعها واعتمِدها وأرسِلها من المراسلات."
-                  : "تم التواصل مع هذه الفرصة عبر البريد."}
+                  : "تم التواصل مع هذه الفرصة."}
+                {timing.awaitingReply ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 text-[11px]">
+                    بانتظار الرد منذ {timing.daysSince} يوم
+                  </span>
+                ) : null}
               </div>
               <Link href="/messages" className="text-sm text-primary hover:underline shrink-0">فتح المراسلات ←</Link>
             </div>

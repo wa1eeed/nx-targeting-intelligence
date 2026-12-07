@@ -266,6 +266,22 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     return { ok: false as const, error: "ineligible", reasons: elig.reasons };
   }
 
+  // De-dup: never send the exact same message (same recipient + subject + body)
+  // twice. A different follow-up to the same recipient is allowed.
+  const duplicate = await prisma.emailMessage.findFirst({
+    where: {
+      id: { not: email.id },
+      direction: "Outbound",
+      toEmail: email.toEmail,
+      subject: email.subject,
+      body: email.body,
+      status: { in: ["Queued", "Sent", "Delivered", "Opened", "Clicked"] },
+    },
+  });
+  if (duplicate) {
+    return { ok: false as const, error: "duplicate_message" };
+  }
+
   const from = email.fromEmail || (await getResendFrom());
   if (!from) return { ok: false as const, error: "no_from_address" };
   const replyTo = await getResendReplyTo();

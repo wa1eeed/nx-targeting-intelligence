@@ -14,6 +14,7 @@ const reasonLabels: Record<string, string> = {
   campaign_research_only: "الحملة في وضع بحث فقط.",
   campaign_daily_limit_reached: "تم بلوغ الحد اليومي للحملة.",
   global_daily_limit_reached: "تم بلوغ الحد اليومي العام.",
+  duplicate_message: "رسالة مطابقة أُرسلت لهذا المستلم من قبل — مُنع التكرار.",
 };
 
 export function MessageActions({ id, status }: { id: string; status: string }) {

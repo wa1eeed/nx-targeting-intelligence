@@ -9,6 +9,7 @@ import { timeAgo } from "@/lib/utils";
 import { listOpportunities } from "@/lib/services/opportunities";
 import { listCampaigns } from "@/lib/services/campaigns";
 import { getCompany } from "@/lib/services/companies";
+import { outreachTiming } from "@/lib/outreach";
 import { DeleteOpportunity } from "./[id]/opportunity-actions";
 
 export const dynamic = "force-dynamic";
@@ -39,9 +40,14 @@ export default async function OpportunitiesPage({
         title="الفرص"
         description="كل الفرص المؤهّلة في مكان واحد — افرز، صفِّ، وافتح أي فرصة لإدارتها بالتفصيل."
         action={
-          <Button asChild variant="outline">
-            <Link href="/opportunities/board"><Columns3 className="size-4" />لوحة Pipeline</Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Link href="/opportunities?status=Contacted" className="text-xs font-medium rounded-full border border-amber-500/40 text-amber-600 dark:text-amber-400 px-3 py-1.5 hover:bg-amber-500/10 transition-colors">
+              بانتظار الرد
+            </Link>
+            <Button asChild variant="outline">
+              <Link href="/opportunities/board"><Columns3 className="size-4" />لوحة Pipeline</Link>
+            </Button>
+          </div>
         }
       />
 
@@ -115,13 +121,20 @@ export default async function OpportunitiesPage({
                 <span className="w-20 text-left">آخر تحديث</span>
                 <span className="w-8" />
               </div>
-              {items.map((o) => (
+              {items.map((o) => {
+                const timing = outreachTiming((o as any).emails);
+                return (
                 <div key={o.id} className="flex items-center gap-3 px-4 py-3 hover:bg-accent transition-colors">
                   <Link href={`/opportunities/${o.id}`} className="flex items-center gap-3 flex-1 min-w-0">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium truncate">{o.need}</span>
                         <span className="shrink-0"><OutreachBadge company={o.company} emails={(o as any).emails} /></span>
+                        {timing.awaitingReply ? (
+                          <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 text-[11px]">
+                            بانتظار الرد · {timing.daysSince}ي
+                          </span>
+                        ) : null}
                       </div>
                       <div className="text-xs text-muted-foreground truncate">
                         {o.company?.nameAr || o.company?.nameEn}
@@ -140,7 +153,8 @@ export default async function OpportunitiesPage({
                   </Link>
                   <DeleteOpportunity id={o.id} />
                 </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="p-6">

@@ -168,7 +168,7 @@ export async function listOpportunities(opts: {
       include: {
         company: true,
         campaign: true,
-        emails: { where: { direction: "Outbound" }, select: { status: true } },
+        emails: { select: { status: true, direction: true, sentAt: true, createdAt: true } },
       },
     }),
     prisma.opportunity.count({ where }),
