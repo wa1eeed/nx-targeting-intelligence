@@ -20,8 +20,11 @@ export function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-// Timestamps are shown in clear English (Latin digits) across the whole
-// platform, using the Gregorian calendar, regardless of the UI language.
+// Timestamps are shown in clear English (Latin digits), Gregorian calendar, and
+// pinned to Saudi time (Asia/Riyadh, UTC+3) regardless of the server's timezone
+// or the UI language — so times are always accurate for the manager.
+const TZ = "Asia/Riyadh";
+
 export function formatDate(d: Date | string | null | undefined): string {
   if (!d) return "—";
   const date = typeof d === "string" ? new Date(d) : d;
@@ -29,6 +32,7 @@ export function formatDate(d: Date | string | null | undefined): string {
     day: "2-digit",
     month: "short",
     year: "numeric",
+    timeZone: TZ,
   }).format(date);
 }
 
@@ -42,6 +46,7 @@ export function formatDateTime(d: Date | string | null | undefined): string {
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
+    timeZone: TZ,
   }).format(date);
 }
 
