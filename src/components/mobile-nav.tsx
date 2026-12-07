@@ -19,16 +19,19 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
-const nav = [
+const primaryNav = [
   { href: "/", label: "مركز القيادة", icon: LayoutDashboard },
   { href: "/targeting", label: "الشركات", icon: Crosshair },
   { href: "/opportunities", label: "الفرص", icon: Target },
-  { href: "/funnel", label: "قمع المبيعات", icon: Filter },
   { href: "/campaigns", label: "الحملات", icon: Megaphone },
   { href: "/messages", label: "المراسلات", icon: Mail },
-  { href: "/tasks", label: "المهام والعمليات", icon: ListChecks },
   { href: "/settings", label: "الإعدادات والمعرفة", icon: Settings },
 ];
+const secondaryNav = [
+  { href: "/funnel", label: "قمع المبيعات", icon: Filter },
+  { href: "/tasks", label: "سجلّ Claude والمهام", icon: ListChecks },
+];
+const nav = [...primaryNav, ...secondaryNav];
 
 export function MobileNav() {
   const [open, setOpen] = useState(false);
@@ -45,7 +48,7 @@ export function MobileNav() {
         <DialogPrimitive.Content className="fixed inset-y-0 right-0 z-50 w-72 max-w-[85vw] bg-card border-l border-border p-4 shadow-xl md:hidden focus:outline-none">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2.5">
-              <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <div className="flex size-9 items-center justify-center rounded-xl grad-bg text-white shadow-card">
                 <Radar className="size-5" />
               </div>
               <div className="leading-tight">

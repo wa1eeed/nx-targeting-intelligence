@@ -21,6 +21,7 @@ import { QuickTask } from "@/components/quick-task";
 import { TrendChart } from "@/components/trend-chart";
 import { OpportunityStatusBadge, PriorityBadge } from "@/lib/labels";
 import { formatDateTime } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import {
   getDashboardStats,
   getPriorityOpportunities,
@@ -31,7 +32,7 @@ import {
 import { getLatestBriefing } from "@/lib/services/briefings";
 import { getActiveCampaigns } from "@/lib/services/campaigns";
 import { OnboardingCard } from "@/components/onboarding-card";
-import { AlertTriangle, Filter } from "lucide-react";
+import { AlertTriangle, Filter, ArrowLeft } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -57,12 +58,12 @@ export default async function DashboardPage() {
     ];
   })();
 
-  const alerts = [
-    stats.followupsDue > 0 ? { href: "/opportunities?sort=recent", label: `${stats.followupsDue} متابعة مستحقة`, tone: "warn" } : null,
-    stats.drafts > 0 ? { href: "/messages", label: `${stats.drafts} مسودة بانتظار الاعتماد`, tone: "accent" } : null,
-    stats.pendingTasks > 0 ? { href: "/tasks", label: `${stats.pendingTasks} مهمة معلّقة لـ Claude`, tone: "accent" } : null,
-    stats.repliesReceived > 0 ? { href: "/messages", label: `${stats.repliesReceived} ردّ وارد`, tone: "ok" } : null,
-  ].filter(Boolean) as { href: string; label: string; tone: string }[];
+  const attention = [
+    { icon: Inbox, count: stats.repliesReceived, label: "ردّ وارد بانتظار المعالجة", href: "/messages", chip: "bg-emerald-500/15 text-emerald-500" },
+    { icon: FileText, count: stats.drafts, label: "مسودّة بانتظار الاعتماد والإرسال", href: "/messages", chip: "grad-bg text-white" },
+    { icon: CalendarClock, count: stats.followupsDue, label: "متابعة مستحقّة", href: "/opportunities?sort=recent", chip: "bg-amber-500/15 text-amber-500" },
+    { icon: ListChecks, count: stats.pendingTasks, label: "مهمة معلّقة لـ Claude", href: "/tasks", chip: "bg-muted text-muted-foreground" },
+  ].filter((a) => a.count > 0);
 
   return (
     <div>
@@ -74,16 +75,39 @@ export default async function DashboardPage() {
 
       <OnboardingCard />
 
-      {alerts.length ? (
-        <div className="flex flex-wrap items-center gap-2 mb-5">
-          <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><AlertTriangle className="size-4 text-amber-500" />يحتاج انتباهك:</span>
-          {alerts.map((a, i) => (
-            <Link key={i} href={a.href} className="text-xs font-medium rounded-full border px-3 py-1 transition-colors border-border hover:bg-accent">
-              {a.label}
-            </Link>
-          ))}
-        </div>
-      ) : null}
+      <Card className="mb-6">
+        <CardContent className="pt-5">
+          <div className="flex items-center gap-2 mb-3">
+            <AlertTriangle className="size-4 text-amber-500" />
+            <span className="text-sm font-bold">ما يحتاج انتباهك اليوم</span>
+          </div>
+          {attention.length ? (
+            <div className="grid sm:grid-cols-2 gap-2.5">
+              {attention.map((a, i) => {
+                const Icon = a.icon;
+                return (
+                  <Link
+                    key={i}
+                    href={a.href}
+                    className="group flex items-center gap-3 rounded-xl border border-border p-3 hover:border-primary/40 hover:bg-accent/40 transition-colors"
+                  >
+                    <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl", a.chip)}><Icon className="size-4" /></span>
+                    <span className="min-w-0 flex-1 leading-tight">
+                      <span className="text-lg font-bold tabular-nums">{a.count}</span>{" "}
+                      <span className="text-sm text-muted-foreground">{a.label}</span>
+                    </span>
+                    <ArrowLeft className="size-4 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground py-1.5">
+              <CheckCircle2 className="size-4 text-emerald-500" />لا مهام عاجلة الآن — كل شيء تحت السيطرة.
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 mb-6">
         <StatCard href="/targeting" label="الشركات المكتشفة" value={stats.companies} icon={<Building2 className="size-4" />} />

@@ -14,15 +14,17 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const nav = [
+const primaryNav = [
   { href: "/", label: "مركز القيادة", icon: LayoutDashboard },
   { href: "/targeting", label: "الشركات", icon: Crosshair },
   { href: "/opportunities", label: "الفرص", icon: Target },
-  { href: "/funnel", label: "قمع المبيعات", icon: Filter },
   { href: "/campaigns", label: "الحملات", icon: Megaphone },
   { href: "/messages", label: "المراسلات", icon: Mail },
-  { href: "/tasks", label: "المهام والعمليات", icon: ListChecks },
   { href: "/settings", label: "الإعدادات والمعرفة", icon: Settings },
+];
+const secondaryNav = [
+  { href: "/funnel", label: "قمع المبيعات", icon: Filter },
+  { href: "/tasks", label: "سجلّ Claude والمهام", icon: ListChecks },
 ];
 
 export function Sidebar() {
@@ -39,7 +41,7 @@ export function Sidebar() {
         </div>
       </div>
       <nav className="flex-1 p-3 space-y-1">
-        {nav.map((item) => {
+        {primaryNav.map((item) => {
           const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
           const Icon = item.icon;
           return (
@@ -59,6 +61,27 @@ export function Sidebar() {
             </Link>
           );
         })}
+
+        <div className="pt-3 mt-2 border-t border-border/70">
+          <div className="px-3 pb-1.5 text-[10px] font-medium text-muted-foreground/70">أدوات</div>
+          {secondaryNav.map((item) => {
+            const active = pathname.startsWith(item.href);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition-colors",
+                  active ? "text-primary font-medium" : "text-muted-foreground/80 hover:bg-accent hover:text-foreground",
+                )}
+              >
+                <Icon className="size-4" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
       </nav>
       <div className="p-4 text-[11px] text-muted-foreground border-t border-border leading-relaxed">
         العقل: Claude Cowork · الذاكرة ومركز القيادة: هذه المنصة
