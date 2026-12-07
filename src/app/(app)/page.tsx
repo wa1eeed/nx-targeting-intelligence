@@ -30,6 +30,7 @@ import {
 } from "@/lib/services/stats";
 import { getLatestBriefing } from "@/lib/services/briefings";
 import { getActiveCampaigns } from "@/lib/services/campaigns";
+import { OnboardingCard } from "@/components/onboarding-card";
 import { AlertTriangle, Filter } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -70,6 +71,8 @@ export default async function DashboardPage() {
         title="مركز القيادة"
         description="نظرة حية على الاستهداف والتسويق وتطوير الأعمال. كل الأرقام من قاعدة البيانات الفعلية."
       />
+
+      <OnboardingCard />
 
       {alerts.length ? (
         <div className="flex flex-wrap items-center gap-2 mb-5">

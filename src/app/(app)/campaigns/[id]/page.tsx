@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock } from "lucide-react";
+import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock, PlayCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,7 @@ import {
 import { timeAgo } from "@/lib/utils";
 import { getCampaignDetails, getCampaignMetrics } from "@/lib/services/campaigns";
 import { CampaignToggle, DeleteCampaign } from "../campaign-actions";
+import { CampaignRunPath } from "./run-path";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,11 @@ function Spec({ label, value }: { label: string; value?: string | null }) {
 export default async function CampaignDetail({ params }: { params: { id: string } }) {
   const [c, metrics] = await Promise.all([getCampaignDetails(params.id), getCampaignMetrics(params.id)]);
   if (!c) notFound();
+
+  const draftsPending = metrics.emailsByStatus
+    .filter((e) => ["Draft", "Approved"].includes(e.status))
+    .reduce((s, e) => s + e.count, 0);
+  const repliedStage = metrics.oppStages.find((s) => s.key === "replied")?.count ?? 0;
 
   return (
     <div>
@@ -71,6 +77,18 @@ export default async function CampaignDetail({ params }: { params: { id: string 
         <StatCard label="قيمة الـ pipeline" value={`${Math.round(metrics.pipelineValue / 1000)}k`} hint="ر.س" />
         <StatCard label="قيمة مكسوبة" value={`${Math.round(metrics.wonValue / 1000)}k`} hint="ر.س" tone="success" />
       </div>
+
+      <Card className="mb-6 border-primary/20">
+        <CardHeader><CardTitle className="flex items-center gap-2"><PlayCircle className="size-4 text-primary" />مسار تشغيل الحملة</CardTitle></CardHeader>
+        <CardContent>
+          <CampaignRunPath
+            campaignId={c.id}
+            campaignName={c.name}
+            minQualification={c.minQualification ?? 60}
+            counts={{ companies: c._count.companies, qualified: c._count.opportunities, drafts: draftsPending, sent: metrics.sent, replied: repliedStage }}
+          />
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
         <Card className="lg:col-span-2">
