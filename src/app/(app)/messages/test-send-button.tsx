@@ -1,0 +1,61 @@
+"use client";
+import { useState, useTransition } from "react";
+import { Send, Loader2, Check, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { sendTestEmailAction } from "@/lib/actions/emails";
+
+const ERRORS: Record<string, string> = {
+  invalid_email: "بريد غير صحيح.",
+  not_found: "لم تُوجد المسودة.",
+  provider_not_configured: "مزوّد البريد (Resend) غير مهيأ.",
+  no_from_address: "لا يوجد عنوان مُرسِل.",
+  no_recipient: "أدخل بريداً للاختبار.",
+  no_id: "احفظ المسودة أولاً.",
+};
+
+/**
+ * Sends a test copy of the draft (final rendered form, incl. inherited campaign
+ * assets) to the manager's own inbox. Leave the field blank to use the login
+ * email. Does not touch the draft or the pipeline.
+ */
+export function TestSendButton({ emailId }: { emailId: string }) {
+  const [to, setTo] = useState("");
+  const [pending, start] = useTransition();
+  const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  const send = () =>
+    start(async () => {
+      setResult(null);
+      const fd = new FormData();
+      fd.append("id", emailId);
+      if (to.trim()) fd.append("toEmail", to.trim());
+      const res = await sendTestEmailAction(fd);
+      if (res.ok) setResult({ ok: true, msg: `أُرسلت إلى ${(res as any).to}` });
+      else setResult({ ok: false, msg: ERRORS[(res as any).error] || "تعذّر الإرسال." });
+    });
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <div className="flex items-center gap-2">
+        <Input
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+          placeholder="بريدك (اتركه فارغاً لبريد الدخول)"
+          dir="ltr"
+          className="h-9 w-56 text-xs"
+        />
+        <Button type="button" variant="secondary" size="sm" onClick={send} disabled={pending}>
+          {pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+          اختبار
+        </Button>
+      </div>
+      {result ? (
+        <span className={`inline-flex items-center gap-1 text-[11px] ${result.ok ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
+          {result.ok ? <Check className="size-3" /> : <X className="size-3" />}
+          {result.msg}
+        </span>
+      ) : null}
+    </div>
+  );
+}

@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
-import { Pencil, Plus, Trash2, Image as ImageIcon, Video } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { UploadButton, type Uploaded } from "@/components/ui/upload-button";
 import { Input, Textarea, Field, Select } from "@/components/ui/input";
+import { MediaEditor, AttachmentsEditor } from "@/components/ui/asset-editors";
+import { TestSendButton } from "./test-send-button";
 import {
   Dialog,
   DialogContent,
@@ -15,69 +16,7 @@ import {
 import { createDraftAction, editDraftAction } from "@/lib/actions/emails";
 
 type Media = { type: "image" | "video"; url: string; caption?: string };
-
-function MediaEditor({ initial }: { initial: Media[] }) {
-  const [rows, setRows] = useState<Media[]>(initial);
-  const add = () => setRows((r) => [...r, { type: "image", url: "", caption: "" }]);
-  const upd = (i: number, p: Partial<Media>) => setRows((r) => r.map((x, idx) => (idx === i ? { ...x, ...p } : x)));
-  const del = (i: number) => setRows((r) => r.filter((_, idx) => idx !== i));
-  const clean = rows.filter((r) => r.url.trim());
-  const onUploaded = (f: Uploaded) =>
-    setRows((r) => [...r, { type: f.kind === "video" ? "video" : "image", url: f.url, caption: "" }]);
-  return (
-    <div className="space-y-2">
-      <input type="hidden" name="media" value={JSON.stringify(clean)} />
-      {rows.map((row, i) => (
-        <div key={i} className="flex items-center gap-2">
-          <Select value={row.type} onChange={(e) => upd(i, { type: e.target.value as any })} className="w-24 shrink-0">
-            <option value="image">صورة</option>
-            <option value="video">فيديو</option>
-          </Select>
-          <Input value={row.url} onChange={(e) => upd(i, { url: e.target.value })} placeholder="رابط الوسيط (https://…)" dir="ltr" className="flex-1" />
-          <Input value={row.caption ?? ""} onChange={(e) => upd(i, { caption: e.target.value })} placeholder="تعليق" className="w-28" />
-          <Button type="button" variant="ghost" size="icon" onClick={() => del(i)} className="shrink-0 text-muted-foreground hover:text-destructive">
-            <Trash2 className="size-4" />
-          </Button>
-        </div>
-      ))}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={add}><Plus className="size-4" />إضافة رابط</Button>
-        <UploadButton folder="media" accept="image/*,video/*" label="رفع صورة/فيديو" onUploaded={onUploaded} />
-      </div>
-      <p className="text-[11px] text-muted-foreground">ارفع من جهازك ويُخزَّن على R2 برابط عام، أو ألصق رابطاً. الصور تظهر داخل الرسالة والفيديو كرابط قابل للضغط.</p>
-    </div>
-  );
-}
-
 type Attachment = { filename: string; url: string };
-
-function AttachmentsEditor({ initial }: { initial: Attachment[] }) {
-  const [rows, setRows] = useState<Attachment[]>(initial);
-  const add = () => setRows((r) => [...r, { filename: "", url: "" }]);
-  const upd = (i: number, p: Partial<Attachment>) => setRows((r) => r.map((x, idx) => (idx === i ? { ...x, ...p } : x)));
-  const del = (i: number) => setRows((r) => r.filter((_, idx) => idx !== i));
-  const clean = rows.filter((r) => r.url.trim() && r.filename.trim());
-  const onUploaded = (f: Uploaded) => setRows((r) => [...r, { filename: f.filename, url: f.url }]);
-  return (
-    <div className="space-y-2">
-      <input type="hidden" name="attachments" value={JSON.stringify(clean)} />
-      {rows.map((row, i) => (
-        <div key={i} className="flex items-center gap-2">
-          <Input value={row.filename} onChange={(e) => upd(i, { filename: e.target.value })} placeholder="اسم الملف (report.pdf)" className="w-40" />
-          <Input value={row.url} onChange={(e) => upd(i, { url: e.target.value })} placeholder="رابط الملف (https://…)" dir="ltr" className="flex-1" />
-          <Button type="button" variant="ghost" size="icon" onClick={() => del(i)} className="shrink-0 text-muted-foreground hover:text-destructive">
-            <Trash2 className="size-4" />
-          </Button>
-        </div>
-      ))}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={add}><Plus className="size-4" />إضافة رابط</Button>
-        <UploadButton folder="email" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" label="رفع ملف" onUploaded={onUploaded} />
-      </div>
-      <p className="text-[11px] text-muted-foreground">ارفع من جهازك ويُخزَّن على R2، أو ألصق رابطاً عاماً. يُرفَق الملف عند الإرسال عبر Resend.</p>
-    </div>
-  );
-}
 
 type Template = { id: string; name: string; subject: string; body: string; language: string };
 
@@ -109,6 +48,8 @@ export function DraftEditor({
   const action = mode === "edit" ? editDraftAction : createDraftAction;
   const media: Media[] = Array.isArray(e.media) ? e.media : [];
   const attachments: Attachment[] = Array.isArray(e.attachments) ? e.attachments : [];
+  const campaignId: string | undefined = e.campaignId ?? initial?.campaignId;
+  const inheritDefault: boolean = e.inheritCampaignAssets ?? true;
 
   // Controlled so a template can prefill subject/body/language.
   const [subject, setSubject] = useState<string>(e.subject ?? initial?.subject ?? "");
@@ -181,6 +122,16 @@ export function DraftEditor({
             <AttachmentsEditor initial={attachments} />
           </div>
 
+          {campaignId ? (
+            <label className="flex items-start gap-2 text-xs cursor-pointer rounded-lg border border-border p-2.5">
+              <input type="checkbox" name="inheritCampaignAssets" defaultChecked={inheritDefault} className="size-4 mt-0.5 accent-[hsl(var(--primary))]" />
+              <span>
+                أرفِق تلقائياً المرفقات الافتراضية لهذه الحملة (البروشور/الكتالوج) مع هذه الرسالة.
+                <span className="block text-muted-foreground mt-0.5">ألغِ التحديد لإرسال هذه المسودة بمرفقاتها وحدها دون مرفقات الحملة.</span>
+              </span>
+            </label>
+          ) : null}
+
           <details className="rounded-lg border border-border p-3" open>
             <summary className="text-sm font-medium cursor-pointer">التحليل والنصائح (تظهر تحت الرسالة)</summary>
             <div className="space-y-3 mt-3">
@@ -192,10 +143,18 @@ export function DraftEditor({
             </div>
           </details>
 
-          <div className="flex gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2 pt-1">
             <Button type="submit">{mode === "edit" ? "حفظ" : "إنشاء المسودة"}</Button>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>إلغاء</Button>
+            {mode === "edit" && e.id ? (
+              <div className="ms-auto">
+                <TestSendButton emailId={e.id} />
+              </div>
+            ) : null}
           </div>
+          {mode === "edit" && e.id ? (
+            <p className="text-[11px] text-muted-foreground -mt-1">«اختبار» يرسل نسخة بالشكل النهائي (مع مرفقات الحملة) إلى بريدك دون المساس بالمسودة. احفظ تعديلاتك أولاً لتظهر في الاختبار.</p>
+          ) : null}
         </form>
       </DialogContent>
     </Dialog>

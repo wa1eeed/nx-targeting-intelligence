@@ -105,6 +105,8 @@ const EDITABLE = [
   "sendWindowEnd",
   "followupEnabled",
   "sendingPaused",
+  "defaultMedia",
+  "defaultAttachments",
 ] as const;
 
 export async function upsertCampaign(input: Record<string, unknown> & { id?: string }) {
@@ -120,6 +122,17 @@ export async function upsertCampaign(input: Record<string, unknown> & { id?: str
 
 export async function setCampaignStatus(id: string, status: string) {
   return prisma.campaign.update({ where: { id }, data: { status: status as any } });
+}
+
+/** Set the campaign's default media/attachments (inherited by its drafts). */
+export async function setCampaignAssets(
+  id: string,
+  assets: { media?: unknown[]; attachments?: unknown[] },
+) {
+  const data: Record<string, unknown> = {};
+  if (assets.media !== undefined) data.defaultMedia = assets.media as any;
+  if (assets.attachments !== undefined) data.defaultAttachments = assets.attachments as any;
+  return prisma.campaign.update({ where: { id }, data });
 }
 
 export async function deleteCampaign(id: string) {

@@ -83,9 +83,30 @@ export type DraftInput = {
   targetingAdvice?: string;
   media?: MediaItem[];
   attachments?: AttachmentItem[];
+  inheritCampaignAssets?: boolean;
   fromEmail?: string;
 };
 export type AttachmentItem = { filename: string; url: string };
+
+/** Merge two media lists, de-duplicating by URL (first wins). */
+export function mergeMedia(a: unknown, b: unknown): MediaItem[] {
+  const list = [
+    ...(Array.isArray(a) ? (a as MediaItem[]) : []),
+    ...(Array.isArray(b) ? (b as MediaItem[]) : []),
+  ].filter((m) => m && m.url);
+  const seen = new Set<string>();
+  return list.filter((m) => (seen.has(m.url) ? false : (seen.add(m.url), true)));
+}
+
+/** Merge two attachment lists, de-duplicating by URL (first wins). */
+export function mergeAttachments(a: unknown, b: unknown): AttachmentItem[] {
+  const list = [
+    ...(Array.isArray(a) ? (a as AttachmentItem[]) : []),
+    ...(Array.isArray(b) ? (b as AttachmentItem[]) : []),
+  ].filter((x) => x && x.url && x.filename);
+  const seen = new Set<string>();
+  return list.filter((x) => (seen.has(x.url) ? false : (seen.add(x.url), true)));
+}
 
 export async function createEmailDraft(input: DraftInput, source: OperationSource = "mcp") {
   return prisma.emailMessage.create({
@@ -107,6 +128,7 @@ export async function createEmailDraft(input: DraftInput, source: OperationSourc
       targetingAdvice: input.targetingAdvice,
       media: (input.media ?? []) as any,
       attachments: (input.attachments ?? []) as any,
+      inheritCampaignAssets: input.inheritCampaignAssets ?? true,
       fromEmail: input.fromEmail ?? env.resendFrom ?? undefined,
     },
   });
@@ -135,6 +157,7 @@ export async function updateEmailDraft(id: string, input: Partial<DraftInput>) {
   set("targetingAdvice", input.targetingAdvice);
   if (input.media) data.media = input.media as any;
   if (input.attachments) data.attachments = input.attachments as any;
+  if (input.inheritCampaignAssets !== undefined) data.inheritCampaignAssets = input.inheritCampaignAssets;
   if (input.toEmail) data.toEmail = input.toEmail.trim().toLowerCase();
   // Any content edit forces re-approval.
   if (email.status === "Approved") {
@@ -259,7 +282,7 @@ export async function approveEmail(id: string, by: string, source: OperationSour
  * idempotency key prevents duplicate sends. MCP can never bypass these checks.
  */
 export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: string }) {
-  const email = await prisma.emailMessage.findUnique({ where: { id: opts.id } });
+  const email = await prisma.emailMessage.findUnique({ where: { id: opts.id }, include: { campaign: true } });
   if (!email) throw new Error("email not found");
   if (email.direction !== "Outbound") throw new Error("not an outbound email");
 
@@ -308,6 +331,16 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     return { ok: false as const, error: "provider_not_configured" };
   }
 
+  // Merge the campaign's default assets (brochure, catalogue, …) into this
+  // message unless the draft opted out. Draft-specific assets come first.
+  const inherit = email.inheritCampaignAssets && email.campaign;
+  const finalMedia = inherit
+    ? mergeMedia(email.media, email.campaign!.defaultMedia)
+    : email.media;
+  const finalAttachments = inherit
+    ? mergeAttachments(email.attachments, email.campaign!.defaultAttachments)
+    : email.attachments;
+
   // Mark Queued first (records intent, aids idempotency).
   await prisma.emailMessage.update({
     where: { id: email.id },
@@ -318,9 +351,9 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     to: email.toEmail,
     from,
     subject: email.subject,
-    html: renderEmailHtml(email.body, email.media, { language: email.language, signature }),
+    html: renderEmailHtml(email.body, finalMedia, { language: email.language, signature }),
     idempotencyKey,
-    attachments: toProviderAttachments(email.attachments),
+    attachments: toProviderAttachments(finalAttachments),
     replyTo: replyTo || undefined,
   });
 
@@ -337,6 +370,46 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     data: { status: "Sent", sentAt: new Date(), providerMessageId: res.providerMessageId },
   });
   return { ok: true as const, providerMessageId: res.providerMessageId };
+}
+
+/**
+ * Send a TEST copy of a draft to an arbitrary address (the manager's own
+ * inbox) so they can see exactly what the customer will receive — same body,
+ * signature, inline media and attachments (including inherited campaign
+ * assets). It does NOT touch the draft, create a pipeline record, check
+ * eligibility, or require approval. Subject is prefixed with [اختبار].
+ */
+export async function sendTestEmail(opts: { id: string; toEmail: string }) {
+  const to = opts.toEmail.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
+    return { ok: false as const, error: "invalid_email" };
+  }
+  const email = await prisma.emailMessage.findUnique({ where: { id: opts.id }, include: { campaign: true } });
+  if (!email) return { ok: false as const, error: "not_found" };
+  if (email.direction !== "Outbound") return { ok: false as const, error: "not_outbound" };
+
+  const provider = getEmailProvider();
+  if (!provider.configured) return { ok: false as const, error: "provider_not_configured" };
+  const from = email.fromEmail || (await getResendFrom());
+  if (!from) return { ok: false as const, error: "no_from_address" };
+  const signature = await getEmailSignature();
+
+  const inherit = email.inheritCampaignAssets && email.campaign;
+  const finalMedia = inherit ? mergeMedia(email.media, email.campaign!.defaultMedia) : email.media;
+  const finalAttachments = inherit
+    ? mergeAttachments(email.attachments, email.campaign!.defaultAttachments)
+    : email.attachments;
+
+  const res = await provider.send({
+    to,
+    from,
+    subject: `[اختبار] ${email.subject}`,
+    html: renderEmailHtml(email.body, finalMedia, { language: email.language, signature }),
+    attachments: toProviderAttachments(finalAttachments),
+    replyTo: (await getResendReplyTo()) || undefined,
+  });
+  if (!res.ok) return { ok: false as const, error: res.error };
+  return { ok: true as const, to };
 }
 
 export async function getEmailHistory(opts: {

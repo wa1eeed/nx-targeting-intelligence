@@ -325,7 +325,7 @@ export const tools: McpTool[] = [
   {
     name: "create_email_draft",
     description:
-      "أنشئ مسودة رسالة مخصصة (لا تُرسل). اربطها بالشركة والفرصة والحملة. أرفق دائماً: سبب اختيار اللغة (languageReason)، تحليل وضع الشركة (companyAnalysis)، سبب اختيار الصيغة/النبرة (formatRationale)، ونصائح الاستهداف (targetingAdvice). يمكن إضافة وسائط (صور/فيديو عبر رابط) ومرفقات. اكتب نصّاً احترافياً مرتّباً: فقرات قصيرة يفصل بينها سطر فارغ، تحيّة في أول سطر، ودعوة واضحة في النهاية؛ المنصة تحوّل الأسطر إلى فقرات تلقائياً فلا حاجة لكتابة HTML. لا تكتب توقيعاً أو خاتمة (اسم/هاتف/بريد/شعار) في نص الرسالة — المنصة تضيف توقيعاً موحّداً تلقائياً في النهاية. الإرسال يحتاج اعتماداً.",
+      "أنشئ مسودة رسالة مخصصة (لا تُرسل). اربطها بالشركة والفرصة والحملة. أرفق دائماً: سبب اختيار اللغة (languageReason)، تحليل وضع الشركة (companyAnalysis)، سبب اختيار الصيغة/النبرة (formatRationale)، ونصائح الاستهداف (targetingAdvice). يمكن إضافة وسائط (صور/فيديو عبر رابط) ومرفقات (attachments: [{filename,url}]). ملاحظة: إذا كانت للحملة مرفقات افتراضية (مثل البروشور) فهي تُرفَق تلقائياً بكل رسالة — لا تكرّرها هنا؛ واضبط inheritCampaignAssets=false فقط إذا أردت هذه الرسالة دون مرفقات الحملة. اكتب نصّاً احترافياً مرتّباً: فقرات قصيرة يفصل بينها سطر فارغ، تحيّة في أول سطر، ودعوة واضحة في النهاية؛ المنصة تحوّل الأسطر إلى فقرات تلقائياً فلا حاجة لكتابة HTML. لا تكتب توقيعاً أو خاتمة (اسم/هاتف/بريد/شعار) في نص الرسالة — المنصة تضيف توقيعاً موحّداً تلقائياً في النهاية. الإرسال يحتاج اعتماداً.",
     schema: z.object({
       toEmail: z.string(),
       subject: z.string(),
@@ -343,6 +343,8 @@ export const tools: McpTool[] = [
       media: z
         .array(z.object({ type: z.enum(["image", "video"]), url: z.string(), caption: z.string().optional() }))
         .optional(),
+      attachments: z.array(z.object({ filename: z.string(), url: z.string() })).optional(),
+      inheritCampaignAssets: z.boolean().optional(),
     }),
     handler: async (a) => {
       const e = await createEmailDraft(a, "mcp");
@@ -352,7 +354,7 @@ export const tools: McpTool[] = [
   {
     name: "update_email_draft",
     description:
-      "عدّل مسودة موجودة (الموضوع/المحتوى/اللغة/التحليل/النصائح/الوسائط). تعديل رسالة معتمدة يعيدها لمسودة لإعادة الاعتماد.",
+      "عدّل مسودة موجودة (الموضوع/المحتوى/اللغة/التحليل/النصائح/الوسائط/المرفقات). تعديل رسالة معتمدة يعيدها لمسودة لإعادة الاعتماد.",
     schema: z.object({
       emailId: z.string(),
       subject: z.string().optional(),
@@ -366,6 +368,8 @@ export const tools: McpTool[] = [
       media: z
         .array(z.object({ type: z.enum(["image", "video"]), url: z.string(), caption: z.string().optional() }))
         .optional(),
+      attachments: z.array(z.object({ filename: z.string(), url: z.string() })).optional(),
+      inheritCampaignAssets: z.boolean().optional(),
     }),
     handler: async (a) => {
       const { emailId, ...rest } = a;
@@ -480,7 +484,7 @@ export const tools: McpTool[] = [
   {
     name: "upsert_campaign",
     description:
-      "أنشئ أو حدّث حملة استهداف (مرّر id للتحديث). الحملة مجموعة تعليمات وأهداف يقرأها Claude في كل تشغيل. يمكن ضبط نافذة الإرسال المفضّلة (sendWindowStart/sendWindowEnd بصيغة HH:MM 24 ساعة) والحد اليومي للرسائل وإيقاف الإرسال مؤقتاً (sendingPaused) وتفعيل المتابعة (followupEnabled) حسب طلب المدير.",
+      "أنشئ أو حدّث حملة استهداف (مرّر id للتحديث). الحملة مجموعة تعليمات وأهداف يقرأها Claude في كل تشغيل. يمكن ضبط نافذة الإرسال المفضّلة (sendWindowStart/sendWindowEnd بصيغة HH:MM 24 ساعة) والحد اليومي للرسائل وإيقاف الإرسال مؤقتاً (sendingPaused) وتفعيل المتابعة (followupEnabled). ويمكن ضبط مرفقات افتراضية للحملة: defaultMedia (صور/فيديو) وdefaultAttachments (ملفات مثل البروشور) تُرفَق تلقائياً بكل رسالة في الحملة ما لم تُلغِ المسودة الوراثة — اضبطها مرّة واحدة بدل تكرارها في كل مسودة.",
     schema: z.object({
       id: z.string().optional(),
       name: z.string().optional(),
@@ -503,6 +507,10 @@ export const tools: McpTool[] = [
       sendWindowEnd: z.string().regex(/^\d{2}:\d{2}$/).optional(),
       sendingPaused: z.boolean().optional(),
       followupEnabled: z.boolean().optional(),
+      defaultMedia: z
+        .array(z.object({ type: z.enum(["image", "video"]), url: z.string(), caption: z.string().optional() }))
+        .optional(),
+      defaultAttachments: z.array(z.object({ filename: z.string(), url: z.string() })).optional(),
     }),
     handler: async (a) => {
       const c = await upsertCampaign(a);

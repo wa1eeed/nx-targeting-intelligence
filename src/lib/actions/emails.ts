@@ -6,6 +6,7 @@ import {
   createEmailDraft,
   updateEmailDraft,
   addSuppression,
+  sendTestEmail,
 } from "@/lib/services/emails";
 import { getSession } from "@/lib/auth";
 import { logOperation } from "@/lib/services/logger";
@@ -70,6 +71,9 @@ export async function createDraftAction(formData: FormData) {
       targetingAdvice: s(formData, "targetingAdvice"),
       media: parseMedia(formData),
       attachments: parseJsonArray(formData, "attachments") as any,
+      inheritCampaignAssets: s(formData, "campaignId")
+        ? formData.get("inheritCampaignAssets") === "on"
+        : undefined,
     },
     "ui",
   );
@@ -91,9 +95,27 @@ export async function editDraftAction(formData: FormData) {
     targetingAdvice: s(formData, "targetingAdvice"),
     media: parseMedia(formData),
     attachments: parseJsonArray(formData, "attachments") as any,
+    inheritCampaignAssets: formData.get("inheritCampaignAssets") === "on",
   });
   await logOperation({ tool: "ui.edit_draft", source: "ui", summary: `تعديل مسودة ${id}` });
   revalidatePath("/messages");
+}
+
+export async function sendTestEmailAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const to = String(formData.get("toEmail") ?? "").trim();
+  if (!id) return { ok: false as const, error: "no_id" };
+  const session = await getSession();
+  const target = to || session?.email || "";
+  if (!target) return { ok: false as const, error: "no_recipient" };
+  const res = await sendTestEmail({ id, toEmail: target });
+  await logOperation({
+    tool: "ui.test_email",
+    source: "ui",
+    status: res.ok ? "ok" : "error",
+    summary: res.ok ? `اختبار رسالة ${id} إلى ${target}` : `فشل اختبار ${id}: ${(res as any).error}`,
+  });
+  return res;
 }
 
 export async function suppressAction(formData: FormData) {

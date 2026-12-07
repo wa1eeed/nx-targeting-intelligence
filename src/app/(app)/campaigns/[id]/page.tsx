@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock, PlayCircle } from "lucide-react";
+import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock, PlayCircle, Paperclip } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,7 @@ import { timeAgo } from "@/lib/utils";
 import { getCampaignDetails, getCampaignMetrics } from "@/lib/services/campaigns";
 import { CampaignToggle, DeleteCampaign } from "../campaign-actions";
 import { CampaignRunPath } from "./run-path";
+import { CampaignAssetsEditor } from "./assets-editor";
 
 export const dynamic = "force-dynamic";
 
@@ -114,6 +115,23 @@ export default async function CampaignDetail({ params }: { params: { id: string 
             campaignName={c.name}
             minQualification={c.minQualification ?? 60}
             counts={{ companies: c._count.companies, qualified: c._count.opportunities, drafts: draftsPending, sent: metrics.sent, replied: repliedStage }}
+          />
+        </CardContent>
+      </Card>
+
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Paperclip className="size-4 text-primary" />مرفقات الحملة الافتراضية</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
+            تُرفَق تلقائياً بكل رسالة في هذه الحملة — مثالي للبروشور/الكتالوج مع الإرسال التلقائي، فلا تخرج رسالة ناقصة.
+            كل مسودّة يمكنها إضافة مرفقات خاصة بها فوقها، أو إلغاء الوراثة عند الحاجة.
+          </p>
+          <CampaignAssetsEditor
+            campaignId={c.id}
+            media={Array.isArray(c.defaultMedia) ? (c.defaultMedia as any) : []}
+            attachments={Array.isArray(c.defaultAttachments) ? (c.defaultAttachments as any) : []}
           />
         </CardContent>
       </Card>

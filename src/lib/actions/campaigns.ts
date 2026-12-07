@@ -1,8 +1,27 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { upsertCampaign, setCampaignStatus, deleteCampaign } from "@/lib/services/campaigns";
+import { upsertCampaign, setCampaignStatus, deleteCampaign, setCampaignAssets } from "@/lib/services/campaigns";
 import { logOperation } from "@/lib/services/logger";
+
+function parseJsonArray(v: FormDataEntryValue | null): unknown[] {
+  try {
+    const parsed = JSON.parse(String(v ?? "[]"));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveCampaignAssetsAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const media = parseJsonArray(formData.get("media"));
+  const attachments = parseJsonArray(formData.get("attachments"));
+  await setCampaignAssets(id, { media, attachments });
+  await logOperation({ tool: "ui.save_campaign_assets", source: "ui", summary: `مرفقات افتراضية للحملة ${id}: ${media.length} وسيط، ${attachments.length} ملف` });
+  revalidatePath(`/campaigns/${id}`);
+}
 
 export async function toggleCampaignAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");

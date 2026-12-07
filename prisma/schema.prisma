@@ -168,6 +168,13 @@ model Campaign {
   followupEnabled   Boolean        @default(true)
   sendingPaused     Boolean        @default(false)
 
+  // Default assets attached to every outgoing email in this campaign (brochure,
+  // catalogue, hero image). Merged with each draft's own media/attachments at
+  // send time unless the draft opts out. Same shapes as EmailMessage.media /
+  // .attachments: [{type,url,caption}] and [{filename,url}].
+  defaultMedia       Json          @default("[]")
+  defaultAttachments Json          @default("[]")
+
   companies         Company[]      @relation("CampaignCompanies")
   opportunities     Opportunity[]
   emails            EmailMessage[]
@@ -377,6 +384,9 @@ model EmailMessage {
   targetingAdvice String?
   media           Json     @default("[]") // [{type:"image"|"video", url, caption}]
   attachments     Json     @default("[]") // [{filename, url}] — sent via Resend as {filename, path}
+  // When true (default), the campaign's defaultMedia/defaultAttachments are
+  // merged into this message at send time. Set false to send this draft alone.
+  inheritCampaignAssets Boolean @default(true)
 
   status         EmailStatus @default(Draft)
   providerMessageId String?  @unique
