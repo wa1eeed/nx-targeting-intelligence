@@ -79,6 +79,13 @@ const companyShape = {
   fitScore: z.number().int().min(0).max(100).optional(),
   fitRating: z.enum(["Unknown", "Low", "Medium", "High"]).optional(),
   dataSources: z.array(z.any()).optional(),
+  qualification: z
+    .object({
+      need: z.boolean().optional(),
+      excluded: z.boolean().optional(),
+      excludeReason: z.string().optional(),
+    })
+    .optional(),
   notes: z.string().optional(),
   campaignId: z.string().optional(),
 };
@@ -156,7 +163,7 @@ export const tools: McpTool[] = [
   {
     name: "upsert_company",
     description:
-      "أنشئ أو حدّث شركة. يمنع التكرار عبر النطاق أو الاسم. لا يمسح القيم الموجودة عند إرسال حقول ناقصة. سجّل مصادر البيانات. مهم: لكل شركة سجّل كل وسائل التواصل المكتشفة لا واحدة فقط — ضع الأرقام والإيميلات الإضافية في contactPhones/contactEmails (كل عنصر {value, label, source}). ولا تُنشئ شركة بلا وسيلة تواصل واحدة على الأقل (بريد/هاتف/جوال/واتساب/نموذج/حساب تواصل) — فالشركة التي لا يمكن مراسلتها لا تُرصد.",
+      "أنشئ أو حدّث شركة. يمنع التكرار عبر النطاق أو الاسم. لا يمسح القيم الموجودة عند إرسال حقول ناقصة. سجّل مصادر البيانات. مهم: لكل شركة سجّل كل وسائل التواصل المكتشفة لا واحدة فقط — ضع الأرقام والإيميلات الإضافية في contactPhones/contactEmails (كل عنصر {value, label, source}). ولا تُنشئ شركة بلا وسيلة تواصل واحدة على الأقل (بريد/هاتف/جوال/واتساب/نموذج/حساب تواصل) — فالشركة التي لا يمكن مراسلتها لا تُرصد. اضبط qualification لتوضيح تأهيل الفرصة: need=true عند تأكيد احتياج ملموس لخدمة NX، excluded=true مع excludeReason إن كانت خارج النطاق أو تملك الحل أو منافساً (تظهر كشريط «X من ٣» للمستخدم؛ معيار الملاءمة يُشتق تلقائياً من fitScore).",
     schema: z.object(companyShape),
     handler: async (a) => {
       const r = await upsertCompany(a);

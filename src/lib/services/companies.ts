@@ -82,6 +82,7 @@ export type CompanyInput = Partial<{
   claudeAnalysis: string;
   fitScore: number;
   fitRating: "Unknown" | "Low" | "Medium" | "High";
+  qualification: unknown;
   dataSources: unknown[];
   notes: string;
   campaignId: string;
@@ -149,6 +150,7 @@ export async function upsertCompany(input: CompanyInput) {
   assign("claudeAnalysis", input.claudeAnalysis);
   if (typeof input.fitScore === "number") (data as any).fitScore = input.fitScore;
   assign("fitRating", input.fitRating);
+  if (input.qualification) (data as any).qualification = input.qualification;
   if (input.dataSources) (data as any).dataSources = input.dataSources;
   assign("notes", input.notes);
 

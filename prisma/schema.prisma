@@ -222,6 +222,10 @@ model Company {
   claudeAnalysis  String?
   fitScore        Int      @default(0)
   fitRating       FitRating @default(Unknown)
+  // Opportunity-qualification checklist set by Claude:
+  // { need?: bool, excluded?: bool, excludeReason?: string }. The "fit" criterion
+  // is derived from fitScore; need/excluded are the AI's explicit judgment.
+  qualification   Json     @default("{}")
 
   dataSources     Json     @default("[]") // [{label,url,verifiedAt}]
   dataCompleteness Int     @default(0)     // 0..100, computed by service

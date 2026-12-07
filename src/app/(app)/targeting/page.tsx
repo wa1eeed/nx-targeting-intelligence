@@ -6,6 +6,7 @@ import { Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CompletenessBar } from "@/components/ui/completeness-bar";
 import { FitBadge } from "@/lib/labels";
+import { QualificationBar } from "@/components/qualification-bar";
 import { formatDate } from "@/lib/utils";
 import { EditCompany } from "./[id]/edit-company";
 import { DeleteCompany } from "./[id]/delete-company";
@@ -105,6 +106,7 @@ export default async function TargetingPage({
                         <div className="hidden md:block w-20"><CompletenessBar value={c.dataCompleteness} /></div>
                         <ChannelDots c={c} />
                         <span className="hidden sm:inline text-xs text-muted-foreground w-16 text-left">{c._count.opportunities} فرصة</span>
+                        <span className="hidden md:inline-flex"><QualificationBar compact fitScore={c.fitScore} qualification={(c as any).qualification} hasOpportunity={c._count.opportunities > 0} /></span>
                         <FitBadge rating={c.fitRating} />
                       </Link>
                       <div className="flex items-center shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">

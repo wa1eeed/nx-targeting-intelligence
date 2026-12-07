@@ -36,6 +36,7 @@ import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { getCompany } from "@/lib/services/companies";
 import { AddContact } from "./add-contact";
 import { AddOpportunity } from "./add-opportunity";
+import { QualificationBar } from "@/components/qualification-bar";
 import { EditCompany } from "./edit-company";
 import { DeleteCompany } from "./delete-company";
 
@@ -217,6 +218,13 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                   </div>
                 );
               })()}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />تأهيل الفرصة</CardTitle></CardHeader>
+            <CardContent>
+              <QualificationBar fitScore={c.fitScore} qualification={(c as any).qualification} hasOpportunity={c.opportunities.length > 0} />
             </CardContent>
           </Card>
 
