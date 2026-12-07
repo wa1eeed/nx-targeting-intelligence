@@ -81,8 +81,10 @@ export type DraftInput = {
   formatRationale?: string;
   targetingAdvice?: string;
   media?: MediaItem[];
+  attachments?: AttachmentItem[];
   fromEmail?: string;
 };
+export type AttachmentItem = { filename: string; url: string };
 
 export async function createEmailDraft(input: DraftInput, source: OperationSource = "mcp") {
   return prisma.emailMessage.create({
@@ -103,6 +105,7 @@ export async function createEmailDraft(input: DraftInput, source: OperationSourc
       formatRationale: input.formatRationale,
       targetingAdvice: input.targetingAdvice,
       media: (input.media ?? []) as any,
+      attachments: (input.attachments ?? []) as any,
       fromEmail: input.fromEmail ?? env.resendFrom ?? undefined,
     },
   });
@@ -130,6 +133,7 @@ export async function updateEmailDraft(id: string, input: Partial<DraftInput>) {
   set("formatRationale", input.formatRationale);
   set("targetingAdvice", input.targetingAdvice);
   if (input.media) data.media = input.media as any;
+  if (input.attachments) data.attachments = input.attachments as any;
   if (input.toEmail) data.toEmail = input.toEmail.trim().toLowerCase();
   // Any content edit forces re-approval.
   if (email.status === "Approved") {
@@ -155,6 +159,36 @@ export function withMedia(body: string, media: unknown): string {
     })
     .join("\n");
   return `${body}\n${blocks}`;
+}
+
+/** Wrap the body (+media) in a clean, branded, RTL-aware HTML email shell so
+ *  every message looks organized regardless of how the body was written. */
+export function renderEmailHtml(body: string, media: unknown, opts?: { language?: string }): string {
+  const inner = withMedia(body, media);
+  const isEn = opts?.language === "en";
+  const dir = isEn ? "ltr" : "rtl";
+  const align = isEn ? "left" : "right";
+  return `<!DOCTYPE html><html dir="${dir}" lang="${isEn ? "en" : "ar"}"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/></head>
+<body style="margin:0;padding:0;background:#f4f5f7;">
+  <div style="max-width:600px;margin:0 auto;padding:24px 16px;font-family:'Tajawal',Arial,Helvetica,sans-serif;color:#1f2933;direction:${dir};text-align:${align};">
+    <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;">
+      <div style="height:4px;background:linear-gradient(90deg,#4f46e5,#06b6d4);"></div>
+      <div style="padding:26px 28px 6px;font-size:18px;font-weight:700;color:#111827;">NX Solutions</div>
+      <div style="padding:4px 28px 28px;font-size:15px;line-height:1.9;">${inner}</div>
+    </div>
+    <div style="padding:16px 8px;font-size:12px;color:#6b7280;text-align:center;direction:ltr;">
+      NX Solutions · <a href="https://nx.sa" style="color:#4f46e5;text-decoration:none;">nx.sa</a> · sales@nx.sa
+    </div>
+  </div>
+</body></html>`;
+}
+
+/** Map stored attachments [{filename,url}] to the provider's shape. */
+function toProviderAttachments(raw: unknown) {
+  const items = Array.isArray(raw) ? (raw as AttachmentItem[]) : [];
+  return items
+    .filter((a) => a && a.url && a.filename)
+    .map((a) => ({ filename: a.filename, path: a.url }));
 }
 
 /**
@@ -226,8 +260,9 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     to: email.toEmail,
     from,
     subject: email.subject,
-    html: withMedia(email.body, email.media),
+    html: renderEmailHtml(email.body, email.media, { language: email.language }),
     idempotencyKey,
+    attachments: toProviderAttachments(email.attachments),
   });
 
   if (!res.ok) {

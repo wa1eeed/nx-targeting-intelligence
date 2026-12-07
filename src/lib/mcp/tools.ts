@@ -68,6 +68,8 @@ const companyShape = {
   mobile: z.string().optional(),
   whatsapp: z.string().optional(),
   whatsappLink: z.string().optional(),
+  contactEmails: z.array(z.object({ value: z.string(), label: z.string().optional(), source: z.string().optional() })).optional(),
+  contactPhones: z.array(z.object({ value: z.string(), label: z.string().optional(), source: z.string().optional() })).optional(),
   socialLinks: z.record(z.string()).optional(),
   contactFormUrl: z.string().optional(),
   supplierRegUrl: z.string().optional(),
@@ -154,7 +156,7 @@ export const tools: McpTool[] = [
   {
     name: "upsert_company",
     description:
-      "أنشئ أو حدّث شركة. يمنع التكرار عبر النطاق أو الاسم. لا يمسح القيم الموجودة عند إرسال حقول ناقصة. سجّل مصادر البيانات.",
+      "أنشئ أو حدّث شركة. يمنع التكرار عبر النطاق أو الاسم. لا يمسح القيم الموجودة عند إرسال حقول ناقصة. سجّل مصادر البيانات. مهم: لكل شركة سجّل كل وسائل التواصل المكتشفة لا واحدة فقط — ضع الأرقام والإيميلات الإضافية في contactPhones/contactEmails (كل عنصر {value, label, source}). ولا تُنشئ شركة بلا وسيلة تواصل واحدة على الأقل (بريد/هاتف/جوال/واتساب/نموذج/حساب تواصل) — فالشركة التي لا يمكن مراسلتها لا تُرصد.",
     schema: z.object(companyShape),
     handler: async (a) => {
       const r = await upsertCompany(a);
@@ -175,6 +177,8 @@ export const tools: McpTool[] = [
       mobile: z.string().optional(),
       whatsapp: z.string().optional(),
       whatsappLink: z.string().optional(),
+      contactEmails: z.array(z.object({ value: z.string(), label: z.string().optional(), source: z.string().optional() })).optional(),
+      contactPhones: z.array(z.object({ value: z.string(), label: z.string().optional(), source: z.string().optional() })).optional(),
       socialLinks: z.record(z.string()).optional(),
       contactFormUrl: z.string().optional(),
       supplierRegUrl: z.string().optional(),
@@ -242,7 +246,7 @@ export const tools: McpTool[] = [
   {
     name: "upsert_opportunity",
     description:
-      "سجّل فرصة مؤهلة. يتطلب companyId والاحتياج need. أرفق الأدلة evidence (نص، رابط، تاريخ) ودرجة التأهيل.",
+      "سجّل فرصة مؤهلة. يتطلب companyId والاحتياج need. أرفق الأدلة evidence (نص، رابط، تاريخ) ودرجة التأهيل. شرط: يجب أن تملك الشركة وسيلة تواصل واحدة على الأقل، وإلا رُفض الإنشاء — أضف وسيلة تواصل للشركة أولاً.",
     schema: z.object({
       id: z.string().optional(),
       companyId: z.string().optional(),

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { OperationSource, Prisma } from "@prisma/client";
 import { logActivity } from "./activity";
+import { hasContactMethod } from "./companies";
 
 export type OpportunityInput = Partial<{
   id: string;
@@ -74,6 +75,14 @@ export async function upsertOpportunity(input: OpportunityInput, source: Operati
     const opportunity = await prisma.opportunity.update({ where: { id: existing.id }, data: clean(input) });
     await logActivity({ type: "update", summary: "تحديث الفرصة", opportunityId: opportunity.id, companyId: opportunity.companyId, source });
     return { opportunity, created: false };
+  }
+  // A qualified opportunity must be reachable — block recording one for a
+  // company with no contact channel (nothing we could ever send to).
+  const company = await prisma.company.findUnique({ where: { id: input.companyId } });
+  if (!hasContactMethod(company as any)) {
+    throw new Error(
+      "opportunity_company_has_no_contact: لا تُرصد فرصة لشركة بلا وسيلة تواصل. أضف للشركة بريداً أو هاتفاً أو واتساب أو نموذج تواصل أولاً.",
+    );
   }
   const opportunity = await prisma.opportunity.create({
     data: {

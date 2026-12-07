@@ -5,7 +5,7 @@ import { PageHeader, EmptyState } from "@/components/page-header";
 import { EmailStatusBadge, deliveryEventLabel } from "@/lib/labels";
 import { formatDateTime, timeAgo } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
-import { withMedia } from "@/lib/services/emails";
+import { renderEmailHtml } from "@/lib/services/emails";
 import { getEmailTemplates } from "@/lib/services/settings";
 import { prisma } from "@/lib/prisma";
 import { MessageActions } from "./message-actions";
@@ -47,8 +47,8 @@ export default async function MessagesPage() {
     <div>
       <PageHeader
         icon={<Mail className="size-5" />}
-        title="المراسلات"
-        description="ستظهر هنا الرسائل التي أعدّها Claude للمراجعة والإرسال عند تحقق شروط الأهلية. لا تُرسل أي رسالة قبل اعتمادها."
+        title="صندوق الإرسال والوارد"
+        description="المكان المركزي لاعتماد المسودّات وإرسالها ومتابعة التسليم والردود وقائمة المنع. تُنشأ المسودّات من داخل كل فرصة، وتُدار وتُرسل من هنا."
         action={<div className="flex items-center gap-2"><Link href="/messages/threads" className="hidden sm:inline-flex"><span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><MessagesSquare className="size-4" />المحادثات</span></Link><DraftEditor mode="create" templates={templates} /></div>}
       />
 
@@ -65,7 +65,7 @@ export default async function MessagesPage() {
         <div className="lg:col-span-2 space-y-5">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />الرسائل الصادرة</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />طابور الإرسال</CardTitle>
             </CardHeader>
             <CardContent>
               {outbound.length ? (
@@ -81,12 +81,21 @@ export default async function MessagesPage() {
                           <div className="min-w-0">
                             <div className="text-sm font-medium">{e.subject}</div>
                             <div className="text-[11px] text-muted-foreground" dir="ltr">{e.toEmail} · {formatDateTime(e.createdAt)} · {e.language === "en" ? "EN" : "عربي"}</div>
-                            {e.company ? <div className="text-[11px] text-muted-foreground">{e.company.nameAr || e.company.nameEn}{e.campaign ? ` · ${e.campaign.name}` : ""}</div> : null}
+                            {e.company ? (
+                              <div className="text-[11px] text-muted-foreground">
+                                {e.opportunityId ? (
+                                  <Link href={`/opportunities/${e.opportunityId}`} className="hover:text-primary hover:underline">{e.company.nameAr || e.company.nameEn}</Link>
+                                ) : e.companyId ? (
+                                  <Link href={`/targeting/${e.companyId}`} className="hover:text-primary hover:underline">{e.company.nameAr || e.company.nameEn}</Link>
+                                ) : (e.company.nameAr || e.company.nameEn)}
+                                {e.campaign ? ` · ${e.campaign.name}` : ""}
+                              </div>
+                            ) : null}
                           </div>
                           <div className="flex flex-col items-end gap-2 shrink-0">
                             <EmailStatusBadge status={e.status} />
                             <div className="flex items-center gap-1.5">
-                              <MessagePreview subject={e.subject} html={withMedia(e.body, e.media)} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} />
+                              <MessagePreview subject={e.subject} html={renderEmailHtml(e.body, e.media, { language: e.language })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} />
                               {canEdit ? <DraftEditor mode="edit" email={e} templates={templates} /> : null}
                               <MessageActions id={e.id} status={e.status} />
                             </div>

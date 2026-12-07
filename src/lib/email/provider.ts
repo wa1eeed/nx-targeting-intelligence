@@ -2,12 +2,14 @@
 import { Resend } from "resend";
 import { env } from "@/lib/env";
 
+export type EmailAttachment = { filename: string; path?: string; content?: string };
 export type SendInput = {
   to: string;
   from: string;
   subject: string;
   html: string;
   idempotencyKey?: string;
+  attachments?: EmailAttachment[];
 };
 
 export type SendResult =
@@ -38,6 +40,7 @@ class ResendProvider implements EmailProvider {
           from: input.from,
           subject: input.subject,
           html: input.html,
+          ...(input.attachments?.length ? { attachments: input.attachments } : {}),
         },
         input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined,
       );

@@ -43,6 +43,32 @@ function MediaEditor({ initial }: { initial: Media[] }) {
   );
 }
 
+type Attachment = { filename: string; url: string };
+
+function AttachmentsEditor({ initial }: { initial: Attachment[] }) {
+  const [rows, setRows] = useState<Attachment[]>(initial);
+  const add = () => setRows((r) => [...r, { filename: "", url: "" }]);
+  const upd = (i: number, p: Partial<Attachment>) => setRows((r) => r.map((x, idx) => (idx === i ? { ...x, ...p } : x)));
+  const del = (i: number) => setRows((r) => r.filter((_, idx) => idx !== i));
+  const clean = rows.filter((r) => r.url.trim() && r.filename.trim());
+  return (
+    <div className="space-y-2">
+      <input type="hidden" name="attachments" value={JSON.stringify(clean)} />
+      {rows.map((row, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <Input value={row.filename} onChange={(e) => upd(i, { filename: e.target.value })} placeholder="اسم الملف (report.pdf)" className="w-40" />
+          <Input value={row.url} onChange={(e) => upd(i, { url: e.target.value })} placeholder="رابط الملف (https://…)" dir="ltr" className="flex-1" />
+          <Button type="button" variant="ghost" size="icon" onClick={() => del(i)} className="shrink-0 text-muted-foreground hover:text-destructive">
+            <Trash2 className="size-4" />
+          </Button>
+        </div>
+      ))}
+      <Button type="button" variant="outline" size="sm" onClick={add}><Plus className="size-4" />إضافة مرفق</Button>
+      <p className="text-[11px] text-muted-foreground">يُرفَق الملف من رابطه العام عند الإرسال عبر Resend. استخدم روابط مستضافة علناً.</p>
+    </div>
+  );
+}
+
 type Template = { id: string; name: string; subject: string; body: string; language: string };
 
 type CreateInitial = {
@@ -72,6 +98,7 @@ export function DraftEditor({
   const e = email ?? {};
   const action = mode === "edit" ? editDraftAction : createDraftAction;
   const media: Media[] = Array.isArray(e.media) ? e.media : [];
+  const attachments: Attachment[] = Array.isArray(e.attachments) ? e.attachments : [];
 
   // Controlled so a template can prefill subject/body/language.
   const [subject, setSubject] = useState<string>(e.subject ?? initial?.subject ?? "");
@@ -137,6 +164,11 @@ export function DraftEditor({
           <div>
             <div className="text-sm font-medium mb-1.5">الوسائط (صور/فيديو)</div>
             <MediaEditor initial={media} />
+          </div>
+
+          <div>
+            <div className="text-sm font-medium mb-1.5">المرفقات (ملفات)</div>
+            <AttachmentsEditor initial={attachments} />
           </div>
 
           <details className="rounded-lg border border-border p-3" open>

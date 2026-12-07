@@ -33,8 +33,8 @@ export async function sendEmailAction(formData: FormData) {
   return res;
 }
 
-function parseMedia(fd: FormData) {
-  const raw = fd.get("media");
+function parseJsonArray(fd: FormData, key: string) {
+  const raw = fd.get(key);
   if (!raw) return undefined;
   try {
     const arr = JSON.parse(String(raw));
@@ -43,6 +43,7 @@ function parseMedia(fd: FormData) {
     return undefined;
   }
 }
+const parseMedia = (fd: FormData) => parseJsonArray(fd, "media");
 const s = (fd: FormData, k: string) => {
   const v = String(fd.get(k) ?? "").trim();
   return v || undefined;
@@ -68,6 +69,7 @@ export async function createDraftAction(formData: FormData) {
       formatRationale: s(formData, "formatRationale"),
       targetingAdvice: s(formData, "targetingAdvice"),
       media: parseMedia(formData),
+      attachments: parseJsonArray(formData, "attachments") as any,
     },
     "ui",
   );
@@ -88,6 +90,7 @@ export async function editDraftAction(formData: FormData) {
     formatRationale: s(formData, "formatRationale"),
     targetingAdvice: s(formData, "targetingAdvice"),
     media: parseMedia(formData),
+    attachments: parseJsonArray(formData, "attachments") as any,
   });
   await logOperation({ tool: "ui.edit_draft", source: "ui", summary: `تعديل مسودة ${id}` });
   revalidatePath("/messages");

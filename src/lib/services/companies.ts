@@ -39,6 +39,17 @@ function normalizeDomain(input?: string | null): string | null {
   return d || null;
 }
 
+/** True if the company has at least one usable way to reach it. A company with
+ *  no contact channel can't be messaged, so it should not be recorded. */
+export function hasContactMethod(c: Record<string, any> | null | undefined): boolean {
+  if (!c) return false;
+  const str = (v: unknown) => typeof v === "string" && v.trim() !== "";
+  const direct = [c.email, c.salesEmail, c.procurementEmail, c.adminEmail, c.phone, c.mobile, c.whatsapp, c.whatsappLink, c.contactFormUrl].some(str);
+  const arr = (x: unknown) => Array.isArray(x) && x.length > 0;
+  const social = c.socialLinks && typeof c.socialLinks === "object" && Object.values(c.socialLinks).some(str);
+  return direct || arr(c.contactEmails) || arr(c.contactPhones) || !!social;
+}
+
 export type CompanyInput = Partial<{
   nameAr: string;
   nameEn: string;
@@ -61,6 +72,8 @@ export type CompanyInput = Partial<{
   mobile: string;
   whatsapp: string;
   whatsappLink: string;
+  contactEmails: unknown[];
+  contactPhones: unknown[];
   socialLinks: Record<string, string>;
   contactFormUrl: string;
   supplierRegUrl: string;
@@ -126,6 +139,8 @@ export async function upsertCompany(input: CompanyInput) {
   assign("mobile", input.mobile);
   assign("whatsapp", input.whatsapp);
   assign("whatsappLink", input.whatsappLink);
+  if (input.contactEmails) (data as any).contactEmails = input.contactEmails;
+  if (input.contactPhones) (data as any).contactPhones = input.contactPhones;
   if (input.socialLinks) (data as any).socialLinks = input.socialLinks;
   assign("contactFormUrl", input.contactFormUrl);
   assign("supplierRegUrl", input.supplierRegUrl);
@@ -142,6 +157,11 @@ export async function upsertCompany(input: CompanyInput) {
     company = await prisma.company.update({ where: { id: existing.id }, data });
   } else {
     if (!input.nameEn) throw new Error("nameEn is required to create a company");
+    if (!hasContactMethod(data)) {
+      throw new Error(
+        "company_has_no_contact: لا تُسجَّل شركة بلا وسيلة تواصل واحدة على الأقل (بريد/هاتف/جوال/واتساب/نموذج تواصل/حساب تواصل اجتماعي).",
+      );
+    }
     company = await prisma.company.create({
       data: data as Prisma.CompanyUncheckedCreateInput,
     });

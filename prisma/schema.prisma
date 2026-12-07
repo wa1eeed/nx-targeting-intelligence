@@ -207,6 +207,10 @@ model Company {
   mobile           String?
   whatsapp         String?
   whatsappLink     String?
+  // All discovered emails / phone numbers (beyond the primary slots above),
+  // each: {value, label?, source?}. Keeps every contact channel on the card.
+  contactEmails    Json    @default("[]")
+  contactPhones    Json    @default("[]")
   socialLinks      Json    @default("{}")
   contactFormUrl   String?
   supplierRegUrl   String?
@@ -364,6 +368,7 @@ model EmailMessage {
   formatRationale String?
   targetingAdvice String?
   media           Json     @default("[]") // [{type:"image"|"video", url, caption}]
+  attachments     Json     @default("[]") // [{filename, url}] — sent via Resend as {filename, path}
 
   status         EmailStatus @default(Draft)
   providerMessageId String?  @unique

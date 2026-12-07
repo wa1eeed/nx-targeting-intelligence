@@ -195,6 +195,28 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                 <Channel icon={<MessageCircle className="size-4" />} label="واتساب" value={c.whatsapp} href={waHref} />
                 <Channel icon={<FileText className="size-4" />} label="السجل التجاري" value={c.commercialReg} />
               </div>
+              {(() => {
+                const ce: any[] = Array.isArray((c as any).contactEmails) ? (c as any).contactEmails : [];
+                const cp: any[] = Array.isArray((c as any).contactPhones) ? (c as any).contactPhones : [];
+                if (!ce.length && !cp.length) return null;
+                return (
+                  <div className="mt-3 pt-3 border-t border-border">
+                    <div className="text-xs text-muted-foreground mb-1.5">قنوات إضافية مرصودة</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {ce.map((x: any, i: number) => (
+                        <a key={`e${i}`} href={`mailto:${x.value}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] hover:bg-accent">
+                          <Mail className="size-3" />{x.value}{x.label ? <span className="text-muted-foreground">· {x.label}</span> : null}
+                        </a>
+                      ))}
+                      {cp.map((x: any, i: number) => (
+                        <a key={`p${i}`} href={`tel:${x.value}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] hover:bg-accent">
+                          <Phone className="size-3" />{x.value}{x.label ? <span className="text-muted-foreground">· {x.label}</span> : null}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </CardContent>
           </Card>
 
