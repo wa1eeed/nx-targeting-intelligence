@@ -9,6 +9,7 @@ export const env = {
   mcpToken: process.env.MCP_TOKEN ?? "",
   resendApiKey: process.env.RESEND_API_KEY ?? "",
   resendFrom: process.env.RESEND_FROM ?? "",
+  resendReplyTo: process.env.RESEND_REPLY_TO ?? "",
   resendWebhookSecret: process.env.RESEND_WEBHOOK_SECRET ?? "",
   appUrl: process.env.APP_URL ?? "http://localhost:3000",
   nodeEnv: process.env.NODE_ENV ?? "development",

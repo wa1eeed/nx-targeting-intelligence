@@ -59,6 +59,16 @@ export async function getResendFrom(): Promise<string> {
   return String(rs.from ?? "");
 }
 
+/** Reply-To address: replies from recipients go here. Env override, else the
+ *  value set from Settings. Empty string means none (provider omits it). */
+export async function getResendReplyTo(): Promise<string> {
+  const { env } = await import("@/lib/env");
+  if (env.resendReplyTo) return env.resendReplyTo;
+  const s = await getSettings();
+  const rs = (s.resendSettings as Record<string, unknown>) || {};
+  return String(rs.replyTo ?? "");
+}
+
 export async function appendLearning(note: string, context?: string) {
   const s = await getSettings();
   const learnings = Array.isArray(s.learnings) ? (s.learnings as unknown[]) : [];

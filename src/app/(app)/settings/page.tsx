@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plug, Mail, ShieldCheck, Settings as SettingsIcon, CheckCircle2, Circle, Stethoscope } from "lucide-react";
+import { Plug, Mail, ShieldCheck, Settings as SettingsIcon, CheckCircle2, Circle, Stethoscope, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { env } from "@/lib/env";
 import { SettingsForm } from "./settings-form";
 import { Diagnostics } from "./diagnostics";
 import { saveResendFromAction } from "@/lib/actions/diagnostics";
+import { ResetData } from "./reset-data";
 import { CopyField } from "@/components/ui/copy-field";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ export default async function SettingsPage() {
   const cp = (settings.companyProfile ?? {}) as Record<string, string>;
   const rs = (settings.resendSettings ?? {}) as Record<string, string>;
   const effectiveFrom = env.resendFrom || rs.from || "";
+  const effectiveReplyTo = env.resendReplyTo || rs.replyTo || "";
   const offeringsCount = Array.isArray(settings.offerings) ? settings.offerings.length : 0;
   const checklist = [
     { label: "معلومات الشركة", done: !!cp.legalName },
@@ -116,17 +118,28 @@ export default async function SettingsPage() {
                 <span className="text-xs text-muted-foreground">الحالة:</span>
                 {providerReady ? <Badge variant="success">مهيأ</Badge> : <Badge variant="warning">غير مهيأ</Badge>}
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">المُرسِل الفعّال:</span>
-                <span dir="ltr" className="text-xs">{effectiveFrom || "—"}</span>
-              </div>
-              <form action={saveResendFromAction} className="space-y-1.5">
-                <label className="text-xs text-muted-foreground">عنوان المُرسِل (يُستخدم إن لم يُضبط RESEND_FROM)</label>
+              <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <Input name="from" defaultValue={rs.from ?? ""} dir="ltr" placeholder="NX <sales@nx.sa>" disabled={!!env.resendFrom} className="text-xs" />
-                  <Button type="submit" size="sm" variant="secondary" disabled={!!env.resendFrom}>حفظ</Button>
+                  <span className="text-xs text-muted-foreground">المُرسِل الفعّال:</span>
+                  <span dir="ltr" className="text-xs">{effectiveFrom || "—"}</span>
                 </div>
-                {env.resendFrom ? <p className="text-[11px] text-muted-foreground">مضبوط من متغيّر البيئة RESEND_FROM.</p> : null}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">عنوان الردّ الفعّال:</span>
+                  <span dir="ltr" className="text-xs">{effectiveReplyTo || "—"}</span>
+                </div>
+              </div>
+              <form action={saveResendFromAction} className="space-y-2">
+                <div className="space-y-1">
+                  <label className="text-xs text-muted-foreground">عنوان المُرسِل (From)</label>
+                  <Input name="from" defaultValue={rs.from ?? ""} dir="ltr" placeholder="NX <sales@nx.sa>" disabled={!!env.resendFrom} className="text-xs" />
+                  {env.resendFrom ? <p className="text-[11px] text-muted-foreground">مضبوط من RESEND_FROM.</p> : null}
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs text-muted-foreground">عنوان الردّ (Reply-To) — إليه تصل ردود العملاء</label>
+                  <Input name="replyTo" defaultValue={rs.replyTo ?? ""} dir="ltr" placeholder="sales@nx.sa" disabled={!!env.resendReplyTo} className="text-xs" />
+                  {env.resendReplyTo ? <p className="text-[11px] text-muted-foreground">مضبوط من RESEND_REPLY_TO.</p> : null}
+                </div>
+                <Button type="submit" size="sm" variant="secondary" disabled={!!env.resendFrom && !!env.resendReplyTo}>حفظ</Button>
               </form>
               <p className="text-xs text-muted-foreground leading-relaxed border-t border-border pt-2.5">
                 المفتاح يُضبط عبر <code className="font-mono">RESEND_API_KEY</code> في البيئة (سرّي، لا يُدار من هنا).
@@ -155,6 +168,15 @@ export default async function SettingsPage() {
                 <li>لا يمكن تجاوز ضوابط الإرسال عبر MCP.</li>
                 <li>كل عمليات MCP تُسجَّل تلقائياً.</li>
               </ul>
+            </CardContent>
+          </Card>
+
+          <Card className="border-destructive/30">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-destructive"><Trash2 className="size-4" />تصفير البيانات</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResetData />
             </CardContent>
           </Card>
         </div>

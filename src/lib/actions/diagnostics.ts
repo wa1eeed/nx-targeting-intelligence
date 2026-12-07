@@ -51,9 +51,10 @@ export async function sendTestEmailAction(): Promise<{ ok: boolean; to?: string;
 /** Stores a UI-set Resend "from" override (used when RESEND_FROM env is unset). */
 export async function saveResendFromAction(formData: FormData): Promise<void> {
   const from = String(formData.get("from") ?? "").trim();
+  const replyTo = String(formData.get("replyTo") ?? "").trim();
   const s = await getSettings();
-  const rs = { ...((s.resendSettings as Record<string, unknown>) || {}), from };
+  const rs = { ...((s.resendSettings as Record<string, unknown>) || {}), from, replyTo };
   await updateSettings({ resendSettings: rs });
-  await logOperation({ tool: "ui.save_resend", source: "ui", summary: "تحديث عنوان مُرسِل Resend" });
+  await logOperation({ tool: "ui.save_resend", source: "ui", summary: "تحديث إعدادات Resend (المُرسِل/الردّ)" });
   revalidatePath("/settings");
 }

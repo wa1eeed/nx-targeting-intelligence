@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getEmailProvider } from "@/lib/email/provider";
-import { getOperationLimits, getResendFrom } from "./settings";
+import { getOperationLimits, getResendFrom, getResendReplyTo } from "./settings";
 import { env } from "@/lib/env";
 import type { OperationSource, Prisma } from "@prisma/client";
 
@@ -242,6 +242,7 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
 
   const from = email.fromEmail || (await getResendFrom());
   if (!from) return { ok: false as const, error: "no_from_address" };
+  const replyTo = await getResendReplyTo();
 
   const idempotencyKey = opts.idempotencyKey || `email_${email.id}`;
 
@@ -263,6 +264,7 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     html: renderEmailHtml(email.body, email.media, { language: email.language }),
     idempotencyKey,
     attachments: toProviderAttachments(email.attachments),
+    replyTo: replyTo || undefined,
   });
 
   if (!res.ok) {
