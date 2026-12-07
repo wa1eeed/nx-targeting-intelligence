@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { Pencil, Trash2, Plus, MessageCircle, Check } from "lucide-react";
+import { Pencil, Trash2, Plus, MessageCircle, Check, CalendarClock, Snowflake, Archive } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field, Select } from "@/components/ui/input";
 import {
@@ -17,7 +17,45 @@ import {
   addOpportunityTaskAction,
   addOpportunityNoteAction,
   logWhatsappContactAction,
+  scheduleFollowupAction,
+  moveOpportunityStatusAction,
 } from "@/lib/actions/opportunities";
+
+export function FollowupActions({ opportunityId }: { opportunityId: string }) {
+  const [pending, start] = useTransition();
+  const [done, setDone] = useState<string | null>(null);
+  const act = (fn: () => Promise<unknown>, tag: string) =>
+    start(async () => {
+      await fn();
+      setDone(tag);
+    });
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={pending}
+        onClick={() =>
+          act(async () => {
+            const fd = new FormData();
+            fd.set("id", opportunityId);
+            fd.set("days", "3");
+            await scheduleFollowupAction(fd);
+          }, "جُدولت المتابعة")
+        }
+      >
+        <CalendarClock className="size-4" />جدوِل متابعة (٣ أيام)
+      </Button>
+      <Button size="sm" variant="ghost" disabled={pending} onClick={() => act(() => moveOpportunityStatusAction(opportunityId, "OnHold"), "عُلّقت")}>
+        <Snowflake className="size-4" />تبريد
+      </Button>
+      <Button size="sm" variant="ghost" disabled={pending} onClick={() => act(() => moveOpportunityStatusAction(opportunityId, "Lost"), "أُرشفت")}>
+        <Archive className="size-4" />أرشفة
+      </Button>
+      {done ? <span className="text-[11px] text-emerald-600 dark:text-emerald-400">{done}</span> : null}
+    </div>
+  );
+}
 
 export function LogWhatsappContact({ opportunityId }: { opportunityId: string }) {
   const [pending, start] = useTransition();

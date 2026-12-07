@@ -76,6 +76,18 @@ export async function logWhatsappContactAction(formData: FormData) {
   if (opp.companyId) revalidatePath(`/targeting/${opp.companyId}`);
 }
 
+export async function scheduleFollowupAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const days = Number(formData.get("days") ?? 3) || 3;
+  if (!id) return;
+  const at = new Date(Date.now() + days * 86400000);
+  await upsertOpportunity({ id, followupAt: at.toISOString() }, "ui");
+  await logActivity({ type: "note", summary: `جُدولت متابعة بعد ${days} أيام (${at.toISOString().slice(0, 10)})`, opportunityId: id, source: "ui" });
+  await logOperation({ tool: "ui.schedule_followup", source: "ui", summary: `متابعة لفرصة ${id} بعد ${days} أيام` });
+  revalidatePath(`/opportunities/${id}`);
+  revalidatePath("/opportunities");
+}
+
 export async function deleteOpportunityAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) return;

@@ -18,3 +18,24 @@ export function outreachTiming(emails?: Em[] | null) {
   const daysSince = lastSentAt ? Math.floor((Date.now() - lastSentAt.getTime()) / 86400000) : null;
   return { lastSentAt, hasReply, awaitingReply, daysSince };
 }
+
+export type FollowupRec = { tone: "due" | "warn" | "cold"; label: string } | null;
+
+/** What to do next for an opportunity: a scheduled follow-up that's due, or a
+ *  suggested follow-up / re-target based on how long we've awaited a reply. */
+export function followupRecommendation(opts: {
+  status: string;
+  followupAt?: Date | string | null;
+  daysSince: number | null;
+  awaitingReply: boolean;
+}): FollowupRec {
+  if (["Won", "Lost"].includes(opts.status)) return null;
+  const due = opts.followupAt ? new Date(opts.followupAt).getTime() <= Date.now() : false;
+  if (due) return { tone: "due", label: "متابعة مستحقّة" };
+  if (opts.awaitingReply && opts.daysSince != null) {
+    if (opts.daysSince >= 30) return { tone: "cold", label: "بارد — أعد الاستهداف أو أرشِف" };
+    if (opts.daysSince >= 14) return { tone: "warn", label: "متابعة ثانية مقترحة" };
+    if (opts.daysSince >= 3) return { tone: "warn", label: "حان وقت المتابعة" };
+  }
+  return null;
+}

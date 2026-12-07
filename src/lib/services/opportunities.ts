@@ -132,6 +132,7 @@ export async function listOpportunities(opts: {
   companyId?: string;
   minScore?: number;
   query?: string;
+  followupDue?: boolean;
   orderBy?: "recent" | "score" | "value" | "priority";
   take?: number;
   skip?: number;
@@ -141,6 +142,10 @@ export async function listOpportunities(opts: {
   if (opts.priority) where.priority = opts.priority as any;
   if (opts.campaignId) where.campaignId = opts.campaignId;
   if (opts.companyId) where.companyId = opts.companyId;
+  if (opts.followupDue) {
+    where.followupAt = { lte: new Date() };
+    if (!opts.status) where.status = { notIn: ["Won", "Lost"] } as any;
+  }
   if (typeof opts.minScore === "number") where.qualificationScore = { gte: opts.minScore };
   if (opts.query) {
     where.OR = [

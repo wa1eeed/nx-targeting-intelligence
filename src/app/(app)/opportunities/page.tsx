@@ -9,7 +9,7 @@ import { timeAgo } from "@/lib/utils";
 import { listOpportunities } from "@/lib/services/opportunities";
 import { listCampaigns } from "@/lib/services/campaigns";
 import { getCompany } from "@/lib/services/companies";
-import { outreachTiming } from "@/lib/outreach";
+import { outreachTiming, followupRecommendation } from "@/lib/outreach";
 import { DeleteOpportunity } from "./[id]/opportunity-actions";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function OpportunitiesPage({
   searchParams,
 }: {
-  searchParams: { q?: string; status?: string; priority?: string; campaignId?: string; companyId?: string; sort?: string };
+  searchParams: { q?: string; status?: string; priority?: string; campaignId?: string; companyId?: string; followupDue?: string; sort?: string };
 }) {
   const [{ items, total }, campaigns, company] = await Promise.all([
     listOpportunities({
@@ -26,6 +26,7 @@ export default async function OpportunitiesPage({
       priority: searchParams.priority,
       campaignId: searchParams.campaignId,
       companyId: searchParams.companyId,
+      followupDue: searchParams.followupDue === "1",
       orderBy: (searchParams.sort as any) || "priority",
       take: 100,
     }),
@@ -41,6 +42,9 @@ export default async function OpportunitiesPage({
         description="كل الفرص المؤهّلة في مكان واحد — افرز، صفِّ، وافتح أي فرصة لإدارتها بالتفصيل."
         action={
           <div className="flex items-center gap-2">
+            <Link href="/opportunities?followupDue=1" className="text-xs font-medium rounded-full border border-primary/40 text-primary px-3 py-1.5 hover:bg-primary/10 transition-colors">
+              متابعات مستحقّة
+            </Link>
             <Link href="/opportunities?status=Contacted" className="text-xs font-medium rounded-full border border-amber-500/40 text-amber-600 dark:text-amber-400 px-3 py-1.5 hover:bg-amber-500/10 transition-colors">
               بانتظار الرد
             </Link>
@@ -123,6 +127,7 @@ export default async function OpportunitiesPage({
               </div>
               {items.map((o) => {
                 const timing = outreachTiming((o as any).emails);
+                const rec = followupRecommendation({ status: o.status, followupAt: o.followupAt, daysSince: timing.daysSince, awaitingReply: timing.awaitingReply });
                 return (
                 <div key={o.id} className="flex items-center gap-3 px-4 py-3 hover:bg-accent transition-colors">
                   <Link href={`/opportunities/${o.id}`} className="flex items-center gap-3 flex-1 min-w-0">
@@ -133,6 +138,11 @@ export default async function OpportunitiesPage({
                         {timing.awaitingReply ? (
                           <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 text-[11px]">
                             بانتظار الرد · {timing.daysSince}ي
+                          </span>
+                        ) : null}
+                        {rec ? (
+                          <span className={`shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${rec.tone === "cold" ? "bg-destructive/15 text-destructive" : rec.tone === "due" ? "bg-primary/15 text-primary" : "bg-amber-500/15 text-amber-600 dark:text-amber-400"}`}>
+                            {rec.label}
                           </span>
                         ) : null}
                       </div>
