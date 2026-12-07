@@ -30,15 +30,23 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CollapsibleCard } from "@/components/ui/collapsible-card";
+import { TabsLite } from "@/components/ui/tabs-lite";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { CompletenessBar } from "@/components/ui/completeness-bar";
 import { FitBadge, OpportunityStatusBadge, PriorityBadge, EmailStatusBadge, opportunityStatusLabel } from "@/lib/labels";
 import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { getCompany } from "@/lib/services/companies";
+import { getEmailSignature } from "@/lib/services/settings";
+import { renderEmailHtml } from "@/lib/services/emails";
 import { AddContact } from "./add-contact";
 import { AddOpportunity } from "./add-opportunity";
 import { QualificationBar } from "@/components/qualification-bar";
 import { WhatsAppButton } from "@/components/whatsapp-button";
+import { WhatsAppComposer } from "@/components/whatsapp-composer";
+import { DraftEditor } from "@/app/(app)/messages/draft-editor";
+import { MessageActions } from "@/app/(app)/messages/message-actions";
+import { MessagePreview } from "@/app/(app)/messages/message-preview";
 import { EditCompany } from "./edit-company";
 import { DeleteCompany } from "./delete-company";
 
@@ -99,6 +107,9 @@ function InfoRow({ icon, label, value, href }: { icon: React.ReactNode; label: s
 export default async function CompanyProfile({ params }: { params: { id: string } }) {
   const c = await getCompany(params.id);
   if (!c) notFound();
+  const signature = await getEmailSignature();
+  const companyEmail = c.email || c.salesEmail || c.procurementEmail || c.adminEmail || "";
+  const waNumber = c.whatsapp || c.mobile || c.phone || "";
 
   const sources = Array.isArray(c.dataSources) ? (c.dataSources as any[]) : [];
   const social = (c.socialLinks ?? {}) as Record<string, string>;
@@ -270,37 +281,104 @@ export default async function CompanyProfile({ params }: { params: { id: string 
           ) : null}
 
           <Card>
-            <CardHeader className="flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />الفرص ({c.opportunities.length})</CardTitle>
-              <div className="flex items-center gap-2">
-                {c.opportunities.length ? (
-                  <Link href={`/opportunities?companyId=${c.id}`} className="text-xs text-primary hover:underline inline-flex items-center gap-1">
-                    عرض في الفرص<ArrowRight className="size-3.5" />
-                  </Link>
-                ) : null}
-                <AddOpportunity companyId={c.id} />
-              </div>
-            </CardHeader>
-            <CardContent>
-              {c.opportunities.length ? (
-                <div className="space-y-3">
-                  {c.opportunities.map((o) => (
-                    <Link key={o.id} href={`/opportunities/${o.id}`} className="block rounded-lg border border-border p-3 hover:border-primary/50 hover:bg-accent/40 transition-colors">
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <div className="font-medium text-sm">{o.need}</div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-xs text-muted-foreground tabular-nums">{o.qualificationScore}٪</span>
-                          <PriorityBadge priority={o.priority} />
-                          <OpportunityStatusBadge status={o.status} />
+            <CardContent className="pt-5">
+              <TabsLite
+                tabs={[
+                  {
+                    key: "opportunities",
+                    label: "الفرص",
+                    count: c.opportunities.length,
+                    content: (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          {c.opportunities.length ? (
+                            <Link href={`/opportunities?companyId=${c.id}`} className="text-xs text-primary hover:underline inline-flex items-center gap-1">
+                              عرض في صفحة الفرص<ArrowRight className="size-3.5" />
+                            </Link>
+                          ) : <span />}
+                          <AddOpportunity companyId={c.id} />
+                        </div>
+                        {c.opportunities.length ? (
+                          <div className="space-y-3">
+                            {c.opportunities.map((o) => (
+                              <Link key={o.id} href={`/opportunities/${o.id}`} className="block rounded-lg border border-border p-3 hover:border-primary/50 hover:bg-accent/40 transition-colors">
+                                <div className="flex items-center justify-between gap-2 mb-1">
+                                  <div className="font-medium text-sm">{o.need}</div>
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <span className="text-xs text-muted-foreground tabular-nums">{o.qualificationScore}٪</span>
+                                    <PriorityBadge priority={o.priority} />
+                                    <OpportunityStatusBadge status={o.status} />
+                                  </div>
+                                </div>
+                                {o.nextAction ? <div className="text-xs text-muted-foreground">الإجراء التالي: {o.nextAction}{o.followupAt ? ` (${formatDate(o.followupAt)})` : ""}</div> : null}
+                              </Link>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">لا توجد فرص مرتبطة بعد.</p>
+                        )}
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "messages",
+                    label: "المراسلات",
+                    count: c.emails.length,
+                    content: (
+                      <div className="space-y-5">
+                        <div className="grid sm:grid-cols-2 gap-4">
+                          <div className="rounded-xl border border-border p-4">
+                            <div className="text-sm font-semibold mb-2 flex items-center gap-2"><Mail className="size-4 text-primary" />مسودّة بريد</div>
+                            {companyEmail ? (
+                              <DraftEditor
+                                mode="create"
+                                initial={{ companyId: c.id, toEmail: companyEmail }}
+                                trigger={<Button size="sm"><Mail className="size-4" />إنشاء مسودّة بريد</Button>}
+                              />
+                            ) : (
+                              <p className="text-xs text-muted-foreground">لا بريد مؤكّد — أضِف بريداً للشركة لتفعيل الصياغة.</p>
+                            )}
+                          </div>
+                          <div className="rounded-xl border border-border p-4">
+                            <div className="text-sm font-semibold mb-2 flex items-center gap-2"><MessageCircle className="size-4" style={{ color: "#25D366" }} />رسالة واتساب</div>
+                            <WhatsAppComposer
+                              number={waNumber}
+                              defaultText={`مرحباً${(c.nameAr || c.nameEn) ? ` ${c.nameAr || c.nameEn}` : ""}، معكم فريق NX Solutions.`}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="text-sm font-semibold mb-2">السجل ({c.emails.length})</div>
+                          {c.emails.length ? (
+                            <div className="divide-y divide-border">
+                              {c.emails.map((e) => (
+                                <div key={e.id} className="py-3 flex items-start justify-between gap-3">
+                                  <div className="min-w-0">
+                                    <div className="text-sm truncate">{e.subject}</div>
+                                    <div className="text-[11px] text-muted-foreground" dir="ltr">{e.direction === "Inbound" ? "← " : "→ "}{e.toEmail} · {formatDateTime(e.createdAt)}</div>
+                                  </div>
+                                  <div className="flex flex-col items-end gap-2 shrink-0">
+                                    <EmailStatusBadge status={e.status} />
+                                    {e.direction === "Outbound" ? (
+                                      <div className="flex items-center gap-1.5">
+                                        <MessagePreview subject={e.subject} html={renderEmailHtml(e.body, e.media, { language: e.language, signature })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} />
+                                        <MessageActions id={e.id} status={e.status} />
+                                      </div>
+                                    ) : null}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-sm text-muted-foreground">لا مراسلات بعد. أنشئ مسودّة بريد أو راسِل عبر واتساب.</p>
+                          )}
                         </div>
                       </div>
-                      {o.nextAction ? <div className="text-xs text-muted-foreground">الإجراء التالي: {o.nextAction}{o.followupAt ? ` (${formatDate(o.followupAt)})` : ""}</div> : null}
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">لا توجد فرص مرتبطة بعد.</p>
-              )}
+                    ),
+                  },
+                ]}
+              />
             </CardContent>
           </Card>
 
@@ -333,23 +411,6 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             </CardContent>
           </Card>
 
-          <CollapsibleCard title="المراسلات" icon={<Mail className="size-4 text-primary" />}>
-            {c.emails.length ? (
-              <div className="divide-y divide-border">
-                {c.emails.map((e) => (
-                  <div key={e.id} className="py-2.5 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="text-sm truncate">{e.subject}</div>
-                      <div className="text-[11px] text-muted-foreground" dir="ltr">{e.direction === "Inbound" ? "← " : "→ "}{e.toEmail} · {formatDateTime(e.createdAt)}</div>
-                    </div>
-                    <EmailStatusBadge status={e.status} />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">لا توجد مراسلات مرتبطة بهذه الشركة.</p>
-            )}
-          </CollapsibleCard>
         </div>
 
         {/* Sidebar */}

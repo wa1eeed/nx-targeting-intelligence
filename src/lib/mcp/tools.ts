@@ -480,7 +480,7 @@ export const tools: McpTool[] = [
   {
     name: "upsert_campaign",
     description:
-      "أنشئ أو حدّث حملة استهداف (مرّر id للتحديث). الحملة مجموعة تعليمات وأهداف يقرأها Claude في كل تشغيل.",
+      "أنشئ أو حدّث حملة استهداف (مرّر id للتحديث). الحملة مجموعة تعليمات وأهداف يقرأها Claude في كل تشغيل. يمكن ضبط نافذة الإرسال المفضّلة (sendWindowStart/sendWindowEnd بصيغة HH:MM 24 ساعة) والحد اليومي للرسائل وإيقاف الإرسال مؤقتاً (sendingPaused) وتفعيل المتابعة (followupEnabled) حسب طلب المدير.",
     schema: z.object({
       id: z.string().optional(),
       name: z.string().optional(),
@@ -499,6 +499,10 @@ export const tools: McpTool[] = [
       status: z.enum(["Draft", "Active", "Paused", "Archived"]).optional(),
       mode: z.enum(["ResearchOnly", "ManualApproval", "RestrictedAutoSend"]).optional(),
       dailyEmailLimit: z.number().int().min(0).optional(),
+      sendWindowStart: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+      sendWindowEnd: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+      sendingPaused: z.boolean().optional(),
+      followupEnabled: z.boolean().optional(),
     }),
     handler: async (a) => {
       const c = await upsertCampaign(a);
