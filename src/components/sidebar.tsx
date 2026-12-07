@@ -28,14 +28,14 @@ const nav = [
 export function Sidebar() {
   const pathname = usePathname();
   return (
-    <aside className="hidden md:flex w-64 shrink-0 flex-col border-l border-border bg-card/40">
+    <aside className="hidden md:flex w-64 shrink-0 flex-col border-l border-border bg-card/40 glass">
       <div className="flex items-center gap-2.5 px-5 h-16 border-b border-border">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <div className="flex size-9 items-center justify-center rounded-xl grad-bg text-white shadow-card">
           <Radar className="size-5" />
         </div>
         <div className="leading-tight">
-          <div className="text-sm font-bold">NX Targeting</div>
-          <div className="text-[11px] text-muted-foreground">Intelligence</div>
+          <div className="text-sm font-bold tracking-tight">NX Targeting</div>
+          <div className="text-[11px] grad-text font-semibold">Intelligence</div>
         </div>
       </div>
       <nav className="flex-1 p-3 space-y-1">
@@ -47,13 +47,14 @@ export function Sidebar() {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
                 active
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                  ? "bg-primary/10 text-primary font-semibold"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
               )}
             >
-              <Icon className="size-[18px]" />
+              {active ? <span className="absolute inset-y-1.5 right-0 w-1 rounded-full grad-bg" /> : null}
+              <Icon className={cn("size-[18px] transition-transform", !active && "group-hover:scale-110")} />
               {item.label}
             </Link>
           );

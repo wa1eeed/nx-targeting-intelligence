@@ -15,7 +15,7 @@ export function PageHeader({
     <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
       <div className="flex items-start gap-3">
         {icon ? (
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary mt-0.5">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl grad-bg text-white shadow-card mt-0.5">
             {icon}
           </div>
         ) : null}

@@ -1,7 +1,15 @@
 import * as React from "react";
 import Link from "next/link";
-import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+
+type Tone = "default" | "primary" | "success" | "warning";
+
+const tones: Record<Tone, { chip: string; num: string; glow: string }> = {
+  default: { chip: "bg-muted text-foreground/70", num: "text-foreground", glow: "" },
+  primary: { chip: "grad-bg text-white shadow-sm", num: "grad-text", glow: "var(--glow-a)" },
+  success: { chip: "bg-emerald-500/15 text-emerald-500", num: "text-foreground", glow: "hsl(152 60% 45% / 0.12)" },
+  warning: { chip: "bg-amber-500/15 text-amber-500", num: "text-foreground", glow: "hsl(38 92% 50% / 0.12)" },
+};
 
 export function StatCard({
   label,
@@ -15,26 +23,38 @@ export function StatCard({
   value: React.ReactNode;
   icon?: React.ReactNode;
   hint?: string;
-  tone?: "default" | "primary" | "success" | "warning";
+  tone?: Tone;
   href?: string;
 }) {
-  const toneClass = {
-    default: "text-muted-foreground",
-    primary: "text-primary",
-    success: "text-emerald-500",
-    warning: "text-amber-500",
-  }[tone];
+  const t = tones[tone];
   const inner = (
-    <Card className={cn("p-4 h-full transition-colors", href && "hover:border-primary/50 cursor-pointer")}>
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-muted-foreground">{label}</span>
+    <div
+      className={cn(
+        "group relative h-full overflow-hidden rounded-2xl border border-border bg-card p-4 card-elev",
+        href && "card-hover cursor-pointer hover:border-primary/40",
+      )}
+    >
+      {t.glow ? (
+        <div
+          className="pointer-events-none absolute -left-8 -top-10 size-28 rounded-full blur-2xl transition-opacity group-hover:opacity-100 opacity-70"
+          style={{ background: t.glow }}
+        />
+      ) : null}
+      <div className="relative flex items-start justify-between gap-2">
+        <span className="text-xs text-muted-foreground font-medium">{label}</span>
         {icon ? (
-          <span className={cn("flex size-7 items-center justify-center rounded-lg bg-muted/60", toneClass)}>{icon}</span>
+          <span className={cn("flex size-9 items-center justify-center rounded-xl", t.chip)}>{icon}</span>
         ) : null}
       </div>
-      <div className="mt-2 text-2xl font-bold tabular-nums">{value}</div>
-      {hint ? <div className="mt-1 text-[11px] text-muted-foreground">{hint}</div> : null}
-    </Card>
+      <div className={cn("relative mt-3 text-3xl font-extrabold tabular-nums tracking-tight", t.num)}>{value}</div>
+      {hint ? <div className="relative mt-1 text-[11px] text-muted-foreground">{hint}</div> : null}
+    </div>
   );
-  return href ? <Link href={href} className="block">{inner}</Link> : inner;
+  return href ? (
+    <Link href={href} className="block">
+      {inner}
+    </Link>
+  ) : (
+    inner
+  );
 }

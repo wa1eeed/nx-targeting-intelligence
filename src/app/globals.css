@@ -4,44 +4,61 @@
 
 @layer base {
   :root {
-    --background: 220 20% 98%;
-    --foreground: 222 25% 12%;
+    --background: 220 33% 97%;
+    --foreground: 222 30% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 222 25% 12%;
-    --primary: 221 70% 52%;
+    --card-foreground: 222 30% 11%;
+    --primary: 231 68% 56%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 14% 96%;
+    --secondary: 220 16% 95%;
     --secondary-foreground: 222 25% 20%;
-    --muted: 220 14% 95%;
-    --muted-foreground: 220 10% 46%;
-    --accent: 221 60% 95%;
-    --accent-foreground: 221 70% 40%;
+    --muted: 220 16% 94%;
+    --muted-foreground: 220 10% 44%;
+    --accent: 231 60% 95%;
+    --accent-foreground: 231 68% 46%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 14% 90%;
-    --input: 220 14% 90%;
-    --ring: 221 70% 52%;
-    --radius: 0.7rem;
+    --border: 220 16% 88%;
+    --input: 220 16% 88%;
+    --ring: 231 68% 56%;
+    --radius: 0.85rem;
+
+    /* Signature accent + elevation */
+    --accent-2: 190 90% 45%;
+    --grad: linear-gradient(135deg, hsl(231 68% 56%), hsl(248 70% 60%) 45%, hsl(190 90% 48%));
+    --glow-a: hsl(231 68% 56% / 0.10);
+    --glow-b: hsl(190 90% 50% / 0.08);
+    --shadow-sm: 0 1px 2px hsl(222 30% 12% / 0.06), 0 1px 3px hsl(222 30% 12% / 0.05);
+    --shadow-md: 0 4px 12px -2px hsl(222 30% 12% / 0.08), 0 2px 6px -2px hsl(222 30% 12% / 0.06);
+    --shadow-lg: 0 18px 40px -12px hsl(231 50% 25% / 0.18);
   }
 
   .dark {
-    --background: 224 30% 7%;
-    --foreground: 220 15% 92%;
-    --card: 224 26% 10%;
-    --card-foreground: 220 15% 92%;
-    --primary: 217 85% 62%;
-    --primary-foreground: 224 40% 8%;
-    --secondary: 223 20% 15%;
-    --secondary-foreground: 220 15% 88%;
-    --muted: 223 20% 14%;
-    --muted-foreground: 220 12% 60%;
-    --accent: 223 25% 17%;
-    --accent-foreground: 217 85% 72%;
-    --destructive: 0 62% 50%;
+    --background: 226 30% 6%;
+    --foreground: 220 18% 93%;
+    --card: 225 24% 9.5%;
+    --card-foreground: 220 18% 93%;
+    --primary: 230 90% 68%;
+    --primary-foreground: 226 40% 7%;
+    --secondary: 224 20% 15%;
+    --secondary-foreground: 220 16% 90%;
+    --muted: 224 20% 14%;
+    --muted-foreground: 220 12% 62%;
+    --accent: 224 26% 17%;
+    --accent-foreground: 230 90% 78%;
+    --destructive: 0 66% 56%;
     --destructive-foreground: 0 0% 100%;
-    --border: 223 18% 18%;
-    --input: 223 18% 20%;
-    --ring: 217 85% 62%;
+    --border: 224 18% 19%;
+    --input: 224 18% 21%;
+    --ring: 230 90% 68%;
+
+    --accent-2: 187 92% 52%;
+    --grad: linear-gradient(135deg, hsl(230 90% 66%), hsl(250 85% 68%) 45%, hsl(187 92% 52%));
+    --glow-a: hsl(230 90% 60% / 0.16);
+    --glow-b: hsl(187 92% 52% / 0.10);
+    --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.3);
+    --shadow-md: 0 6px 18px -4px hsl(0 0% 0% / 0.45);
+    --shadow-lg: 0 24px 50px -14px hsl(0 0% 0% / 0.6);
   }
 
   * {
@@ -51,15 +68,52 @@
     @apply bg-background text-foreground;
     font-feature-settings: "cv11", "ss01";
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    /* Subtle layered glows for depth — fixed so content scrolls over it. */
+    background-image:
+      radial-gradient(60rem 60rem at 100% -10%, var(--glow-a), transparent 60%),
+      radial-gradient(50rem 50rem at -10% 10%, var(--glow-b), transparent 55%);
+    background-attachment: fixed;
+  }
+  ::selection {
+    background: hsl(var(--primary) / 0.25);
   }
 }
 
 @layer utilities {
   .glass {
-    background: hsl(var(--card) / 0.7);
-    backdrop-filter: blur(10px);
+    background: hsl(var(--card) / 0.72);
+    backdrop-filter: blur(12px) saturate(140%);
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
+  }
+  /* Signature gradient helpers */
+  .grad-bg {
+    background-image: var(--grad);
+  }
+  .grad-text {
+    background-image: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .grad-ring {
+    position: relative;
+  }
+  /* Elevated, interactive surface */
+  .card-elev {
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+  }
+  .card-hover:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+  }
+  .shadow-card {
+    box-shadow: var(--shadow-md);
+  }
+  .shadow-pop {
+    box-shadow: var(--shadow-lg);
   }
 }
