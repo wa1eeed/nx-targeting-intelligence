@@ -150,6 +150,40 @@ export async function getSchedule() {
   return { due, upcoming, recentSent };
 }
 
+/** Per-campaign performance for the analytics comparison. */
+export async function getCampaignsPerformance() {
+  const campaigns = await prisma.campaign.findMany({
+    orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
+    include: {
+      _count: { select: { companies: true } },
+      opportunities: { select: { status: true, estimatedValue: true } },
+    },
+  });
+  return campaigns.map((c) => {
+    const opps = c.opportunities;
+    const has = (arr: string[]) => opps.filter((o) => arr.includes(o.status)).length;
+    const contacted = has(["Contacted", "Replied", "Won"]);
+    const replied = has(["Replied", "Won"]);
+    const won = has(["Won"]);
+    const open = opps.filter((o) => !["Won", "Lost"].includes(o.status));
+    const pipeline = open.reduce((s, o) => s + (o.estimatedValue ?? 0), 0);
+    return {
+      id: c.id,
+      name: c.name,
+      status: c.status,
+      companies: c._count.companies,
+      opportunities: opps.length,
+      qualified: has(["Qualified", "Contacted", "Replied", "Won"]),
+      contacted,
+      replied,
+      won,
+      replyRate: contacted ? Math.round((replied / contacted) * 100) : 0,
+      winRate: opps.length ? Math.round((won / opps.length) * 100) : 0,
+      pipeline,
+    };
+  });
+}
+
 /** Daily counts over the last `days` days for the dashboard trend chart. */
 export async function getActivitySeries(days = 14) {
   const since = new Date();

@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare } from "lucide-react";
+import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Reply } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { DraftEditor } from "./draft-editor";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { EmailStatusBadge, deliveryEventLabel } from "@/lib/labels";
 import { formatDateTime, timeAgo } from "@/lib/utils";
@@ -162,8 +164,24 @@ export default async function MessagesPage() {
                 <div className="divide-y divide-border">
                   {inbound.map((e) => (
                     <div key={e.id} className="py-3">
-                      <div className="text-sm font-medium truncate">{e.subject}</div>
-                      <div className="text-[11px] text-muted-foreground" dir="ltr">{e.fromEmail} · {formatDateTime(e.receivedAt)}</div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium truncate">{e.subject || "(بلا موضوع)"}</div>
+                          <div className="text-[11px] text-muted-foreground truncate" dir="ltr">{e.fromEmail}{e.company ? ` · ${e.company.nameAr || e.company.nameEn}` : ""} · {formatDateTime(e.receivedAt)}</div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {e.opportunityId ? (
+                            <Link href={`/opportunities/${e.opportunityId}`} className="text-[11px] text-primary hover:underline">الفرصة ←</Link>
+                          ) : null}
+                          {e.fromEmail ? (
+                            <DraftEditor
+                              mode="create"
+                              initial={{ toEmail: e.fromEmail, companyId: e.companyId ?? undefined, opportunityId: e.opportunityId ?? undefined, subject: `Re: ${e.subject ?? ""}`.trim() }}
+                              trigger={<Button size="sm" variant="outline"><Reply className="size-3.5" />ردّ</Button>}
+                            />
+                          ) : null}
+                        </div>
+                      </div>
                       <p className="text-xs text-muted-foreground mt-1 line-clamp-2 leading-relaxed">{e.body?.replace(/<[^>]+>/g, " ").slice(0, 200)}</p>
                     </div>
                   ))}

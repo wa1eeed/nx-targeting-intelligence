@@ -79,9 +79,21 @@ export default async function CampaignDetail({ params }: { params: { id: string 
         <Link href={`/campaigns/${c.id}/edit`} className="text-xs text-primary hover:underline mr-auto inline-flex items-center gap-1"><Pencil className="size-3.5" />تعديل</Link>
       </div>
 
+      {c.mode === "ResearchOnly" ? (
+        <div className="mb-6 rounded-lg border border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground leading-relaxed">
+          الوضع «بحث فقط»: Claude يكتشف الشركات ويؤهّل الفرص فقط — لا يكتب مسودّات ولا يرسل.
+        </div>
+      ) : null}
       {c.mode === "ManualApproval" ? (
         <div className="mb-6 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-2.5 text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
           الوضع «اعتماد يدوي»: Claude يكتب المسودّات ولا يرسل — أنت تعتمد وترسل. لإرسال Claude تلقائياً غيّر الوضع إلى «إرسال تلقائي مقيّد».
+        </div>
+      ) : null}
+      {c.mode === "RestrictedAutoSend" ? (
+        <div className="mb-6 rounded-lg border border-primary/25 bg-primary/5 px-4 py-2.5 text-xs text-foreground/80 leading-relaxed">
+          الوضع «إرسال تلقائي مقيّد»: Claude يكتب ويعتمد ويرسل تلقائياً — <span className="font-medium">مقيّداً</span> بالحد اليومي ({c.dailyEmailLimit}) وفحص الأهلية وقائمة المنع ومنع التكرار والبريد المؤكّد فقط.
+          <br />
+          ملاحظة: الإرسال يتم <span className="font-medium">فقط عند تشغيل Claude</span> (محادثة أو مهمة مجدولة في Claude) — لا يوجد مُجدوِل داخلي في المنصة. ونافذة الإرسال أدناه هي الساعات المفضّلة التي يلتزم بها Claude.
         </div>
       ) : null}
 

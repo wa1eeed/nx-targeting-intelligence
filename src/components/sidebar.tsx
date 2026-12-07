@@ -12,6 +12,7 @@ import {
   Settings,
   Radar,
   CalendarClock,
+  BarChart3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ const primaryNav = [
   { href: "/settings", label: "الإعدادات والمعرفة", icon: Settings },
 ];
 const secondaryNav = [
+  { href: "/analytics", label: "التحليلات", icon: BarChart3 },
   { href: "/schedule", label: "الجدول الزمني", icon: CalendarClock },
   { href: "/funnel", label: "قمع المبيعات", icon: Filter },
   { href: "/tasks", label: "سجلّ Claude والمهام", icon: ListChecks },

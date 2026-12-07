@@ -188,12 +188,25 @@ function signatureHtml(sig?: EmailSignature): string {
   return `<div style="margin-top:22px;padding-top:14px;border-top:1px solid #e5e7eb;font-size:14px;color:#475569;line-height:1.9">${body}</div>`;
 }
 
+/** Turn a plain-text body (with line breaks) into clean paragraphs, so emails
+ *  always look professionally formatted. If the body already contains block
+ *  HTML, it is trusted as-is. */
+export function normalizeBodyHtml(body: string): string {
+  const b = (body ?? "").trim();
+  if (!b) return "";
+  if (/<(p|br|div|ul|ol|h[1-6]|table|blockquote)\b/i.test(b)) return b;
+  return b
+    .split(/\n{2,}/)
+    .map((para) => `<p style="margin:0 0 14px;">${para.trim().replace(/\n/g, "<br/>")}</p>`)
+    .join("");
+}
+
 export function renderEmailHtml(
   body: string,
   media: unknown,
   opts?: { language?: string; signature?: EmailSignature },
 ): string {
-  const inner = withMedia(body, media);
+  const inner = withMedia(normalizeBodyHtml(body), media);
   const isEn = opts?.language === "en";
   const dir = isEn ? "ltr" : "rtl";
   const align = isEn ? "left" : "right";
