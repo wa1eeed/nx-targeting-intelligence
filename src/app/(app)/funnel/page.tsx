@@ -73,9 +73,15 @@ export default async function FunnelPage() {
             })}
           </div>
 
-          <div className="flex items-center justify-center gap-2 mt-5 pt-4 border-t border-border text-sm text-muted-foreground">
-            <XCircle className="size-4 text-destructive" />
-            <span>الفرص الخاسرة: <span className="text-foreground tabular-nums">{f.lost}</span></span>
+          {f.bottleneck ? (
+            <div className="mt-5 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-2.5 text-sm text-amber-700 dark:text-amber-300 text-center leading-relaxed">
+              أضعف تحويل: <b>{f.bottleneck.from} ← {f.bottleneck.to}</b> بنسبة {f.bottleneck.pct}٪ — هذا اختناق القمع، ركّز جهدك هنا.
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mt-5 pt-4 border-t border-border text-sm text-muted-foreground">
+            <span className="flex items-center gap-2"><XCircle className="size-4 text-destructive" />الفرص الخاسرة: <span className="text-foreground tabular-nums">{f.lost}</span></span>
+            <span>عمر الفرص المفتوحة: متوسط <span className="text-foreground tabular-nums">{f.openAvgAgeDays}</span> يوم · الأقدم <span className="text-foreground tabular-nums">{f.openOldestDays}</span> يوم ({f.openCount} مفتوحة)</span>
           </div>
           <p className="text-[11px] text-muted-foreground text-center mt-3 leading-relaxed">
             المراحل تراكمية: كل مرحلة تشمل من بعدها. اضغط أي مرحلة لفتح قائمتها. القيمة المرجّحة = مجموع (القيمة التقديرية × درجة التأهيل) للفرص المفتوحة.

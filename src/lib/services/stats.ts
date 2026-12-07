@@ -69,7 +69,7 @@ export async function getFunnel() {
   const [companies, opps] = await Promise.all([
     prisma.company.count(),
     prisma.opportunity.findMany({
-      select: { status: true, estimatedValue: true, qualificationScore: true },
+      select: { status: true, estimatedValue: true, qualificationScore: true, updatedAt: true },
     }),
   ]);
 
@@ -96,15 +96,58 @@ export async function getFunnel() {
     { key: "won", label: "مكسوبة", count: won },
   ];
 
+  // Conversion per transition + the weakest step (bottleneck).
+  const conversions = stages.slice(1).map((s, i) => {
+    const prev = stages[i].count;
+    return { from: stages[i].label, to: s.label, pct: prev > 0 ? Math.round((s.count / prev) * 100) : 0, prev };
+  });
+  const candidates = conversions.filter((c) => c.prev >= 2);
+  const bottleneck = candidates.length
+    ? candidates.reduce((min, c) => (c.pct < min.pct ? c : min))
+    : null;
+
+  // Aging of open opportunities (days since last change).
+  const ageDays = (d: Date) => Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
+  const openAges = open.map((o) => ageDays(o.updatedAt as any));
+  const openAvgAgeDays = openAges.length ? Math.round(openAges.reduce((s, n) => s + n, 0) / openAges.length) : 0;
+  const openOldestDays = openAges.length ? Math.max(...openAges) : 0;
+
   return {
     companies,
     stages,
+    conversions,
+    bottleneck,
     lost,
     pipelineValue,
     weightedValue,
     wonValue,
     winRate: opps.length ? Math.round((won / opps.length) * 100) : 0,
+    openCount: open.length,
+    openAvgAgeDays,
+    openOldestDays,
   };
+}
+
+/** Timeline/schedule: due + upcoming follow-ups, and recently sent messages. */
+export async function getSchedule() {
+  const now = new Date();
+  const [followups, recentSent] = await Promise.all([
+    prisma.opportunity.findMany({
+      where: { followupAt: { not: null }, status: { notIn: ["Won", "Lost"] } },
+      orderBy: { followupAt: "asc" },
+      take: 50,
+      include: { company: true },
+    }),
+    prisma.emailMessage.findMany({
+      where: { direction: "Outbound", sentAt: { not: null } },
+      orderBy: { sentAt: "desc" },
+      take: 30,
+      include: { company: true },
+    }),
+  ]);
+  const due = followups.filter((o) => o.followupAt && new Date(o.followupAt) <= now);
+  const upcoming = followups.filter((o) => o.followupAt && new Date(o.followupAt) > now);
+  return { due, upcoming, recentSent };
 }
 
 /** Daily counts over the last `days` days for the dashboard trend chart. */

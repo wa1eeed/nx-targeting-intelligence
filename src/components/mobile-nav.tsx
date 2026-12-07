@@ -15,6 +15,7 @@ import {
   ListChecks,
   Settings,
   Radar,
+  CalendarClock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ const primaryNav = [
   { href: "/settings", label: "الإعدادات والمعرفة", icon: Settings },
 ];
 const secondaryNav = [
+  { href: "/schedule", label: "الجدول الزمني", icon: CalendarClock },
   { href: "/funnel", label: "قمع المبيعات", icon: Filter },
   { href: "/tasks", label: "سجلّ Claude والمهام", icon: ListChecks },
 ];
