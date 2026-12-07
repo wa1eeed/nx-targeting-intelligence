@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Target, Search, Columns3 } from "lucide-react";
+import { Target, Search, Columns3, Building2, X } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Input, Select } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { OpportunityStatusBadge, PriorityBadge } from "@/lib/labels";
 import { timeAgo } from "@/lib/utils";
 import { listOpportunities } from "@/lib/services/opportunities";
 import { listCampaigns } from "@/lib/services/campaigns";
+import { getCompany } from "@/lib/services/companies";
 import { DeleteOpportunity } from "./[id]/opportunity-actions";
 
 export const dynamic = "force-dynamic";
@@ -15,18 +16,20 @@ export const dynamic = "force-dynamic";
 export default async function OpportunitiesPage({
   searchParams,
 }: {
-  searchParams: { q?: string; status?: string; priority?: string; campaignId?: string; sort?: string };
+  searchParams: { q?: string; status?: string; priority?: string; campaignId?: string; companyId?: string; sort?: string };
 }) {
-  const [{ items, total }, campaigns] = await Promise.all([
+  const [{ items, total }, campaigns, company] = await Promise.all([
     listOpportunities({
       query: searchParams.q,
       status: searchParams.status,
       priority: searchParams.priority,
       campaignId: searchParams.campaignId,
+      companyId: searchParams.companyId,
       orderBy: (searchParams.sort as any) || "priority",
       take: 100,
     }),
     listCampaigns(),
+    searchParams.companyId ? getCompany(searchParams.companyId) : Promise.resolve(null),
   ]);
 
   return (
@@ -42,9 +45,25 @@ export default async function OpportunitiesPage({
         }
       />
 
+      {company ? (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-2.5">
+          <div className="flex items-center gap-2 text-sm min-w-0">
+            <Building2 className="size-4 text-primary shrink-0" />
+            <span className="text-muted-foreground shrink-0">فرص شركة:</span>
+            <Link href={`/targeting/${company.id}`} className="font-medium truncate hover:text-primary hover:underline">
+              {company.nameAr || company.nameEn}
+            </Link>
+          </div>
+          <Link href="/opportunities" className="shrink-0 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+            كل الفرص<X className="size-3.5" />
+          </Link>
+        </div>
+      ) : null}
+
       <Card className="mb-4">
         <CardContent className="pt-4">
           <form method="get" className="flex flex-wrap items-end gap-2">
+            {searchParams.companyId ? <input type="hidden" name="companyId" value={searchParams.companyId} /> : null}
             <div className="relative flex-1 min-w-[200px]">
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
               <Input name="q" defaultValue={searchParams.q} placeholder="ابحث بالاحتياج أو اسم الشركة" className="pr-9" />

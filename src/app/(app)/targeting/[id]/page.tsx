@@ -126,7 +126,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
   return (
     <div>
       <Link href="/targeting" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4">
-        <ArrowRight className="size-4" />عودة إلى الاستهداف
+        <ArrowRight className="size-4" />عودة إلى الشركات
       </Link>
 
       {/* Header */}
@@ -233,7 +233,14 @@ export default async function CompanyProfile({ params }: { params: { id: string 
           <Card>
             <CardHeader className="flex-row items-center justify-between">
               <CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />الفرص ({c.opportunities.length})</CardTitle>
-              <AddOpportunity companyId={c.id} />
+              <div className="flex items-center gap-2">
+                {c.opportunities.length ? (
+                  <Link href={`/opportunities?companyId=${c.id}`} className="text-xs text-primary hover:underline inline-flex items-center gap-1">
+                    عرض في الفرص<ArrowRight className="size-3.5" />
+                  </Link>
+                ) : null}
+                <AddOpportunity companyId={c.id} />
+              </div>
             </CardHeader>
             <CardContent>
               {c.opportunities.length ? (

@@ -55,8 +55,8 @@ export default async function TargetingPage({
     <div>
       <PageHeader
         icon={<Crosshair className="size-5" />}
-        title="الاستهداف"
-        description="الشركات والفرص ومؤشرات الاحتياج في مكان واحد. يكتشف Claude الشركات ويقيّم ملاءمتها ويسجّل الفرص بالأدلة."
+        title="الشركات"
+        description="دليل الشركات التي اكتشفها Claude وقيّم ملاءمتها. افتح أي شركة لرؤية فرصها ومؤشرات احتياجها وقنوات التواصل معها."
         action={<AddCompany />}
       />
 

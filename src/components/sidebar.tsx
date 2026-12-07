@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 const nav = [
   { href: "/", label: "مركز القيادة", icon: LayoutDashboard },
-  { href: "/targeting", label: "الاستهداف", icon: Crosshair },
+  { href: "/targeting", label: "الشركات", icon: Crosshair },
   { href: "/opportunities", label: "الفرص", icon: Target },
   { href: "/funnel", label: "قمع المبيعات", icon: Filter },
   { href: "/campaigns", label: "الحملات", icon: Megaphone },
