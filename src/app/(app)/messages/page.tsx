@@ -6,7 +6,7 @@ import { EmailStatusBadge, deliveryEventLabel } from "@/lib/labels";
 import { formatDateTime, timeAgo } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
 import { renderEmailHtml } from "@/lib/services/emails";
-import { getEmailTemplates } from "@/lib/services/settings";
+import { getEmailTemplates, getEmailSignature } from "@/lib/services/settings";
 import { prisma } from "@/lib/prisma";
 import { MessageActions } from "./message-actions";
 import { MessagePreview } from "./message-preview";
@@ -41,6 +41,7 @@ export default async function MessagesPage() {
     prisma.suppression.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
     getEmailTemplates(),
   ]);
+  const signature = await getEmailSignature();
   const providerReady = getEmailProvider().configured;
 
   return (
@@ -95,7 +96,7 @@ export default async function MessagesPage() {
                           <div className="flex flex-col items-end gap-2 shrink-0">
                             <EmailStatusBadge status={e.status} />
                             <div className="flex items-center gap-1.5">
-                              <MessagePreview subject={e.subject} html={renderEmailHtml(e.body, e.media, { language: e.language })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} />
+                              <MessagePreview subject={e.subject} html={renderEmailHtml(e.body, e.media, { language: e.language, signature })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} />
                               {canEdit ? <DraftEditor mode="edit" email={e} templates={templates} /> : null}
                               <MessageActions id={e.id} status={e.status} />
                             </div>

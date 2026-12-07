@@ -19,6 +19,7 @@ export async function updateSettings(data: Record<string, unknown>) {
     "followupPolicy",
     "learnings",
     "emailTemplates",
+    "emailSignature",
     "operationLimits",
     "mcpSettings",
     "resendSettings",
@@ -67,6 +68,34 @@ export async function getResendReplyTo(): Promise<string> {
   const s = await getSettings();
   const rs = (s.resendSettings as Record<string, unknown>) || {};
   return String(rs.replyTo ?? "");
+}
+
+export type EmailSignature = {
+  enabled: boolean;
+  closing: string;
+  team: string;
+  brand: string;
+  contactLabel: string;
+  phone: string;
+  email: string;
+  website: string;
+};
+
+/** The platform-managed signature appended to outgoing emails. */
+export async function getEmailSignature(): Promise<EmailSignature> {
+  const s = await getSettings();
+  const sig = (s.emailSignature as Record<string, unknown>) || {};
+  const str = (v: unknown, d = "") => (typeof v === "string" ? v : d);
+  return {
+    enabled: sig.enabled !== false,
+    closing: str(sig.closing, "مع التحية،"),
+    team: str(sig.team),
+    brand: str(sig.brand),
+    contactLabel: str(sig.contactLabel, "للاستفسار والتواصل"),
+    phone: str(sig.phone),
+    email: str(sig.email),
+    website: str(sig.website),
+  };
 }
 
 export async function appendLearning(note: string, context?: string) {

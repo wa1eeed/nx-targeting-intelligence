@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getEmailProvider } from "@/lib/email/provider";
-import { getOperationLimits, getResendFrom, getResendReplyTo } from "./settings";
+import { getOperationLimits, getResendFrom, getResendReplyTo, getEmailSignature, type EmailSignature } from "./settings";
 import { env } from "@/lib/env";
 import type { OperationSource, Prisma } from "@prisma/client";
 
@@ -163,21 +163,47 @@ export function withMedia(body: string, media: unknown): string {
 
 /** Wrap the body (+media) in a clean, branded, RTL-aware HTML email shell so
  *  every message looks organized regardless of how the body was written. */
-export function renderEmailHtml(body: string, media: unknown, opts?: { language?: string }): string {
+function esc(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function linkHref(url: string): string {
+  return /^https?:\/\//i.test(url) ? url : `https://${url}`;
+}
+/** Render the platform-managed signature block (if enabled and has content). */
+function signatureHtml(sig?: EmailSignature): string {
+  if (!sig || !sig.enabled) return "";
+  const lines: string[] = [];
+  if (sig.closing) lines.push(esc(sig.closing));
+  if (sig.team) lines.push(`<strong style="color:#111827">${esc(sig.team)}</strong>`);
+  const contact: string[] = [];
+  if (sig.phone) contact.push(`${esc(sig.contactLabel || "للتواصل")}: <span dir="ltr">${esc(sig.phone)}</span>`);
+  if (sig.brand) contact.push(esc(sig.brand));
+  const idLine: string[] = [];
+  if (sig.email) idLine.push(esc(sig.email));
+  if (sig.website) idLine.push(`<a href="${linkHref(sig.website)}" style="color:#4f46e5;text-decoration:none">${esc(sig.website)}</a>`);
+  if (idLine.length) contact.push(`<span dir="ltr">${idLine.join(" | ")}</span>`);
+  const body = [lines.join("<br/>"), contact.join("<br/>")].filter(Boolean).join("<br/><br/>");
+  if (!body) return "";
+  return `<div style="margin-top:22px;padding-top:14px;border-top:1px solid #e5e7eb;font-size:14px;color:#475569;line-height:1.9">${body}</div>`;
+}
+
+export function renderEmailHtml(
+  body: string,
+  media: unknown,
+  opts?: { language?: string; signature?: EmailSignature },
+): string {
   const inner = withMedia(body, media);
   const isEn = opts?.language === "en";
   const dir = isEn ? "ltr" : "rtl";
   const align = isEn ? "left" : "right";
+  const brand = opts?.signature?.brand || "NX Solutions";
   return `<!DOCTYPE html><html dir="${dir}" lang="${isEn ? "en" : "ar"}"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/></head>
 <body style="margin:0;padding:0;background:#f4f5f7;">
   <div style="max-width:600px;margin:0 auto;padding:24px 16px;font-family:'Tajawal',Arial,Helvetica,sans-serif;color:#1f2933;direction:${dir};text-align:${align};">
     <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;">
       <div style="height:4px;background:linear-gradient(90deg,#4f46e5,#06b6d4);"></div>
-      <div style="padding:26px 28px 6px;font-size:18px;font-weight:700;color:#111827;">NX Solutions</div>
-      <div style="padding:4px 28px 28px;font-size:15px;line-height:1.9;">${inner}</div>
-    </div>
-    <div style="padding:16px 8px;font-size:12px;color:#6b7280;text-align:center;direction:ltr;">
-      NX Solutions · <a href="https://nx.sa" style="color:#4f46e5;text-decoration:none;">nx.sa</a> · sales@nx.sa
+      <div style="padding:26px 28px 6px;font-size:18px;font-weight:700;color:#111827;">${esc(brand)}</div>
+      <div style="padding:4px 28px 28px;font-size:15px;line-height:1.9;">${inner}${signatureHtml(opts?.signature)}</div>
     </div>
   </div>
 </body></html>`;
@@ -243,6 +269,7 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
   const from = email.fromEmail || (await getResendFrom());
   if (!from) return { ok: false as const, error: "no_from_address" };
   const replyTo = await getResendReplyTo();
+  const signature = await getEmailSignature();
 
   const idempotencyKey = opts.idempotencyKey || `email_${email.id}`;
 
@@ -261,7 +288,7 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     to: email.toEmail,
     from,
     subject: email.subject,
-    html: renderEmailHtml(email.body, email.media, { language: email.language }),
+    html: renderEmailHtml(email.body, email.media, { language: email.language, signature }),
     idempotencyKey,
     attachments: toProviderAttachments(email.attachments),
     replyTo: replyTo || undefined,

@@ -5,20 +5,20 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/page-header";
-import { getSettings } from "@/lib/services/settings";
+import { getSettings, getEmailSignature } from "@/lib/services/settings";
 import { getEmailProvider } from "@/lib/email/provider";
 import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
 import { SettingsForm } from "./settings-form";
 import { Diagnostics } from "./diagnostics";
-import { saveResendFromAction } from "@/lib/actions/diagnostics";
+import { saveResendFromAction, saveSignatureAction } from "@/lib/actions/diagnostics";
 import { ResetData } from "./reset-data";
 import { CopyField } from "@/components/ui/copy-field";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const [settings, campaignCount] = await Promise.all([getSettings(), prisma.campaign.count()]);
+  const [settings, campaignCount, signature] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature()]);
   const providerReady = getEmailProvider().configured;
   const base = env.appUrl.replace(/\/$/, "");
   const connectorUrl = env.mcpToken ? `${base}/api/mcp/${env.mcpToken}` : `${base}/api/mcp/<MCP_TOKEN>`;
@@ -145,6 +145,37 @@ export default async function SettingsPage() {
                 المفتاح يُضبط عبر <code className="font-mono">RESEND_API_KEY</code> في البيئة (سرّي، لا يُدار من هنا).
                 وجّه Webhook التسليم إلى <code className="font-mono">/api/webhooks/resend</code>.
               </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />توقيع الرسائل</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <p className="text-[11px] text-muted-foreground leading-relaxed">تضيفه المنصة تلقائياً في نهاية كل رسالة — موحّد واحترافي بدل أن يكتب Claude توقيعاً مختلفاً في كل مسودّة.</p>
+              <form action={saveSignatureAction} className="space-y-2.5">
+                <label className="flex items-center gap-2 text-xs cursor-pointer">
+                  <input type="checkbox" name="enabled" defaultChecked={signature.enabled} className="size-4 accent-[hsl(var(--primary))]" />
+                  تفعيل التوقيع التلقائي
+                </label>
+                <div className="space-y-1"><label className="text-xs text-muted-foreground">الختام</label><Input name="closing" defaultValue={signature.closing} placeholder="مع التحية،" className="text-xs" /></div>
+                <div className="space-y-1"><label className="text-xs text-muted-foreground">اسم الفريق</label><Input name="team" defaultValue={signature.team} placeholder="فريق إن إكس سولوشنز" className="text-xs" /></div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1"><label className="text-xs text-muted-foreground">تسمية التواصل</label><Input name="contactLabel" defaultValue={signature.contactLabel} placeholder="للاستفسار والتواصل" className="text-xs" /></div>
+                  <div className="space-y-1"><label className="text-xs text-muted-foreground">رقم التواصل</label><Input name="phone" defaultValue={signature.phone} dir="ltr" placeholder="0570009449" className="text-xs" /></div>
+                </div>
+                <div className="space-y-1"><label className="text-xs text-muted-foreground">الاسم التجاري</label><Input name="brand" defaultValue={signature.brand} dir="ltr" placeholder="NX Solutions" className="text-xs" /></div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1"><label className="text-xs text-muted-foreground">البريد</label><Input name="email" defaultValue={signature.email} dir="ltr" placeholder="info@nx.sa" className="text-xs" /></div>
+                  <div className="space-y-1"><label className="text-xs text-muted-foreground">الموقع</label><Input name="website" defaultValue={signature.website} dir="ltr" placeholder="www.nx.sa" className="text-xs" /></div>
+                </div>
+                <Button type="submit" size="sm" variant="secondary">حفظ التوقيع</Button>
+              </form>
+              <div className="rounded-lg border border-border bg-muted/40 p-2.5 text-[11px] leading-relaxed">
+                <span className="text-muted-foreground">ردود العملاء تصل إلى: </span>
+                <span dir="ltr" className="font-medium">{effectiveReplyTo || "— لم يُحدَّد Reply-To (اضبطه في بطاقة Resend أعلاه)"}</span>
+              </div>
             </CardContent>
           </Card>
 

@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { getOpportunity } from "@/lib/services/opportunities";
 import { listCampaigns } from "@/lib/services/campaigns";
-import { getSettings } from "@/lib/services/settings";
+import { getSettings, getEmailSignature } from "@/lib/services/settings";
 import { EditOpportunity, DeleteOpportunity, AddTask, AddNote } from "./opportunity-actions";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
 import { MessageActions } from "@/app/(app)/messages/message-actions";
@@ -53,7 +53,12 @@ function Detail({ label, value }: { label: string; value?: string | null }) {
 }
 
 export default async function OpportunityDetail({ params }: { params: { id: string } }) {
-  const [o, campaigns, settings] = await Promise.all([getOpportunity(params.id), listCampaigns(), getSettings()]);
+  const [o, campaigns, settings, signature] = await Promise.all([
+    getOpportunity(params.id),
+    listCampaigns(),
+    getSettings(),
+    getEmailSignature(),
+  ]);
   if (!o) notFound();
   const offerings = (Array.isArray(settings.offerings) ? (settings.offerings as any[]) : []).map((x) => x?.name).filter(Boolean) as string[];
 
@@ -183,7 +188,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                           <div className="flex flex-col items-end gap-2 shrink-0">
                             <EmailStatusBadge status={m.status} />
                             <div className="flex items-center gap-1.5">
-                              <MessagePreview subject={m.subject} html={renderEmailHtml(m.body, m.media, { language: m.language })} toEmail={m.toEmail} fromEmail={m.fromEmail} language={m.language} />
+                              <MessagePreview subject={m.subject} html={renderEmailHtml(m.body, m.media, { language: m.language, signature })} toEmail={m.toEmail} fromEmail={m.fromEmail} language={m.language} />
                               {canEdit ? <DraftEditor mode="edit" email={m} /> : null}
                               <MessageActions id={m.id} status={m.status} />
                             </div>

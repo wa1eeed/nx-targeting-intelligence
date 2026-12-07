@@ -129,6 +129,10 @@ model Setting {
   // Reusable email templates: [{ id, name, subject, body, language }]. Used by
   // the draft editor (manager) and readable by Claude over MCP.
   emailTemplates            Json     @default("[]")
+  // Platform-managed email signature appended to every outgoing message:
+  // { enabled, team, brand, phone, email, website }. Keeps the closing
+  // consistent and professional instead of each draft writing its own.
+  emailSignature            Json     @default("{}")
   operationLimits           Json     @default("{}")
   mcpSettings               Json     @default("{}")
   resendSettings            Json     @default("{}")

@@ -49,6 +49,23 @@ export async function sendTestEmailAction(): Promise<{ ok: boolean; to?: string;
 }
 
 /** Stores a UI-set Resend "from" override (used when RESEND_FROM env is unset). */
+export async function saveSignatureAction(formData: FormData): Promise<void> {
+  const g = (k: string) => String(formData.get(k) ?? "").trim();
+  const sig = {
+    enabled: formData.get("enabled") != null,
+    closing: g("closing") || "مع التحية،",
+    team: g("team"),
+    brand: g("brand"),
+    contactLabel: g("contactLabel") || "للاستفسار والتواصل",
+    phone: g("phone"),
+    email: g("email"),
+    website: g("website"),
+  };
+  await updateSettings({ emailSignature: sig });
+  await logOperation({ tool: "ui.save_signature", source: "ui", summary: "تحديث توقيع الرسائل" });
+  revalidatePath("/settings");
+}
+
 export async function saveResendFromAction(formData: FormData): Promise<void> {
   const from = String(formData.get("from") ?? "").trim();
   const replyTo = String(formData.get("replyTo") ?? "").trim();
