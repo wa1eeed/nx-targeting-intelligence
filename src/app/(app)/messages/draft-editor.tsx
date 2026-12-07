@@ -43,19 +43,35 @@ function MediaEditor({ initial }: { initial: Media[] }) {
   );
 }
 
+type Template = { id: string; name: string; subject: string; body: string; language: string };
+
 export function DraftEditor({
   mode,
   email,
   trigger,
+  templates = [],
 }: {
   mode: "create" | "edit";
   email?: any;
   trigger?: React.ReactNode;
+  templates?: Template[];
 }) {
   const [open, setOpen] = useState(false);
   const e = email ?? {};
   const action = mode === "edit" ? editDraftAction : createDraftAction;
   const media: Media[] = Array.isArray(e.media) ? e.media : [];
+
+  // Controlled so a template can prefill subject/body/language.
+  const [subject, setSubject] = useState<string>(e.subject ?? "");
+  const [body, setBody] = useState<string>(e.body ?? "");
+  const [language, setLanguage] = useState<string>(e.language ?? "ar");
+  const applyTemplate = (id: string) => {
+    const t = templates.find((x) => x.id === id);
+    if (!t) return;
+    setSubject(t.subject);
+    setBody(t.body);
+    setLanguage(t.language || "ar");
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -77,19 +93,29 @@ export function DraftEditor({
         </DialogHeader>
         <form action={async (fd) => { await action(fd); setOpen(false); }} className="space-y-3 max-h-[70vh] overflow-y-auto pl-1">
           {mode === "edit" ? <input type="hidden" name="id" value={e.id} /> : null}
+          {mode === "create" && templates.length ? (
+            <Field label="ابدأ من قالب (اختياري)">
+              <Select defaultValue="" onChange={(ev) => applyTemplate(ev.target.value)}>
+                <option value="">— بدون قالب —</option>
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>{t.name}</option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
           {mode === "create" ? (
             <Field label="إلى (بريد)"><Input name="toEmail" type="email" dir="ltr" required /></Field>
           ) : null}
           <div className="grid grid-cols-[1fr_auto] gap-3">
-            <Field label="الموضوع"><Input name="subject" defaultValue={e.subject ?? ""} required /></Field>
+            <Field label="الموضوع"><Input name="subject" value={subject} onChange={(ev) => setSubject(ev.target.value)} required /></Field>
             <Field label="اللغة">
-              <Select name="language" defaultValue={e.language ?? "ar"} className="w-24">
+              <Select name="language" value={language} onChange={(ev) => setLanguage(ev.target.value)} className="w-24">
                 <option value="ar">عربي</option>
                 <option value="en">EN</option>
               </Select>
             </Field>
           </div>
-          <Field label="المحتوى (HTML)"><Textarea name="body" defaultValue={e.body ?? ""} rows={6} dir="auto" /></Field>
+          <Field label="المحتوى (HTML)"><Textarea name="body" value={body} onChange={(ev) => setBody(ev.target.value)} rows={6} dir="auto" /></Field>
 
           <div>
             <div className="text-sm font-medium mb-1.5">الوسائط (صور/فيديو)</div>

@@ -107,6 +107,50 @@ export async function getFunnel() {
   };
 }
 
+/** Daily counts over the last `days` days for the dashboard trend chart. */
+export async function getActivitySeries(days = 14) {
+  const since = new Date();
+  since.setHours(0, 0, 0, 0);
+  since.setDate(since.getDate() - (days - 1));
+
+  const [companies, opps, sent, replies] = await Promise.all([
+    prisma.company.findMany({ where: { discoveredAt: { gte: since } }, select: { discoveredAt: true } }),
+    prisma.opportunity.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true } }),
+    prisma.emailMessage.findMany({
+      where: { direction: "Outbound", sentAt: { gte: since } },
+      select: { sentAt: true },
+    }),
+    prisma.emailMessage.findMany({
+      where: { direction: "Inbound", createdAt: { gte: since } },
+      select: { createdAt: true },
+    }),
+  ]);
+
+  const dayKey = (d: Date) => {
+    const x = new Date(d);
+    x.setHours(0, 0, 0, 0);
+    return x.getTime();
+  };
+  const buckets: { day: number; companies: number; opportunities: number; sent: number; replies: number }[] = [];
+  for (let i = 0; i < days; i++) {
+    const d = new Date(since);
+    d.setDate(since.getDate() + i);
+    buckets.push({ day: d.getTime(), companies: 0, opportunities: 0, sent: 0, replies: 0 });
+  }
+  const idx = new Map(buckets.map((b, i) => [b.day, i]));
+  const bump = (d: Date | null, field: "companies" | "opportunities" | "sent" | "replies") => {
+    if (!d) return;
+    const i = idx.get(dayKey(d));
+    if (i !== undefined) buckets[i][field]++;
+  };
+  companies.forEach((c) => bump(c.discoveredAt, "companies"));
+  opps.forEach((o) => bump(o.createdAt, "opportunities"));
+  sent.forEach((e) => bump(e.sentAt, "sent"));
+  replies.forEach((e) => bump(e.createdAt, "replies"));
+
+  return buckets;
+}
+
 export async function getPerformanceSummary() {
   const [stats, byStatus, byCampaign, recentWins] = await Promise.all([
     getDashboardStats(),

@@ -31,6 +31,59 @@ export async function getCampaignDetails(id: string) {
   });
 }
 
+/** Performance metrics + run history (tasks) for one campaign. */
+export async function getCampaignMetrics(id: string) {
+  const [opps, emailsByStatus, tasks] = await Promise.all([
+    prisma.opportunity.findMany({
+      where: { campaignId: id },
+      select: { status: true, estimatedValue: true, qualificationScore: true },
+    }),
+    prisma.emailMessage.groupBy({
+      by: ["status"],
+      where: { campaignId: id, direction: "Outbound" },
+      _count: { _all: true },
+    }),
+    prisma.task.findMany({
+      where: { campaignId: id },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      include: { _count: { select: { logs: true } } },
+    }),
+  ]);
+
+  const count = (arr: string[]) => opps.filter((o) => arr.includes(o.status)).length;
+  const won = count(["Won"]);
+  const open = opps.filter((o) => !["Won", "Lost"].includes(o.status));
+  const sum = (list: typeof opps) => list.reduce((s, o) => s + (o.estimatedValue ?? 0), 0);
+
+  const oppStages = [
+    { key: "total", label: "فرص", count: opps.length },
+    { key: "qualified", label: "مؤهّلة", count: count(["Qualified", "Contacted", "Replied", "Won"]) },
+    { key: "contacted", label: "تواصل", count: count(["Contacted", "Replied", "Won"]) },
+    { key: "replied", label: "ردّ", count: count(["Replied", "Won"]) },
+    { key: "won", label: "مكسوبة", count: won },
+  ];
+
+  const sent = emailsByStatus
+    .filter((e) => ["Sent", "Delivered", "Opened", "Clicked"].includes(e.status))
+    .reduce((s, e) => s + e._count._all, 0);
+  // Reply rate is measured within the funnel (of contacted, how many replied) so
+  // it stays in one unit and can never exceed 100%.
+  const contacted = count(["Contacted", "Replied", "Won"]);
+  const replied = count(["Replied", "Won"]);
+
+  return {
+    oppStages,
+    emailsByStatus: emailsByStatus.map((e) => ({ status: e.status, count: e._count._all })),
+    pipelineValue: sum(open),
+    wonValue: sum(opps.filter((o) => o.status === "Won")),
+    winRate: opps.length ? Math.round((won / opps.length) * 100) : 0,
+    replyRate: contacted ? Math.round((replied / contacted) * 100) : 0,
+    sent,
+    tasks,
+  };
+}
+
 const EDITABLE = [
   "name",
   "objective",

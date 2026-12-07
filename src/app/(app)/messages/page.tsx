@@ -1,11 +1,15 @@
-import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb } from "lucide-react";
+import Link from "next/link";
+import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
-import { EmailStatusBadge } from "@/lib/labels";
-import { formatDateTime } from "@/lib/utils";
+import { EmailStatusBadge, deliveryEventLabel } from "@/lib/labels";
+import { formatDateTime, timeAgo } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
+import { withMedia } from "@/lib/services/emails";
+import { getEmailTemplates } from "@/lib/services/settings";
 import { prisma } from "@/lib/prisma";
 import { MessageActions } from "./message-actions";
+import { MessagePreview } from "./message-preview";
 import { DraftEditor } from "./draft-editor";
 
 function Rationale({ icon, label, value }: { icon: React.ReactNode; label: string; value?: string | null }) {
@@ -21,7 +25,7 @@ function Rationale({ icon, label, value }: { icon: React.ReactNode; label: strin
 export const dynamic = "force-dynamic";
 
 export default async function MessagesPage() {
-  const [outbound, inbound, suppressions] = await Promise.all([
+  const [outbound, inbound, suppressions, templates] = await Promise.all([
     prisma.emailMessage.findMany({
       where: { direction: "Outbound" },
       orderBy: { createdAt: "desc" },
@@ -35,6 +39,7 @@ export default async function MessagesPage() {
       include: { company: true },
     }),
     prisma.suppression.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
+    getEmailTemplates(),
   ]);
   const providerReady = getEmailProvider().configured;
 
@@ -44,7 +49,7 @@ export default async function MessagesPage() {
         icon={<Mail className="size-5" />}
         title="المراسلات"
         description="ستظهر هنا الرسائل التي أعدّها Claude للمراجعة والإرسال عند تحقق شروط الأهلية. لا تُرسل أي رسالة قبل اعتمادها."
-        action={<DraftEditor mode="create" />}
+        action={<div className="flex items-center gap-2"><Link href="/messages/threads" className="hidden sm:inline-flex"><span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><MessagesSquare className="size-4" />المحادثات</span></Link><DraftEditor mode="create" templates={templates} /></div>}
       />
 
       {!providerReady ? (
@@ -67,6 +72,7 @@ export default async function MessagesPage() {
                 <div className="divide-y divide-border">
                   {outbound.map((e) => {
                     const media = Array.isArray(e.media) ? (e.media as any[]) : [];
+                    const events = Array.isArray(e.deliveryEvents) ? (e.deliveryEvents as any[]) : [];
                     const hasAnalysis = e.languageReason || e.companyAnalysis || e.formatRationale || e.targetingAdvice;
                     const canEdit = e.status === "Draft" || e.status === "Approved";
                     return (
@@ -80,7 +86,8 @@ export default async function MessagesPage() {
                           <div className="flex flex-col items-end gap-2 shrink-0">
                             <EmailStatusBadge status={e.status} />
                             <div className="flex items-center gap-1.5">
-                              {canEdit ? <DraftEditor mode="edit" email={e} /> : null}
+                              <MessagePreview subject={e.subject} html={withMedia(e.body, e.media)} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} />
+                              {canEdit ? <DraftEditor mode="edit" email={e} templates={templates} /> : null}
                               <MessageActions id={e.id} status={e.status} />
                             </div>
                           </div>
@@ -98,6 +105,18 @@ export default async function MessagesPage() {
                                 </a>
                               ),
                             )}
+                          </div>
+                        ) : null}
+
+                        {events.length ? (
+                          <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                            {events.map((ev, i) => (
+                              <span key={i} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground" title={ev.at ? formatDateTime(ev.at) : ""}>
+                                <span className="size-1.5 rounded-full bg-emerald-500" />
+                                {deliveryEventLabel[ev.type] ?? ev.type}
+                                {ev.at ? <span className="opacity-70">· {timeAgo(ev.at)}</span> : null}
+                              </span>
+                            ))}
                           </div>
                         ) : null}
 

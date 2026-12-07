@@ -1,0 +1,59 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { env } from "@/lib/env";
+import { handleRpc } from "@/lib/mcp/server";
+import { getEmailProvider } from "@/lib/email/provider";
+import { getResendFrom, getSettings, updateSettings } from "@/lib/services/settings";
+import { logOperation } from "@/lib/services/logger";
+
+/** Exercises the MCP brain end-to-end in-process (tools/list) + token presence. */
+export async function testMcpAction(): Promise<{ ok: boolean; tools?: number; error?: string; tokenSet: boolean }> {
+  const tokenSet = !!env.mcpToken;
+  try {
+    const res: any = await handleRpc({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} } as any);
+    const count = Array.isArray(res?.result?.tools) ? res.result.tools.length : 0;
+    await logOperation({ tool: "ui.test_mcp", source: "ui", summary: `اختبار MCP: ${count} أداة` });
+    return { ok: count > 0, tools: count, tokenSet };
+  } catch (e: any) {
+    return { ok: false, error: e?.message ?? "خطأ غير معروف", tokenSet };
+  }
+}
+
+/** Sends a real test email to the manager address via the configured provider. */
+export async function sendTestEmailAction(): Promise<{ ok: boolean; to?: string; error?: string }> {
+  const provider = getEmailProvider();
+  if (!provider.configured) return { ok: false, error: "provider_not_configured" };
+  const from = await getResendFrom();
+  if (!from) return { ok: false, error: "no_from_address" };
+  const to = env.adminEmail;
+  if (!to) return { ok: false, error: "no_admin_email" };
+
+  const res = await provider.send({
+    to,
+    from,
+    subject: "NX Targeting — رسالة اختبار",
+    html: `<div dir="rtl" style="font-family:Tajawal,Arial,sans-serif;line-height:1.7">
+      <p>هذه رسالة اختبار من منصة NX Targeting Intelligence.</p>
+      <p>وصولها يؤكد أن إعداد Resend يعمل بشكل صحيح (المفتاح وعنوان المُرسِل).</p>
+      <p style="color:#888;font-size:12px">${new Date().toISOString()}</p>
+    </div>`,
+    idempotencyKey: `test_${Date.now()}`,
+  });
+  await logOperation({
+    tool: "ui.test_email",
+    source: "ui",
+    status: res.ok ? "ok" : "error",
+    summary: res.ok ? `رسالة اختبار إلى ${to}` : `فشل اختبار البريد: ${res.error}`,
+  });
+  return res.ok ? { ok: true, to } : { ok: false, error: res.error };
+}
+
+/** Stores a UI-set Resend "from" override (used when RESEND_FROM env is unset). */
+export async function saveResendFromAction(formData: FormData): Promise<void> {
+  const from = String(formData.get("from") ?? "").trim();
+  const s = await getSettings();
+  const rs = { ...((s.resendSettings as Record<string, unknown>) || {}), from };
+  await updateSettings({ resendSettings: rs });
+  await logOperation({ tool: "ui.save_resend", source: "ui", summary: "تحديث عنوان مُرسِل Resend" });
+  revalidatePath("/settings");
+}

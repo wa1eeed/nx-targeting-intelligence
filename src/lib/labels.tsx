@@ -96,6 +96,16 @@ const emailStatusVariant: Record<string, Variant> = {
   Received: "default",
 };
 
+export const deliveryEventLabel: Record<string, string> = {
+  "email.sent": "أُرسلت",
+  "email.delivered": "وصلت",
+  "email.delivery_delayed": "تأخّر التسليم",
+  "email.opened": "فُتحت",
+  "email.clicked": "نُقر عليها",
+  "email.bounced": "ارتدّت",
+  "email.complained": "شكوى",
+};
+
 export const fitLabel: Record<string, string> = {
   Unknown: "غير محدد",
   Low: "منخفضة",

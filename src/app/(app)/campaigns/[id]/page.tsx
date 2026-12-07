@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Pencil, Building2, Target } from "lucide-react";
+import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,10 +9,13 @@ import {
   CampaignStatusBadge,
   PriorityBadge,
   OpportunityStatusBadge,
+  TaskStatusBadge,
+  EmailStatusBadge,
   FitBadge,
   campaignModeLabel,
 } from "@/lib/labels";
-import { getCampaignDetails } from "@/lib/services/campaigns";
+import { timeAgo } from "@/lib/utils";
+import { getCampaignDetails, getCampaignMetrics } from "@/lib/services/campaigns";
 import { CampaignToggle, DeleteCampaign } from "../campaign-actions";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +31,7 @@ function Spec({ label, value }: { label: string; value?: string | null }) {
 }
 
 export default async function CampaignDetail({ params }: { params: { id: string } }) {
-  const c = await getCampaignDetails(params.id);
+  const [c, metrics] = await Promise.all([getCampaignDetails(params.id), getCampaignMetrics(params.id)]);
   if (!c) notFound();
 
   return (
@@ -60,11 +63,74 @@ export default async function CampaignDetail({ params }: { params: { id: string 
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
         <StatCard label="الشركات" value={c._count.companies} icon={<Building2 className="size-4" />} />
         <StatCard label="الفرص" value={c._count.opportunities} icon={<Target className="size-4" />} tone="primary" />
-        <StatCard label="المراسلات" value={c._count.emails} />
-        <StatCard label="الحد الأدنى للتأهيل" value={`${c.minQualification}٪`} />
+        <StatCard label="رسائل مُرسلة" value={metrics.sent} icon={<Mail className="size-4" />} />
+        <StatCard label="نسبة الرد" value={`${metrics.replyRate}٪`} icon={<TrendingUp className="size-4" />} tone="success" hint={`${metrics.winRate}٪ فوز`} />
+        <StatCard label="قيمة الـ pipeline" value={`${Math.round(metrics.pipelineValue / 1000)}k`} hint="ر.س" />
+        <StatCard label="قيمة مكسوبة" value={`${Math.round(metrics.wonValue / 1000)}k`} hint="ر.س" tone="success" />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
+        <Card className="lg:col-span-2">
+          <CardHeader><CardTitle className="flex items-center gap-2"><TrendingUp className="size-4 text-primary" />قمع الحملة</CardTitle></CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {metrics.oppStages.map((s, i) => {
+                const first = Math.max(1, metrics.oppStages[0].count);
+                return (
+                  <div key={s.key} className="flex items-center gap-2.5">
+                    <span className="w-16 text-[11px] text-muted-foreground shrink-0">{s.label}</span>
+                    <div className="flex-1 h-4 rounded bg-muted overflow-hidden">
+                      <div className="h-full rounded bg-primary" style={{ width: `${Math.max(4, (s.count / first) * 100)}%`, opacity: 1 - i * 0.14 }} />
+                    </div>
+                    <span className="w-6 text-xs tabular-nums text-left">{s.count}</span>
+                  </div>
+                );
+              })}
+            </div>
+            {metrics.emailsByStatus.length ? (
+              <div className="mt-4 pt-3 border-t border-border flex flex-wrap gap-1.5">
+                {metrics.emailsByStatus.map((e) => (
+                  <span key={e.status} className="inline-flex items-center gap-1.5">
+                    <EmailStatusBadge status={e.status} />
+                    <span className="text-xs text-muted-foreground tabular-nums">{e.count}</span>
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-4 text-primary" />سجل التشغيل</CardTitle></CardHeader>
+          <CardContent>
+            {metrics.tasks.length ? (
+              <ul className="space-y-2.5">
+                {metrics.tasks.map((t) => (
+                  <li key={t.id}>
+                    <Link href={`/tasks/${t.id}`} className="flex items-start gap-2 -mx-2 px-2 py-1.5 rounded-lg hover:bg-accent transition-colors">
+                      {t.status === "Completed" ? <CheckCircle2 className="size-4 mt-0.5 text-emerald-500 shrink-0" />
+                        : t.status === "Failed" ? <XCircle className="size-4 mt-0.5 text-destructive shrink-0" />
+                        : <Clock className="size-4 mt-0.5 text-amber-500 shrink-0" />}
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs leading-snug line-clamp-2">{t.instructions}</div>
+                        <div className="flex items-center gap-2 mt-1">
+                          <TaskStatusBadge status={t.status} />
+                          <span className="text-[11px] text-muted-foreground">{timeAgo(t.createdAt)}</span>
+                          {t._count.logs ? <span className="text-[11px] text-muted-foreground">· {t._count.logs} عملية</span> : null}
+                        </div>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground leading-relaxed">لا جولات تشغيل بعد. كلّف Claude بمهمة مرتبطة بهذه الحملة لتظهر هنا كل جولة بنتيجتها.</p>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">

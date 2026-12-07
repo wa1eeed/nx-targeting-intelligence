@@ -126,6 +126,9 @@ model Setting {
   marketingPolicy           String   @default("")
   followupPolicy            String   @default("")
   learnings                 Json     @default("[]")
+  // Reusable email templates: [{ id, name, subject, body, language }]. Used by
+  // the draft editor (manager) and readable by Claude over MCP.
+  emailTemplates            Json     @default("[]")
   operationLimits           Json     @default("{}")
   mcpSettings               Json     @default("{}")
   resendSettings            Json     @default("{}")

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Target, Search, ArrowLeft } from "lucide-react";
+import { Target, Search, Columns3 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Input, Select } from "@/components/ui/input";
@@ -35,6 +35,11 @@ export default async function OpportunitiesPage({
         icon={<Target className="size-5" />}
         title="الفرص"
         description="كل الفرص المؤهّلة في مكان واحد — افرز، صفِّ، وافتح أي فرصة لإدارتها بالتفصيل."
+        action={
+          <Button asChild variant="outline">
+            <Link href="/opportunities/board"><Columns3 className="size-4" />لوحة Pipeline</Link>
+          </Button>
+        }
       />
 
       <Card className="mb-4">

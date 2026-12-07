@@ -18,6 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
 import { QuickTask } from "@/components/quick-task";
+import { TrendChart } from "@/components/trend-chart";
 import { OpportunityStatusBadge, PriorityBadge } from "@/lib/labels";
 import { formatDateTime } from "@/lib/utils";
 import {
@@ -25,6 +26,7 @@ import {
   getPriorityOpportunities,
   getRecentOperations,
   getFunnel,
+  getActivitySeries,
 } from "@/lib/services/stats";
 import { getLatestBriefing } from "@/lib/services/briefings";
 import { getActiveCampaigns } from "@/lib/services/campaigns";
@@ -33,14 +35,26 @@ import { AlertTriangle, Filter } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const [stats, briefing, priority, ops, campaigns, funnel] = await Promise.all([
+  const [stats, briefing, priority, ops, campaigns, funnel, series] = await Promise.all([
     getDashboardStats(),
     getLatestBriefing(),
     getPriorityOpportunities(6),
     getRecentOperations(10),
     getActiveCampaigns(),
     getFunnel(),
+    getActivitySeries(14),
   ]);
+
+  const conv = (() => {
+    const s = funnel.stages;
+    const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
+    return [
+      { label: "فرصة ← مؤهّلة", value: pct(s[1]?.count ?? 0, s[0]?.count ?? 0) },
+      { label: "مؤهّلة ← تواصل", value: pct(s[2]?.count ?? 0, s[1]?.count ?? 0) },
+      { label: "تواصل ← ردّ", value: pct(s[3]?.count ?? 0, s[2]?.count ?? 0) },
+      { label: "ردّ ← فوز", value: pct(s[4]?.count ?? 0, s[3]?.count ?? 0) },
+    ];
+  })();
 
   const alerts = [
     stats.followupsDue > 0 ? { href: "/opportunities?sort=recent", label: `${stats.followupsDue} متابعة مستحقة`, tone: "warn" } : null,
@@ -92,6 +106,34 @@ export default async function DashboardPage() {
             </CardHeader>
             <CardContent>
               <QuickTask campaigns={campaigns.map((c) => ({ id: c.id, name: c.name }))} />
+            </CardContent>
+          </Card>
+
+          {/* Activity trend + conversion */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Activity className="size-4 text-primary" />
+                النشاط والتحويل · آخر ١٤ يوماً
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <TrendChart
+                series={[
+                  { label: "شركات", color: "#6366f1", values: series.map((d) => d.companies) },
+                  { label: "فرص", color: "#0ea5e9", values: series.map((d) => d.opportunities) },
+                  { label: "مُرسلة", color: "#f59e0b", values: series.map((d) => d.sent) },
+                  { label: "ردود", color: "#10b981", values: series.map((d) => d.replies) },
+                ]}
+              />
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 pt-4 border-t border-border">
+                {conv.map((c) => (
+                  <div key={c.label} className="text-center">
+                    <div className="text-lg font-bold tabular-nums text-primary">{c.value}٪</div>
+                    <div className="text-[10px] text-muted-foreground leading-tight mt-0.5">{c.label}</div>
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
 

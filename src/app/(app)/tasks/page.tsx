@@ -1,4 +1,5 @@
-import { ListChecks, Activity, CheckCircle2, XCircle, X } from "lucide-react";
+import Link from "next/link";
+import { ListChecks, Activity, CheckCircle2, XCircle, X, ArrowLeft } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader, EmptyState } from "@/components/page-header";
@@ -52,18 +53,19 @@ export default async function TasksPage() {
               {tasks.length ? (
                 <div className="space-y-3">
                   {tasks.map((t) => (
-                    <div key={t.id} className="rounded-lg border border-border p-3">
+                    <div key={t.id} className="rounded-lg border border-border p-3 hover:border-primary/40 transition-colors">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="text-sm leading-relaxed">{t.instructions}</p>
+                        <Link href={`/tasks/${t.id}`} className="min-w-0 group">
+                          <p className="text-sm leading-relaxed group-hover:text-primary transition-colors">{t.instructions}</p>
                           <div className="flex items-center gap-2 mt-2 flex-wrap text-[11px] text-muted-foreground">
                             <span>{typeLabel[t.type]}</span>
                             <span>·</span>
                             <span>{formatDateTime(t.createdAt)}</span>
                             {t.campaign ? <><span>·</span><span>{t.campaign.name}</span></> : null}
+                            <span className="inline-flex items-center gap-0.5 text-primary opacity-0 group-hover:opacity-100 transition-opacity">التفاصيل <ArrowLeft className="size-3" /></span>
                           </div>
-                          {t.error ? <p className="text-xs text-destructive mt-1">خطأ: {t.error}</p> : null}
-                        </div>
+                          {t.error ? <p className="text-xs text-destructive mt-1 line-clamp-1">خطأ: {t.error}</p> : null}
+                        </Link>
                         <div className="flex flex-col items-end gap-2 shrink-0">
                           <div className="flex items-center gap-1.5">
                             <PriorityBadge priority={t.priority} />

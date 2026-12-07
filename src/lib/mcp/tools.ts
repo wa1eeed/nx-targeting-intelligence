@@ -96,6 +96,7 @@ export const tools: McpTool[] = [
       return {
         company: settings.companyProfile,
         offerings: settings.offerings,
+        emailTemplates: settings.emailTemplates,
         policies: {
           general: settings.claudeGeneralInstructions,
           research: settings.researchPolicy,

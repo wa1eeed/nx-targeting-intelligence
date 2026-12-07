@@ -35,6 +35,17 @@ export async function listTasks(opts: { status?: string; take?: number } = {}) {
   });
 }
 
+export async function getTask(id: string) {
+  return prisma.task.findUnique({
+    where: { id },
+    include: {
+      campaign: true,
+      opportunity: { include: { company: true } },
+      logs: { orderBy: { createdAt: "desc" }, take: 100 },
+    },
+  });
+}
+
 export async function getPendingTasks(take = 10) {
   // Recover tasks stuck in Running whose claim lease has expired.
   await prisma.task.updateMany({

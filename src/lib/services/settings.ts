@@ -18,6 +18,7 @@ export async function updateSettings(data: Record<string, unknown>) {
     "marketingPolicy",
     "followupPolicy",
     "learnings",
+    "emailTemplates",
     "operationLimits",
     "mcpSettings",
     "resendSettings",
@@ -40,6 +41,22 @@ export async function getOperationLimits() {
     maxEmailsPerDay: Number(limits.maxEmailsPerDay ?? 20),
     researchDepth: String(limits.researchDepth ?? "standard"),
   };
+}
+
+export type EmailTemplate = { id: string; name: string; subject: string; body: string; language: string };
+
+export async function getEmailTemplates(): Promise<EmailTemplate[]> {
+  const s = await getSettings();
+  return Array.isArray(s.emailTemplates) ? (s.emailTemplates as unknown as EmailTemplate[]) : [];
+}
+
+/** Resend "from" address: env wins, then a UI-set override stored in settings. */
+export async function getResendFrom(): Promise<string> {
+  const { env } = await import("@/lib/env");
+  if (env.resendFrom) return env.resendFrom;
+  const s = await getSettings();
+  const rs = (s.resendSettings as Record<string, unknown>) || {};
+  return String(rs.from ?? "");
 }
 
 export async function appendLearning(note: string, context?: string) {

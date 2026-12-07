@@ -1,13 +1,17 @@
 import Link from "next/link";
-import { Plug, Mail, ShieldCheck, Settings as SettingsIcon, CheckCircle2, Circle } from "lucide-react";
+import { Plug, Mail, ShieldCheck, Settings as SettingsIcon, CheckCircle2, Circle, Stethoscope } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/page-header";
 import { getSettings } from "@/lib/services/settings";
 import { getEmailProvider } from "@/lib/email/provider";
 import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
 import { SettingsForm } from "./settings-form";
+import { Diagnostics } from "./diagnostics";
+import { saveResendFromAction } from "@/lib/actions/diagnostics";
 import { CopyField } from "@/components/ui/copy-field";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +23,8 @@ export default async function SettingsPage() {
   const connectorUrl = env.mcpToken ? `${base}/api/mcp/${env.mcpToken}` : `${base}/api/mcp/<MCP_TOKEN>`;
 
   const cp = (settings.companyProfile ?? {}) as Record<string, string>;
+  const rs = (settings.resendSettings ?? {}) as Record<string, string>;
+  const effectiveFrom = env.resendFrom || rs.from || "";
   const offeringsCount = Array.isArray(settings.offerings) ? settings.offerings.length : 0;
   const checklist = [
     { label: "معلومات الشركة", done: !!cp.legalName },
@@ -105,19 +111,36 @@ export default async function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />Resend</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm">
+            <CardContent className="space-y-3 text-sm">
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground">الحالة:</span>
                 {providerReady ? <Badge variant="success">مهيأ</Badge> : <Badge variant="warning">غير مهيأ</Badge>}
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">المُرسِل:</span>
-                <span dir="ltr" className="text-xs">{env.resendFrom || "—"}</span>
+                <span className="text-xs text-muted-foreground">المُرسِل الفعّال:</span>
+                <span dir="ltr" className="text-xs">{effectiveFrom || "—"}</span>
               </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                يُضبط عبر <code className="font-mono">RESEND_API_KEY</code> و <code className="font-mono">RESEND_FROM</code>.
+              <form action={saveResendFromAction} className="space-y-1.5">
+                <label className="text-xs text-muted-foreground">عنوان المُرسِل (يُستخدم إن لم يُضبط RESEND_FROM)</label>
+                <div className="flex items-center gap-2">
+                  <Input name="from" defaultValue={rs.from ?? ""} dir="ltr" placeholder="NX <sales@nx.sa>" disabled={!!env.resendFrom} className="text-xs" />
+                  <Button type="submit" size="sm" variant="secondary" disabled={!!env.resendFrom}>حفظ</Button>
+                </div>
+                {env.resendFrom ? <p className="text-[11px] text-muted-foreground">مضبوط من متغيّر البيئة RESEND_FROM.</p> : null}
+              </form>
+              <p className="text-xs text-muted-foreground leading-relaxed border-t border-border pt-2.5">
+                المفتاح يُضبط عبر <code className="font-mono">RESEND_API_KEY</code> في البيئة (سرّي، لا يُدار من هنا).
                 وجّه Webhook التسليم إلى <code className="font-mono">/api/webhooks/resend</code>.
               </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><Stethoscope className="size-4 text-primary" />اختبار وتشخيص</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Diagnostics />
             </CardContent>
           </Card>
 

@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getEmailProvider } from "@/lib/email/provider";
-import { getOperationLimits } from "./settings";
+import { getOperationLimits, getResendFrom } from "./settings";
 import { env } from "@/lib/env";
 import type { OperationSource, Prisma } from "@prisma/client";
 
@@ -141,7 +141,7 @@ export async function updateEmailDraft(id: string, input: Partial<DraftInput>) {
 }
 
 /** Build the final HTML: body + any media (images inline, video as a link). */
-function withMedia(body: string, media: unknown): string {
+export function withMedia(body: string, media: unknown): string {
   const items = Array.isArray(media) ? (media as MediaItem[]) : [];
   if (!items.length) return body;
   const blocks = items
@@ -206,7 +206,7 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     return { ok: false as const, error: "ineligible", reasons: elig.reasons };
   }
 
-  const from = email.fromEmail || env.resendFrom;
+  const from = email.fromEmail || (await getResendFrom());
   if (!from) return { ok: false as const, error: "no_from_address" };
 
   const idempotencyKey = opts.idempotencyKey || `email_${email.id}`;

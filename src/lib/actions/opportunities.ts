@@ -49,6 +49,16 @@ export async function saveOpportunityAction(formData: FormData) {
   if (r.opportunity.companyId) revalidatePath(`/targeting/${r.opportunity.companyId}`);
 }
 
+export async function moveOpportunityStatusAction(id: string, status: string) {
+  if (!id || !status) return { ok: false as const };
+  const r = await upsertOpportunity({ id, status });
+  await logOperation({ tool: "ui.move_opportunity", source: "ui", summary: `نقل فرصة ${id} إلى ${status}` });
+  revalidatePath("/opportunities");
+  revalidatePath("/opportunities/board");
+  if (r.opportunity.companyId) revalidatePath(`/targeting/${r.opportunity.companyId}`);
+  return { ok: true as const };
+}
+
 export async function deleteOpportunityAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) return;

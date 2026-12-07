@@ -1,0 +1,164 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  ArrowRight,
+  ListChecks,
+  Target,
+  Megaphone,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  FileJson,
+  Activity as ActivityIcon,
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/page-header";
+import { TaskStatusBadge, PriorityBadge } from "@/lib/labels";
+import { formatDateTime, timeAgo } from "@/lib/utils";
+import { getTask } from "@/lib/services/tasks";
+
+export const dynamic = "force-dynamic";
+
+const typeLabel: Record<string, string> = {
+  Research: "بحث واستهداف",
+  Marketing: "تسويق ومراسلات",
+  Followup: "متابعة وتحليل",
+  Enrichment: "إثراء بيانات",
+  Custom: "مخصص",
+};
+
+function fmtDuration(from?: Date | null, to?: Date | null): string | null {
+  if (!from || !to) return null;
+  const ms = new Date(to).getTime() - new Date(from).getTime();
+  if (ms < 0) return null;
+  const sec = Math.round(ms / 1000);
+  if (sec < 60) return `${sec} ثانية`;
+  const min = Math.floor(sec / 60);
+  const rem = sec % 60;
+  if (min < 60) return rem ? `${min} د ${rem} ث` : `${min} دقيقة`;
+  const h = Math.floor(min / 60);
+  return `${h} س ${min % 60} د`;
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-2 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="text-left">{children}</span>
+    </div>
+  );
+}
+
+export default async function TaskDetail({ params }: { params: { id: string } }) {
+  const t = await getTask(params.id);
+  if (!t) notFound();
+
+  const duration = fmtDuration(t.startedAt, t.completedAt);
+  const resultStr = t.result ? JSON.stringify(t.result, null, 2) : null;
+
+  return (
+    <div>
+      <Link href="/tasks" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4">
+        <ArrowRight className="size-4" />
+        عودة إلى المهام
+      </Link>
+
+      <PageHeader
+        icon={<ListChecks className="size-5" />}
+        title="تفاصيل المهمة"
+        description={undefined}
+      />
+
+      <div className="flex items-center gap-2 flex-wrap -mt-2 mb-6">
+        <Badge variant="muted">{typeLabel[t.type] ?? t.type}</Badge>
+        <PriorityBadge priority={t.priority} />
+        <TaskStatusBadge status={t.status} />
+        {t.campaign ? (
+          <Link href={`/campaigns/${t.campaignId}`}>
+            <Badge variant="outline" className="gap-1"><Megaphone className="size-3" />{t.campaign.name}</Badge>
+          </Link>
+        ) : null}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="lg:col-span-2 space-y-5">
+          <Card>
+            <CardHeader><CardTitle>التكليف</CardTitle></CardHeader>
+            <CardContent>
+              <p className="text-sm leading-relaxed whitespace-pre-wrap">{t.instructions}</p>
+            </CardContent>
+          </Card>
+
+          {t.error ? (
+            <Card className="border-destructive/40">
+              <CardHeader><CardTitle className="flex items-center gap-2 text-destructive"><XCircle className="size-4" />خطأ التنفيذ</CardTitle></CardHeader>
+              <CardContent><p className="text-sm text-destructive leading-relaxed whitespace-pre-wrap">{t.error}</p></CardContent>
+            </Card>
+          ) : null}
+
+          {resultStr ? (
+            <Card>
+              <CardHeader><CardTitle className="flex items-center gap-2"><FileJson className="size-4 text-primary" />النتيجة</CardTitle></CardHeader>
+              <CardContent>
+                <pre dir="ltr" className="text-xs bg-muted/50 rounded-lg p-3 overflow-x-auto leading-relaxed">{resultStr}</pre>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2"><ActivityIcon className="size-4 text-primary" />العمليات المسجّلة ({t.logs.length})</CardTitle></CardHeader>
+            <CardContent>
+              {t.logs.length ? (
+                <ul className="space-y-3">
+                  {t.logs.map((op) => (
+                    <li key={op.id} className="flex items-start gap-2.5">
+                      {op.status === "ok" ? (
+                        <CheckCircle2 className="size-4 mt-0.5 text-emerald-500 shrink-0" />
+                      ) : (
+                        <XCircle className="size-4 mt-0.5 text-destructive shrink-0" />
+                      )}
+                      <div className="min-w-0">
+                        <div className="text-sm leading-snug">{op.summary}</div>
+                        <div className="text-[11px] text-muted-foreground">
+                          <span className="font-mono">{op.tool}</span> · {op.source} · {formatDateTime(op.createdAt)}
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">لا عمليات مرتبطة بهذه المهمة بعد. تظهر هنا كل استدعاءات MCP التي تنفّذها أثناء هذه المهمة.</p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-5">
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Clock className="size-4 text-primary" />التوقيت</CardTitle></CardHeader>
+            <CardContent className="divide-y divide-border/60">
+              <Row label="أُنشئت"><span title={new Date(t.createdAt).toISOString()}>{formatDateTime(t.createdAt)}</span></Row>
+              <Row label="بدأ التنفيذ">{t.startedAt ? <span title={new Date(t.startedAt).toISOString()}>{timeAgo(t.startedAt)}</span> : "—"}</Row>
+              <Row label="اكتمل">{t.completedAt ? <span title={new Date(t.completedAt).toISOString()}>{timeAgo(t.completedAt)}</span> : "—"}</Row>
+              <Row label="المدة">{duration ?? "—"}</Row>
+              <Row label="المصدر"><span className="font-mono text-xs">{t.createdBy}</span></Row>
+            </CardContent>
+          </Card>
+
+          {t.opportunity ? (
+            <Card>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />الفرصة المرتبطة</CardTitle></CardHeader>
+              <CardContent>
+                <Link href={`/opportunities/${t.opportunity.id}`} className="block -mx-2 px-2 py-2 rounded-lg hover:bg-accent transition-colors">
+                  <div className="text-sm font-medium">{t.opportunity.need}</div>
+                  <div className="text-xs text-muted-foreground">{t.opportunity.company?.nameAr || t.opportunity.company?.nameEn}</div>
+                </Link>
+              </CardContent>
+            </Card>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

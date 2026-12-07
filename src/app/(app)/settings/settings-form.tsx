@@ -1,13 +1,14 @@
 "use client";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
-import { Building2, Package, ScrollText, SlidersHorizontal } from "lucide-react";
+import { Building2, Package, ScrollText, SlidersHorizontal, Mails } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field, Select } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { saveSettingsAction } from "@/lib/actions/settings";
 import { OfferingsEditor } from "./offerings-editor";
+import { TemplatesEditor } from "./templates-editor";
 
 function Save() {
   const { pending } = useFormStatus();
@@ -17,6 +18,7 @@ function Save() {
 const TABS = [
   { key: "company", label: "الشركة", icon: Building2 },
   { key: "offerings", label: "العروض", icon: Package },
+  { key: "templates", label: "القوالب", icon: Mails },
   { key: "policies", label: "السياسات", icon: ScrollText },
   { key: "limits", label: "الحدود", icon: SlidersHorizontal },
 ] as const;
@@ -27,6 +29,7 @@ export function SettingsForm({ settings }: { settings: any }) {
   const cp = (settings.companyProfile ?? {}) as Record<string, string>;
   const lim = (settings.operationLimits ?? {}) as Record<string, any>;
   const offerings = Array.isArray(settings.offerings) ? settings.offerings : [];
+  const templates = Array.isArray(settings.emailTemplates) ? settings.emailTemplates : [];
 
   return (
     <form
@@ -67,6 +70,11 @@ export function SettingsForm({ settings }: { settings: any }) {
           {/* Offerings */}
           <div className={cn(tab === "offerings" ? "" : "hidden")}>
             <OfferingsEditor initial={offerings} />
+          </div>
+
+          {/* Templates */}
+          <div className={cn(tab === "templates" ? "" : "hidden")}>
+            <TemplatesEditor initial={templates as any} />
           </div>
 
           {/* Policies */}
