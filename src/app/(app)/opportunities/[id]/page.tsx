@@ -28,6 +28,7 @@ import { listCampaigns } from "@/lib/services/campaigns";
 import { getSettings, getEmailSignature } from "@/lib/services/settings";
 import { EditOpportunity, DeleteOpportunity, AddTask, AddNote } from "./opportunity-actions";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 import { MessageActions } from "@/app/(app)/messages/message-actions";
 import { MessagePreview } from "@/app/(app)/messages/message-preview";
 import { renderEmailHtml } from "@/lib/services/emails";
@@ -113,9 +114,9 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         const toEmail =
           o.company?.email || o.company?.salesEmail || o.company?.procurementEmail || o.company?.adminEmail || "";
         const phone = o.company?.whatsapp || o.company?.mobile || o.company?.phone || "";
-        const waLink =
-          o.company?.whatsappLink ||
-          (o.company?.whatsapp ? `https://wa.me/${o.company.whatsapp.replace(/[^0-9]/g, "")}` : "");
+        const waNumber = o.company?.whatsapp || o.company?.mobile || o.company?.phone || "";
+        const companyName = o.company?.nameAr || o.company?.nameEn || "";
+        const waText = `مرحباً${companyName ? ` ${companyName}` : ""}، معكم فريق NX Solutions.${o.product ? ` نوفّر ${o.product}.` : ""} هل يناسبكم التعرّف على التفاصيل؟`;
         if (st === "draft" || st === "contacted") {
           return (
             <div className="mb-6 flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-4 py-3">
@@ -145,23 +146,15 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           );
         }
         return (
-          <div className="mb-6 rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm">
-            <div className="flex items-center gap-2 mb-1">
-              <Phone className="size-4 text-muted-foreground shrink-0" />
-              لا يوجد بريد مؤكّد لهذه الشركة — لن تجد لها مسودّة بريد.
+          <div className="mb-6 flex items-center justify-between gap-3 flex-wrap rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 mb-0.5">
+                <Phone className="size-4 text-muted-foreground shrink-0" />
+                لا يوجد بريد مؤكّد — القناة المتاحة: {phone ? <span dir="ltr">{phone}</span> : "—"}
+              </div>
+              <div className="text-xs text-muted-foreground">راسِل عبر واتساب مباشرةً من جهازك، أو كلّف Claude بالتحقّق من بريد رسمي.</div>
             </div>
-            <div className="text-xs text-muted-foreground">
-              القناة المتاحة: {phone ? <span dir="ltr">{phone}</span> : "—"}
-              {waLink ? (
-                <>
-                  {" · "}
-                  <a href={waLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
-                    <MessageCircle className="size-3.5" />واتساب
-                  </a>
-                </>
-              ) : null}
-              . تواصل مباشرةً، أو كلّف Claude بالتحقّق من بريد رسمي لهذه الشركة.
-            </div>
+            {waNumber ? <WhatsAppButton number={waNumber} text={waText} /> : null}
           </div>
         );
       })()}

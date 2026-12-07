@@ -38,6 +38,7 @@ import { getCompany } from "@/lib/services/companies";
 import { AddContact } from "./add-contact";
 import { AddOpportunity } from "./add-opportunity";
 import { QualificationBar } from "@/components/qualification-bar";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 import { EditCompany } from "./edit-company";
 import { DeleteCompany } from "./delete-company";
 
@@ -185,6 +186,14 @@ export default async function CompanyProfile({ params }: { params: { id: string 
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><Phone className="size-4 text-primary" />قنوات التواصل</CardTitle></CardHeader>
             <CardContent>
+              {(c.whatsapp || c.mobile || c.phone) ? (
+                <div className="mb-3">
+                  <WhatsAppButton
+                    number={c.whatsapp || c.mobile || c.phone}
+                    text={`مرحباً${(c.nameAr || c.nameEn) ? ` ${c.nameAr || c.nameEn}` : ""}، معكم فريق NX Solutions. يسعدنا خدمتكم.`}
+                  />
+                </div>
+              ) : null}
               <div className="grid sm:grid-cols-2 gap-2.5">
                 <Channel icon={<Globe className="size-4" />} label="الموقع الإلكتروني" value={c.website} href={siteHref} />
                 <Channel icon={<MapPin className="size-4" />} label="الموقع على الخريطة" value={mapsHref ? "خرائط قوقل" : null} href={mapsHref} />

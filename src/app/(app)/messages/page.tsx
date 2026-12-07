@@ -6,11 +6,10 @@ import { EmailStatusBadge, deliveryEventLabel } from "@/lib/labels";
 import { formatDateTime, timeAgo } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
 import { renderEmailHtml } from "@/lib/services/emails";
-import { getEmailTemplates, getEmailSignature } from "@/lib/services/settings";
+import { getEmailSignature } from "@/lib/services/settings";
 import { prisma } from "@/lib/prisma";
 import { MessageActions } from "./message-actions";
 import { MessagePreview } from "./message-preview";
-import { DraftEditor } from "./draft-editor";
 
 function Rationale({ icon, label, value }: { icon: React.ReactNode; label: string; value?: string | null }) {
   if (!value) return null;
@@ -25,7 +24,7 @@ function Rationale({ icon, label, value }: { icon: React.ReactNode; label: strin
 export const dynamic = "force-dynamic";
 
 export default async function MessagesPage() {
-  const [outbound, inbound, suppressions, templates] = await Promise.all([
+  const [outbound, inbound, suppressions] = await Promise.all([
     prisma.emailMessage.findMany({
       where: { direction: "Outbound" },
       orderBy: { createdAt: "desc" },
@@ -39,7 +38,6 @@ export default async function MessagesPage() {
       include: { company: true },
     }),
     prisma.suppression.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
-    getEmailTemplates(),
   ]);
   const signature = await getEmailSignature();
   const providerReady = getEmailProvider().configured;
@@ -48,9 +46,9 @@ export default async function MessagesPage() {
     <div>
       <PageHeader
         icon={<Mail className="size-5" />}
-        title="صندوق الإرسال والوارد"
-        description="المكان المركزي لاعتماد المسودّات وإرسالها ومتابعة التسليم والردود وقائمة المنع. تُنشأ المسودّات من داخل كل فرصة، وتُدار وتُرسل من هنا."
-        action={<div className="flex items-center gap-2"><Link href="/messages/threads" className="hidden sm:inline-flex"><span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><MessagesSquare className="size-4" />المحادثات</span></Link><DraftEditor mode="create" templates={templates} /></div>}
+        title="طابور الإرسال والمتابعة"
+        description="تُنشأ المسودّات وتُحرَّر من داخل كل فرصة. هنا تتابع الطابور: راجِع، اعتمِد، أرسِل، وتابِع التسليم والردود وقائمة المنع."
+        action={<Link href="/messages/threads" className="hidden sm:inline-flex"><span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><MessagesSquare className="size-4" />المحادثات</span></Link>}
       />
 
       {!providerReady ? (
@@ -75,7 +73,6 @@ export default async function MessagesPage() {
                     const media = Array.isArray(e.media) ? (e.media as any[]) : [];
                     const events = Array.isArray(e.deliveryEvents) ? (e.deliveryEvents as any[]) : [];
                     const hasAnalysis = e.languageReason || e.companyAnalysis || e.formatRationale || e.targetingAdvice;
-                    const canEdit = e.status === "Draft" || e.status === "Approved";
                     return (
                       <div key={e.id} className="py-3">
                         <div className="flex items-start justify-between gap-3">
@@ -97,7 +94,6 @@ export default async function MessagesPage() {
                             <EmailStatusBadge status={e.status} />
                             <div className="flex items-center gap-1.5">
                               <MessagePreview subject={e.subject} html={renderEmailHtml(e.body, e.media, { language: e.language, signature })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} />
-                              {canEdit ? <DraftEditor mode="edit" email={e} templates={templates} /> : null}
                               <MessageActions id={e.id} status={e.status} />
                             </div>
                           </div>
