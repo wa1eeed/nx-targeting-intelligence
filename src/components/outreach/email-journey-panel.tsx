@@ -28,7 +28,7 @@ function EmailRow({ e, signature, showCompany }: { e: any; signature: EmailSigna
           <span>{e.toEmail}</span><span>·</span><Timestamp value={e.sentAt || e.createdAt} />
           {showCompany && e.company ? <span dir="rtl" className="opacity-80">· {e.company.nameAr || e.company.nameEn}</span> : null}
         </div>
-        <div className="mt-2"><EmailPipeline status={e.status} /></div>
+        <div className="mt-2.5"><EmailPipeline status={e.status} events={e.deliveryEvents} sentAt={e.sentAt} /></div>
       </div>
       <MessagePreview
         subject={e.subject}

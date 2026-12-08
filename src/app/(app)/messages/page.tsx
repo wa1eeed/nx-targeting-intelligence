@@ -105,7 +105,7 @@ export default async function MessagesPage() {
                           </div>
                         </div>
 
-                        <div className="mt-2.5"><EmailPipeline status={e.status} /></div>
+                        <div className="mt-2.5"><EmailPipeline status={e.status} events={e.deliveryEvents} sentAt={e.sentAt} /></div>
 
                         {media.length ? (
                           <div className="flex flex-wrap gap-2 mt-2">

@@ -28,7 +28,7 @@ export function WhatsAppPanel({
       {waNumber ? (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-[#25d366]/25 bg-[#25d366]/[0.05] px-3.5 py-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[#25d366]/15 text-[#1da851]"><MessageCircle className="size-4.5" /></span>
+            <span className="flex size-9 items-center justify-center rounded-xl bg-[#25d366]/15 text-[#1da851]"><MessageCircle className="size-5" /></span>
             <div className="min-w-0">
               <div className="text-sm font-medium" dir="ltr">{waNumber}</div>
               <div className="text-[11px] text-muted-foreground">رقم الواتساب المسجّل</div>

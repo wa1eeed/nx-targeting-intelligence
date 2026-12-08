@@ -44,58 +44,80 @@ export function CampaignRunPath({
     { done: counts.replied > 0, icon: Inbox, title: "تابِع الردود", desc: counts.replied > 0 ? `${counts.replied} فرصة ردّت.` : "لا ردود بعد.", href: "/messages", hrefLabel: "صندوق الوارد" },
   ];
   const activeIndex = steps.findIndex((s) => !s.done);
+  const doneCount = steps.filter((s) => s.done).length;
+  const pct = Math.round((doneCount / steps.length) * 100);
 
   return (
-    <div className="space-y-2">
-      {steps.map((s, i) => {
-        const Icon = s.icon;
-        const active = i === activeIndex;
-        return (
-          <div
-            key={i}
-            className={cn(
-              "rounded-xl border p-3 transition-colors",
-              active ? "border-primary/40 bg-primary/5" : s.done ? "border-border" : "border-border/60",
-            )}
-          >
-            <div className="flex items-start gap-3">
+    <div>
+      {/* progress header */}
+      <div className="mb-5 flex items-center gap-3">
+        <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-muted">
+          <div className="absolute inset-y-0 right-0 rounded-full grad-bg transition-all duration-500" style={{ width: `${pct}%` }} />
+        </div>
+        <span className="text-xs font-semibold tabular-nums text-muted-foreground shrink-0">{doneCount} من {steps.length}</span>
+      </div>
+
+      <ol className="relative">
+        {/* spine */}
+        <div className="pointer-events-none absolute top-3 bottom-3 right-[17px] w-0.5 bg-gradient-to-b from-emerald-500/40 via-border to-border" />
+        {steps.map((s, i) => {
+          const Icon = s.icon;
+          const active = i === activeIndex;
+          return (
+            <li key={i} className="relative flex gap-3.5 pb-3 last:pb-0">
               <span
                 className={cn(
-                  "flex size-8 shrink-0 items-center justify-center rounded-lg",
-                  s.done ? "bg-emerald-500/15 text-emerald-500" : active ? "grad-bg text-white" : "bg-muted text-muted-foreground",
+                  "relative z-10 flex size-9 shrink-0 items-center justify-center rounded-xl ring-4 ring-card transition-all",
+                  s.done
+                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                    : active
+                      ? "grad-bg text-white shadow-card"
+                      : "bg-muted text-muted-foreground",
                 )}
               >
                 {s.done ? <CheckCircle2 className="size-4" /> : <Icon className="size-4" />}
+                {active ? <span className="absolute inset-0 rounded-xl animate-pulse-ring bg-primary/40" /> : null}
               </span>
-              <div className="min-w-0 flex-1">
+              <div
+                className={cn(
+                  "min-w-0 flex-1 rounded-2xl border p-3.5 transition-colors",
+                  active ? "border-primary/30 bg-primary/[0.04]" : s.done ? "border-border/60 bg-card" : "border-border/50 bg-muted/20",
+                )}
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium">{i + 1}. {s.title}</span>
+                  <span className={cn("text-sm font-bold", !s.done && !active && "text-muted-foreground")}>
+                    {i + 1}. {s.title}
+                  </span>
                   {s.href ? (
-                    <Link href={s.href} className="text-xs text-primary hover:underline shrink-0">{s.hrefLabel} ←</Link>
+                    <Link href={s.href} className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary hover:gap-1.5 transition-all shrink-0">
+                      {s.hrefLabel} <span>←</span>
+                    </Link>
                   ) : null}
                 </div>
-                <div className="text-xs text-muted-foreground mt-0.5">{s.desc}</div>
+                <div className="text-xs text-muted-foreground mt-1">{s.desc}</div>
 
                 {s.prompt ? (
-                  <div className="mt-2 rounded-lg border border-border bg-muted/40 p-2.5">
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <span className="text-[11px] text-muted-foreground">الصق هذا في محادثة Claude المرتبطة بالموصّل:</span>
+                  <div className="mt-2.5 overflow-hidden rounded-xl border border-border/70 bg-background/60">
+                    <div className="flex items-center justify-between gap-2 border-b border-border/60 bg-muted/40 px-3 py-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+                        <Sparkles className="size-3 text-primary" />برومبت جاهز — الصقه في محادثة Claude
+                      </span>
                       <button
                         onClick={copy}
-                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-[11px] hover:bg-accent transition-colors shrink-0"
+                        className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground hover:bg-primary/90 transition-colors shrink-0 press"
                       >
-                        {copied ? <Check className="size-3 text-emerald-500" /> : <Copy className="size-3" />}
+                        {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
                         {copied ? "نُسخ" : "نسخ"}
                       </button>
                     </div>
-                    <pre className="whitespace-pre-wrap text-[11px] leading-relaxed text-foreground/80 font-sans">{prompt}</pre>
+                    <pre className="whitespace-pre-wrap px-3 py-2.5 text-[11px] leading-relaxed text-foreground/75 font-sans">{prompt}</pre>
                   </div>
                 ) : null}
               </div>
-            </div>
-          </div>
-        );
-      })}
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
