@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { Clock, Send, FileEdit, CalendarClock, Mail, Inbox, MousePointerClick } from "lucide-react";
+import { Send, FileEdit, CalendarClock, Mail, Inbox } from "lucide-react";
 import { EmptyState } from "@/components/page-header";
 import { Timestamp } from "@/components/ui/timestamp";
-import { Countdown } from "@/components/ui/countdown";
 import { EmailPipeline } from "@/components/ui/email-pipeline";
 import { MessagePreview } from "@/app/(app)/messages/message-preview";
+import { ScheduledSends } from "@/components/outreach/scheduled-sends";
 import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
 import { getEmailJourney } from "@/lib/services/outreach-journey";
 import type { EmailSignature } from "@/lib/services/settings";
@@ -75,27 +75,18 @@ export async function EmailJourneyPanel({
         <Stat label="مجدولة قادمة" value={c.scheduled} tone="text-amber-600 dark:text-amber-400" />
       </div>
 
-      {/* Upcoming scheduled — the headline feature: live countdown */}
+      {/* Upcoming scheduled — the headline feature: live countdown + real preview */}
       {j.buckets.scheduled.length ? (
         <section>
           <h4 className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground mb-2">
-            <CalendarClock className="size-3.5 text-amber-500" />مجدولة قادمة
+            <CalendarClock className="size-3.5 text-amber-500" />مجدولة قادمة — مع معاينة الرسالة
           </h4>
-          <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.04] divide-y divide-border/60">
-            {j.buckets.scheduled.map((s) => (
-              <div key={s.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                <div className="min-w-0">
-                  <div className="text-sm font-medium truncate">{s.subject}</div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">
-                    {s.triggeredBy === "clicked" ? "بعد نقر" : s.triggeredBy === "opened" ? "بعد فتح" : "خطوة مسار"}
-                    {showCompany && s.company ? ` · ${s.company}` : ""}
-                    {" · موعد "}<Timestamp value={s.dueAt} mode="datetime" />
-                  </div>
-                </div>
-                <Countdown dueAt={s.dueAt} />
-              </div>
-            ))}
-          </div>
+          <ScheduledSends
+            items={j.buckets.scheduled}
+            signature={signature}
+            showCampaign={showCompany}
+            showLink={showCompany}
+          />
         </section>
       ) : null}
 

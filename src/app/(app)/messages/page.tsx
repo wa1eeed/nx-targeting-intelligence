@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Reply, Paperclip } from "lucide-react";
+import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Reply, Paperclip, Send } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { DraftEditor } from "./draft-editor";
@@ -11,6 +11,8 @@ import { formatDateTime, timeAgo } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
 import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
 import { getEmailSignature } from "@/lib/services/settings";
+import { getScheduledSends } from "@/lib/services/outreach-journey";
+import { ScheduledSends } from "@/components/outreach/scheduled-sends";
 import { prisma } from "@/lib/prisma";
 import { MessageActions } from "./message-actions";
 import { MessagePreview } from "./message-preview";
@@ -43,7 +45,7 @@ export default async function MessagesPage() {
     }),
     prisma.suppression.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
   ]);
-  const signature = await getEmailSignature();
+  const [signature, scheduledSends] = await Promise.all([getEmailSignature(), getScheduledSends()]);
   const providerReady = getEmailProvider().configured;
 
   return (
@@ -66,6 +68,20 @@ export default async function MessagesPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
+          {scheduledSends.length ? (
+            <Card className="border-amber-500/25">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Send className="size-4 text-amber-500" />الإرسال الآلي المجدول
+                  <span className="rounded-full bg-amber-500/12 text-amber-600 dark:text-amber-400 px-2 py-0.5 text-[11px] font-semibold tabular-nums">{scheduledSends.length}</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ScheduledSends items={scheduledSends} signature={signature} showCampaign runNow />
+              </CardContent>
+            </Card>
+          ) : null}
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />طابور الإرسال</CardTitle>

@@ -1,0 +1,127 @@
+import Link from "next/link";
+import { Clock, Zap, FileEdit, MousePointerClick, MailOpen, PlayCircle, Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/page-header";
+import { Countdown } from "@/components/ui/countdown";
+import { Timestamp } from "@/components/ui/timestamp";
+import { MessagePreview } from "@/app/(app)/messages/message-preview";
+import { renderEmailHtml } from "@/lib/services/emails";
+import { triggeredByLabel, type ScheduledSend } from "@/lib/services/outreach-journey";
+import { startJourneyStepAction } from "@/lib/actions/opportunities";
+import type { EmailSignature } from "@/lib/services/settings";
+
+/**
+ * One timeline of pending automated sends. Each row shows the step that will
+ * fire, a live countdown to its due time, and a preview of the exact message
+ * (subject + body + inherited assets) the engine will send. Reused on the
+ * followups, company, opportunity and messages surfaces.
+ */
+export function ScheduledSends({
+  items,
+  signature,
+  showCampaign = false,
+  showLink = true,
+  runNow = false,
+  fromEmail,
+  emptyTitle = "لا إرسالات آلية مجدولة",
+  emptyDescription = "عندما يفتح عميل رسالة أو ينقر رابطاً وتكون للخطوة مهلة، يجدول المحرّك الإرسال التالي ويظهر هنا بعدّاد تنازلي ومعاينة للرسالة.",
+}: {
+  items: ScheduledSend[];
+  signature: EmailSignature;
+  showCampaign?: boolean;
+  showLink?: boolean;
+  runNow?: boolean;
+  fromEmail?: string | null;
+  emptyTitle?: string;
+  emptyDescription?: string;
+}) {
+  if (!items.length) {
+    return <EmptyState icon={<Send className="size-6" />} title={emptyTitle} description={emptyDescription} />;
+  }
+
+  return (
+    <div className="relative space-y-2.5">
+      <span className="absolute inset-y-2 right-[7px] w-px bg-gradient-to-b from-amber-500/40 via-border to-transparent" aria-hidden />
+      {items.map((s) => {
+        const Trigger = s.triggeredBy === "clicked" ? MousePointerClick : MailOpen;
+        const trg = triggeredByLabel(s.triggeredBy);
+        const Title = showLink ? Link : "div";
+        const titleProps = showLink ? ({ href: `/opportunities/${s.opportunityId}` } as any) : {};
+        return (
+          <div
+            key={s.id}
+            className={`relative flex items-start justify-between gap-3 flex-wrap rounded-xl border pr-5 pl-3.5 py-3 ${
+              s.overdue ? "border-amber-500/30 bg-amber-500/[0.05]" : "border-border/60 bg-muted/20"
+            }`}
+          >
+            <span
+              className={`absolute top-4 right-0 size-3.5 rounded-full border-2 border-card ${s.overdue ? "bg-amber-500" : "bg-primary"}`}
+              aria-hidden
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Title
+                  {...titleProps}
+                  className={`text-sm font-semibold truncate ${showLink ? "hover:text-primary transition-colors" : ""}`}
+                >
+                  {s.subject}
+                </Title>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    s.action === "auto_send"
+                      ? "bg-primary/12 text-primary"
+                      : "bg-amber-500/12 text-amber-600 dark:text-amber-400"
+                  }`}
+                >
+                  {s.action === "auto_send" ? <Zap className="size-3" /> : <FileEdit className="size-3" />}
+                  {s.action === "auto_send" ? "إرسال آلي" : "للمراجعة"}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center gap-2 flex-wrap text-[11px] text-muted-foreground">
+                <span className="truncate">{s.company || s.need}</span>
+                {showCampaign && s.campaign ? <span>· {s.campaign}</span> : null}
+                {trg ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5">
+                    <Trigger className="size-3" />
+                    {trg}
+                  </span>
+                ) : null}
+                <span>
+                  · موعد <Timestamp value={s.dueAt} mode="datetime" />
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span
+                className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
+                  s.overdue ? "text-amber-600 dark:text-amber-400" : "text-primary"
+                }`}
+              >
+                <Clock className="size-3" />
+                <Countdown dueAt={s.dueAt} />
+              </span>
+              <MessagePreview
+                subject={s.subject}
+                html={renderEmailHtml(s.body, s.media, { language: s.language, signature })}
+                toEmail={s.toEmail || "—"}
+                fromEmail={fromEmail}
+                language={s.language}
+                attachments={s.attachments}
+              />
+              {runNow ? (
+                <form action={startJourneyStepAction}>
+                  <input type="hidden" name="opportunityId" value={s.opportunityId} />
+                  <input type="hidden" name="stepId" value={s.stepId} />
+                  <Button type="submit" size="sm" variant="outline" className="h-8">
+                    <PlayCircle className="size-3.5" />
+                    الآن
+                  </Button>
+                </form>
+              ) : null}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

@@ -40,6 +40,8 @@ import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { getCompany } from "@/lib/services/companies";
 import { getEmailSignature } from "@/lib/services/settings";
 import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
+import { getScheduledSends } from "@/lib/services/outreach-journey";
+import { ScheduledSends } from "@/components/outreach/scheduled-sends";
 import { AddContact } from "./add-contact";
 import { AddOpportunity } from "./add-opportunity";
 import { QualificationBar } from "@/components/qualification-bar";
@@ -108,7 +110,10 @@ function InfoRow({ icon, label, value, href }: { icon: React.ReactNode; label: s
 export default async function CompanyProfile({ params }: { params: { id: string } }) {
   const c = await getCompany(params.id);
   if (!c) notFound();
-  const signature = await getEmailSignature();
+  const [signature, scheduledSends] = await Promise.all([
+    getEmailSignature(),
+    getScheduledSends({ companyId: params.id }),
+  ]);
   const companyEmail = c.email || c.salesEmail || c.procurementEmail || c.adminEmail || "";
   const waNumber = c.whatsapp || c.mobile || c.phone || "";
 
@@ -375,6 +380,19 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                             <p className="text-sm text-muted-foreground">لا مراسلات بعد. أنشئ مسودّة بريد أو راسِل عبر واتساب.</p>
                           )}
                         </div>
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "scheduled",
+                    label: "الإرسال الآلي",
+                    count: scheduledSends.length,
+                    content: (
+                      <div className="space-y-3">
+                        <p className="text-xs text-muted-foreground">
+                          ما سيرسله محرّك المسار تلقائياً لهذه الشركة — مع عدّاد تنازلي ومعاينة للرسالة كما ستصل.
+                        </p>
+                        <ScheduledSends items={scheduledSends} signature={signature} showCampaign runNow />
                       </div>
                     ),
                   },
