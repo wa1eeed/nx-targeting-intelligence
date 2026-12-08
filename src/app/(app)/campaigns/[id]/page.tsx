@@ -143,7 +143,7 @@ export default async function CampaignDetail({ params }: { params: { id: string 
         </CardHeader>
         <CardContent>
           <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
-            خطوات متابعة تُشغَّل بأحداث الرسالة: الفتح والنقر يُنفَّذان فوراً آلياً عبر الويبهوك؛ أما «لم تُفتح/لم يُرد بعد N أيام» فتظهر في «إعادة الاستهداف» وتُنفَّذ في جولة Claude المجدولة. ردّ العميل أو الارتداد يوقف المسار تلقائياً.
+            خطوات متابعة تُشغَّل بأحداث الرسالة. لكل خطوة محفّز (فتح/نقر/لم تُفتح/لم يُرد) ومهلة قبل الإرسال (فوراً أو بعد دقائق/ساعات/أيام) وإجراء (إرسال آلي أو مسودة للمراجعة) ونصّ. مجدول داخلي يُرسِل في موعدها بدقّة ٢٤/٧ بمعزل عن تشغيل Claude. ردّ العميل أو الارتداد يوقف المسار تلقائياً.
           </p>
           {(() => {
             const j = (c.journey && typeof c.journey === "object" ? (c.journey as any) : {}) as { enabled?: boolean; steps?: any[] };

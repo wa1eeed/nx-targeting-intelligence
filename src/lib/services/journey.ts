@@ -27,7 +27,12 @@ export type JourneyTriggerOn = "clicked" | "opened" | "no_open" | "no_reply";
 export type JourneyStep = {
   id: string;
   name?: string;
+  // afterDays: threshold for time triggers (no_open/no_reply).
   trigger: { on: JourneyTriggerOn; afterDays?: number };
+  // delayMinutes: wait this long AFTER an event trigger (opened/clicked) before
+  // sending. 0 = immediate (sent straight from the webhook). > 0 schedules a
+  // JourneyAction the internal worker fires at the due time.
+  delayMinutes?: number;
   action: "auto_send" | "queue";
   subject?: string;
   body?: string;
@@ -62,6 +67,12 @@ function companyEmail(company: {
 /** Has this journey step already produced an email for this opportunity? */
 async function stepFired(opportunityId: string, stepId: string): Promise<boolean> {
   const n = await prisma.emailMessage.count({ where: { opportunityId, journeyStepId: stepId } });
+  return n > 0;
+}
+
+/** Is a delayed action for this step already scheduled and still pending? */
+async function hasPendingAction(opportunityId: string, stepId: string): Promise<boolean> {
+  const n = await prisma.journeyAction.count({ where: { opportunityId, stepId, status: "pending" } });
   return n > 0;
 }
 
@@ -182,8 +193,63 @@ export async function evaluateEventTrigger(opts: {
 
   const matches = journey.steps.filter((s) => s.trigger?.on === opts.eventType);
   for (const step of matches) {
-    await executeStep(opp as any, step);
+    if (await stepFired(opp.id, step.id)) continue;
+    const delay = Math.max(0, Number(step.delayMinutes) || 0);
+    if (delay > 0) {
+      // Schedule it; the worker will send at the due time.
+      if (await hasPendingAction(opp.id, step.id)) continue;
+      await prisma.journeyAction.create({
+        data: {
+          opportunityId: opp.id,
+          campaignId: opp.campaignId,
+          stepId: step.id,
+          dueAt: new Date(Date.now() + delay * 60000),
+          triggeredBy: opts.eventType,
+        },
+      });
+      await logActivity({
+        type: "followup",
+        summary: `جُدولت خطوة مسار «${step.name || step.id}» بعد ${delay} دقيقة من ${opts.eventType === "opened" ? "الفتح" : "النقر"}`,
+        opportunityId: opp.id,
+        source: "system",
+      }).catch(() => {});
+    } else {
+      await executeStep(opp as any, step);
+    }
   }
+}
+
+/**
+ * Run all due journey work — called every minute by the internal scheduler
+ * (worker → /api/cron/journey). Processes delayed scheduled actions and
+ * time-trigger (no_open/no_reply) steps that have come due. Idempotent: the
+ * stepFired guard inside executeStep prevents any double send.
+ */
+export async function runDueJourney(): Promise<{ scheduled: number; timeDue: number; executed: number }> {
+  let executed = 0;
+
+  // 1) Delayed scheduled actions from event triggers.
+  const dueActions = await prisma.journeyAction.findMany({
+    where: { status: "pending", dueAt: { lte: new Date() } },
+    orderBy: { dueAt: "asc" },
+    take: 100,
+  });
+  for (const a of dueActions) {
+    const res = await runJourneyStep(a.opportunityId, a.stepId).catch(() => ({ ok: false }));
+    await prisma.journeyAction
+      .update({ where: { id: a.id }, data: { status: res.ok ? "done" : "failed" } })
+      .catch(() => {});
+    if (res.ok) executed++;
+  }
+
+  // 2) Time-trigger steps that are due now.
+  const due = await getJourneyDue();
+  for (const d of due) {
+    const res = await runJourneyStep(d.opportunityId, d.step.id).catch(() => ({ ok: false }));
+    if (res.ok) executed++;
+  }
+
+  return { scheduled: dueActions.length, timeDue: due.length, executed };
 }
 
 export type JourneyDueItem = {
@@ -252,6 +318,15 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
     }
   }
   return out;
+}
+
+/** Pending scheduled (delayed) journey actions, for display / MCP. */
+export async function getScheduledJourneyActions() {
+  return prisma.journeyAction.findMany({
+    where: { status: "pending" },
+    orderBy: { dueAt: "asc" },
+    take: 200,
+  });
 }
 
 /** Execute a specific due step now (used by the re-target UI / MCP). */

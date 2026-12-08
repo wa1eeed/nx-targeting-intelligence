@@ -16,6 +16,12 @@ services:
       RESEND_API_KEY: "${RESEND_API_KEY:-}"
       RESEND_FROM: "${RESEND_FROM:-}"
       RESEND_WEBHOOK_SECRET: "${RESEND_WEBHOOK_SECRET:-}"
+      CRON_SECRET: "${CRON_SECRET:-}"
+      R2_ACCOUNT_ID: "${R2_ACCOUNT_ID:-}"
+      R2_ACCESS_KEY_ID: "${R2_ACCESS_KEY_ID:-}"
+      R2_SECRET_ACCESS_KEY: "${R2_SECRET_ACCESS_KEY:-}"
+      R2_BUCKET: "${R2_BUCKET:-}"
+      R2_PUBLIC_URL: "${R2_PUBLIC_URL:-}"
       APP_URL: "${APP_URL:-http://localhost:3000}"
       NODE_ENV: "production"
     # No host port binding — Coolify's reverse proxy routes the domain to this
@@ -29,6 +35,24 @@ services:
       timeout: 5s
       retries: 5
       start_period: 40s
+
+  # Internal scheduler for the marketing journey. Reuses the app image but runs
+  # the tiny polling loop instead of the server; it calls /api/cron/journey on
+  # the app every minute so delayed/time-based journey steps fire on time 24/7,
+  # independent of when Claude runs. No ports, no DB access of its own.
+  journey-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      CRON_TARGET_URL: "http://app:3000/api/cron/journey"
+      CRON_SECRET: "${CRON_SECRET:-}"
+      CRON_INTERVAL_MS: "60000"
+    entrypoint: ["node", "scripts/journey-cron.mjs"]
 
   db:
     image: postgres:16-alpine

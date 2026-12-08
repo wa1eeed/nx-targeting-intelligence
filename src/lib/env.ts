@@ -11,6 +11,9 @@ export const env = {
   resendFrom: process.env.RESEND_FROM ?? "",
   resendReplyTo: process.env.RESEND_REPLY_TO ?? "",
   resendWebhookSecret: process.env.RESEND_WEBHOOK_SECRET ?? "",
+  // Shared secret protecting the internal /api/cron/journey endpoint that the
+  // scheduler worker calls every minute.
+  cronSecret: process.env.CRON_SECRET ?? "",
   appUrl: process.env.APP_URL ?? "http://localhost:3000",
   nodeEnv: process.env.NODE_ENV ?? "development",
   // Cloudflare R2 (S3-compatible) for hosting email media & attachments.

@@ -1,31 +1,50 @@
 "use client";
 import { useState } from "react";
-import { Plus, Trash2, Check, Loader2, GripVertical } from "lucide-react";
+import { Plus, Trash2, Check, Loader2, MousePointerClick, Eye, MailX, Clock, Zap, FileEdit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Select } from "@/components/ui/input";
 import { saveCampaignJourneyAction } from "@/lib/actions/campaigns";
 
 type TriggerOn = "clicked" | "opened" | "no_open" | "no_reply";
+type DelayUnit = "immediate" | "minutes" | "hours" | "days";
 type Step = {
   id: string;
   name?: string;
   trigger: { on: TriggerOn; afterDays?: number };
+  delayMinutes?: number;
   action: "auto_send" | "queue";
   subject?: string;
   body?: string;
   inheritAssets?: boolean;
+  _delayValue?: number;
+  _delayUnit?: DelayUnit;
 };
 
-const TRIGGERS: { v: TriggerOn; label: string; timed: boolean }[] = [
-  { v: "clicked", label: "عند النقر على رابط", timed: false },
-  { v: "opened", label: "عند فتح الرسالة", timed: false },
-  { v: "no_open", label: "إذا لم تُفتح بعد N أيام", timed: true },
-  { v: "no_reply", label: "إذا لم يُرد بعد N أيام", timed: true },
+const TRIGGERS: { v: TriggerOn; label: string; timed: boolean; icon: any }[] = [
+  { v: "clicked", label: "نقر على رابط", timed: false, icon: MousePointerClick },
+  { v: "opened", label: "فتح الرسالة", timed: false, icon: Eye },
+  { v: "no_open", label: "لم تُفتح بعد مدّة", timed: true, icon: Clock },
+  { v: "no_reply", label: "لم يُرد بعد مدّة", timed: true, icon: MailX },
 ];
 const isTimed = (on: TriggerOn) => on === "no_open" || on === "no_reply";
 
+function minutesToUnit(m?: number): { value: number; unit: DelayUnit } {
+  const mm = Math.max(0, Number(m) || 0);
+  if (mm === 0) return { value: 1, unit: "immediate" };
+  if (mm % 1440 === 0) return { value: mm / 1440, unit: "days" };
+  if (mm % 60 === 0) return { value: mm / 60, unit: "hours" };
+  return { value: mm, unit: "minutes" };
+}
+function unitToMinutes(value: number, unit: DelayUnit): number {
+  const v = Math.max(0, Number(value) || 0);
+  if (unit === "immediate") return 0;
+  if (unit === "days") return v * 1440;
+  if (unit === "hours") return v * 60;
+  return v;
+}
+
 function newStep(): Step {
-  return { id: Math.random().toString(36).slice(2, 9), trigger: { on: "clicked" }, action: "queue", inheritAssets: true };
+  return { id: Math.random().toString(36).slice(2, 9), trigger: { on: "clicked" }, delayMinutes: 0, action: "queue", inheritAssets: true, _delayValue: 1, _delayUnit: "immediate" };
 }
 
 export function JourneyEditor({
@@ -40,7 +59,12 @@ export function JourneyEditor({
   isAutoSendCampaign: boolean;
 }) {
   const [enabled, setEnabled] = useState(initialEnabled);
-  const [steps, setSteps] = useState<Step[]>(initialSteps);
+  const [steps, setSteps] = useState<Step[]>(
+    initialSteps.map((s) => {
+      const d = minutesToUnit(s.delayMinutes);
+      return { ...s, _delayValue: d.value, _delayUnit: d.unit, inheritAssets: s.inheritAssets !== false };
+    }),
+  );
   const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
 
@@ -48,9 +72,19 @@ export function JourneyEditor({
   const updTrigger = (i: number, p: Partial<Step["trigger"]>) =>
     setSteps((s) => s.map((x, idx) => (idx === i ? { ...x, trigger: { ...x.trigger, ...p } } : x)));
   const del = (i: number) => setSteps((s) => s.filter((_, idx) => idx !== i));
+
   const clean = steps
     .filter((s) => s.subject?.trim() || s.body?.trim() || s.name?.trim())
-    .map((s) => ({ ...s, trigger: { on: s.trigger.on, ...(isTimed(s.trigger.on) ? { afterDays: s.trigger.afterDays ?? 3 } : {}) } }));
+    .map((s) => ({
+      id: s.id,
+      name: s.name,
+      trigger: { on: s.trigger.on, ...(isTimed(s.trigger.on) ? { afterDays: s.trigger.afterDays ?? 3 } : {}) },
+      delayMinutes: isTimed(s.trigger.on) ? 0 : unitToMinutes(s._delayValue ?? 1, s._delayUnit ?? "immediate"),
+      action: s.action,
+      subject: s.subject,
+      body: s.body,
+      inheritAssets: s.inheritAssets !== false,
+    }));
 
   return (
     <form
@@ -67,9 +101,9 @@ export function JourneyEditor({
       <input type="hidden" name="id" value={campaignId} />
       <input type="hidden" name="steps" value={JSON.stringify(clean)} />
 
-      <label className="flex items-center gap-2 text-sm cursor-pointer">
+      <label className="flex items-center gap-2 text-sm cursor-pointer rounded-lg border border-border bg-muted/20 px-3 py-2.5">
         <input type="checkbox" name="enabled" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="size-4 accent-[hsl(var(--primary))]" />
-        تفعيل مسار التسويق لهذه الحملة
+        <span className="font-medium">تفعيل مسار التسويق الآلي لهذه الحملة</span>
       </label>
 
       {!isAutoSendCampaign ? (
@@ -79,43 +113,66 @@ export function JourneyEditor({
       ) : null}
 
       <div className="space-y-3">
-        {steps.map((s, i) => (
-          <div key={s.id} className="rounded-lg border border-border p-3 space-y-2.5 bg-muted/20">
-            <div className="flex items-center gap-2">
-              <GripVertical className="size-4 text-muted-foreground/50 shrink-0" />
-              <span className="text-xs font-medium text-muted-foreground">خطوة {i + 1}</span>
-              <Input value={s.name ?? ""} onChange={(e) => upd(i, { name: e.target.value })} placeholder="اسم الخطوة (اختياري)" className="h-8 text-xs flex-1" />
-              <Button type="button" variant="ghost" size="icon" onClick={() => del(i)} className="shrink-0 text-muted-foreground hover:text-destructive"><Trash2 className="size-4" /></Button>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div>
-                <label className="text-[11px] text-muted-foreground">المحفّز</label>
-                <Select value={s.trigger.on} onChange={(e) => updTrigger(i, { on: e.target.value as TriggerOn })} className="h-9 text-xs">
-                  {TRIGGERS.map((t) => <option key={t.v} value={t.v}>{t.label}</option>)}
-                </Select>
+        {steps.map((s, i) => {
+          const timed = isTimed(s.trigger.on);
+          const T = TRIGGERS.find((t) => t.v === s.trigger.on)!;
+          return (
+            <div key={s.id} className="rounded-xl border border-border p-3.5 space-y-3 bg-gradient-to-b from-muted/30 to-transparent">
+              <div className="flex items-center gap-2">
+                <span className="flex size-6 items-center justify-center rounded-full grad-bg text-white text-xs font-bold shrink-0">{i + 1}</span>
+                <Input value={s.name ?? ""} onChange={(e) => upd(i, { name: e.target.value })} placeholder="اسم الخطوة (اختياري)" className="h-8 text-xs flex-1" />
+                <span className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${s.action === "auto_send" ? "bg-primary/15 text-primary" : "bg-amber-500/15 text-amber-600 dark:text-amber-400"}`}>
+                  {s.action === "auto_send" ? <Zap className="size-3" /> : <FileEdit className="size-3" />}
+                  {s.action === "auto_send" ? "آلي" : "مراجعة"}
+                </span>
+                <Button type="button" variant="ghost" size="icon" onClick={() => del(i)} className="shrink-0 text-muted-foreground hover:text-destructive"><Trash2 className="size-4" /></Button>
               </div>
-              {isTimed(s.trigger.on) ? (
-                <div>
-                  <label className="text-[11px] text-muted-foreground">بعد كم يوم</label>
-                  <Input type="number" min={1} value={s.trigger.afterDays ?? 3} onChange={(e) => updTrigger(i, { afterDays: Number(e.target.value) || 3 })} className="h-9 text-xs" />
+
+              {/* WHEN */}
+              <div className="rounded-lg bg-background/60 border border-border/60 p-2.5 space-y-2">
+                <div className="text-[11px] font-medium text-muted-foreground flex items-center gap-1"><T.icon className="size-3.5 text-primary" />متى تُرسَل هذه الخطوة؟</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <Select value={s.trigger.on} onChange={(e) => updTrigger(i, { on: e.target.value as TriggerOn })} className="h-9 text-xs">
+                    {TRIGGERS.map((t) => <option key={t.v} value={t.v}>{t.label}</option>)}
+                  </Select>
+                  {timed ? (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] text-muted-foreground shrink-0">بعد</span>
+                      <Input type="number" min={1} value={s.trigger.afterDays ?? 3} onChange={(e) => updTrigger(i, { afterDays: Number(e.target.value) || 3 })} className="h-9 text-xs w-20" />
+                      <span className="text-[11px] text-muted-foreground shrink-0">يوم من آخر إرسال</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <Select value={s._delayUnit ?? "immediate"} onChange={(e) => upd(i, { _delayUnit: e.target.value as DelayUnit })} className="h-9 text-xs flex-1">
+                        <option value="immediate">فوراً</option>
+                        <option value="minutes">بعد دقائق</option>
+                        <option value="hours">بعد ساعات</option>
+                        <option value="days">بعد أيام</option>
+                      </Select>
+                      {s._delayUnit && s._delayUnit !== "immediate" ? (
+                        <Input type="number" min={1} value={s._delayValue ?? 1} onChange={(e) => upd(i, { _delayValue: Number(e.target.value) || 1 })} className="h-9 text-xs w-20" />
+                      ) : null}
+                    </div>
+                  )}
                 </div>
-              ) : <div />}
-              <div>
-                <label className="text-[11px] text-muted-foreground">الإجراء</label>
-                <Select value={s.action} onChange={(e) => upd(i, { action: e.target.value as any })} className="h-9 text-xs">
-                  <option value="queue">مسودة/مهمة للمراجعة</option>
+              </div>
+
+              {/* WHAT */}
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
+                <Input value={s.subject ?? ""} onChange={(e) => upd(i, { subject: e.target.value })} placeholder="موضوع الرسالة" className="h-9 text-xs" />
+                <Select value={s.action} onChange={(e) => upd(i, { action: e.target.value as any })} className="h-9 text-xs sm:w-44">
+                  <option value="queue">مسودة للمراجعة</option>
                   <option value="auto_send">إرسال آلي فوري</option>
                 </Select>
               </div>
+              <Textarea value={s.body ?? ""} onChange={(e) => upd(i, { body: e.target.value })} rows={3} placeholder="نص الرسالة — فقرات قصيرة، بلا توقيع (المنصة تضيفه)." dir="auto" className="text-xs" />
+              <label className="flex items-center gap-2 text-[11px] text-muted-foreground cursor-pointer">
+                <input type="checkbox" checked={s.inheritAssets !== false} onChange={(e) => upd(i, { inheritAssets: e.target.checked })} className="size-3.5 accent-[hsl(var(--primary))]" />
+                أرفِق مرفقات الحملة الافتراضية (البروشور/الصور) مع هذه الخطوة
+              </label>
             </div>
-            <Input value={s.subject ?? ""} onChange={(e) => upd(i, { subject: e.target.value })} placeholder="موضوع الرسالة" className="h-9 text-xs" />
-            <Textarea value={s.body ?? ""} onChange={(e) => upd(i, { body: e.target.value })} rows={3} placeholder="نص الرسالة — فقرات قصيرة، بلا توقيع (المنصة تضيفه)." dir="auto" className="text-xs" />
-            <label className="flex items-center gap-2 text-[11px] text-muted-foreground cursor-pointer">
-              <input type="checkbox" checked={s.inheritAssets !== false} onChange={(e) => upd(i, { inheritAssets: e.target.checked })} className="size-3.5 accent-[hsl(var(--primary))]" />
-              أرفِق مرفقات الحملة الافتراضية مع هذه الخطوة
-            </label>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="flex items-center gap-2">

@@ -33,7 +33,7 @@ import {
 } from "@/lib/services/emails";
 import { publishBriefing } from "@/lib/services/briefings";
 import { getPerformanceSummary } from "@/lib/services/stats";
-import { getJourneyDue, runJourneyStep } from "@/lib/services/journey";
+import { getJourneyDue, runJourneyStep, getScheduledJourneyActions } from "@/lib/services/journey";
 
 export type ToolContext = { source: "mcp" };
 
@@ -524,6 +524,7 @@ export const tools: McpTool[] = [
                   on: z.enum(["clicked", "opened", "no_open", "no_reply"]),
                   afterDays: z.number().int().min(0).optional(),
                 }),
+                delayMinutes: z.number().int().min(0).optional(),
                 action: z.enum(["auto_send", "queue"]),
                 subject: z.string().optional(),
                 body: z.string().optional(),
@@ -542,11 +543,12 @@ export const tools: McpTool[] = [
   {
     name: "get_journey_actions",
     description:
-      "خطوات مسار التسويق الزمنية المستحقّة الآن (lم تُفتح/لم يُرد بعد N أيام) للفرص النشطة. المحفّزات الحدثية (فتح/نقر) تُنفَّذ تلقائياً فور وصولها عبر الويبهوك، أما الزمنية فتُنفَّذ في جولتك عبر run_journey_step. لكل عنصر: opportunityId وstep والسبب وعدد الأيام.",
+      "خطوات مسار التسويق المستحقّة: الزمنية (لم تُفتح/لم يُرد بعد N أيام) والمجدولة بمهلة بعد فتح/نقر. مجدول داخلي يُنفّذها كل دقيقة تلقائياً؛ هذه الأداة للاطّلاع أو للتنفيذ اليدوي عبر run_journey_step عند الحاجة. لكل عنصر: opportunityId وstepId.",
     schema: z.object({}),
     handler: async () => {
       const due = await getJourneyDue();
-      return { count: due.length, items: due };
+      const scheduled = await getScheduledJourneyActions();
+      return { timeDueCount: due.length, scheduledCount: scheduled.length, timeDue: due, scheduled };
     },
   },
   {

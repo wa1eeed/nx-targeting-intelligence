@@ -507,3 +507,21 @@ model Briefing {
 
   @@index([createdAt])
 }
+
+// A scheduled marketing-journey step: created when an open/click event fires a
+// step that has a delay (delayMinutes > 0). The internal scheduler (worker)
+// polls for due actions and executes them at dueAt. Immediate steps (delay 0)
+// are sent straight from the webhook and never create a JourneyAction.
+model JourneyAction {
+  id            String   @id @default(cuid())
+  opportunityId String
+  campaignId    String?
+  stepId        String
+  dueAt         DateTime
+  status        String   @default("pending") // pending | done | failed | cancelled
+  triggeredBy   String?  // the event that scheduled it (opened/clicked)
+  createdAt     DateTime @default(now())
+
+  @@index([status, dueAt])
+  @@index([opportunityId])
+}
