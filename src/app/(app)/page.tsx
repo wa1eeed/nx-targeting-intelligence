@@ -76,6 +76,33 @@ export default async function DashboardPage() {
 
       <OnboardingCard />
 
+      {/* Hero — the one signature gradient moment */}
+      <div className="relative mb-6 overflow-hidden rounded-3xl grad-bg text-white shadow-pop">
+        <div className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-white/10 blur-2xl" />
+        <div className="pointer-events-none absolute -left-10 bottom-0 size-48 rounded-full bg-black/10 blur-2xl" />
+        <div className="relative flex flex-wrap items-end justify-between gap-6 p-6 md:p-7">
+          <div className="min-w-0">
+            <div className="text-xs font-semibold uppercase tracking-widest text-white/70">Pipeline مفتوح</div>
+            <div className="mt-1 text-4xl md:text-5xl font-extrabold tabular-nums leading-none">
+              {Math.round(funnel.pipelineValue).toLocaleString("en")} <span className="text-2xl font-bold text-white/80">ر.س</span>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-white/85">
+              <span className="inline-flex items-center gap-1.5"><Target className="size-4" />{stats.qualifiedOpportunities} فرصة مؤهّلة</span>
+              <span className="inline-flex items-center gap-1.5"><Megaphone className="size-4" />{stats.activeCampaigns} حملة نشطة</span>
+              <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4" />{funnel.winRate}٪ معدل الفوز</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link href="/retarget" className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 h-10 text-sm font-semibold backdrop-blur-sm ring-1 ring-white/20 hover:bg-white/25 transition-colors press">
+              <CalendarClock className="size-4" />المتابعات
+            </Link>
+            <Link href="/opportunities" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 h-10 text-sm font-semibold text-primary shadow-sm hover:bg-white/90 transition-colors press">
+              <Target className="size-4" />الفرص
+            </Link>
+          </div>
+        </div>
+      </div>
+
       <Card className="mb-6">
         <CardContent className="pt-5">
           <div className="flex items-center gap-2 mb-3">

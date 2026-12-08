@@ -5,14 +5,20 @@ import { ThemeProvider } from "@/components/theme-provider";
 
 const tajawal = Tajawal({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "700"],
+  weight: ["300", "400", "500", "700", "800"],
   variable: "--font-tajawal",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "NX Targeting Intelligence",
-  description: "مركز قيادة الاستهداف والتسويق وتطوير الأعمال لشركة NX Solutions",
+  title: { default: "NX Targeting Intelligence", template: "%s · NX Targeting" },
+  description: "منصة الاستهداف والتسويق والمبيعات الذكية لشركة NX Solutions — بحث وتأهيل ومراسلات وأتمتة.",
+  applicationName: "NX Targeting",
+  openGraph: {
+    title: "NX Targeting Intelligence",
+    description: "منصة الاستهداف والتسويق والمبيعات الذكية لشركة NX Solutions.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

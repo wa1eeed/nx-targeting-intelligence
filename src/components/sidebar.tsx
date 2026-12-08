@@ -36,14 +36,14 @@ const secondaryNav = [
 export function Sidebar() {
   const pathname = usePathname();
   return (
-    <aside className="hidden md:flex w-64 shrink-0 flex-col border-l border-border bg-card/40 glass">
-      <div className="flex items-center gap-2.5 px-5 h-16 border-b border-border">
-        <div className="flex size-9 items-center justify-center rounded-xl grad-bg text-white shadow-card">
+    <aside className="hidden md:flex w-64 shrink-0 flex-col border-l border-border/70 glass">
+      <div className="flex items-center gap-2.5 px-5 h-16 border-b border-border/70">
+        <div className="flex size-9 items-center justify-center rounded-xl grad-bg text-white shadow-card ring-1 ring-white/10">
           <Radar className="size-5" />
         </div>
         <div className="leading-tight">
-          <div className="text-sm font-bold tracking-tight">NX Targeting</div>
-          <div className="text-[11px] grad-text font-semibold">Intelligence</div>
+          <div className="text-sm font-extrabold tracking-tight">NX Targeting</div>
+          <div className="text-[11px] grad-text font-bold">Intelligence</div>
         </div>
       </div>
       <nav className="flex-1 p-3 space-y-1">

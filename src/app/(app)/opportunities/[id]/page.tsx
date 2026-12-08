@@ -16,6 +16,7 @@ import {
   Phone,
   MessageCircle,
   Megaphone,
+  Send,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CollapsibleCard } from "@/components/ui/collapsible-card";
@@ -35,6 +36,9 @@ import { MessageActions } from "@/app/(app)/messages/message-actions";
 import { MessagePreview } from "@/app/(app)/messages/message-preview";
 import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
 import { Timeline } from "@/components/ui/timeline";
+import { TabsLite } from "@/components/ui/tabs-lite";
+import { EmailJourneyPanel } from "@/components/outreach/email-journey-panel";
+import { WhatsAppPanel } from "@/components/outreach/whatsapp-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -199,36 +203,48 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
           {(() => {
-            const oppEmails = o.emails.filter((m) => m.direction === "Outbound");
-            if (!oppEmails.length) return null;
+            const outEmails = o.emails.filter((m) => m.direction === "Outbound").length;
+            const waNum = o.company?.whatsapp || o.company?.mobile || o.company?.phone || "";
+            const cName = o.company?.nameAr || o.company?.nameEn || "";
+            const waTxt = `مرحباً${cName ? ` ${cName}` : ""}، معكم فريق NX Solutions.${o.product ? ` نوفّر ${o.product}.` : ""} هل يناسبكم التعرّف على التفاصيل؟`;
+            const waLog = o.activities
+              .filter((a) => /واتساب|whatsapp/i.test(a.summary))
+              .map((a) => ({ id: a.id, type: a.type, summary: a.summary, createdAt: a.createdAt, source: a.source as string | null }));
             return (
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />مراسلات الفرصة</CardTitle>
+                  <CardTitle className="flex items-center gap-2"><Send className="size-4 text-primary" />المراسلات والرحلة</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="divide-y divide-border">
-                    {oppEmails.map((m) => {
-                      const canEdit = m.status === "Draft" || m.status === "Approved";
-                      const mAssets = effectiveEmailAssets(m);
-                      return (
-                        <div key={m.id} className="py-3 flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="text-sm font-medium truncate">{m.subject}</div>
-                            <div className="text-[11px] text-muted-foreground" dir="ltr">{m.toEmail} · {formatDateTime(m.createdAt)}</div>
-                          </div>
-                          <div className="flex flex-col items-end gap-2 shrink-0">
-                            <EmailStatusBadge status={m.status} />
-                            <div className="flex items-center gap-1.5">
-                              <MessagePreview subject={m.subject} html={renderEmailHtml(m.body, mAssets.media, { language: m.language, signature })} toEmail={m.toEmail} fromEmail={m.fromEmail} language={m.language} attachments={mAssets.attachments} />
-                              {canEdit ? <DraftEditor mode="edit" email={m} /> : null}
-                              <MessageActions id={m.id} status={m.status} />
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <TabsLite
+                    tabs={[
+                      {
+                        key: "email",
+                        label: "الإيميل",
+                        icon: <Mail className="size-4" />,
+                        count: outEmails,
+                        content: <EmailJourneyPanel opportunityId={o.id} signature={signature} />,
+                      },
+                      {
+                        key: "wa",
+                        label: "الواتساب",
+                        icon: <MessageCircle className="size-4" />,
+                        count: waLog.length || undefined,
+                        content: (
+                          <WhatsAppPanel
+                            waNumber={waNum || undefined}
+                            log={waLog}
+                            actionsSlot={
+                              <>
+                                {waNum ? <WhatsAppButton number={waNum} text={waTxt} /> : null}
+                                <LogWhatsappContact opportunityId={o.id} />
+                              </>
+                            }
+                          />
+                        ),
+                      },
+                    ]}
+                  />
                 </CardContent>
               </Card>
             );

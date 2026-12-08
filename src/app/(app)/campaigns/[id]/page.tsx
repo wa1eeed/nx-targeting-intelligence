@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock, PlayCircle, Paperclip, Route } from "lucide-react";
+import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock, PlayCircle, Paperclip, Route, Send } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +20,8 @@ import { CampaignToggle, DeleteCampaign } from "../campaign-actions";
 import { CampaignRunPath } from "./run-path";
 import { CampaignAssetsEditor } from "./assets-editor";
 import { JourneyEditor } from "./journey-editor";
+import { getEmailSignature } from "@/lib/services/settings";
+import { EmailJourneyPanel } from "@/components/outreach/email-journey-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +36,11 @@ function Spec({ label, value }: { label: string; value?: string | null }) {
 }
 
 export default async function CampaignDetail({ params }: { params: { id: string } }) {
-  const [c, metrics] = await Promise.all([getCampaignDetails(params.id), getCampaignMetrics(params.id)]);
+  const [c, metrics, signature] = await Promise.all([
+    getCampaignDetails(params.id),
+    getCampaignMetrics(params.id),
+    getEmailSignature(),
+  ]);
   if (!c) notFound();
 
   const draftsPending = metrics.emailsByStatus
@@ -156,6 +162,15 @@ export default async function CampaignDetail({ params }: { params: { id: string 
               />
             );
           })()}
+        </CardContent>
+      </Card>
+
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Send className="size-4 text-primary" />رحلة الإيميل — الحملة</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <EmailJourneyPanel campaignId={c.id} signature={signature} />
         </CardContent>
       </Card>
 

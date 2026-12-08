@@ -30,8 +30,8 @@ export function StatCard({
   const inner = (
     <div
       className={cn(
-        "group relative h-full overflow-hidden rounded-2xl border border-border bg-card p-4 card-elev",
-        href && "card-hover cursor-pointer hover:border-primary/40",
+        "group relative h-full overflow-hidden rounded-2xl border border-border/70 bg-card p-4 card-elev",
+        href && "card-hover cursor-pointer hover:border-primary/40 press",
       )}
     >
       {t.glow ? (
