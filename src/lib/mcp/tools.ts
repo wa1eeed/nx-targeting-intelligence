@@ -33,6 +33,7 @@ import {
 } from "@/lib/services/emails";
 import { publishBriefing } from "@/lib/services/briefings";
 import { getPerformanceSummary } from "@/lib/services/stats";
+import { getJourneyDue, runJourneyStep } from "@/lib/services/journey";
 
 export type ToolContext = { source: "mcp" };
 
@@ -484,7 +485,7 @@ export const tools: McpTool[] = [
   {
     name: "upsert_campaign",
     description:
-      "أنشئ أو حدّث حملة استهداف (مرّر id للتحديث). الحملة مجموعة تعليمات وأهداف يقرأها Claude في كل تشغيل. يمكن ضبط نافذة الإرسال المفضّلة (sendWindowStart/sendWindowEnd بصيغة HH:MM 24 ساعة) والحد اليومي للرسائل وإيقاف الإرسال مؤقتاً (sendingPaused) وتفعيل المتابعة (followupEnabled). ويمكن ضبط مرفقات افتراضية للحملة: defaultMedia (صور/فيديو) وdefaultAttachments (ملفات مثل البروشور) تُرفَق تلقائياً بكل رسالة في الحملة ما لم تُلغِ المسودة الوراثة — اضبطها مرّة واحدة بدل تكرارها في كل مسودة.",
+      "أنشئ أو حدّث حملة استهداف (مرّر id للتحديث). الحملة مجموعة تعليمات وأهداف يقرأها Claude في كل تشغيل. يمكن ضبط نافذة الإرسال المفضّلة (sendWindowStart/sendWindowEnd بصيغة HH:MM 24 ساعة) والحد اليومي للرسائل وإيقاف الإرسال مؤقتاً (sendingPaused) وتفعيل المتابعة (followupEnabled). ويمكن ضبط مرفقات افتراضية للحملة: defaultMedia (صور/فيديو) وdefaultAttachments (ملفات مثل البروشور) تُرفَق تلقائياً بكل رسالة في الحملة ما لم تُلغِ المسودة الوراثة. ويمكن ضبط مسار تسويق (journey): خطوات متتابعة لكل منها محفّز (on: clicked/opened/no_open/no_reply مع afterDays للزمنية) وإجراء (auto_send يرسل آلياً عند RestrictedAutoSend، أو queue يضع مسودة/مهمة للمراجعة) ونص الرسالة.",
     schema: z.object({
       id: z.string().optional(),
       name: z.string().optional(),
@@ -511,11 +512,49 @@ export const tools: McpTool[] = [
         .array(z.object({ type: z.enum(["image", "video"]), url: z.string(), caption: z.string().optional() }))
         .optional(),
       defaultAttachments: z.array(z.object({ filename: z.string(), url: z.string() })).optional(),
+      journey: z
+        .object({
+          enabled: z.boolean().optional(),
+          steps: z
+            .array(
+              z.object({
+                id: z.string(),
+                name: z.string().optional(),
+                trigger: z.object({
+                  on: z.enum(["clicked", "opened", "no_open", "no_reply"]),
+                  afterDays: z.number().int().min(0).optional(),
+                }),
+                action: z.enum(["auto_send", "queue"]),
+                subject: z.string().optional(),
+                body: z.string().optional(),
+                inheritAssets: z.boolean().optional(),
+              }),
+            )
+            .optional(),
+        })
+        .optional(),
     }),
     handler: async (a) => {
       const c = await upsertCampaign(a);
       return { id: c.id, name: c.name, status: c.status };
     },
+  },
+  {
+    name: "get_journey_actions",
+    description:
+      "خطوات مسار التسويق الزمنية المستحقّة الآن (lم تُفتح/لم يُرد بعد N أيام) للفرص النشطة. المحفّزات الحدثية (فتح/نقر) تُنفَّذ تلقائياً فور وصولها عبر الويبهوك، أما الزمنية فتُنفَّذ في جولتك عبر run_journey_step. لكل عنصر: opportunityId وstep والسبب وعدد الأيام.",
+    schema: z.object({}),
+    handler: async () => {
+      const due = await getJourneyDue();
+      return { count: due.length, items: due };
+    },
+  },
+  {
+    name: "run_journey_step",
+    description:
+      "نفّذ خطوة مسار محدّدة لفرصة (من get_journey_actions): تُنشئ المسودة وتربطها بالخطوة، وترسلها آلياً إذا كانت الخطوة auto_send والحملة RestrictedAutoSend وغير موقوفة؛ وإلا تضعها في الطابور كمهمة للمراجعة.",
+    schema: z.object({ opportunityId: z.string(), stepId: z.string() }),
+    handler: async (a) => runJourneyStep(a.opportunityId, a.stepId),
   },
 ];
 

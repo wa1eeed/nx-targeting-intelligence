@@ -107,6 +107,7 @@ const EDITABLE = [
   "sendingPaused",
   "defaultMedia",
   "defaultAttachments",
+  "journey",
 ] as const;
 
 export async function upsertCampaign(input: Record<string, unknown> & { id?: string }) {

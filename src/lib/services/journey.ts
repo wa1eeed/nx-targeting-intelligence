@@ -1,0 +1,269 @@
+import { prisma } from "@/lib/prisma";
+import { createEmailDraft, approveEmail, sendApprovedEmail } from "./emails";
+import { createTask } from "./tasks";
+import { logActivity } from "./activity";
+import { logOperation } from "./logger";
+
+/**
+ * Event-driven marketing journey engine.
+ *
+ * A campaign's `journey` JSON defines ordered follow-up steps. Each step has a
+ * trigger and an action:
+ *   - trigger.on: "clicked" | "opened"  → fired immediately by the Resend
+ *     webhook (applyDeliveryEvent) when that event lands.
+ *   - trigger.on: "no_open" | "no_reply" (+ afterDays) → time-based; computed on
+ *     demand by getJourneyDue() and executed on Claude's scheduled run (the
+ *     platform has no internal timer).
+ *   - action "auto_send": the platform drafts → approves (system) → sends the
+ *     step immediately, but ONLY when the campaign is RestrictedAutoSend and not
+ *     paused; otherwise it degrades to "queue".
+ *   - action "queue": a draft + a system Task are created for human/Claude review.
+ *
+ * A step is considered "fired" for an opportunity once any EmailMessage exists
+ * with that opportunityId + journeyStepId, so steps never double-fire.
+ */
+
+export type JourneyTriggerOn = "clicked" | "opened" | "no_open" | "no_reply";
+export type JourneyStep = {
+  id: string;
+  name?: string;
+  trigger: { on: JourneyTriggerOn; afterDays?: number };
+  action: "auto_send" | "queue";
+  subject?: string;
+  body?: string;
+  inheritAssets?: boolean;
+};
+export type Journey = { enabled?: boolean; steps?: JourneyStep[] };
+
+export function parseJourney(raw: unknown): Journey {
+  if (raw && typeof raw === "object" && Array.isArray((raw as any).steps)) {
+    return { enabled: !!(raw as any).enabled, steps: (raw as any).steps as JourneyStep[] };
+  }
+  return { enabled: false, steps: [] };
+}
+
+export const JOURNEY_TRIGGER_LABEL: Record<JourneyTriggerOn, string> = {
+  clicked: "عند النقر على رابط",
+  opened: "عند فتح الرسالة",
+  no_open: "إذا لم تُفتح بعد N أيام",
+  no_reply: "إذا لم يُرد بعد N أيام",
+};
+
+function companyEmail(company: {
+  email?: string | null;
+  salesEmail?: string | null;
+  procurementEmail?: string | null;
+  adminEmail?: string | null;
+} | null): string {
+  if (!company) return "";
+  return company.email || company.salesEmail || company.procurementEmail || company.adminEmail || "";
+}
+
+/** Has this journey step already produced an email for this opportunity? */
+async function stepFired(opportunityId: string, stepId: string): Promise<boolean> {
+  const n = await prisma.emailMessage.count({ where: { opportunityId, journeyStepId: stepId } });
+  return n > 0;
+}
+
+/** Stop an opportunity's journey (reply / bounce / complaint / won / lost). */
+export async function stopJourney(opportunityId: string | null | undefined, reason: string) {
+  if (!opportunityId) return;
+  await prisma.opportunity
+    .update({ where: { id: opportunityId }, data: { journeyStatus: "stopped" } })
+    .catch(() => {});
+  await logActivity({
+    type: "followup",
+    summary: `توقّف مسار التسويق: ${reason}`,
+    opportunityId,
+    source: "system",
+  }).catch(() => {});
+}
+
+type OppWithRels = {
+  id: string;
+  companyId: string;
+  campaignId: string | null;
+  journeyStatus: string;
+  status: string;
+  company: any;
+  campaign: any;
+};
+
+/** Execute a single journey step for an opportunity. */
+async function executeStep(opp: OppWithRels, step: JourneyStep): Promise<void> {
+  if (await stepFired(opp.id, step.id)) return;
+
+  const toEmail = companyEmail(opp.company);
+  const campaign = opp.campaign;
+  const subject = step.subject?.trim() || `متابعة — ${opp.company?.nameAr || opp.company?.nameEn || ""}`.trim();
+  const body = step.body?.trim() || "";
+  const canAutoSend =
+    step.action === "auto_send" && campaign?.mode === "RestrictedAutoSend" && !campaign?.sendingPaused && !!toEmail;
+
+  // Always create the draft (linked to the step so it won't re-fire).
+  const draft = await createEmailDraft(
+    {
+      toEmail: toEmail || "unknown@invalid.local",
+      subject,
+      body,
+      language: "ar",
+      companyId: opp.companyId,
+      opportunityId: opp.id,
+      campaignId: opp.campaignId,
+      journeyStepId: step.id,
+      inheritCampaignAssets: step.inheritAssets ?? true,
+      targetingReason: `خطوة مسار تسويق (${JOURNEY_TRIGGER_LABEL[step.trigger.on]})`,
+    },
+    "system" as any,
+  );
+
+  if (canAutoSend) {
+    try {
+      await approveEmail(draft.id, "journey", "system");
+      const res = await sendApprovedEmail({ id: draft.id });
+      await logActivity({
+        type: "email",
+        summary: res.ok
+          ? `إرسال آلي عبر المسار: ${subject}`
+          : `تعذّر الإرسال الآلي للمسار (${(res as any).error}) — المسودة في الطابور`,
+        opportunityId: opp.id,
+        companyId: opp.companyId,
+        source: "system",
+      }).catch(() => {});
+      await logOperation({
+        tool: "journey.auto_send",
+        source: "system",
+        status: res.ok ? "ok" : "error",
+        summary: `مسار ${campaign?.name ?? ""}: خطوة ${step.name || step.id} → ${toEmail}`,
+      }).catch(() => {});
+      return;
+    } catch {
+      // fall through to queue a task for review
+    }
+  }
+
+  // Queue path (explicit, degraded auto-send, or send failure): leave the draft
+  // and create a system task + mark the opportunity due so it surfaces as work.
+  await createTask({
+    instructions: `راجِع وأرسِل خطوة المسار «${step.name || step.id}» للفرصة (${opp.company?.nameAr || opp.company?.nameEn || opp.id}). الموضوع: ${subject}`,
+    type: "Followup",
+    priority: "High",
+    campaignId: opp.campaignId,
+    opportunityId: opp.id,
+    createdBy: "system",
+  }).catch(() => {});
+  await prisma.opportunity.update({ where: { id: opp.id }, data: { followupAt: new Date() } }).catch(() => {});
+  await logActivity({
+    type: "followup",
+    summary: `خطوة مسار جاهزة للمراجعة: ${subject}`,
+    opportunityId: opp.id,
+    companyId: opp.companyId,
+    source: "system",
+  }).catch(() => {});
+}
+
+/**
+ * Called by applyDeliveryEvent when an open/click lands. Fires any journey step
+ * whose immediate trigger matches and that hasn't fired for this opportunity.
+ */
+export async function evaluateEventTrigger(opts: {
+  opportunityId: string | null | undefined;
+  eventType: "opened" | "clicked";
+}): Promise<void> {
+  if (!opts.opportunityId) return;
+  const opp = await prisma.opportunity.findUnique({
+    where: { id: opts.opportunityId },
+    include: { company: true, campaign: true },
+  });
+  if (!opp || opp.journeyStatus !== "active" || !opp.campaign) return;
+  if (["Won", "Lost"].includes(opp.status)) return;
+  const journey = parseJourney(opp.campaign.journey);
+  if (!journey.enabled || !journey.steps?.length) return;
+
+  const matches = journey.steps.filter((s) => s.trigger?.on === opts.eventType);
+  for (const step of matches) {
+    await executeStep(opp as any, step);
+  }
+}
+
+export type JourneyDueItem = {
+  opportunityId: string;
+  company: string;
+  campaignId: string | null;
+  campaign: string;
+  step: JourneyStep;
+  daysSince: number;
+  reason: string;
+};
+
+/**
+ * Time-based journey steps that are due now (no_open / no_reply after N days),
+ * computed on demand. Surfaced in the re-target queue and to Claude via MCP so
+ * they run on the next scheduled run.
+ */
+export async function getJourneyDue(): Promise<JourneyDueItem[]> {
+  const opps = await prisma.opportunity.findMany({
+    where: {
+      journeyStatus: "active",
+      status: { notIn: ["Won", "Lost"] },
+      campaignId: { not: null },
+    },
+    include: {
+      company: true,
+      campaign: true,
+      emails: { where: { direction: "Outbound" }, orderBy: { sentAt: "desc" } },
+    },
+    take: 500,
+  });
+
+  const now = Date.now();
+  const out: JourneyDueItem[] = [];
+  for (const opp of opps) {
+    const journey = parseJourney((opp as any).campaign?.journey);
+    if (!journey.enabled || !journey.steps?.length) continue;
+
+    const outbound = (opp as any).emails as any[];
+    const lastSent = outbound.find((e) => e.sentAt);
+    if (!lastSent?.sentAt) continue;
+    const daysSince = Math.floor((now - new Date(lastSent.sentAt).getTime()) / 86400000);
+
+    const anyInbound = await prisma.emailMessage.count({
+      where: { opportunityId: opp.id, direction: "Inbound" },
+    });
+    const anyOpened = outbound.some((e) => ["Opened", "Clicked"].includes(e.status));
+
+    for (const step of journey.steps) {
+      const on = step.trigger?.on;
+      if (on !== "no_open" && on !== "no_reply") continue;
+      const afterDays = step.trigger.afterDays ?? 3;
+      if (daysSince < afterDays) continue;
+      if (on === "no_open" && anyOpened) continue;
+      if (on === "no_reply" && anyInbound > 0) continue;
+      if (await stepFired(opp.id, step.id)) continue;
+      out.push({
+        opportunityId: opp.id,
+        company: (opp as any).company?.nameAr || (opp as any).company?.nameEn || opp.id,
+        campaignId: opp.campaignId,
+        campaign: (opp as any).campaign?.name ?? "",
+        step,
+        daysSince,
+        reason: on === "no_open" ? "لم تُفتح" : "لم يُرد",
+      });
+    }
+  }
+  return out;
+}
+
+/** Execute a specific due step now (used by the re-target UI / MCP). */
+export async function runJourneyStep(opportunityId: string, stepId: string): Promise<{ ok: boolean; error?: string }> {
+  const opp = await prisma.opportunity.findUnique({
+    where: { id: opportunityId },
+    include: { company: true, campaign: true },
+  });
+  if (!opp || !opp.campaign) return { ok: false, error: "not_found" };
+  const journey = parseJourney(opp.campaign.journey);
+  const step = journey.steps?.find((s) => s.id === stepId);
+  if (!step) return { ok: false, error: "step_not_found" };
+  await executeStep(opp as any, step);
+  return { ok: true };
+}

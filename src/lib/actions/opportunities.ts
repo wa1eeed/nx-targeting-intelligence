@@ -88,6 +88,34 @@ export async function scheduleFollowupAction(formData: FormData) {
   revalidatePath("/opportunities");
 }
 
+export async function startJourneyStepAction(formData: FormData) {
+  const opportunityId = String(formData.get("opportunityId") ?? "");
+  const stepId = String(formData.get("stepId") ?? "");
+  if (!opportunityId || !stepId) return;
+  const { runJourneyStep } = await import("@/lib/services/journey");
+  const res = await runJourneyStep(opportunityId, stepId);
+  await logOperation({
+    tool: "ui.run_journey_step",
+    source: "ui",
+    status: res.ok ? "ok" : "error",
+    summary: `تشغيل خطوة مسار لفرصة ${opportunityId}`,
+  });
+  revalidatePath("/retarget");
+  revalidatePath(`/opportunities/${opportunityId}`);
+}
+
+export async function parkOpportunityAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const opp = await upsertOpportunity({ id, status: "OnHold" }, "ui");
+  await prisma.opportunity.update({ where: { id }, data: { journeyStatus: "stopped" } }).catch(() => {});
+  await logActivity({ type: "status_change", summary: "تعليق الفرصة (إيقاف المتابعة)", opportunityId: id, source: "ui" });
+  await logOperation({ tool: "ui.park_opportunity", source: "ui", summary: `تعليق فرصة ${id}` });
+  revalidatePath("/retarget");
+  revalidatePath("/opportunities");
+  if (opp.opportunity.companyId) revalidatePath(`/targeting/${opp.opportunity.companyId}`);
+}
+
 export async function deleteOpportunityAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) return;

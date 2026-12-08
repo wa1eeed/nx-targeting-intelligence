@@ -23,6 +23,16 @@ export async function saveCampaignAssetsAction(formData: FormData) {
   revalidatePath(`/campaigns/${id}`);
 }
 
+export async function saveCampaignJourneyAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const enabled = formData.get("enabled") === "on";
+  const steps = parseJsonArray(formData.get("steps"));
+  await upsertCampaign({ id, journey: { enabled, steps } });
+  await logOperation({ tool: "ui.save_campaign_journey", source: "ui", summary: `مسار الحملة ${id}: ${steps.length} خطوة (${enabled ? "مُفعّل" : "متوقف"})` });
+  revalidatePath(`/campaigns/${id}`);
+}
+
 export async function toggleCampaignAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const status = String(formData.get("status") ?? "");

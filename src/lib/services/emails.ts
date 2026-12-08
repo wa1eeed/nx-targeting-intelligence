@@ -84,6 +84,7 @@ export type DraftInput = {
   media?: MediaItem[];
   attachments?: AttachmentItem[];
   inheritCampaignAssets?: boolean;
+  journeyStepId?: string | null;
   fromEmail?: string;
 };
 export type AttachmentItem = { filename: string; url: string };
@@ -148,6 +149,7 @@ export async function createEmailDraft(input: DraftInput, source: OperationSourc
       media: (input.media ?? []) as any,
       attachments: (input.attachments ?? []) as any,
       inheritCampaignAssets: input.inheritCampaignAssets ?? true,
+      journeyStepId: input.journeyStepId ?? undefined,
       fromEmail: input.fromEmail ?? env.resendFrom ?? undefined,
     },
   });
@@ -515,6 +517,9 @@ export async function recordInbound(input: {
     if (opp && ["New", "Qualified", "Contacted"].includes(opp.status)) {
       await prisma.opportunity.update({ where: { id: opp.id }, data: { status: "Replied" } }).catch(() => {});
     }
+    // A reply stops the automated journey — no more follow-ups to someone who answered.
+    const { stopJourney } = await import("./journey");
+    await stopJourney(parent.opportunityId, "ردّ العميل").catch(() => {});
     await logActivity({
       type: "email",
       summary: `ردّ وارد من العميل: ${input.subject || "(بلا موضوع)"}`,
@@ -568,9 +573,22 @@ export async function applyDeliveryEvent(event: {
     },
   });
 
-  // A bounce or complaint auto-suppresses the address.
+  // A bounce or complaint auto-suppresses the address and stops the journey.
   if (event.type === "email.bounced" || event.type === "email.complained") {
     await addSuppression(email.toEmail, event.type);
+    if (email.opportunityId) {
+      const { stopJourney } = await import("./journey");
+      await stopJourney(email.opportunityId, event.type === "email.bounced" ? "ارتداد" : "شكوى").catch(() => {});
+    }
+  }
+
+  // Open/click can fire an immediate marketing-journey step.
+  if (event.type === "email.opened" || event.type === "email.clicked") {
+    const { evaluateEventTrigger } = await import("./journey");
+    await evaluateEventTrigger({
+      opportunityId: email.opportunityId,
+      eventType: event.type === "email.opened" ? "opened" : "clicked",
+    }).catch(() => {});
   }
   return { ok: true };
 }

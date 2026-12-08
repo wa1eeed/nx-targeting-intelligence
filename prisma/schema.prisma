@@ -175,6 +175,13 @@ model Campaign {
   defaultMedia       Json          @default("[]")
   defaultAttachments Json          @default("[]")
 
+  // Event-driven marketing journey (follow-up sequence):
+  // { enabled, steps: [{ id, name, trigger:{on:"clicked"|"opened"|"no_open"|
+  //   "no_reply", afterDays?}, action:"auto_send"|"queue", subject?, body?,
+  //   templateId?, inheritAssets? }] }. Evaluated on open/click webhook events
+  // (immediate) and on demand for time triggers (surfaced as due work).
+  journey            Json          @default("{}")
+
   companies         Company[]      @relation("CampaignCompanies")
   opportunities     Opportunity[]
   emails            EmailMessage[]
@@ -320,6 +327,11 @@ model Opportunity {
   outcomeReason      String?
   notes              String?
 
+  // Marketing-journey lifecycle for this opportunity: "active" (still eligible
+  // for journey steps), "stopped" (replied / bounced / complained / Won / Lost),
+  // or "done" (all steps exhausted). Prevents re-targeting people who replied.
+  journeyStatus      String   @default("active")
+
   emails             EmailMessage[]
   tasks              Task[]
   activities         Activity[]
@@ -387,6 +399,9 @@ model EmailMessage {
   // When true (default), the campaign's defaultMedia/defaultAttachments are
   // merged into this message at send time. Set false to send this draft alone.
   inheritCampaignAssets Boolean @default(true)
+  // Which marketing-journey step produced this email (null = initial outreach).
+  // Lets the engine avoid re-firing a step and read an opportunity's journey progress.
+  journeyStepId   String?
 
   status         EmailStatus @default(Draft)
   providerMessageId String?  @unique
