@@ -93,7 +93,7 @@ export default async function DashboardPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/retarget" className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 h-10 text-sm font-semibold backdrop-blur-sm ring-1 ring-white/20 hover:bg-white/25 transition-colors press">
+            <Link href="/followups" className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 h-10 text-sm font-semibold backdrop-blur-sm ring-1 ring-white/20 hover:bg-white/25 transition-colors press">
               <CalendarClock className="size-4" />المتابعات
             </Link>
             <Link href="/opportunities" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 h-10 text-sm font-semibold text-primary shadow-sm hover:bg-white/90 transition-colors press">
@@ -277,7 +277,7 @@ export default async function DashboardPage() {
                 <Filter className="size-4 text-primary" />
                 قمع المبيعات
               </CardTitle>
-              <Link href="/funnel" className="text-xs text-primary hover:underline">التفاصيل</Link>
+              <Link href="/insights" className="text-xs text-primary hover:underline">التفاصيل</Link>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">

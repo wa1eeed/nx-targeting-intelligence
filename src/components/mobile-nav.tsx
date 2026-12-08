@@ -31,10 +31,8 @@ const primaryNav = [
   { href: "/settings", label: "الإعدادات والمعرفة", icon: Settings },
 ];
 const secondaryNav = [
-  { href: "/retarget", label: "إعادة الاستهداف", icon: RotateCcw },
-  { href: "/analytics", label: "التحليلات", icon: BarChart3 },
-  { href: "/schedule", label: "الجدول الزمني", icon: CalendarClock },
-  { href: "/funnel", label: "قمع المبيعات", icon: Filter },
+  { href: "/followups", label: "المتابعات والجدولة", icon: CalendarClock },
+  { href: "/insights", label: "التحليلات والقمع", icon: BarChart3 },
   { href: "/tasks", label: "سجلّ Claude والمهام", icon: ListChecks },
 ];
 const nav = [...primaryNav, ...secondaryNav];

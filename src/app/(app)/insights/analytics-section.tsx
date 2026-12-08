@@ -1,0 +1,104 @@
+import Link from "next/link";
+import { BarChart3, Megaphone, Building2, Target, Send, MessageSquare } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/page-header";
+import { TrendChart } from "@/components/trend-chart";
+import { CampaignStatusBadge } from "@/lib/labels";
+import { getActivitySeries, getCampaignsPerformance } from "@/lib/services/stats";
+
+const k = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : `${Math.round(n)}`);
+
+export async function AnalyticsSection() {
+  const [series, campaigns] = await Promise.all([getActivitySeries(30), getCampaignsPerformance()]);
+  const totals = series.reduce(
+    (a, d) => ({ companies: a.companies + d.companies, opportunities: a.opportunities + d.opportunities, sent: a.sent + d.sent, replies: a.replies + d.replies }),
+    { companies: 0, opportunities: 0, sent: 0, replies: 0 },
+  );
+  const legend = [
+    { label: "شركات", value: totals.companies, color: "#6366f1", icon: Building2 },
+    { label: "فرص", value: totals.opportunities, color: "#0ea5e9", icon: Target },
+    { label: "مُرسلة", value: totals.sent, color: "#f59e0b", icon: Send },
+    { label: "ردود", value: totals.replies, color: "#10b981", icon: MessageSquare },
+  ];
+
+  return (
+    <div>
+      <Card className="mb-5 overflow-hidden">
+        <CardHeader className="border-b border-border/60">
+          <CardTitle className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" />النشاط · آخر ٣٠ يوماً</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
+            {legend.map((l) => (
+              <div key={l.label} className="rounded-xl border border-border/70 bg-card px-3.5 py-2.5">
+                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <span className="size-2 rounded-full" style={{ background: l.color }} />{l.label}
+                </div>
+                <div className="mt-1 text-2xl font-extrabold tabular-nums" style={{ color: l.color }}>{l.value}</div>
+              </div>
+            ))}
+          </div>
+          <TrendChart
+            series={[
+              { label: "شركات", color: "#6366f1", values: series.map((d) => d.companies) },
+              { label: "فرص", color: "#0ea5e9", values: series.map((d) => d.opportunities) },
+              { label: "مُرسلة", color: "#f59e0b", values: series.map((d) => d.sent) },
+              { label: "ردود", color: "#10b981", values: series.map((d) => d.replies) },
+            ]}
+          />
+        </CardContent>
+      </Card>
+
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b border-border/60">
+          <CardTitle className="flex items-center gap-2"><Megaphone className="size-4 text-primary" />أداء الحملات</CardTitle>
+        </CardHeader>
+        <CardContent className="p-0">
+          {campaigns.length ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-[11px] text-muted-foreground bg-muted/40">
+                    <th className="text-right font-semibold px-4 py-3">الحملة</th>
+                    <th className="text-center font-semibold px-3 py-3">شركات</th>
+                    <th className="text-center font-semibold px-3 py-3">فرص</th>
+                    <th className="text-center font-semibold px-3 py-3">مؤهّلة</th>
+                    <th className="text-center font-semibold px-3 py-3">تواصل</th>
+                    <th className="text-center font-semibold px-3 py-3">ردّ</th>
+                    <th className="text-center font-semibold px-3 py-3">مكسوبة</th>
+                    <th className="text-center font-semibold px-3 py-3">نسبة الرد</th>
+                    <th className="text-left font-semibold px-4 py-3">pipeline</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  {campaigns.map((c) => (
+                    <tr key={c.id} className="transition-colors hover:bg-accent/40">
+                      <td className="px-4 py-3">
+                        <Link href={`/campaigns/${c.id}`} className="inline-flex items-center gap-2 font-semibold hover:text-primary transition-colors">
+                          <span className="truncate max-w-[220px]">{c.name}</span>
+                          <CampaignStatusBadge status={c.status} />
+                        </Link>
+                      </td>
+                      <td className="px-3 py-3 text-center tabular-nums">{c.companies}</td>
+                      <td className="px-3 py-3 text-center tabular-nums">{c.opportunities}</td>
+                      <td className="px-3 py-3 text-center tabular-nums">{c.qualified}</td>
+                      <td className="px-3 py-3 text-center tabular-nums">{c.contacted}</td>
+                      <td className="px-3 py-3 text-center tabular-nums">{c.replied}</td>
+                      <td className="px-3 py-3 text-center tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">{c.won}</td>
+                      <td className="px-3 py-3 text-center tabular-nums">
+                        <span className="inline-flex items-center rounded-md bg-primary/10 px-1.5 text-primary font-semibold">{c.replyRate}٪</span>
+                      </td>
+                      <td className="px-4 py-3 text-left tabular-nums text-muted-foreground">{k(c.pipeline)} ر.س</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="p-6"><EmptyState icon={<Megaphone className="size-6" />} title="لا حملات بعد" description="أنشئ حملة لتبدأ مقارنة الأداء." /></div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
