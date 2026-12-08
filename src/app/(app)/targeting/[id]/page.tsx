@@ -139,7 +139,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
   );
 
   return (
-    <div>
+    <div className="animate-in">
       <Link href="/targeting" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4">
         <ArrowRight className="size-4" />عودة إلى الشركات
       </Link>

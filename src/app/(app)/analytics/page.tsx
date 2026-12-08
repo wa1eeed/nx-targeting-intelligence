@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, Megaphone } from "lucide-react";
+import { BarChart3, Megaphone, Building2, Target, Send, MessageSquare } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { TrendChart } from "@/components/trend-chart";
@@ -18,25 +18,39 @@ export default async function AnalyticsPage() {
     { companies: 0, opportunities: 0, sent: 0, replies: 0 },
   );
 
+  const legend = [
+    { label: "شركات", value: totals.companies, color: "#6366f1", icon: Building2 },
+    { label: "فرص", value: totals.opportunities, color: "#0ea5e9", icon: Target },
+    { label: "مُرسلة", value: totals.sent, color: "#f59e0b", icon: Send },
+    { label: "ردود", value: totals.replies, color: "#10b981", icon: MessageSquare },
+  ];
+
   return (
-    <div>
+    <div className="animate-in">
       <PageHeader
         icon={<BarChart3 className="size-5" />}
         title="التحليلات"
-        description="اتجاه النشاط خلال 30 يوماً ومقارنة أداء الحملات — لتعرف ما ينجح وأين تضاعف الجهد."
+        description="اتجاه النشاط خلال ٣٠ يوماً ومقارنة أداء الحملات — لتعرف ما ينجح وأين تضاعف الجهد."
       />
 
-      <Card className="mb-5">
-        <CardHeader className="flex-row items-center justify-between">
-          <CardTitle className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" />النشاط · آخر 30 يوماً</CardTitle>
-          <div className="hidden sm:flex items-center gap-4 text-[11px] text-muted-foreground tabular-nums">
-            <span>شركات {totals.companies}</span>
-            <span>فرص {totals.opportunities}</span>
-            <span>مُرسلة {totals.sent}</span>
-            <span>ردود {totals.replies}</span>
-          </div>
+      <Card className="mb-5 overflow-hidden">
+        <CardHeader className="border-b border-border/60">
+          <CardTitle className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" />النشاط · آخر ٣٠ يوماً</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
+            {legend.map((l) => {
+              const Icon = l.icon;
+              return (
+                <div key={l.label} className="rounded-xl border border-border/70 bg-card px-3.5 py-2.5">
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span className="size-2 rounded-full" style={{ background: l.color }} />{l.label}
+                  </div>
+                  <div className="mt-1 text-2xl font-extrabold tabular-nums" style={{ color: l.color }}>{l.value}</div>
+                </div>
+              );
+            })}
+          </div>
           <TrendChart
             series={[
               { label: "شركات", color: "#6366f1", values: series.map((d) => d.companies) },
@@ -48,8 +62,8 @@ export default async function AnalyticsPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b border-border/60">
           <CardTitle className="flex items-center gap-2"><Megaphone className="size-4 text-primary" />أداء الحملات</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -58,34 +72,36 @@ export default async function AnalyticsPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-[11px] text-muted-foreground bg-muted/40">
-                    <th className="text-right font-medium px-4 py-2.5">الحملة</th>
-                    <th className="text-center font-medium px-3 py-2.5">شركات</th>
-                    <th className="text-center font-medium px-3 py-2.5">فرص</th>
-                    <th className="text-center font-medium px-3 py-2.5">مؤهّلة</th>
-                    <th className="text-center font-medium px-3 py-2.5">تواصل</th>
-                    <th className="text-center font-medium px-3 py-2.5">ردّ</th>
-                    <th className="text-center font-medium px-3 py-2.5">مكسوبة</th>
-                    <th className="text-center font-medium px-3 py-2.5">نسبة الرد</th>
-                    <th className="text-left font-medium px-4 py-2.5">pipeline</th>
+                    <th className="text-right font-semibold px-4 py-3">الحملة</th>
+                    <th className="text-center font-semibold px-3 py-3">شركات</th>
+                    <th className="text-center font-semibold px-3 py-3">فرص</th>
+                    <th className="text-center font-semibold px-3 py-3">مؤهّلة</th>
+                    <th className="text-center font-semibold px-3 py-3">تواصل</th>
+                    <th className="text-center font-semibold px-3 py-3">ردّ</th>
+                    <th className="text-center font-semibold px-3 py-3">مكسوبة</th>
+                    <th className="text-center font-semibold px-3 py-3">نسبة الرد</th>
+                    <th className="text-left font-semibold px-4 py-3">pipeline</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="divide-y divide-border/60">
                   {campaigns.map((c) => (
-                    <tr key={c.id} className="hover:bg-accent/40 transition-colors">
-                      <td className="px-4 py-2.5">
-                        <Link href={`/campaigns/${c.id}`} className="hover:text-primary font-medium inline-flex items-center gap-2">
+                    <tr key={c.id} className="transition-colors hover:bg-accent/40">
+                      <td className="px-4 py-3">
+                        <Link href={`/campaigns/${c.id}`} className="inline-flex items-center gap-2 font-semibold hover:text-primary transition-colors">
                           <span className="truncate max-w-[220px]">{c.name}</span>
                           <CampaignStatusBadge status={c.status} />
                         </Link>
                       </td>
-                      <td className="px-3 py-2.5 text-center tabular-nums">{c.companies}</td>
-                      <td className="px-3 py-2.5 text-center tabular-nums">{c.opportunities}</td>
-                      <td className="px-3 py-2.5 text-center tabular-nums">{c.qualified}</td>
-                      <td className="px-3 py-2.5 text-center tabular-nums">{c.contacted}</td>
-                      <td className="px-3 py-2.5 text-center tabular-nums">{c.replied}</td>
-                      <td className="px-3 py-2.5 text-center tabular-nums">{c.won}</td>
-                      <td className="px-3 py-2.5 text-center tabular-nums">{c.replyRate}٪</td>
-                      <td className="px-4 py-2.5 text-left tabular-nums text-muted-foreground">{k(c.pipeline)} ر.س</td>
+                      <td className="px-3 py-3 text-center tabular-nums">{c.companies}</td>
+                      <td className="px-3 py-3 text-center tabular-nums">{c.opportunities}</td>
+                      <td className="px-3 py-3 text-center tabular-nums">{c.qualified}</td>
+                      <td className="px-3 py-3 text-center tabular-nums">{c.contacted}</td>
+                      <td className="px-3 py-3 text-center tabular-nums">{c.replied}</td>
+                      <td className="px-3 py-3 text-center tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">{c.won}</td>
+                      <td className="px-3 py-3 text-center tabular-nums">
+                        <span className="inline-flex items-center rounded-md bg-primary/10 px-1.5 text-primary font-semibold">{c.replyRate}٪</span>
+                      </td>
+                      <td className="px-4 py-3 text-left tabular-nums text-muted-foreground">{k(c.pipeline)} ر.س</td>
                     </tr>
                   ))}
                 </tbody>

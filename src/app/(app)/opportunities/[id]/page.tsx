@@ -85,7 +85,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
   ].sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime());
 
   return (
-    <div>
+    <div className="animate-in">
       <Link href="/opportunities" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4">
         <ArrowRight className="size-4" />
         عودة إلى الفرص
@@ -103,7 +103,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         }
       />
 
-      <div className="flex items-center gap-2 flex-wrap -mt-2 mb-6">
+      <div className="flex items-center gap-2 flex-wrap rounded-2xl border border-border/70 bg-card/60 px-3.5 py-2.5 -mt-2 mb-6 card-elev">
         {o.company ? (
           <Link
             href={`/targeting/${o.companyId}`}

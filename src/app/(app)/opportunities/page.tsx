@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Target, Search, Columns3, Building2, X } from "lucide-react";
+import { Target, Search, Columns3, Building2, X, CalendarClock, Clock, Megaphone, ArrowLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { OpportunityStatusBadge, PriorityBadge, OutreachBadge } from "@/lib/labels";
-import { timeAgo } from "@/lib/utils";
+import { Timestamp } from "@/components/ui/timestamp";
 import { listOpportunities } from "@/lib/services/opportunities";
 import { listCampaigns } from "@/lib/services/campaigns";
 import { getCompany } from "@/lib/services/companies";
@@ -13,6 +13,13 @@ import { outreachTiming, followupRecommendation } from "@/lib/outreach";
 import { DeleteOpportunity } from "./[id]/opportunity-actions";
 
 export const dynamic = "force-dynamic";
+
+const priorityAccent: Record<string, string> = {
+  Urgent: "bg-destructive",
+  High: "bg-amber-500",
+  Medium: "bg-primary",
+  Low: "bg-muted-foreground/40",
+};
 
 export default async function OpportunitiesPage({
   searchParams,
@@ -34,33 +41,55 @@ export default async function OpportunitiesPage({
     searchParams.companyId ? getCompany(searchParams.companyId) : Promise.resolve(null),
   ]);
 
+  // Derived summary from the loaded rows.
+  const rows = items.map((o) => {
+    const timing = outreachTiming((o as any).emails);
+    const rec = followupRecommendation({ status: o.status, followupAt: o.followupAt, daysSince: timing.daysSince, awaitingReply: timing.awaitingReply });
+    return { o, timing, rec };
+  });
+  const awaiting = rows.filter((r) => r.timing.awaitingReply).length;
+  const dueCount = rows.filter((r) => r.rec?.tone === "due" || r.rec?.tone === "cold").length;
+  const pipelineValue = items.reduce((s, o) => s + (o.estimatedValue || 0), 0);
+
   return (
-    <div>
+    <div className="animate-in">
       <PageHeader
         icon={<Target className="size-5" />}
         title="الفرص"
         description="كل الفرص المؤهّلة في مكان واحد — افرز، صفِّ، وافتح أي فرصة لإدارتها بالتفصيل."
         action={
-          <div className="flex items-center gap-2">
-            <Link href="/opportunities?followupDue=1" className="text-xs font-medium rounded-full border border-primary/40 text-primary px-3 py-1.5 hover:bg-primary/10 transition-colors">
-              متابعات مستحقّة
-            </Link>
-            <Link href="/opportunities?status=Contacted" className="text-xs font-medium rounded-full border border-amber-500/40 text-amber-600 dark:text-amber-400 px-3 py-1.5 hover:bg-amber-500/10 transition-colors">
-              بانتظار الرد
-            </Link>
-            <Button asChild variant="outline">
-              <Link href="/opportunities/board"><Columns3 className="size-4" />لوحة Pipeline</Link>
-            </Button>
-          </div>
+          <Button asChild variant="outline">
+            <Link href="/opportunities/board"><Columns3 className="size-4" />لوحة Pipeline</Link>
+          </Button>
         }
       />
 
+      {/* Summary strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
+        <div className="rounded-2xl border border-border/70 bg-card p-3.5 card-elev">
+          <div className="text-2xl font-extrabold tabular-nums">{total}</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">إجمالي الفرص</div>
+        </div>
+        <Link href="/opportunities?status=Contacted" className="rounded-2xl border border-border/70 bg-card p-3.5 card-elev card-hover press">
+          <div className="text-2xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">{awaiting}</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5 inline-flex items-center gap-1"><Clock className="size-3" />بانتظار الرد</div>
+        </Link>
+        <Link href="/opportunities?followupDue=1" className="rounded-2xl border border-border/70 bg-card p-3.5 card-elev card-hover press">
+          <div className="text-2xl font-extrabold tabular-nums text-primary">{dueCount}</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5 inline-flex items-center gap-1"><CalendarClock className="size-3" />تحتاج متابعة</div>
+        </Link>
+        <div className="rounded-2xl border border-border/70 bg-card p-3.5 card-elev">
+          <div className="text-2xl font-extrabold tabular-nums">{Math.round(pipelineValue / 1000)}<span className="text-sm font-bold text-muted-foreground">k ر.س</span></div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">قيمة المعروضة</div>
+        </div>
+      </div>
+
       {company ? (
-        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-2.5">
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/5 px-4 py-2.5">
           <div className="flex items-center gap-2 text-sm min-w-0">
             <Building2 className="size-4 text-primary shrink-0" />
             <span className="text-muted-foreground shrink-0">فرص شركة:</span>
-            <Link href={`/targeting/${company.id}`} className="font-medium truncate hover:text-primary hover:underline">
+            <Link href={`/targeting/${company.id}`} className="font-semibold truncate hover:text-primary hover:underline">
               {company.nameAr || company.nameEn}
             </Link>
           </div>
@@ -70,12 +99,13 @@ export default async function OpportunitiesPage({
         </div>
       ) : null}
 
-      <Card className="mb-4">
+      {/* Filter toolbar */}
+      <Card className="mb-5">
         <CardContent className="pt-4">
           <form method="get" className="flex flex-wrap items-end gap-2">
             {searchParams.companyId ? <input type="hidden" name="companyId" value={searchParams.companyId} /> : null}
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+              <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
               <Input name="q" defaultValue={searchParams.q} placeholder="ابحث بالاحتياج أو اسم الشركة" className="pr-9" />
             </div>
             <Select name="status" defaultValue={searchParams.status ?? ""} className="w-auto">
@@ -112,81 +142,82 @@ export default async function OpportunitiesPage({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardContent className="p-0">
-          {items.length ? (
-            <div className="divide-y divide-border">
-              <div className="hidden md:flex items-center gap-3 px-4 py-2.5 text-[11px] text-muted-foreground font-medium bg-muted/40">
-                <span className="flex-1">الفرصة / الشركة</span>
-                <span className="w-14 text-center">التأهيل</span>
-                <span className="w-20 text-center">الأولوية</span>
-                <span className="w-24 text-center">الحالة</span>
-                <span className="w-24 text-left">القيمة</span>
-                <span className="w-20 text-left">آخر تحديث</span>
-                <span className="w-8" />
-              </div>
-              {items.map((o) => {
-                const timing = outreachTiming((o as any).emails);
-                const rec = followupRecommendation({ status: o.status, followupAt: o.followupAt, daysSince: timing.daysSince, awaitingReply: timing.awaitingReply });
-                return (
-                <div key={o.id} className="flex items-center gap-3 px-4 py-3 hover:bg-accent transition-colors">
-                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <div className="flex-1 min-w-0">
-                      <Link href={`/opportunities/${o.id}`} className="block">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium truncate">{o.need}</span>
-                          <span className="shrink-0"><OutreachBadge company={o.company} emails={(o as any).emails} /></span>
-                          {timing.awaitingReply ? (
-                            <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 text-[11px]">
-                              بانتظار الرد · {timing.daysSince}ي
-                            </span>
-                          ) : null}
-                          {rec ? (
-                            <span className={`shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${rec.tone === "cold" ? "bg-destructive/15 text-destructive" : rec.tone === "due" ? "bg-primary/15 text-primary" : "bg-amber-500/15 text-amber-600 dark:text-amber-400"}`}>
-                              {rec.label}
-                            </span>
-                          ) : null}
-                        </div>
-                      </Link>
-                      <div className="text-xs text-muted-foreground truncate flex items-center gap-1">
-                        <Building2 className="size-3 shrink-0 text-muted-foreground/70" />
-                        {o.companyId ? (
-                          <Link href={`/targeting/${o.companyId}`} className="hover:text-primary hover:underline truncate">{o.company?.nameAr || o.company?.nameEn || "—"}</Link>
-                        ) : (
-                          <span className="truncate">{o.company?.nameAr || o.company?.nameEn || "—"}</span>
-                        )}
-                        {o.campaign ? <span className="text-muted-foreground/70 truncate">· {o.campaign.name}</span> : null}
-                      </div>
-                    </div>
-                    <Link href={`/opportunities/${o.id}`} className="flex items-center gap-3">
-                      <span className="w-14 text-center text-sm tabular-nums">{o.qualificationScore}٪</span>
-                      <span className="hidden sm:flex w-20 justify-center"><PriorityBadge priority={o.priority} /></span>
-                      <span className="w-24 flex justify-center"><OpportunityStatusBadge status={o.status} /></span>
-                      <span className="hidden sm:block w-24 text-left text-xs tabular-nums text-muted-foreground">
-                        {o.estimatedValue ? `${o.estimatedValue.toLocaleString("en")} ${o.currency || ""}` : "—"}
+      {/* Rows */}
+      {rows.length ? (
+        <div className="space-y-2">
+          {rows.map(({ o, timing, rec }) => (
+            <div
+              key={o.id}
+              className="group relative flex items-center gap-3 overflow-hidden rounded-2xl border border-border/70 bg-card pe-3 ps-4 py-3 card-elev card-hover"
+            >
+              <span className={`absolute inset-y-0 start-0 w-1 ${priorityAccent[o.priority] ?? "bg-border"}`} />
+
+              {/* Score ring */}
+              <Link href={`/opportunities/${o.id}`} className="shrink-0">
+                <span className="relative flex size-11 items-center justify-center rounded-xl bg-primary/8 text-primary ring-1 ring-primary/15">
+                  <span className="text-sm font-extrabold tabular-nums">{o.qualificationScore}</span>
+                  <span className="absolute -bottom-1 text-[8px] text-muted-foreground">٪</span>
+                </span>
+              </Link>
+
+              <div className="min-w-0 flex-1">
+                <Link href={`/opportunities/${o.id}`} className="block">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{o.need}</span>
+                    <OutreachBadge company={o.company} emails={(o as any).emails} />
+                    {timing.awaitingReply ? (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/12 text-amber-600 dark:text-amber-400 px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ring-amber-500/20">
+                        بانتظار الرد · {timing.daysSince}ي
                       </span>
-                      <span className="hidden sm:block w-20 text-left text-[11px] text-muted-foreground" title={new Date(o.updatedAt).toISOString()}>
-                        {timeAgo(o.updatedAt)}
+                    ) : null}
+                    {rec ? (
+                      <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${rec.tone === "cold" ? "bg-destructive/12 text-destructive ring-destructive/20" : rec.tone === "due" ? "bg-primary/10 text-primary ring-primary/15" : "bg-amber-500/12 text-amber-600 dark:text-amber-400 ring-amber-500/20"}`}>
+                        {rec.label}
                       </span>
-                    </Link>
+                    ) : null}
                   </div>
-                  <DeleteOpportunity id={o.id} />
+                </Link>
+                <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
+                  <Building2 className="size-3 shrink-0 text-muted-foreground/70" />
+                  {o.companyId ? (
+                    <Link href={`/targeting/${o.companyId}`} className="hover:text-primary hover:underline truncate">{o.company?.nameAr || o.company?.nameEn || "—"}</Link>
+                  ) : (
+                    <span className="truncate">{o.company?.nameAr || o.company?.nameEn || "—"}</span>
+                  )}
+                  {o.campaign ? (
+                    <span className="inline-flex items-center gap-0.5 text-muted-foreground/70 truncate"><Megaphone className="size-3" />{o.campaign.name}</span>
+                  ) : null}
                 </div>
-                );
-              })}
+              </div>
+
+              {/* Meta cluster */}
+              <Link href={`/opportunities/${o.id}`} className="hidden sm:flex items-center gap-2.5 shrink-0">
+                <PriorityBadge priority={o.priority} />
+                <OpportunityStatusBadge status={o.status} />
+                <span className="w-24 text-left text-xs tabular-nums text-muted-foreground">
+                  {o.estimatedValue ? `${o.estimatedValue.toLocaleString("en")} ${o.currency || ""}` : "—"}
+                </span>
+                <Timestamp value={o.updatedAt} className="w-20 text-left text-[11px] text-muted-foreground" />
+              </Link>
+
+              <ArrowLeft className="hidden lg:block size-4 text-muted-foreground/30 group-hover:text-primary group-hover:-translate-x-0.5 transition-all shrink-0" />
+              <DeleteOpportunity id={o.id} />
             </div>
-          ) : (
-            <div className="p-6">
-              <EmptyState
-                icon={<Target className="size-6" />}
-                title="لا توجد فرص مطابقة"
-                description="غيّر الفلاتر، أو كلّف Claude بجولة بحث لتسجيل فرص مؤهلة."
-              />
-            </div>
-          )}
-        </CardContent>
-      </Card>
-      <p className="text-xs text-muted-foreground mt-3">{total} فرصة</p>
+          ))}
+        </div>
+      ) : (
+        <Card>
+          <CardContent className="p-6">
+            <EmptyState
+              icon={<Target className="size-6" />}
+              title="لا توجد فرص مطابقة"
+              description="غيّر الفلاتر، أو كلّف Claude بجولة بحث لتسجيل فرص مؤهلة جديدة."
+            />
+          </CardContent>
+        </Card>
+      )}
+
+      <p className="text-xs text-muted-foreground mt-4">عرض {rows.length} من {total} فرصة</p>
     </div>
   );
 }

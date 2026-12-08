@@ -6,6 +6,7 @@ import { DraftEditor } from "./draft-editor";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { EmailStatusBadge, deliveryEventLabel } from "@/lib/labels";
 import { Timestamp } from "@/components/ui/timestamp";
+import { EmailPipeline } from "@/components/ui/email-pipeline";
 import { formatDateTime, timeAgo } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
 import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
@@ -71,7 +72,7 @@ export default async function MessagesPage() {
             </CardHeader>
             <CardContent>
               {outbound.length ? (
-                <div className="divide-y divide-border">
+                <div className="space-y-2">
                   {outbound.map((e) => {
                     const assets = effectiveEmailAssets(e);
                     const media = assets.media;
@@ -79,10 +80,10 @@ export default async function MessagesPage() {
                     const events = Array.isArray(e.deliveryEvents) ? (e.deliveryEvents as any[]) : [];
                     const hasAnalysis = e.languageReason || e.companyAnalysis || e.formatRationale || e.targetingAdvice;
                     return (
-                      <div key={e.id} className="py-3">
+                      <div key={e.id} className="animate-in rounded-xl border border-border/60 bg-card/40 p-3 hover:border-border transition-colors">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <div className="text-sm font-medium">{e.subject}</div>
+                            <div className="text-sm font-semibold">{e.subject}</div>
                             <div className="text-[11px] text-muted-foreground flex items-center gap-1" dir="ltr"><span>{e.toEmail}</span><span>·</span><Timestamp value={e.createdAt} /><span>·</span><span>{e.language === "en" ? "EN" : "عربي"}</span></div>
                             {e.company ? (
                               <div className="text-[11px] text-muted-foreground">
@@ -103,6 +104,8 @@ export default async function MessagesPage() {
                             </div>
                           </div>
                         </div>
+
+                        <div className="mt-2.5"><EmailPipeline status={e.status} /></div>
 
                         {media.length ? (
                           <div className="flex flex-wrap gap-2 mt-2">
@@ -174,13 +177,13 @@ export default async function MessagesPage() {
             </CardHeader>
             <CardContent>
               {inbound.length ? (
-                <div className="divide-y divide-border">
+                <div className="space-y-2">
                   {inbound.map((e) => (
-                    <div key={e.id} className="py-3">
+                    <div key={e.id} className="animate-in rounded-xl border-s-2 border-s-emerald-500/50 border border-border/60 bg-emerald-500/[0.03] p-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="text-sm font-medium truncate">{e.subject || "(بلا موضوع)"}</div>
-                          <div className="text-[11px] text-muted-foreground truncate" dir="ltr">{e.fromEmail}{e.company ? ` · ${e.company.nameAr || e.company.nameEn}` : ""} · {formatDateTime(e.receivedAt)}</div>
+                          <div className="text-sm font-semibold truncate">{e.subject || "(بلا موضوع)"}</div>
+                          <div className="text-[11px] text-muted-foreground truncate flex items-center gap-1" dir="ltr"><span>{e.fromEmail}</span>{e.company ? <span>· {e.company.nameAr || e.company.nameEn}</span> : null}<span>·</span><Timestamp value={e.receivedAt} /></div>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                           {e.opportunityId ? (
@@ -216,11 +219,11 @@ export default async function MessagesPage() {
             </CardHeader>
             <CardContent>
               {suppressions.length ? (
-                <ul className="space-y-2">
+                <ul className="space-y-1.5">
                   {suppressions.map((s) => (
-                    <li key={s.id} className="text-sm flex items-center justify-between gap-2">
-                      <span dir="ltr" className="truncate">{s.email}</span>
-                      <span className="text-[11px] text-muted-foreground shrink-0">{s.reason || "يدوي"}</span>
+                    <li key={s.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-2.5 py-1.5 text-sm">
+                      <span dir="ltr" className="truncate font-medium">{s.email}</span>
+                      <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-[10px] font-semibold shrink-0">{s.reason || "يدوي"}</span>
                     </li>
                   ))}
                 </ul>

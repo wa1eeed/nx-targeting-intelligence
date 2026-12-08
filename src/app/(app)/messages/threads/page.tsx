@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { EmailStatusBadge } from "@/lib/labels";
-import { formatDateTime, timeAgo } from "@/lib/utils";
+import { Timestamp } from "@/components/ui/timestamp";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -64,19 +64,19 @@ export default async function ThreadsPage() {
       {list.length ? (
         <div className="space-y-4">
           {list.map((t) => (
-            <Card key={t.key}>
+            <Card key={t.key} className="animate-in">
               <CardContent className="pt-5">
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Building2 className="size-4 text-primary shrink-0" />
+                <div className="flex items-center justify-between gap-2 mb-3.5 pb-3 border-b border-border/60">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/10"><Building2 className="size-4" /></span>
                     {t.companyId ? (
-                      <Link href={`/targeting/${t.companyId}`} className="text-sm font-semibold hover:text-primary truncate">{t.title}</Link>
+                      <Link href={`/targeting/${t.companyId}`} className="text-sm font-bold hover:text-primary truncate">{t.title}</Link>
                     ) : (
-                      <span dir="ltr" className="text-sm font-semibold truncate">{t.title}</span>
+                      <span dir="ltr" className="text-sm font-bold truncate">{t.title}</span>
                     )}
                     <Badge variant="muted">{t.msgs.length} رسالة</Badge>
                   </div>
-                  <span className="text-[11px] text-muted-foreground shrink-0">{timeAgo(t.msgs[t.msgs.length - 1].at)}</span>
+                  <Timestamp value={t.msgs[t.msgs.length - 1].at} className="text-[11px] text-muted-foreground shrink-0" />
                 </div>
 
                 <div className="space-y-2.5">
@@ -85,13 +85,13 @@ export default async function ThreadsPage() {
                     const text = m.body.replace(/<[^>]+>/g, " ").trim();
                     return (
                       <div key={m.id} className={inbound ? "flex justify-start" : "flex justify-end"}>
-                        <div className={`max-w-[85%] rounded-xl px-3.5 py-2.5 border ${inbound ? "bg-muted/50 border-border" : "bg-primary/5 border-primary/20"}`}>
-                          <div className="flex items-center gap-2 mb-0.5">
-                            <span className="text-[11px] font-medium">{inbound ? "وارد" : "صادر"}</span>
+                        <div className={`max-w-[85%] px-3.5 py-2.5 border shadow-xs ${inbound ? "bg-emerald-500/[0.05] border-emerald-500/20 rounded-2xl rounded-bl-md" : "bg-primary/[0.06] border-primary/15 rounded-2xl rounded-br-md"}`}>
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className={`inline-flex items-center gap-1 text-[10px] font-bold ${inbound ? "text-emerald-600 dark:text-emerald-400" : "text-primary"}`}>{inbound ? "وارد ←" : "→ صادر"}</span>
                             {!inbound ? <EmailStatusBadge status={m.status} /> : null}
-                            <span className="text-[10px] text-muted-foreground" title={new Date(m.at).toISOString()}>{formatDateTime(m.at)}</span>
+                            <Timestamp value={m.at} className="text-[10px] text-muted-foreground" />
                           </div>
-                          <div className="text-sm font-medium">{m.subject}</div>
+                          <div className="text-sm font-semibold">{m.subject}</div>
                           {text ? <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2 leading-relaxed">{text.slice(0, 220)}</p> : null}
                         </div>
                       </div>

@@ -49,7 +49,7 @@ export default async function CampaignDetail({ params }: { params: { id: string 
   const repliedStage = metrics.oppStages.find((s) => s.key === "replied")?.count ?? 0;
 
   return (
-    <div>
+    <div className="animate-in">
       <Link href="/campaigns" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4">
         <ArrowRight className="size-4" />
         عودة إلى الحملات

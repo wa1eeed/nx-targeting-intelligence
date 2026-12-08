@@ -40,7 +40,7 @@ export default async function SettingsPage() {
   const doneCount = checklist.filter((i) => i.done).length;
 
   return (
-    <div>
+    <div className="animate-in">
       <PageHeader
         icon={<SettingsIcon className="size-5" />}
         title="الإعدادات والمعرفة التجارية"
@@ -48,11 +48,14 @@ export default async function SettingsPage() {
       />
 
       {doneCount < checklist.length ? (
-        <Card className="mb-5 border-primary/30">
+        <Card className="mb-5 border-primary/20 bg-primary/[0.02]">
           <CardContent className="pt-5">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-semibold">قائمة الإعداد الأولي</span>
-              <span className="text-xs text-muted-foreground">{doneCount} من {checklist.length}</span>
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="text-sm font-bold">قائمة الإعداد الأولي</span>
+              <span className="text-xs font-semibold text-muted-foreground tabular-nums">{doneCount} من {checklist.length}</span>
+            </div>
+            <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full grad-bg transition-all" style={{ width: `${(doneCount / checklist.length) * 100}%` }} />
             </div>
             <div className="grid sm:grid-cols-2 gap-2.5">
               {checklist.map((i, idx) => {

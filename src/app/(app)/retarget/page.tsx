@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { RotateCcw, Flame, Clock, Target, PlayCircle, CalendarClock, PauseCircle } from "lucide-react";
+import { RotateCcw, Flame, Clock, Target, PlayCircle, CalendarClock, PauseCircle, Zap, FileEdit } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader, EmptyState } from "@/components/page-header";
@@ -22,8 +22,6 @@ export default async function RetargetPage() {
     }),
   ]);
 
-  // Cold / awaiting-reply opportunities (derived), excluding those already in the
-  // journey-due list so each opportunity shows once in the most actionable place.
   const dueOppIds = new Set(journeyDue.map((d) => d.opportunityId));
   const needAttention = opps
     .map((o) => {
@@ -43,29 +41,41 @@ export default async function RetargetPage() {
     });
 
   return (
-    <div>
+    <div className="animate-in">
       <PageHeader
         icon={<RotateCcw className="size-5" />}
         title="إعادة الاستهداف"
         description="طابور واحد للفرص التي تحتاج تحريكاً: خطوات مسار مستحقّة، فرص باردة، وبانتظار رد — حرّكها بضغطة."
       />
 
+      <div className="grid grid-cols-2 gap-3 mb-6">
+        <div className="rounded-2xl border border-primary/20 bg-primary/[0.04] px-4 py-3 card-elev">
+          <div className="text-2xl font-extrabold tabular-nums text-primary">{journeyDue.length}</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">خطوات مسار مستحقّة</div>
+        </div>
+        <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] px-4 py-3 card-elev">
+          <div className="text-2xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">{needAttention.length}</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">تحتاج متابعة/إعادة استهداف</div>
+        </div>
+      </div>
+
       <Card className="mb-5">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><PlayCircle className="size-4 text-primary" />خطوات المسار المستحقّة ({journeyDue.length})</CardTitle>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2"><PlayCircle className="size-4 text-primary" />خطوات المسار المستحقّة</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0">
           {journeyDue.length ? (
-            <div className="divide-y divide-border">
+            <div className="space-y-2">
               {journeyDue.map((d) => (
-                <div key={`${d.opportunityId}-${d.step.id}`} className="py-3 flex items-center justify-between gap-3 flex-wrap">
+                <div key={`${d.opportunityId}-${d.step.id}`} className="flex items-center justify-between gap-3 flex-wrap rounded-xl border border-border/60 bg-muted/20 px-3.5 py-3">
                   <div className="min-w-0">
-                    <Link href={`/opportunities/${d.opportunityId}`} className="text-sm font-medium hover:text-primary hover:underline">{d.company}</Link>
-                    <div className="text-[11px] text-muted-foreground flex items-center gap-2 flex-wrap mt-0.5">
+                    <Link href={`/opportunities/${d.opportunityId}`} className="text-sm font-semibold hover:text-primary transition-colors">{d.company}</Link>
+                    <div className="mt-1 flex items-center gap-2 flex-wrap text-[11px] text-muted-foreground">
                       <span className="inline-flex items-center gap-1"><Clock className="size-3" />{d.reason} · منذ {d.daysSince}ي</span>
                       <span>· {d.campaign}</span>
                       <span className="rounded-full bg-muted px-2 py-0.5">{d.step.name || JOURNEY_TRIGGER_LABEL[d.step.trigger.on]}</span>
-                      <span className={`rounded-full px-2 py-0.5 ${d.step.action === "auto_send" ? "bg-primary/15 text-primary" : "bg-amber-500/15 text-amber-600 dark:text-amber-400"}`}>
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${d.step.action === "auto_send" ? "bg-primary/12 text-primary" : "bg-amber-500/12 text-amber-600 dark:text-amber-400"}`}>
+                        {d.step.action === "auto_send" ? <Zap className="size-3" /> : <FileEdit className="size-3" />}
                         {d.step.action === "auto_send" ? "إرسال آلي" : "للمراجعة"}
                       </span>
                     </div>
@@ -85,24 +95,24 @@ export default async function RetargetPage() {
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Flame className="size-4 text-primary" />تحتاج متابعة أو إعادة استهداف ({needAttention.length})</CardTitle>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2"><Flame className="size-4 text-amber-500" />تحتاج متابعة أو إعادة استهداف</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0">
           {needAttention.length ? (
-            <div className="divide-y divide-border">
+            <div className="divide-y divide-border/60">
               {needAttention.map(({ o, timing, rec }) => (
-                <div key={o.id} className="py-3 flex items-center justify-between gap-3 flex-wrap">
+                <div key={o.id} className="flex items-center justify-between gap-3 flex-wrap py-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <Link href={`/opportunities/${o.id}`} className="text-sm font-medium hover:text-primary hover:underline truncate">{o.need}</Link>
+                      <Link href={`/opportunities/${o.id}`} className="text-sm font-semibold hover:text-primary transition-colors truncate">{o.need}</Link>
                       <OpportunityStatusBadge status={o.status} />
                       <PriorityBadge priority={o.priority} />
                       {rec ? (
-                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${rec.tone === "cold" ? "bg-destructive/15 text-destructive" : rec.tone === "due" ? "bg-primary/15 text-primary" : "bg-amber-500/15 text-amber-600 dark:text-amber-400"}`}>{rec.label}</span>
+                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${rec.tone === "cold" ? "bg-destructive/12 text-destructive" : rec.tone === "due" ? "bg-primary/12 text-primary" : "bg-amber-500/12 text-amber-600 dark:text-amber-400"}`}>{rec.label}</span>
                       ) : null}
                     </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">
+                    <div className="text-[11px] text-muted-foreground mt-1">
                       {o.company?.nameAr || o.company?.nameEn}
                       {o.campaign ? ` · ${o.campaign.name}` : ""}
                       {timing.awaitingReply ? ` · بانتظار الرد منذ ${timing.daysSince}ي` : ""}

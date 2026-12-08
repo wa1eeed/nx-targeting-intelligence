@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowRight, Pencil } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
 import { CampaignForm } from "../../campaign-form";
@@ -9,8 +11,11 @@ export default async function EditCampaignPage({ params }: { params: { id: strin
   const campaign = await prisma.campaign.findUnique({ where: { id: params.id } });
   if (!campaign) notFound();
   return (
-    <div>
-      <PageHeader title="تعديل الحملة" description={campaign.name} />
+    <div className="mx-auto max-w-3xl">
+      <Link href={`/campaigns/${campaign.id}`} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4">
+        <ArrowRight className="size-4" />عودة إلى الحملة
+      </Link>
+      <PageHeader icon={<Pencil className="size-5" />} title="تعديل الحملة" description={campaign.name} />
       <CampaignForm campaign={campaign} />
     </div>
   );

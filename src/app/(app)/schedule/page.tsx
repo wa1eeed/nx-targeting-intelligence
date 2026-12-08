@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { CalendarClock, Clock, Mail, Send, Inbox } from "lucide-react";
+import { CalendarClock, Clock, Send, Inbox, ArrowLeft } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { OpportunityStatusBadge, EmailStatusBadge } from "@/lib/labels";
-import { formatDate, formatDateTime } from "@/lib/utils";
+import { Timestamp } from "@/components/ui/timestamp";
+import { Countdown } from "@/components/ui/countdown";
 import { getSchedule } from "@/lib/services/stats";
 
 export const dynamic = "force-dynamic";
@@ -12,99 +13,110 @@ function companyName(c: any) {
   return c?.nameAr || c?.nameEn || "—";
 }
 
+function OppRow({ o, accent }: { o: any; accent: string }) {
+  return (
+    <Link
+      href={`/opportunities/${o.id}`}
+      className="group relative flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-accent/50"
+    >
+      <span className={`absolute inset-y-2 right-0 w-1 rounded-full ${accent}`} />
+      <div className="min-w-0 ps-2">
+        <div className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{o.need}</div>
+        <div className="text-[11px] text-muted-foreground truncate">{companyName(o.company)}</div>
+      </div>
+      <div className="flex flex-col items-end gap-1 shrink-0">
+        <OpportunityStatusBadge status={o.status} />
+        {o.followupAt ? <Countdown dueAt={o.followupAt} /> : null}
+      </div>
+    </Link>
+  );
+}
+
 export default async function SchedulePage() {
   const { due, upcoming, recentSent } = await getSchedule();
 
   return (
-    <div>
+    <div className="animate-in">
       <PageHeader
         icon={<CalendarClock className="size-5" />}
         title="الجدول الزمني"
-        description="متى أُرسلت الرسائل، وما المتابعات المستحقّة والقادمة — في مكان واحد لمتابعة الإيقاع."
+        description="متى أُرسلت الرسائل، وما المتابعات المستحقّة والقادمة — في مكان واحد لضبط إيقاع التواصل."
       />
+
+      {/* KPI strip */}
+      <div className="grid grid-cols-3 gap-3 mb-6">
+        {[
+          { label: "مستحقّة الآن", value: due.length, cls: "text-amber-600 dark:text-amber-400" },
+          { label: "قادمة", value: upcoming.length, cls: "text-primary" },
+          { label: "أُرسلت مؤخراً", value: recentSent.length, cls: "text-emerald-600 dark:text-emerald-400" },
+        ].map((k) => (
+          <div key={k.label} className="rounded-2xl border border-border/70 bg-card px-4 py-3 card-elev">
+            <div className={`text-2xl font-extrabold tabular-nums ${k.cls}`}>{k.value}</div>
+            <div className="text-[11px] text-muted-foreground mt-0.5">{k.label}</div>
+          </div>
+        ))}
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="space-y-5">
-          <Card className="border-amber-500/30">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Clock className="size-4 text-amber-500" />متابعات مستحقّة ({due.length})</CardTitle>
+          <Card className="border-amber-500/25">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2"><Clock className="size-4 text-amber-500" />متابعات مستحقّة</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-0">
               {due.length ? (
-                <div className="divide-y divide-border">
-                  {due.map((o) => (
-                    <Link key={o.id} href={`/opportunities/${o.id}`} className="flex items-start justify-between gap-3 py-2.5 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors">
-                      <div className="min-w-0">
-                        <div className="text-sm font-medium truncate">{o.need}</div>
-                        <div className="text-[11px] text-muted-foreground truncate">{companyName(o.company)}</div>
-                      </div>
-                      <div className="flex flex-col items-end gap-1 shrink-0">
-                        <OpportunityStatusBadge status={o.status} />
-                        <span className="text-[11px] text-amber-600 dark:text-amber-400 tabular-nums" dir="ltr">{formatDate(o.followupAt)}</span>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
+                <div className="space-y-0.5">{due.map((o) => <OppRow key={o.id} o={o} accent="bg-amber-500" />)}</div>
               ) : (
-                <p className="text-sm text-muted-foreground">لا متابعات مستحقّة الآن.</p>
+                <EmptyState icon={<Clock className="size-6" />} title="لا متابعات مستحقّة" description="كل المتابعات ضمن مواعيدها — أحسنت." />
               )}
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><CalendarClock className="size-4 text-primary" />متابعات قادمة ({upcoming.length})</CardTitle>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2"><CalendarClock className="size-4 text-primary" />متابعات قادمة</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-0">
               {upcoming.length ? (
-                <div className="divide-y divide-border">
-                  {upcoming.map((o) => (
-                    <Link key={o.id} href={`/opportunities/${o.id}`} className="flex items-start justify-between gap-3 py-2.5 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors">
-                      <div className="min-w-0">
-                        <div className="text-sm font-medium truncate">{o.need}</div>
-                        <div className="text-[11px] text-muted-foreground truncate">{companyName(o.company)}</div>
-                      </div>
-                      <div className="flex flex-col items-end gap-1 shrink-0">
-                        <OpportunityStatusBadge status={o.status} />
-                        <span className="text-[11px] text-muted-foreground tabular-nums" dir="ltr">{formatDate(o.followupAt)}</span>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
+                <div className="space-y-0.5">{upcoming.map((o) => <OppRow key={o.id} o={o} accent="bg-primary/60" />)}</div>
               ) : (
-                <p className="text-sm text-muted-foreground">لا متابعات مجدولة قادمة.</p>
+                <p className="text-sm text-muted-foreground py-2">لا متابعات مجدولة قادمة.</p>
               )}
             </CardContent>
           </Card>
         </div>
 
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Send className="size-4 text-primary" />أُرسل مؤخراً ({recentSent.length})</CardTitle>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2"><Send className="size-4 text-emerald-500" />أُرسل مؤخراً</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-0">
             {recentSent.length ? (
-              <div className="divide-y divide-border">
+              <div className="divide-y divide-border/60">
                 {recentSent.map((e) => (
                   <div key={e.id} className="py-2.5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="text-sm font-medium truncate">{e.subject}</div>
-                        <div className="text-[11px] text-muted-foreground truncate" dir="ltr">{e.toEmail}{e.company ? ` · ${companyName(e.company)}` : ""}</div>
+                        <div className="text-sm font-semibold truncate">{e.subject}</div>
+                        <div className="text-[11px] text-muted-foreground truncate flex items-center gap-1.5" dir="ltr">
+                          <span>{e.toEmail}</span>{e.company ? <span dir="rtl" className="opacity-80">· {companyName(e.company)}</span> : null}
+                        </div>
                       </div>
                       <div className="flex flex-col items-end gap-1 shrink-0">
                         <EmailStatusBadge status={e.status} />
-                        <span className="text-[11px] text-muted-foreground tabular-nums" dir="ltr">{formatDateTime(e.sentAt)}</span>
+                        <Timestamp value={e.sentAt} className="text-[11px] text-muted-foreground" />
                       </div>
                     </div>
                     {e.opportunityId ? (
-                      <Link href={`/opportunities/${e.opportunityId}`} className="text-[11px] text-primary hover:underline">عرض الفرصة ←</Link>
+                      <Link href={`/opportunities/${e.opportunityId}`} className="mt-1 inline-flex items-center gap-1 text-[11px] text-primary hover:gap-1.5 transition-all">
+                        عرض الفرصة <ArrowLeft className="size-3" />
+                      </Link>
                     ) : null}
                   </div>
                 ))}
               </div>
             ) : (
-              <EmptyState icon={<Inbox className="size-6" />} title="لم تُرسَل رسائل بعد" description="ستظهر هنا الرسائل المُرسلة بتوقيتها فور إرسال أول رسالة." />
+              <EmptyState icon={<Inbox className="size-6" />} title="لم تُرسَل رسائل بعد" description="ستظهر الرسائل المُرسلة بتوقيتها فور إرسال أول رسالة." />
             )}
           </CardContent>
         </Card>

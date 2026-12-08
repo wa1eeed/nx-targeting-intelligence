@@ -63,10 +63,10 @@ export default async function TargetingPage({
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-4">
-          <form method="get" className="flex flex-wrap items-center gap-2">
+          <form method="get" className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/70 bg-card/60 p-2 card-elev">
             <div className="relative flex-1 min-w-[200px]">
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-              <Input name="q" defaultValue={searchParams.q} placeholder="ابحث بالاسم أو النطاق أو القطاع أو المدينة" className="pr-9" />
+              <Input name="q" defaultValue={searchParams.q} placeholder="ابحث بالاسم أو النطاق أو القطاع أو المدينة" className="pr-9 border-transparent bg-transparent focus:bg-background" />
             </div>
             <Select name="fit" defaultValue={searchParams.fit ?? ""} className="w-auto">
               <option value="">كل الملاءمات</option>
@@ -89,32 +89,38 @@ export default async function TargetingPage({
                 <Building2 className="size-4 text-primary" />
                 الشركات
               </CardTitle>
-              <span className="text-xs text-muted-foreground">{total} شركة</span>
+              <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">{total}</span>
             </CardHeader>
             <CardContent>
               {items.length ? (
-                <div className="divide-y divide-border">
-                  {items.map((c) => (
-                    <div key={c.id} className="flex items-center gap-3 py-3 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors group">
+                <div className="space-y-1.5">
+                  {items.map((c) => {
+                    const name = c.nameAr || c.nameEn || "—";
+                    return (
+                    <div key={c.id} className="animate-in flex items-center gap-3 rounded-xl border border-transparent p-2.5 hover:border-border/70 hover:bg-accent/40 transition-all group">
                       <Link href={`/targeting/${c.id}`} className="flex items-center gap-3 flex-1 min-w-0">
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary font-bold text-sm ring-1 ring-primary/10">
+                          {String(name).trim().charAt(0) || "؟"}
+                        </span>
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-medium truncate">{c.nameAr || c.nameEn}</div>
-                          <div className="text-xs text-muted-foreground truncate">
+                          <div className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{name}</div>
+                          <div className="text-[11px] text-muted-foreground truncate mt-0.5">
                             {[c.sector, c.city, c.country].filter(Boolean).join(" · ") || "—"}
                           </div>
+                          <div className="mt-1.5 md:hidden"><ChannelDots c={c} /></div>
                         </div>
                         <div className="hidden md:block w-20"><CompletenessBar value={c.dataCompleteness} /></div>
-                        <ChannelDots c={c} />
-                        <span className="hidden sm:inline text-xs text-muted-foreground w-16 text-left">{c._count.opportunities} فرصة</span>
-                        <span className="hidden md:inline-flex"><QualificationBar compact fitScore={c.fitScore} qualification={(c as any).qualification} hasOpportunity={c._count.opportunities > 0} /></span>
+                        <span className="hidden md:inline-flex"><ChannelDots c={c} /></span>
+                        <span className="hidden sm:inline text-[11px] text-muted-foreground w-14 text-left tabular-nums">{c._count.opportunities} فرصة</span>
+                        <span className="hidden lg:inline-flex"><QualificationBar compact fitScore={c.fitScore} qualification={(c as any).qualification} hasOpportunity={c._count.opportunities > 0} /></span>
                         <FitBadge rating={c.fitRating} />
                       </Link>
-                      <div className="flex items-center shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
                         <EditCompany company={c} trigger={<Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label="تعديل"><Pencil className="size-3.5" /></Button>} />
                         <DeleteCompany id={c.id} trigger={<Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-destructive" aria-label="حذف"><Trash2 className="size-3.5" /></Button>} />
                       </div>
                     </div>
-                  ))}
+                  );})}
                 </div>
               ) : (
                 <EmptyState

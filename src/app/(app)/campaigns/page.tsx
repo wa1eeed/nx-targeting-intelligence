@@ -1,10 +1,17 @@
 import Link from "next/link";
-import { Plus, Megaphone } from "lucide-react";
+import { Plus, Megaphone, Building2, Target, Mail, Zap, ShieldCheck, Search as SearchIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { CampaignStatusBadge, PriorityBadge, campaignModeLabel } from "@/lib/labels";
 import { listCampaigns } from "@/lib/services/campaigns";
+
+const modeMeta: Record<string, { icon: any; cls: string }> = {
+  ResearchOnly: { icon: SearchIcon, cls: "text-sky-600 dark:text-sky-400" },
+  ManualApproval: { icon: ShieldCheck, cls: "text-amber-600 dark:text-amber-400" },
+  RestrictedAutoSend: { icon: Zap, cls: "text-primary" },
+};
 
 export const dynamic = "force-dynamic";
 
@@ -24,31 +31,40 @@ export default async function CampaignsPage() {
       />
       {campaigns.length ? (
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {campaigns.map((c) => (
-            <Link key={c.id} href={`/campaigns/${c.id}`}>
-              <Card className="h-full hover:border-primary/50 transition-colors overflow-hidden">
-                <div className={`h-1 ${c.status === "Active" ? "bg-gradient-to-l from-primary/70 to-primary/10" : "bg-muted"}`} />
+          {campaigns.map((c) => {
+            const mm = modeMeta[c.mode] ?? modeMeta.ManualApproval;
+            const ModeIcon = mm.icon;
+            const active = c.status === "Active";
+            return (
+            <Link key={c.id} href={`/campaigns/${c.id}`} className="group animate-in">
+              <Card className="h-full card-hover hover:border-primary/40 overflow-hidden">
+                <div className={active ? "h-1 grad-bg" : "h-1 bg-border"} />
                 <CardContent className="pt-5">
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <h3 className="font-semibold leading-tight">{c.name}</h3>
+                  <div className="flex items-start justify-between gap-2 mb-2.5">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/10">
+                        <Megaphone className="size-4" />
+                      </span>
+                      <h3 className="font-bold leading-tight text-[15px] group-hover:text-primary transition-colors text-balance">{c.name}</h3>
+                    </div>
                     <CampaignStatusBadge status={c.status} />
                   </div>
-                  <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed min-h-[2.5rem]">
+                  <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed min-h-[2.5rem] text-pretty">
                     {c.objective || "—"}
                   </p>
                   <div className="flex items-center gap-2 mt-3 flex-wrap">
                     <PriorityBadge priority={c.priority} />
-                    <span className="text-[11px] text-muted-foreground">{campaignModeLabel[c.mode]}</span>
+                    <Badge variant="muted" className={mm.cls}><ModeIcon className="size-3" />{campaignModeLabel[c.mode]}</Badge>
                   </div>
-                  <div className="flex items-center gap-4 mt-3 pt-3 border-t border-border text-xs text-muted-foreground">
-                    <span>{c._count.companies} شركة</span>
-                    <span>{c._count.opportunities} فرصة</span>
-                    <span>{c._count.emails} رسالة</span>
+                  <div className="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-border/70">
+                    <div className="text-center"><div className="text-base font-bold tabular-nums">{c._count.companies}</div><div className="text-[10px] text-muted-foreground inline-flex items-center gap-0.5"><Building2 className="size-2.5" />شركة</div></div>
+                    <div className="text-center"><div className="text-base font-bold tabular-nums text-primary">{c._count.opportunities}</div><div className="text-[10px] text-muted-foreground inline-flex items-center gap-0.5"><Target className="size-2.5" />فرصة</div></div>
+                    <div className="text-center"><div className="text-base font-bold tabular-nums">{c._count.emails}</div><div className="text-[10px] text-muted-foreground inline-flex items-center gap-0.5"><Mail className="size-2.5" />رسالة</div></div>
                   </div>
                 </CardContent>
               </Card>
             </Link>
-          ))}
+          );})}
         </div>
       ) : (
         <EmptyState

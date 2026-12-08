@@ -15,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
 import { TaskStatusBadge, PriorityBadge } from "@/lib/labels";
-import { formatDateTime, timeAgo } from "@/lib/utils";
+import { Timestamp } from "@/components/ui/timestamp";
 import { getTask } from "@/lib/services/tasks";
 
 export const dynamic = "force-dynamic";
@@ -58,8 +58,8 @@ export default async function TaskDetail({ params }: { params: { id: string } })
   const resultStr = t.result ? JSON.stringify(t.result, null, 2) : null;
 
   return (
-    <div>
-      <Link href="/tasks" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4">
+    <div className="animate-in">
+      <Link href="/tasks" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
         <ArrowRight className="size-4" />
         عودة إلى المهام
       </Link>
@@ -121,7 +121,7 @@ export default async function TaskDetail({ params }: { params: { id: string } })
                       <div className="min-w-0">
                         <div className="text-sm leading-snug">{op.summary}</div>
                         <div className="text-[11px] text-muted-foreground">
-                          <span className="font-mono">{op.tool}</span> · {op.source} · {formatDateTime(op.createdAt)}
+                          <span className="font-mono">{op.tool}</span> · {op.source} · <Timestamp value={op.createdAt} />
                         </div>
                       </div>
                     </li>
@@ -138,9 +138,9 @@ export default async function TaskDetail({ params }: { params: { id: string } })
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><Clock className="size-4 text-primary" />التوقيت</CardTitle></CardHeader>
             <CardContent className="divide-y divide-border/60">
-              <Row label="أُنشئت"><span title={new Date(t.createdAt).toISOString()}>{formatDateTime(t.createdAt)}</span></Row>
-              <Row label="بدأ التنفيذ">{t.startedAt ? <span title={new Date(t.startedAt).toISOString()}>{timeAgo(t.startedAt)}</span> : "—"}</Row>
-              <Row label="اكتمل">{t.completedAt ? <span title={new Date(t.completedAt).toISOString()}>{timeAgo(t.completedAt)}</span> : "—"}</Row>
+              <Row label="أُنشئت"><Timestamp value={t.createdAt} mode="datetime" /></Row>
+              <Row label="بدأ التنفيذ">{t.startedAt ? <Timestamp value={t.startedAt} /> : "—"}</Row>
+              <Row label="اكتمل">{t.completedAt ? <Timestamp value={t.completedAt} /> : "—"}</Row>
               <Row label="المدة">{duration ?? "—"}</Row>
               <Row label="المصدر"><span className="font-mono text-xs">{t.createdBy}</span></Row>
             </CardContent>

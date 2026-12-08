@@ -67,7 +67,7 @@ export default async function DashboardPage() {
   ].filter((a) => a.count > 0);
 
   return (
-    <div>
+    <div className="animate-in">
       <PageHeader
         icon={<LayoutDashboard className="size-5" />}
         title="مركز القيادة"
