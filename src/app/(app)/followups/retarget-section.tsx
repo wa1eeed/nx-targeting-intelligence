@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { Flame, Clock, Target, PlayCircle, CalendarClock, PauseCircle, Zap, FileEdit } from "lucide-react";
+import { Flame, Clock, Target, PlayCircle, PauseCircle, Zap, FileEdit, Sparkles } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/page-header";
 import { OpportunityStatusBadge, PriorityBadge } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
 import { outreachTiming, followupRecommendation } from "@/lib/outreach";
-import { getJourneyDue, JOURNEY_TRIGGER_LABEL } from "@/lib/services/journey";
-import { startJourneyStepAction, scheduleFollowupAction, parkOpportunityAction } from "@/lib/actions/opportunities";
+import { getJourneyDue, JOURNEY_TRIGGER_LABEL, parseJourney } from "@/lib/services/journey";
+import { startJourneyStepAction, parkOpportunityAction, retargetAllViaClaudeAction } from "@/lib/actions/opportunities";
+import { RetargetMenu, FollowupMenu } from "@/components/retarget-menu";
 
 export async function RetargetSection() {
   const [journeyDue, opps] = await Promise.all([
@@ -25,7 +26,9 @@ export async function RetargetSection() {
     .map((o) => {
       const timing = outreachTiming(o.emails as any);
       const rec = followupRecommendation({ status: o.status, followupAt: o.followupAt, daysSince: timing.daysSince, awaitingReply: timing.awaitingReply });
-      return { o, timing, rec };
+      const j = parseJourney((o as any).campaign?.journey);
+      const hasJourney = !!(j.enabled && j.steps?.length);
+      return { o, timing, rec, hasJourney };
     })
     .filter((x) => !dueOppIds.has(x.o.id) && (x.rec || x.timing.awaitingReply))
     .sort((a, b) => {
@@ -82,13 +85,21 @@ export async function RetargetSection() {
       </Card>
 
       <Card>
-        <CardHeader className="pb-3">
+        <CardHeader className="pb-3 flex-row items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2"><Flame className="size-4 text-amber-500" />تحتاج متابعة أو إعادة استهداف</CardTitle>
+          {needAttention.length ? (
+            <form action={retargetAllViaClaudeAction}>
+              <input type="hidden" name="ids" value={needAttention.map((x) => x.o.id).join(",")} />
+              <Button type="submit" size="sm" variant="outline">
+                <Sparkles className="size-4" />إطلاق إعادة الاستهداف للكل
+              </Button>
+            </form>
+          ) : null}
         </CardHeader>
         <CardContent className="pt-0">
           {needAttention.length ? (
             <div className="divide-y divide-border/60">
-              {needAttention.map(({ o, timing, rec }) => (
+              {needAttention.map(({ o, timing, rec, hasJourney }) => (
                 <div key={o.id} className="flex items-center justify-between gap-3 flex-wrap py-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -106,11 +117,8 @@ export async function RetargetSection() {
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <form action={scheduleFollowupAction}>
-                      <input type="hidden" name="id" value={o.id} />
-                      <input type="hidden" name="days" value="3" />
-                      <Button type="submit" size="sm" variant="outline"><CalendarClock className="size-4" />متابعة ٣ أيام</Button>
-                    </form>
+                    <RetargetMenu id={o.id} hasJourney={hasJourney} />
+                    <FollowupMenu id={o.id} />
                     <form action={parkOpportunityAction}>
                       <input type="hidden" name="id" value={o.id} />
                       <Button type="submit" size="sm" variant="ghost" className="text-muted-foreground"><PauseCircle className="size-4" />تعليق</Button>

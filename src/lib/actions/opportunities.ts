@@ -86,6 +86,7 @@ export async function scheduleFollowupAction(formData: FormData) {
   await logOperation({ tool: "ui.schedule_followup", source: "ui", summary: `متابعة لفرصة ${id} بعد ${days} أيام` });
   revalidatePath(`/opportunities/${id}`);
   revalidatePath("/opportunities");
+  revalidatePath("/followups");
 }
 
 export async function startJourneyStepAction(formData: FormData) {
@@ -114,6 +115,126 @@ export async function parkOpportunityAction(formData: FormData) {
   revalidatePath("/retarget");
   revalidatePath("/opportunities");
   if (opp.opportunity.companyId) revalidatePath(`/targeting/${opp.opportunity.companyId}`);
+}
+
+// ── Re-targeting ─────────────────────────────────────────────────────────────
+// Three concrete ways to re-engage an opportunity, all human-reviewable (no
+// silent sending): hand it to Claude to draft, drop in a ready template draft,
+// or re-activate the campaign journey so the engine takes over.
+
+function revalidateRetarget(companyId?: string | null) {
+  revalidatePath("/followups");
+  revalidatePath("/retarget");
+  revalidatePath("/opportunities");
+  revalidatePath("/tasks");
+  if (companyId) revalidatePath(`/targeting/${companyId}`);
+}
+
+const RETARGET_TEMPLATE = (companyName: string) =>
+  `<p>مرحباً${companyName ? ` ${companyName}` : ""}،</p>
+<p>نعود إليكم بخصوص ما سبق وتواصلنا حوله. لا نزال مهتمّين بخدمتكم، ويسعدنا تزويدكم بعرض محدّث يناسب احتياجكم الحالي.</p>
+<p>هل يناسبكم اتصال قصير هذا الأسبوع لمناقشة التفاصيل؟</p>`;
+
+/** Re-target by asking Claude to draft a tailored re-engagement email (review queue). */
+export async function retargetViaClaudeAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const opp = await prisma.opportunity.findUnique({ where: { id }, include: { company: true } });
+  if (!opp) return;
+  const name = opp.company?.nameAr || opp.company?.nameEn || "";
+  await createTask({
+    instructions: `أعد استهداف فرصة «${name || id}»: اكتب رسالة إعادة تفاعل مخصّصة بناءً على سياق الشركة وآخر تواصل، وجهّزها كمسودة بريد للمراجعة والإرسال.`,
+    type: "Followup" as TaskType,
+    priority: "High",
+    opportunityId: id,
+    campaignId: opp.campaignId,
+    createdBy: "ui",
+  }).catch(() => {});
+  await logActivity({ type: "followup", summary: "طلب إعادة استهداف — صياغة بواسطة Claude", opportunityId: id, companyId: opp.companyId, source: "ui" });
+  await logOperation({ tool: "ui.retarget_claude", source: "ui", summary: `إعادة استهداف (Claude) لفرصة ${id}` });
+  revalidateRetarget(opp.companyId);
+}
+
+/** Re-target by creating a ready-template follow-up draft immediately (review queue). */
+export async function retargetViaTemplateAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const opp = await prisma.opportunity.findUnique({ where: { id }, include: { company: true } });
+  if (!opp) return;
+  const name = opp.company?.nameAr || opp.company?.nameEn || "";
+  const toEmail = opp.company?.email || opp.company?.salesEmail || opp.company?.procurementEmail || opp.company?.adminEmail || "";
+  if (!toEmail) {
+    // No confirmed address — hand it to Claude instead of a dead draft.
+    await createTask({
+      instructions: `إعادة استهداف فرصة «${name || id}»: لا يوجد بريد مؤكّد — ابحث عن بريد مناسب ثم جهّز مسودة متابعة.`,
+      type: "Followup" as TaskType,
+      priority: "High",
+      opportunityId: id,
+      campaignId: opp.campaignId,
+      createdBy: "ui",
+    }).catch(() => {});
+    await logActivity({ type: "followup", summary: "إعادة استهداف — لا بريد مؤكّد، أُحيلت لـ Claude", opportunityId: id, companyId: opp.companyId, source: "ui" });
+    revalidateRetarget(opp.companyId);
+    return;
+  }
+  const { createEmailDraft } = await import("@/lib/services/emails");
+  await createEmailDraft(
+    {
+      toEmail,
+      subject: `متابعة بخصوص ${opp.need || name}`.trim(),
+      body: RETARGET_TEMPLATE(name),
+      language: "ar",
+      companyId: opp.companyId,
+      opportunityId: id,
+      campaignId: opp.campaignId,
+      inheritCampaignAssets: true,
+      targetingReason: "إعادة استهداف — قالب متابعة جاهز",
+    },
+    "ui" as any,
+  ).catch(() => {});
+  await logActivity({ type: "email", summary: "إعادة استهداف — مسودة متابعة جاهزة للمراجعة", opportunityId: id, companyId: opp.companyId, source: "ui" });
+  await logOperation({ tool: "ui.retarget_template", source: "ui", summary: `إعادة استهداف (قالب) لفرصة ${id}` });
+  revalidateRetarget(opp.companyId);
+}
+
+/** Re-target by re-activating the campaign journey so the engine takes over. */
+export async function retargetViaJourneyAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const opp = await prisma.opportunity.findUnique({ where: { id }, include: { company: true, campaign: true } });
+  if (!opp) return;
+  const { parseJourney } = await import("@/lib/services/journey");
+  const journey = parseJourney(opp.campaign?.journey);
+  if (!journey.enabled || !journey.steps?.length) {
+    await logActivity({ type: "note", summary: "تعذّر الإدراج في المسار — لا مسار مفعّل لحملة هذه الفرصة", opportunityId: id, companyId: opp.companyId, source: "ui" });
+    revalidateRetarget(opp.companyId);
+    return;
+  }
+  await prisma.opportunity.update({ where: { id }, data: { journeyStatus: "active", status: opp.status === "OnHold" ? "Contacted" : opp.status } }).catch(() => {});
+  await logActivity({ type: "followup", summary: `إعادة استهداف — أُدرجت في مسار «${opp.campaign?.name ?? ""}»`, opportunityId: id, companyId: opp.companyId, source: "ui" });
+  await logOperation({ tool: "ui.retarget_journey", source: "ui", summary: `إعادة استهداف (مسار) لفرصة ${id}` });
+  revalidateRetarget(opp.companyId);
+}
+
+/** Fast bulk: queue Claude re-engagement drafts for a set of opportunities. */
+export async function retargetAllViaClaudeAction(formData: FormData) {
+  const ids = String(formData.get("ids") ?? "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 50);
+  if (!ids.length) return;
+  const opps = await prisma.opportunity.findMany({ where: { id: { in: ids } }, include: { company: true } });
+  for (const opp of opps) {
+    const name = opp.company?.nameAr || opp.company?.nameEn || opp.id;
+    await createTask({
+      instructions: `أعد استهداف فرصة «${name}»: اكتب رسالة إعادة تفاعل مخصّصة وجهّزها كمسودة بريد للمراجعة.`,
+      type: "Followup" as TaskType,
+      priority: "High",
+      opportunityId: opp.id,
+      campaignId: opp.campaignId,
+      createdBy: "ui",
+    }).catch(() => {});
+    await logActivity({ type: "followup", summary: "إعادة استهداف جماعي — صياغة بواسطة Claude", opportunityId: opp.id, companyId: opp.companyId, source: "ui" }).catch(() => {});
+  }
+  await logOperation({ tool: "ui.retarget_bulk", source: "ui", summary: `إعادة استهداف جماعي لـ ${opps.length} فرصة` });
+  revalidateRetarget();
 }
 
 export async function deleteOpportunityAction(formData: FormData) {
