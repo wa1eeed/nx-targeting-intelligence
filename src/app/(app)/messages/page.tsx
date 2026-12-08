@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Reply } from "lucide-react";
+import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Reply, Paperclip } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { DraftEditor } from "./draft-editor";
@@ -7,7 +7,7 @@ import { PageHeader, EmptyState } from "@/components/page-header";
 import { EmailStatusBadge, deliveryEventLabel } from "@/lib/labels";
 import { formatDateTime, timeAgo } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
-import { renderEmailHtml } from "@/lib/services/emails";
+import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
 import { getEmailSignature } from "@/lib/services/settings";
 import { prisma } from "@/lib/prisma";
 import { MessageActions } from "./message-actions";
@@ -72,7 +72,9 @@ export default async function MessagesPage() {
               {outbound.length ? (
                 <div className="divide-y divide-border">
                   {outbound.map((e) => {
-                    const media = Array.isArray(e.media) ? (e.media as any[]) : [];
+                    const assets = effectiveEmailAssets(e);
+                    const media = assets.media;
+                    const attachments = assets.attachments;
                     const events = Array.isArray(e.deliveryEvents) ? (e.deliveryEvents as any[]) : [];
                     const hasAnalysis = e.languageReason || e.companyAnalysis || e.formatRationale || e.targetingAdvice;
                     return (
@@ -95,7 +97,7 @@ export default async function MessagesPage() {
                           <div className="flex flex-col items-end gap-2 shrink-0">
                             <EmailStatusBadge status={e.status} />
                             <div className="flex items-center gap-1.5">
-                              <MessagePreview subject={e.subject} html={renderEmailHtml(e.body, e.media, { language: e.language, signature })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} />
+                              <MessagePreview subject={e.subject} html={renderEmailHtml(e.body, media, { language: e.language, signature })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={attachments} />
                               <MessageActions id={e.id} status={e.status} />
                             </div>
                           </div>
@@ -113,6 +115,16 @@ export default async function MessagesPage() {
                                 </a>
                               ),
                             )}
+                          </div>
+                        ) : null}
+
+                        {attachments.length ? (
+                          <div className="flex flex-wrap gap-2 mt-2">
+                            {attachments.map((a, i) => (
+                              <a key={i} href={a.url} target="_blank" rel="noreferrer" dir="ltr" className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-accent">
+                                <Paperclip className="size-3.5 text-primary" />{a.filename}
+                              </a>
+                            ))}
                           </div>
                         ) : null}
 

@@ -32,7 +32,7 @@ import { WhatsAppButton } from "@/components/whatsapp-button";
 import { outreachTiming, followupRecommendation } from "@/lib/outreach";
 import { MessageActions } from "@/app/(app)/messages/message-actions";
 import { MessagePreview } from "@/app/(app)/messages/message-preview";
-import { renderEmailHtml } from "@/lib/services/emails";
+import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
 
 export const dynamic = "force-dynamic";
 
@@ -98,8 +98,14 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
 
       <div className="flex items-center gap-2 flex-wrap -mt-2 mb-6">
         {o.company ? (
-          <Link href={`/targeting/${o.companyId}`}>
-            <Badge variant="secondary" className="gap-1"><Building2 className="size-3" />{o.company.nameAr || o.company.nameEn}</Badge>
+          <Link
+            href={`/targeting/${o.companyId}`}
+            className="group inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
+          >
+            <Building2 className="size-3.5" />
+            {o.company.nameAr || o.company.nameEn}
+            <span className="opacity-60 group-hover:opacity-100">· صفحة الشركة</span>
+            <ArrowRight className="size-3 rotate-180 opacity-60 group-hover:-translate-x-0.5 transition-transform" />
           </Link>
         ) : null}
         <PriorityBadge priority={o.priority} />
@@ -197,6 +203,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                   <div className="divide-y divide-border">
                     {oppEmails.map((m) => {
                       const canEdit = m.status === "Draft" || m.status === "Approved";
+                      const mAssets = effectiveEmailAssets(m);
                       return (
                         <div key={m.id} className="py-3 flex items-start justify-between gap-3">
                           <div className="min-w-0">
@@ -206,7 +213,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                           <div className="flex flex-col items-end gap-2 shrink-0">
                             <EmailStatusBadge status={m.status} />
                             <div className="flex items-center gap-1.5">
-                              <MessagePreview subject={m.subject} html={renderEmailHtml(m.body, m.media, { language: m.language, signature })} toEmail={m.toEmail} fromEmail={m.fromEmail} language={m.language} />
+                              <MessagePreview subject={m.subject} html={renderEmailHtml(m.body, mAssets.media, { language: m.language, signature })} toEmail={m.toEmail} fromEmail={m.fromEmail} language={m.language} attachments={mAssets.attachments} />
                               {canEdit ? <DraftEditor mode="edit" email={m} /> : null}
                               <MessageActions id={m.id} status={m.status} />
                             </div>

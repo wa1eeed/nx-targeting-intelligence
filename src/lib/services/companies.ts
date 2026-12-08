@@ -199,7 +199,7 @@ export async function getCompany(id: string) {
     include: {
       contacts: { orderBy: { createdAt: "desc" } },
       opportunities: { orderBy: { updatedAt: "desc" }, include: { campaign: true } },
-      emails: { orderBy: { createdAt: "desc" }, take: 50 },
+      emails: { orderBy: { createdAt: "desc" }, take: 50, include: { campaign: true } },
       activities: { orderBy: { createdAt: "desc" }, take: 50 },
       campaigns: true,
     },

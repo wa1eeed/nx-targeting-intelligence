@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Eye } from "lucide-react";
+import { Eye, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,9 +10,12 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 
+type Attachment = { filename: string; url: string };
+
 /**
  * Renders the email exactly as the recipient receives it — the composed HTML
- * (body + media) inside a sandboxed iframe so page styles never leak in.
+ * (body + inline media) inside a sandboxed iframe so page styles never leak in,
+ * plus the attachment list shown separately (as an email client shows it).
  */
 export function MessagePreview({
   subject,
@@ -20,12 +23,14 @@ export function MessagePreview({
   toEmail,
   fromEmail,
   language,
+  attachments = [],
 }: {
   subject: string;
   html: string;
   toEmail: string;
   fromEmail?: string | null;
   language: string;
+  attachments?: Attachment[];
 }) {
   const [open, setOpen] = useState(false);
   const dir = language === "en" ? "ltr" : "rtl";
@@ -50,6 +55,28 @@ export function MessagePreview({
               <div dir="ltr" className="text-muted-foreground">{fromEmail ? `${fromEmail} → ` : "→ "}{toEmail}</div>
             </div>
             <iframe title="معاينة" srcDoc={doc} className="w-full h-[55vh] bg-white" sandbox="" />
+            {attachments.length ? (
+              <div className="border-t border-border bg-muted/30 px-4 py-3">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mb-2">
+                  <Paperclip className="size-3.5" />المرفقات ({attachments.length})
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {attachments.map((a, i) => (
+                    <a
+                      key={i}
+                      href={a.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs hover:bg-accent"
+                      dir="ltr"
+                    >
+                      <Paperclip className="size-3.5 text-primary" />
+                      {a.filename}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         </DialogContent>
       </Dialog>

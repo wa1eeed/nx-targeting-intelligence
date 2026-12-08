@@ -108,6 +108,25 @@ export function mergeAttachments(a: unknown, b: unknown): AttachmentItem[] {
   return list.filter((x) => (seen.has(x.url) ? false : (seen.add(x.url), true)));
 }
 
+/**
+ * The media + attachments a message will ACTUALLY send with — the message's own
+ * assets merged with the campaign's defaults (brochure/catalogue) unless the
+ * message opted out. Use for previews so the manager sees exactly what the
+ * recipient receives, including inherited campaign assets.
+ */
+export function effectiveEmailAssets(message: {
+  media?: unknown;
+  attachments?: unknown;
+  inheritCampaignAssets?: boolean | null;
+  campaign?: { defaultMedia?: unknown; defaultAttachments?: unknown } | null;
+}): { media: MediaItem[]; attachments: AttachmentItem[] } {
+  const inherit = message.inheritCampaignAssets !== false && !!message.campaign;
+  return {
+    media: mergeMedia(message.media, inherit ? message.campaign!.defaultMedia : []),
+    attachments: mergeAttachments(message.attachments, inherit ? message.campaign!.defaultAttachments : []),
+  };
+}
+
 export async function createEmailDraft(input: DraftInput, source: OperationSource = "mcp") {
   return prisma.emailMessage.create({
     data: {

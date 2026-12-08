@@ -38,7 +38,7 @@ import { FitBadge, OpportunityStatusBadge, PriorityBadge, EmailStatusBadge, oppo
 import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { getCompany } from "@/lib/services/companies";
 import { getEmailSignature } from "@/lib/services/settings";
-import { renderEmailHtml } from "@/lib/services/emails";
+import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
 import { AddContact } from "./add-contact";
 import { AddOpportunity } from "./add-opportunity";
 import { QualificationBar } from "@/components/qualification-bar";
@@ -362,7 +362,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                                     <EmailStatusBadge status={e.status} />
                                     {e.direction === "Outbound" ? (
                                       <div className="flex items-center gap-1.5">
-                                        <MessagePreview subject={e.subject} html={renderEmailHtml(e.body, e.media, { language: e.language, signature })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} />
+                                        <MessagePreview subject={e.subject} html={renderEmailHtml(e.body, effectiveEmailAssets(e).media, { language: e.language, signature })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={effectiveEmailAssets(e).attachments} />
                                         <MessageActions id={e.id} status={e.status} />
                                       </div>
                                     ) : null}

@@ -112,7 +112,7 @@ export async function getOpportunity(id: string) {
     include: {
       company: true,
       campaign: true,
-      emails: { orderBy: { createdAt: "desc" }, take: 50 },
+      emails: { orderBy: { createdAt: "desc" }, take: 50, include: { campaign: true } },
       tasks: { orderBy: { createdAt: "desc" } },
       activities: { orderBy: { createdAt: "desc" }, take: 100 },
     },
