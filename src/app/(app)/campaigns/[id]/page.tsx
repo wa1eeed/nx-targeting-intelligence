@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock, PlayCircle, Paperclip, Route, Send } from "lucide-react";
+import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock, PlayCircle, Paperclip, Route, Send, BarChart3 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +22,7 @@ import { CampaignAssetsEditor } from "./assets-editor";
 import { JourneyEditor } from "./journey-editor";
 import { getEmailSignature } from "@/lib/services/settings";
 import { EmailJourneyPanel } from "@/components/outreach/email-journey-panel";
+import { JourneyAnalytics } from "@/components/outreach/journey-analytics";
 
 export const dynamic = "force-dynamic";
 
@@ -162,6 +163,15 @@ export default async function CampaignDetail({ params }: { params: { id: string 
               />
             );
           })()}
+        </CardContent>
+      </Card>
+
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" />تحليلات الرحلة — أداء كل خطوة</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <JourneyAnalytics campaignId={c.id} />
         </CardContent>
       </Card>
 

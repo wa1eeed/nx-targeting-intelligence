@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { parseJourney, type JourneyStep } from "./journey";
+import { parseJourney, JOURNEY_TRIGGER_LABEL, type JourneyStep } from "./journey";
 import { effectiveEmailAssets, type MediaItem, type AttachmentItem } from "./emails";
 
 /**
@@ -158,7 +158,7 @@ export async function getEmailJourney(opts: { opportunityId?: string; campaignId
   const emails = await prisma.emailMessage.findMany({
     where: { direction: "Outbound", ...emailWhere },
     orderBy: { createdAt: "desc" },
-    include: { company: true, campaign: true },
+    include: { company: true, campaign: true, opportunity: true, contact: true },
   });
 
   // Upcoming scheduled sends (resolved to a full preview) reuse the shared
@@ -187,5 +187,85 @@ export async function getEmailJourney(opts: { opportunityId?: string; campaignId
       opened: emails.filter((e) => ["Opened", "Clicked"].includes(e.status)).length,
       clicked: emails.filter((e) => e.status === "Clicked").length,
     },
+  };
+}
+
+// ── Per-step journey analytics ───────────────────────────────────────────────
+
+export type JourneyStepStats = {
+  stepId: string;
+  name: string;
+  trigger: string;
+  delayMinutes: number;
+  action: "auto_send" | "queue";
+  sent: number;
+  delivered: number;
+  opened: number;
+  clicked: number;
+  bounced: number;
+  scheduled: number;
+  openRate: number;
+  clickRate: number;
+};
+
+export type JourneyAnalytics = {
+  enabled: boolean;
+  steps: JourneyStepStats[];
+  totals: { sent: number; opened: number; clicked: number; scheduled: number; openRate: number; clickRate: number };
+};
+
+const SENT_STATES = ["Sent", "Delivered", "Opened", "Clicked", "Bounced", "Complained"];
+const rate = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 100) : 0);
+
+/** Per-step performance of a campaign's journey: sent → delivered → opened → clicked. */
+export async function getJourneyAnalytics(campaignId: string): Promise<JourneyAnalytics> {
+  const campaign = await prisma.campaign.findUnique({ where: { id: campaignId }, select: { journey: true } });
+  const journey = parseJourney(campaign?.journey);
+  const zero = { sent: 0, opened: 0, clicked: 0, scheduled: 0, openRate: 0, clickRate: 0 };
+  if (!journey.enabled || !journey.steps?.length) return { enabled: false, steps: [], totals: zero };
+
+  const [emails, pending] = await Promise.all([
+    prisma.emailMessage.findMany({
+      where: { campaignId, direction: "Outbound", journeyStepId: { not: null } },
+      select: { journeyStepId: true, status: true },
+    }),
+    prisma.journeyAction.findMany({ where: { status: "pending", campaignId }, select: { stepId: true } }),
+  ]);
+
+  const pendingByStep = new Map<string, number>();
+  for (const p of pending) pendingByStep.set(p.stepId, (pendingByStep.get(p.stepId) ?? 0) + 1);
+
+  const steps: JourneyStepStats[] = journey.steps.map((s) => {
+    const mine = emails.filter((e) => e.journeyStepId === s.id);
+    const sent = mine.filter((e) => SENT_STATES.includes(e.status)).length;
+    const delivered = mine.filter((e) => ["Delivered", "Opened", "Clicked"].includes(e.status)).length;
+    const opened = mine.filter((e) => ["Opened", "Clicked"].includes(e.status)).length;
+    const clicked = mine.filter((e) => e.status === "Clicked").length;
+    const bounced = mine.filter((e) => ["Bounced", "Complained"].includes(e.status)).length;
+    return {
+      stepId: s.id,
+      name: s.name || s.subject || JOURNEY_TRIGGER_LABEL[s.trigger.on],
+      trigger: JOURNEY_TRIGGER_LABEL[s.trigger.on],
+      delayMinutes: s.delayMinutes ?? 0,
+      action: s.action === "auto_send" ? "auto_send" : "queue",
+      sent,
+      delivered,
+      opened,
+      clicked,
+      bounced,
+      scheduled: pendingByStep.get(s.id) ?? 0,
+      openRate: rate(opened, sent),
+      clickRate: rate(clicked, sent),
+    };
+  });
+
+  const t = steps.reduce(
+    (a, s) => ({ sent: a.sent + s.sent, opened: a.opened + s.opened, clicked: a.clicked + s.clicked, scheduled: a.scheduled + s.scheduled }),
+    { sent: 0, opened: 0, clicked: 0, scheduled: 0 },
+  );
+  return {
+    enabled: true,
+    steps,
+    totals: { ...t, openRate: rate(t.opened, t.sent), clickRate: rate(t.clicked, t.sent) },
   };
 }
