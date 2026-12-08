@@ -10,6 +10,7 @@ import {
 } from "@/lib/services/emails";
 import { getSession } from "@/lib/auth";
 import { logOperation } from "@/lib/services/logger";
+import { setFlash } from "@/lib/flash";
 
 export async function approveEmailAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
@@ -17,6 +18,7 @@ export async function approveEmailAction(formData: FormData) {
   const session = await getSession();
   await approveEmail(id, session?.email ?? "manager", "ui");
   await logOperation({ tool: "ui.approve_email", source: "ui", summary: `اعتماد رسالة ${id}` });
+  setFlash("تم اعتماد الرسالة — جاهزة للإرسال");
   revalidatePath("/messages");
 }
 
@@ -30,6 +32,7 @@ export async function sendEmailAction(formData: FormData) {
     status: res.ok ? "ok" : "error",
     summary: res.ok ? `إرسال رسالة ${id}` : `فشل إرسال ${id}: ${(res as any).error}`,
   });
+  setFlash(res.ok ? "تم إرسال الرسالة" : `فشل الإرسال: ${(res as any).error ?? "خطأ"}`, res.ok ? "success" : "error");
   revalidatePath("/messages");
   return res;
 }
@@ -78,6 +81,7 @@ export async function createDraftAction(formData: FormData) {
     "ui",
   );
   await logOperation({ tool: "ui.create_draft", source: "ui", summary: `مسودة إلى ${toEmail}` });
+  setFlash("تم إنشاء المسودة");
   revalidatePath("/messages");
 }
 
@@ -98,6 +102,7 @@ export async function editDraftAction(formData: FormData) {
     inheritCampaignAssets: formData.get("inheritCampaignAssets") === "on",
   });
   await logOperation({ tool: "ui.edit_draft", source: "ui", summary: `تعديل مسودة ${id}` });
+  setFlash("تم حفظ المسودة");
   revalidatePath("/messages");
 }
 
@@ -122,5 +127,6 @@ export async function suppressAction(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   if (!email) return;
   await addSuppression(email, "manual");
+  setFlash("أُضيف العنوان إلى قائمة المنع", "info");
   revalidatePath("/messages");
 }

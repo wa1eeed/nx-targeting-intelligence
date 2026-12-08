@@ -6,6 +6,7 @@ import { upsertOpportunity, deleteOpportunity } from "@/lib/services/opportuniti
 import { createTask } from "@/lib/services/tasks";
 import { logActivity } from "@/lib/services/activity";
 import { logOperation } from "@/lib/services/logger";
+import { setFlash } from "@/lib/flash";
 import type { TaskType } from "@prisma/client";
 
 const str = (fd: FormData, k: string) => {
@@ -84,6 +85,7 @@ export async function scheduleFollowupAction(formData: FormData) {
   await upsertOpportunity({ id, followupAt: at.toISOString() }, "ui");
   await logActivity({ type: "note", summary: `جُدولت متابعة بعد ${days} أيام (${at.toISOString().slice(0, 10)})`, opportunityId: id, source: "ui" });
   await logOperation({ tool: "ui.schedule_followup", source: "ui", summary: `متابعة لفرصة ${id} بعد ${days} أيام` });
+  setFlash(`جُدولت متابعة بعد ${days} ${days === 1 ? "يوم" : "أيام"} (${at.toISOString().slice(0, 10)})`);
   revalidatePath(`/opportunities/${id}`);
   revalidatePath("/opportunities");
   revalidatePath("/followups");
@@ -101,7 +103,9 @@ export async function startJourneyStepAction(formData: FormData) {
     status: res.ok ? "ok" : "error",
     summary: `تشغيل خطوة مسار لفرصة ${opportunityId}`,
   });
+  setFlash(res.ok ? "شُغِّلت خطوة المسار" : "تعذّر تشغيل الخطوة", res.ok ? "success" : "error");
   revalidatePath("/retarget");
+  revalidatePath("/followups");
   revalidatePath(`/opportunities/${opportunityId}`);
 }
 
@@ -112,7 +116,9 @@ export async function parkOpportunityAction(formData: FormData) {
   await prisma.opportunity.update({ where: { id }, data: { journeyStatus: "stopped" } }).catch(() => {});
   await logActivity({ type: "status_change", summary: "تعليق الفرصة (إيقاف المتابعة)", opportunityId: id, source: "ui" });
   await logOperation({ tool: "ui.park_opportunity", source: "ui", summary: `تعليق فرصة ${id}` });
+  setFlash("عُلِّقت الفرصة وأُوقفت متابعتها", "info");
   revalidatePath("/retarget");
+  revalidatePath("/followups");
   revalidatePath("/opportunities");
   if (opp.opportunity.companyId) revalidatePath(`/targeting/${opp.opportunity.companyId}`);
 }
@@ -152,6 +158,7 @@ export async function retargetViaClaudeAction(formData: FormData) {
   }).catch(() => {});
   await logActivity({ type: "followup", summary: "طلب إعادة استهداف — صياغة بواسطة Claude", opportunityId: id, companyId: opp.companyId, source: "ui" });
   await logOperation({ tool: "ui.retarget_claude", source: "ui", summary: `إعادة استهداف (Claude) لفرصة ${id}` });
+  setFlash("أُرسلت لـ Claude لصياغة رسالة إعادة استهداف");
   revalidateRetarget(opp.companyId);
 }
 
@@ -174,6 +181,7 @@ export async function retargetViaTemplateAction(formData: FormData) {
       createdBy: "ui",
     }).catch(() => {});
     await logActivity({ type: "followup", summary: "إعادة استهداف — لا بريد مؤكّد، أُحيلت لـ Claude", opportunityId: id, companyId: opp.companyId, source: "ui" });
+    setFlash("لا بريد مؤكّد لهذه الشركة — أُحيلت المهمة لـ Claude", "info");
     revalidateRetarget(opp.companyId);
     return;
   }
@@ -194,6 +202,7 @@ export async function retargetViaTemplateAction(formData: FormData) {
   ).catch(() => {});
   await logActivity({ type: "email", summary: "إعادة استهداف — مسودة متابعة جاهزة للمراجعة", opportunityId: id, companyId: opp.companyId, source: "ui" });
   await logOperation({ tool: "ui.retarget_template", source: "ui", summary: `إعادة استهداف (قالب) لفرصة ${id}` });
+  setFlash("أُنشئت مسودة متابعة جاهزة — راجعها في المراسلات");
   revalidateRetarget(opp.companyId);
 }
 
@@ -207,12 +216,14 @@ export async function retargetViaJourneyAction(formData: FormData) {
   const journey = parseJourney(opp.campaign?.journey);
   if (!journey.enabled || !journey.steps?.length) {
     await logActivity({ type: "note", summary: "تعذّر الإدراج في المسار — لا مسار مفعّل لحملة هذه الفرصة", opportunityId: id, companyId: opp.companyId, source: "ui" });
+    setFlash("لا مسار مفعّل لحملة هذه الفرصة", "error");
     revalidateRetarget(opp.companyId);
     return;
   }
   await prisma.opportunity.update({ where: { id }, data: { journeyStatus: "active", status: opp.status === "OnHold" ? "Contacted" : opp.status } }).catch(() => {});
   await logActivity({ type: "followup", summary: `إعادة استهداف — أُدرجت في مسار «${opp.campaign?.name ?? ""}»`, opportunityId: id, companyId: opp.companyId, source: "ui" });
   await logOperation({ tool: "ui.retarget_journey", source: "ui", summary: `إعادة استهداف (مسار) لفرصة ${id}` });
+  setFlash(`أُدرجت الفرصة في مسار «${opp.campaign?.name ?? ""}» — المحرّك سيتولّى الإرسال`);
   revalidateRetarget(opp.companyId);
 }
 
@@ -234,6 +245,7 @@ export async function retargetAllViaClaudeAction(formData: FormData) {
     await logActivity({ type: "followup", summary: "إعادة استهداف جماعي — صياغة بواسطة Claude", opportunityId: opp.id, companyId: opp.companyId, source: "ui" }).catch(() => {});
   }
   await logOperation({ tool: "ui.retarget_bulk", source: "ui", summary: `إعادة استهداف جماعي لـ ${opps.length} فرصة` });
+  setFlash(`أُطلقت إعادة الاستهداف لـ ${opps.length} فرصة عبر Claude`);
   revalidateRetarget();
 }
 
