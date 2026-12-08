@@ -40,6 +40,7 @@ import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { getCompany } from "@/lib/services/companies";
 import { getEmailSignature } from "@/lib/services/settings";
 import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
+import { applyMergeTags, type MergeContext } from "@/lib/merge-tags";
 import { getScheduledSends } from "@/lib/services/outreach-journey";
 import { ScheduledSends } from "@/components/outreach/scheduled-sends";
 import { AddContact } from "./add-contact";
@@ -116,6 +117,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
   ]);
   const companyEmail = c.email || c.salesEmail || c.procurementEmail || c.adminEmail || "";
   const waNumber = c.whatsapp || c.mobile || c.phone || "";
+  const mergeCtx: MergeContext = { company: c.nameAr || c.nameEn, city: c.city, sector: c.sector };
 
   const sources = Array.isArray(c.dataSources) ? (c.dataSources as any[]) : [];
   const social = (c.socialLinks ?? {}) as Record<string, string>;
@@ -361,14 +363,14 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                               {c.emails.map((e) => (
                                 <div key={e.id} className="py-3 flex items-start justify-between gap-3">
                                   <div className="min-w-0">
-                                    <div className="text-sm truncate">{e.subject}</div>
+                                    <div className="text-sm truncate">{applyMergeTags(e.subject, mergeCtx)}</div>
                                     <div className="text-[11px] text-muted-foreground" dir="ltr">{e.direction === "Inbound" ? "← " : "→ "}{e.toEmail} · {formatDateTime(e.createdAt)}</div>
                                   </div>
                                   <div className="flex flex-col items-end gap-2 shrink-0">
                                     <EmailStatusBadge status={e.status} />
                                     {e.direction === "Outbound" ? (
                                       <div className="flex items-center gap-1.5">
-                                        <MessagePreview subject={e.subject} html={renderEmailHtml(e.body, effectiveEmailAssets(e).media, { language: e.language, signature })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={effectiveEmailAssets(e).attachments} />
+                                        <MessagePreview subject={applyMergeTags(e.subject, mergeCtx)} html={renderEmailHtml(applyMergeTags(e.body, mergeCtx), effectiveEmailAssets(e).media, { language: e.language, signature })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={effectiveEmailAssets(e).attachments} />
                                         <MessageActions id={e.id} status={e.status} />
                                       </div>
                                     ) : null}

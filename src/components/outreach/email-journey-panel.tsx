@@ -7,6 +7,7 @@ import { MessagePreview } from "@/app/(app)/messages/message-preview";
 import { ScheduledSends } from "@/components/outreach/scheduled-sends";
 import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
 import { getEmailJourney } from "@/lib/services/outreach-journey";
+import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import type { EmailSignature } from "@/lib/services/settings";
 
 function Stat({ label, value, tone }: { label: string; value: number; tone?: string }) {
@@ -20,10 +21,12 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: str
 
 function EmailRow({ e, signature, showCompany }: { e: any; signature: EmailSignature; showCompany?: boolean }) {
   const assets = effectiveEmailAssets(e);
+  const ctx = mergeContextFromEmail(e, { brand: signature.brand, sender: signature.team });
+  const subject = applyMergeTags(e.subject, ctx);
   return (
     <div className="flex items-start justify-between gap-3 py-3">
       <div className="min-w-0 flex-1">
-        <div className="text-sm font-medium truncate">{e.subject}</div>
+        <div className="text-sm font-medium truncate">{subject}</div>
         <div className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap" dir="ltr">
           <span>{e.toEmail}</span><span>·</span><Timestamp value={e.sentAt || e.createdAt} />
           {showCompany && e.company ? <span dir="rtl" className="opacity-80">· {e.company.nameAr || e.company.nameEn}</span> : null}
@@ -31,8 +34,8 @@ function EmailRow({ e, signature, showCompany }: { e: any; signature: EmailSigna
         <div className="mt-2.5"><EmailPipeline status={e.status} events={e.deliveryEvents} sentAt={e.sentAt} /></div>
       </div>
       <MessagePreview
-        subject={e.subject}
-        html={renderEmailHtml(e.body, assets.media, { language: e.language, signature })}
+        subject={subject}
+        html={renderEmailHtml(applyMergeTags(e.body, ctx), assets.media, { language: e.language, signature })}
         toEmail={e.toEmail}
         fromEmail={e.fromEmail}
         language={e.language}

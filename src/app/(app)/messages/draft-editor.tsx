@@ -1,10 +1,11 @@
 "use client";
-import { useState } from "react";
-import { Pencil } from "lucide-react";
+import { useRef, useState } from "react";
+import { Pencil, Braces } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field, Select } from "@/components/ui/input";
 import { MediaEditor, AttachmentsEditor } from "@/components/ui/asset-editors";
 import { TestSendButton } from "./test-send-button";
+import { MERGE_TAGS } from "@/lib/merge-tags";
 import {
   Dialog,
   DialogContent,
@@ -63,6 +64,26 @@ export function DraftEditor({
     setLanguage(t.language || "ar");
   };
 
+  // Merge-tag insertion: drop {{tag}} at the cursor of whichever field is active.
+  const subjectRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const [focusTarget, setFocusTarget] = useState<"subject" | "body">("body");
+  const insertTag = (key: string) => {
+    const tag = `{{${key}}}`;
+    const el = focusTarget === "subject" ? subjectRef.current : bodyRef.current;
+    const val = focusTarget === "subject" ? subject : body;
+    const set = focusTarget === "subject" ? setSubject : setBody;
+    const start = el?.selectionStart ?? val.length;
+    const end = el?.selectionEnd ?? start;
+    const next = val.slice(0, start) + tag + val.slice(end);
+    set(next);
+    requestAnimationFrame(() => {
+      el?.focus();
+      const c = start + tag.length;
+      el?.setSelectionRange(c, c);
+    });
+  };
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -102,7 +123,7 @@ export function DraftEditor({
             </>
           ) : null}
           <div className="grid grid-cols-[1fr_auto] gap-3">
-            <Field label="الموضوع"><Input name="subject" value={subject} onChange={(ev) => setSubject(ev.target.value)} required /></Field>
+            <Field label="الموضوع"><Input ref={subjectRef} name="subject" value={subject} onChange={(ev) => setSubject(ev.target.value)} onFocus={() => setFocusTarget("subject")} required /></Field>
             <Field label="اللغة">
               <Select name="language" value={language} onChange={(ev) => setLanguage(ev.target.value)} className="w-24">
                 <option value="ar">عربي</option>
@@ -110,7 +131,27 @@ export function DraftEditor({
               </Select>
             </Field>
           </div>
-          <Field label="المحتوى (HTML)"><Textarea name="body" value={body} onChange={(ev) => setBody(ev.target.value)} rows={6} dir="auto" /></Field>
+          <Field label="المحتوى (HTML)"><Textarea ref={bodyRef} name="body" value={body} onChange={(ev) => setBody(ev.target.value)} onFocus={() => setFocusTarget("body")} rows={6} dir="auto" /></Field>
+
+          <div className="rounded-lg border border-dashed border-border/70 bg-muted/20 p-2.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground mb-1.5">
+              <Braces className="size-3.5 text-primary" />حقول الدمج — تُدرَج في {focusTarget === "subject" ? "الموضوع" : "المحتوى"} وتُستبدل بقيمها عند الإرسال
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {MERGE_TAGS.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => insertTag(t.key)}
+                  title={`مثال: ${t.example}`}
+                  className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-medium hover:border-primary/40 hover:bg-accent transition-colors"
+                >
+                  <span className="font-mono text-primary">{`{{${t.key}}}`}</span>
+                  <span className="text-muted-foreground">{t.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
 
           <div>
             <div className="text-sm font-medium mb-1.5">الوسائط (صور/فيديو)</div>

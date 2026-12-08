@@ -10,6 +10,7 @@ import { EmailPipeline } from "@/components/ui/email-pipeline";
 import { formatDateTime, timeAgo } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
 import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
+import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import { getEmailSignature } from "@/lib/services/settings";
 import { getScheduledSends } from "@/lib/services/outreach-journey";
 import { ScheduledSends } from "@/components/outreach/scheduled-sends";
@@ -35,7 +36,7 @@ export default async function MessagesPage() {
       where: { direction: "Outbound" },
       orderBy: { createdAt: "desc" },
       take: 100,
-      include: { company: true, campaign: true },
+      include: { company: true, campaign: true, opportunity: true, contact: true },
     }),
     prisma.emailMessage.findMany({
       where: { direction: "Inbound" },
@@ -95,11 +96,13 @@ export default async function MessagesPage() {
                     const attachments = assets.attachments;
                     const events = Array.isArray(e.deliveryEvents) ? (e.deliveryEvents as any[]) : [];
                     const hasAnalysis = e.languageReason || e.companyAnalysis || e.formatRationale || e.targetingAdvice;
+                    const ctx = mergeContextFromEmail(e, { brand: signature.brand, sender: signature.team });
+                    const subject = applyMergeTags(e.subject, ctx);
                     return (
                       <div key={e.id} className="animate-in rounded-xl border border-border/60 bg-card/40 p-3 hover:border-border transition-colors">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <div className="text-sm font-semibold">{e.subject}</div>
+                            <div className="text-sm font-semibold">{subject}</div>
                             <div className="text-[11px] text-muted-foreground flex items-center gap-1" dir="ltr"><span>{e.toEmail}</span><span>·</span><Timestamp value={e.createdAt} /><span>·</span><span>{e.language === "en" ? "EN" : "عربي"}</span></div>
                             {e.company ? (
                               <div className="text-[11px] text-muted-foreground">
@@ -115,7 +118,7 @@ export default async function MessagesPage() {
                           <div className="flex flex-col items-end gap-2 shrink-0">
                             <EmailStatusBadge status={e.status} />
                             <div className="flex items-center gap-1.5">
-                              <MessagePreview subject={e.subject} html={renderEmailHtml(e.body, media, { language: e.language, signature })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={attachments} />
+                              <MessagePreview subject={subject} html={renderEmailHtml(applyMergeTags(e.body, ctx), media, { language: e.language, signature })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={attachments} />
                               <MessageActions id={e.id} status={e.status} />
                             </div>
                           </div>

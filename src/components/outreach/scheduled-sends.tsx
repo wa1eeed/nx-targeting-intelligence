@@ -6,6 +6,7 @@ import { Countdown } from "@/components/ui/countdown";
 import { Timestamp } from "@/components/ui/timestamp";
 import { MessagePreview } from "@/app/(app)/messages/message-preview";
 import { renderEmailHtml } from "@/lib/services/emails";
+import { applyMergeTags } from "@/lib/merge-tags";
 import { triggeredByLabel, type ScheduledSend } from "@/lib/services/outreach-journey";
 import { startJourneyStepAction } from "@/lib/actions/opportunities";
 import type { EmailSignature } from "@/lib/services/settings";
@@ -45,6 +46,8 @@ export function ScheduledSends({
       {items.map((s) => {
         const Trigger = s.triggeredBy === "clicked" ? MousePointerClick : MailOpen;
         const trg = triggeredByLabel(s.triggeredBy);
+        const ctx = { company: s.company, need: s.need };
+        const subject = applyMergeTags(s.subject, ctx);
         const Title = showLink ? Link : "div";
         const titleProps = showLink ? ({ href: `/opportunities/${s.opportunityId}` } as any) : {};
         return (
@@ -64,7 +67,7 @@ export function ScheduledSends({
                   {...titleProps}
                   className={`text-sm font-semibold truncate ${showLink ? "hover:text-primary transition-colors" : ""}`}
                 >
-                  {s.subject}
+                  {subject}
                 </Title>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
@@ -101,8 +104,8 @@ export function ScheduledSends({
                 <Countdown dueAt={s.dueAt} />
               </span>
               <MessagePreview
-                subject={s.subject}
-                html={renderEmailHtml(s.body, s.media, { language: s.language, signature })}
+                subject={subject}
+                html={renderEmailHtml(applyMergeTags(s.body, ctx), s.media, { language: s.language, signature })}
                 toEmail={s.toEmail || "—"}
                 fromEmail={fromEmail}
                 language={s.language}

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getEmailProvider } from "@/lib/email/provider";
 import { getOperationLimits, getResendFrom, getResendReplyTo, getEmailSignature, type EmailSignature } from "./settings";
 import { logActivity } from "./activity";
+import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import { env } from "@/lib/env";
 import type { OperationSource, Prisma } from "@prisma/client";
 
@@ -303,7 +304,10 @@ export async function approveEmail(id: string, by: string, source: OperationSour
  * idempotency key prevents duplicate sends. MCP can never bypass these checks.
  */
 export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: string }) {
-  const email = await prisma.emailMessage.findUnique({ where: { id: opts.id }, include: { campaign: true } });
+  const email = await prisma.emailMessage.findUnique({
+    where: { id: opts.id },
+    include: { campaign: true, company: true, contact: true, opportunity: true },
+  });
   if (!email) throw new Error("email not found");
   if (email.direction !== "Outbound") throw new Error("not an outbound email");
 
@@ -362,6 +366,12 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     ? mergeAttachments(email.attachments, email.campaign!.defaultAttachments)
     : email.attachments;
 
+  // Resolve merge tags ({{company}}, {{contact}}, …) at send time, against the
+  // linked company/contact/opportunity. The stored draft keeps its raw tags.
+  const ctx = mergeContextFromEmail(email as any, { brand: signature?.brand, sender: signature?.team });
+  const finalSubject = applyMergeTags(email.subject, ctx);
+  const finalBody = applyMergeTags(email.body, ctx);
+
   // Mark Queued first (records intent, aids idempotency).
   await prisma.emailMessage.update({
     where: { id: email.id },
@@ -371,8 +381,8 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
   const res = await provider.send({
     to: email.toEmail,
     from,
-    subject: email.subject,
-    html: renderEmailHtml(email.body, finalMedia, { language: email.language, signature }),
+    subject: finalSubject,
+    html: renderEmailHtml(finalBody, finalMedia, { language: email.language, signature }),
     idempotencyKey,
     attachments: toProviderAttachments(finalAttachments),
     replyTo: replyTo || undefined,
@@ -405,7 +415,10 @@ export async function sendTestEmail(opts: { id: string; toEmail: string }) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
     return { ok: false as const, error: "invalid_email" };
   }
-  const email = await prisma.emailMessage.findUnique({ where: { id: opts.id }, include: { campaign: true } });
+  const email = await prisma.emailMessage.findUnique({
+    where: { id: opts.id },
+    include: { campaign: true, company: true, contact: true, opportunity: true },
+  });
   if (!email) return { ok: false as const, error: "not_found" };
   if (email.direction !== "Outbound") return { ok: false as const, error: "not_outbound" };
 
@@ -421,11 +434,12 @@ export async function sendTestEmail(opts: { id: string; toEmail: string }) {
     ? mergeAttachments(email.attachments, email.campaign!.defaultAttachments)
     : email.attachments;
 
+  const ctx = mergeContextFromEmail(email as any, { brand: signature?.brand, sender: signature?.team });
   const res = await provider.send({
     to,
     from,
-    subject: `[اختبار] ${email.subject}`,
-    html: renderEmailHtml(email.body, finalMedia, { language: email.language, signature }),
+    subject: `[اختبار] ${applyMergeTags(email.subject, ctx)}`,
+    html: renderEmailHtml(applyMergeTags(email.body, ctx), finalMedia, { language: email.language, signature }),
     attachments: toProviderAttachments(finalAttachments),
     replyTo: (await getResendReplyTo()) || undefined,
   });
