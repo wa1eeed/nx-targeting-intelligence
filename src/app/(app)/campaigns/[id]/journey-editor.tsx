@@ -138,7 +138,7 @@ export function JourneyEditor({
                   {timed ? (
                     <div className="flex items-center gap-1.5">
                       <span className="text-[11px] text-muted-foreground shrink-0">بعد</span>
-                      <Input type="number" min={1} value={s.trigger.afterDays ?? 3} onChange={(e) => updTrigger(i, { afterDays: Number(e.target.value) || 3 })} className="h-9 text-xs w-20" />
+                      <Input type="number" min={0} value={s.trigger.afterDays ?? 3} onChange={(e) => { const n = Number(e.target.value); updTrigger(i, { afterDays: Number.isFinite(n) && n >= 0 ? n : 0 }); }} className="h-9 text-xs w-20" />
                       <span className="text-[11px] text-muted-foreground shrink-0">يوم من آخر إرسال</span>
                     </div>
                   ) : (
@@ -150,7 +150,7 @@ export function JourneyEditor({
                         <option value="days">بعد أيام</option>
                       </Select>
                       {s._delayUnit && s._delayUnit !== "immediate" ? (
-                        <Input type="number" min={1} value={s._delayValue ?? 1} onChange={(e) => upd(i, { _delayValue: Number(e.target.value) || 1 })} className="h-9 text-xs w-20" />
+                        <Input type="number" min={1} value={s._delayValue ?? 1} onChange={(e) => { const n = Number(e.target.value); upd(i, { _delayValue: Number.isFinite(n) && n >= 1 ? n : 1 }); }} className="h-9 text-xs w-20" />
                       ) : null}
                     </div>
                   )}
