@@ -31,6 +31,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CollapsibleCard } from "@/components/ui/collapsible-card";
 import { TabsLite } from "@/components/ui/tabs-lite";
+import { Timeline } from "@/components/ui/timeline";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CompletenessBar } from "@/components/ui/completeness-bar";
@@ -430,17 +431,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
 
           {c.activities.length ? (
             <CollapsibleCard title="التايم‑لاين" icon={<ActivityIcon className="size-4 text-primary" />}>
-              <ol className="relative border-r border-border pr-4 space-y-3.5">
-                {c.activities.map((a) => (
-                  <li key={a.id} className="relative">
-                    <span className="absolute -right-[22px] top-0.5 flex size-5 items-center justify-center rounded-full bg-primary/10 text-primary">
-                      {actIcon[a.type] ?? <CheckCircle2 className="size-3.5" />}
-                    </span>
-                    <div className="text-sm leading-snug">{a.summary}</div>
-                    <div className="text-[11px] text-muted-foreground" title={new Date(a.createdAt).toISOString()}>{timeAgo(a.createdAt)}</div>
-                  </li>
-                ))}
-              </ol>
+              <Timeline items={c.activities.map((a) => ({ id: a.id, type: a.type, summary: a.summary, createdAt: a.createdAt, source: a.source as string | null }))} />
             </CollapsibleCard>
           ) : null}
 

@@ -50,6 +50,24 @@ export function formatDateTime(d: Date | string | null | undefined): string {
   }).format(date);
 }
 
+/** Full, detailed timestamp (weekday + date + seconds), Saudi time — for hover
+ *  tooltips and audit views where exact time matters. */
+export function formatDateTimeFull(d: Date | string | null | undefined): string {
+  if (!d) return "—";
+  const date = typeof d === "string" ? new Date(d) : d;
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+    timeZone: TZ,
+  }).format(date) + " (KSA)";
+}
+
 /** Relative "time ago" in clear English (e.g. "3 days ago"). */
 export function timeAgo(d: Date | string | null | undefined): string {
   if (!d) return "—";

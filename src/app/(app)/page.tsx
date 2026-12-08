@@ -17,6 +17,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
+import { Timestamp } from "@/components/ui/timestamp";
 import { QuickTask } from "@/components/quick-task";
 import { TrendChart } from "@/components/trend-chart";
 import { OpportunityStatusBadge, PriorityBadge } from "@/lib/labels";
@@ -124,12 +125,14 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
           {/* Quick assign */}
-          <Card>
+          <Card className="relative overflow-hidden">
+            <div className="absolute inset-x-0 top-0 h-1 grad-bg" />
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Sparkles className="size-4 text-primary" />
-                تكليف سريع لـ Claude
+                <span className="flex size-7 items-center justify-center rounded-lg grad-bg text-white shadow-card"><Sparkles className="size-4" /></span>
+                <span className="grad-text">تكليف سريع لـ Claude</span>
               </CardTitle>
+              <p className="text-[11px] text-muted-foreground mt-1">اكتب بلغتك الطبيعية ما تريده من Claude — يقرأه ويبدأ تنفيذه في جولته القادمة.</p>
             </CardHeader>
             <CardContent>
               <QuickTask campaigns={campaigns.map((c) => ({ id: c.id, name: c.name }))} />
@@ -174,19 +177,25 @@ export default async function DashboardPage() {
             </CardHeader>
             <CardContent>
               {briefing ? (
-                <div>
-                  <div className="flex items-center justify-between mb-2">
+                <div className="rounded-xl border border-primary/15 bg-primary/5 p-4">
+                  <div className="flex items-center justify-between gap-2 mb-2">
                     <h3 className="font-semibold">{briefing.title}</h3>
-                    <span className="text-xs text-muted-foreground">{formatDateTime(briefing.createdAt)}</span>
+                    <Timestamp value={briefing.createdAt} className="text-xs text-muted-foreground" />
                   </div>
-                  <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
-                    {briefing.content}
-                  </p>
+                  <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">{briefing.content}</p>
+                  {Array.isArray(briefing.highlights) && briefing.highlights.length ? (
+                    <ul className="mt-3 pt-3 border-t border-primary/15 space-y-1.5">
+                      {(briefing.highlights as string[]).slice(0, 6).map((h, i) => (
+                        <li key={i} className="flex items-start gap-2 text-sm"><Sparkles className="size-3.5 text-primary mt-0.5 shrink-0" /><span>{String(h)}</span></li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  لم يكتب Claude إحاطة بعد. ستظهر هنا أحدث إحاطة تنفيذية ينشرها عبر MCP بعد كل جولة عمل.
-                </p>
+                <div className="rounded-xl border border-dashed border-border p-5 text-center">
+                  <FileText className="size-6 text-muted-foreground/40 mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground leading-relaxed">لم يكتب Claude إحاطة بعد. ستظهر هنا أحدث إحاطة تنفيذية ينشرها بعد كل جولة عمل.</p>
+                </div>
               )}
             </CardContent>
           </Card>
@@ -205,12 +214,15 @@ export default async function DashboardPage() {
                   {priority.map((o) => (
                     <Link
                       key={o.id}
-                      href={`/targeting/${o.companyId}`}
+                      href={`/opportunities/${o.id}`}
                       className="flex items-center justify-between gap-3 py-3 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors"
                     >
                       <div className="min-w-0">
-                        <div className="text-sm font-medium truncate">{o.company?.nameAr || o.company?.nameEn}</div>
-                        <div className="text-xs text-muted-foreground truncate">{o.need}</div>
+                        <div className="text-sm font-medium truncate">{o.need}</div>
+                        <div className="text-xs text-muted-foreground truncate flex items-center gap-1">
+                          <Building2 className="size-3 shrink-0 opacity-70" />{o.company?.nameAr || o.company?.nameEn}
+                          {o.campaign ? <span className="opacity-70">· {o.campaign.name}</span> : null}
+                        </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="text-xs tabular-nums text-muted-foreground">{o.qualificationScore}٪</span>

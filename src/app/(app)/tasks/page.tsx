@@ -1,15 +1,14 @@
 import Link from "next/link";
-import { ListChecks, Activity, CheckCircle2, XCircle, X, ArrowLeft } from "lucide-react";
+import { ListChecks, Activity, CheckCircle2, XCircle, ArrowLeft, Info, User, Bot, Zap, Clock, PlayCircle, Ban } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { TaskStatusBadge, PriorityBadge } from "@/lib/labels";
-import { formatDateTime } from "@/lib/utils";
+import { Timestamp } from "@/components/ui/timestamp";
 import { QuickTask } from "@/components/quick-task";
 import { listTasks } from "@/lib/services/tasks";
 import { getRecentOperations } from "@/lib/services/stats";
 import { getActiveCampaigns } from "@/lib/services/campaigns";
-import { cancelTaskAction } from "@/lib/actions/tasks";
+import { EditTask, DeleteTask, CancelTask } from "./task-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +20,17 @@ const typeLabel: Record<string, string> = {
   Custom: "مخصص",
 };
 
+function Origin({ by }: { by: string }) {
+  const map: Record<string, { label: string; icon: any; cls: string }> = {
+    ui: { label: "أنت", icon: User, cls: "bg-muted text-muted-foreground" },
+    mcp: { label: "Claude", icon: Bot, cls: "bg-primary/15 text-primary" },
+    system: { label: "آلي (مسار)", icon: Zap, cls: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" },
+  };
+  const m = map[by] ?? map.ui;
+  const Icon = m.icon;
+  return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${m.cls}`}><Icon className="size-3" />{m.label}</span>;
+}
+
 export default async function TasksPage() {
   const [tasks, ops, campaigns] = await Promise.all([
     listTasks({ take: 60 }),
@@ -28,18 +38,39 @@ export default async function TasksPage() {
     getActiveCampaigns(),
   ]);
 
+  const pending = tasks.filter((t) => t.status === "Pending" || t.status === "Running");
+  const doneOrOther = tasks.filter((t) => !(t.status === "Pending" || t.status === "Running"));
+
   return (
     <div>
       <PageHeader
         icon={<ListChecks className="size-5" />}
         title="المهام وسجل العمليات"
-        description="كلّف Claude بلغة طبيعية. يقرأ المهام المعلقة عبر MCP عند تشغيل Cowork. يعرض السجل العمليات الفعلية، لا مجرد وصف."
+        description="كلّف Claude بلغة طبيعية، وتابِع ما نُفِّذ فعلاً — لا مجرد وصف."
       />
+
+      {/* How tasks work */}
+      <Card className="mb-5 border-primary/20">
+        <CardContent className="pt-5">
+          <div className="flex items-start gap-2.5">
+            <Info className="size-4 text-primary mt-0.5 shrink-0" />
+            <div className="text-xs text-muted-foreground leading-relaxed space-y-1.5">
+              <p><strong className="text-foreground">المهمة = تكليف ينتظر Claude ليقرأه وينفّذه</strong> في جولته القادمة (نموذج سحب: المنصة لا تشغّل Claude، بل Claude يسحب المهام المعلّقة عبر MCP عند تشغيل Cowork).</p>
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="inline-flex items-center gap-1"><Origin by="ui" /> أنشأتها أنت</span>
+                <span className="inline-flex items-center gap-1"><Origin by="mcp" /> أنشأها Claude</span>
+                <span className="inline-flex items-center gap-1"><Origin by="system" /> أنشأها مسار التسويق آلياً</span>
+              </p>
+              <p><strong className="text-foreground">متى تنتهي؟</strong> حين يكملها Claude (مكتملة) أو تفشل (فاشلة) أو تُلغيها أنت. المهمة المعلّقة تبقى حتى يلتقطها. <strong className="text-foreground">الجدولة الزمنية</strong> (أرسِل بعد مدّة) يتولّاها مجدول المسار الداخلي، لا هذه القائمة — المنصة ليس فيها مؤقّت يشغّل Claude.</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
           <Card>
-            <CardHeader><CardTitle>تكليف جديد</CardTitle></CardHeader>
+            <CardHeader><CardTitle>تكليف جديد لـ Claude</CardTitle></CardHeader>
             <CardContent>
               <QuickTask campaigns={campaigns.map((c) => ({ id: c.id, name: c.name }))} />
             </CardContent>
@@ -47,48 +78,27 @@ export default async function TasksPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><ListChecks className="size-4 text-primary" />المهام</CardTitle>
+              <CardTitle className="flex items-center gap-2"><PlayCircle className="size-4 text-primary" />قيد الانتظار والتنفيذ ({pending.length})</CardTitle>
             </CardHeader>
             <CardContent>
-              {tasks.length ? (
-                <div className="space-y-3">
-                  {tasks.map((t) => (
-                    <div key={t.id} className="rounded-lg border border-border p-3 hover:border-primary/40 transition-colors">
-                      <div className="flex items-start justify-between gap-2">
-                        <Link href={`/tasks/${t.id}`} className="min-w-0 group">
-                          <p className="text-sm leading-relaxed group-hover:text-primary transition-colors">{t.instructions}</p>
-                          <div className="flex items-center gap-2 mt-2 flex-wrap text-[11px] text-muted-foreground">
-                            <span>{typeLabel[t.type]}</span>
-                            <span>·</span>
-                            <span>{formatDateTime(t.createdAt)}</span>
-                            {t.campaign ? <><span>·</span><span>{t.campaign.name}</span></> : null}
-                            <span className="inline-flex items-center gap-0.5 text-primary opacity-0 group-hover:opacity-100 transition-opacity">التفاصيل <ArrowLeft className="size-3" /></span>
-                          </div>
-                          {t.error ? <p className="text-xs text-destructive mt-1 line-clamp-1">خطأ: {t.error}</p> : null}
-                        </Link>
-                        <div className="flex flex-col items-end gap-2 shrink-0">
-                          <div className="flex items-center gap-1.5">
-                            <PriorityBadge priority={t.priority} />
-                            <TaskStatusBadge status={t.status} />
-                          </div>
-                          {(t.status === "Pending" || t.status === "Running") ? (
-                            <form action={cancelTaskAction}>
-                              <input type="hidden" name="id" value={t.id} />
-                              <Button variant="ghost" size="sm" type="submit" className="h-7 text-xs text-muted-foreground">
-                                <X className="size-3.5" />إلغاء
-                              </Button>
-                            </form>
-                          ) : null}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+              {pending.length ? (
+                <div className="space-y-2.5">{pending.map((t) => <TaskRow key={t.id} t={t} />)}</div>
               ) : (
-                <EmptyState icon={<ListChecks className="size-6" />} title="لا توجد مهام" description="أضف تكليفاً أعلاه ليقرأه Claude في التشغيل التالي." />
+                <EmptyState icon={<CheckCircle2 className="size-6" />} title="لا مهام معلّقة" description="أضف تكليفاً أعلاه ليقرأه Claude في التشغيل التالي." />
               )}
             </CardContent>
           </Card>
+
+          {doneOrOther.length ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-muted-foreground"><Ban className="size-4" />منتهية ({doneOrOther.length})</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2.5">{doneOrOther.map((t) => <TaskRow key={t.id} t={t} muted />)}</div>
+              </CardContent>
+            </Card>
+          ) : null}
         </div>
 
         <div>
@@ -98,19 +108,13 @@ export default async function TasksPage() {
             </CardHeader>
             <CardContent>
               {ops.length ? (
-                <ul className="space-y-3">
+                <ul className="space-y-3 max-h-[70vh] overflow-y-auto pe-1">
                   {ops.map((op) => (
                     <li key={op.id} className="flex items-start gap-2.5">
-                      {op.status === "ok" ? (
-                        <CheckCircle2 className="size-4 mt-0.5 text-emerald-500 shrink-0" />
-                      ) : (
-                        <XCircle className="size-4 mt-0.5 text-destructive shrink-0" />
-                      )}
+                      {op.status === "ok" ? <CheckCircle2 className="size-4 mt-0.5 text-emerald-500 shrink-0" /> : <XCircle className="size-4 mt-0.5 text-destructive shrink-0" />}
                       <div className="min-w-0">
                         <div className="text-sm leading-snug">{op.summary}</div>
-                        <div className="text-[11px] text-muted-foreground">
-                          <span className="font-mono">{op.tool}</span> · {op.source} · {formatDateTime(op.createdAt)}
-                        </div>
+                        <div className="text-[11px] text-muted-foreground"><span className="font-mono">{op.tool}</span> · {op.source} · <Timestamp value={op.createdAt} /></div>
                       </div>
                     </li>
                   ))}
@@ -122,6 +126,37 @@ export default async function TasksPage() {
           </Card>
         </div>
       </div>
+    </div>
+  );
+}
+
+function TaskRow({ t, muted = false }: { t: any; muted?: boolean }) {
+  return (
+    <div className={`rounded-xl border border-border p-3 transition-colors ${muted ? "opacity-80" : "hover:border-primary/40"}`}>
+      <div className="flex items-start justify-between gap-2">
+        <Link href={`/tasks/${t.id}`} className="min-w-0 group flex-1">
+          <p className="text-sm leading-relaxed group-hover:text-primary transition-colors line-clamp-2">{t.instructions}</p>
+        </Link>
+        <div className="flex items-center gap-1 shrink-0">
+          <PriorityBadge priority={t.priority} />
+          <TaskStatusBadge status={t.status} />
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-2 mt-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap text-[11px] text-muted-foreground">
+          <Origin by={t.createdBy} />
+          <span className="rounded-full bg-muted px-2 py-0.5">{typeLabel[t.type]}</span>
+          <span className="inline-flex items-center gap-1"><Clock className="size-3" /><Timestamp value={t.createdAt} /></span>
+          {t.campaign ? <Link href={`/campaigns/${t.campaignId}`} className="hover:text-primary hover:underline">{t.campaign.name}</Link> : null}
+          {t.completedAt ? <span>· انتهت <Timestamp value={t.completedAt} /></span> : null}
+        </div>
+        <div className="flex items-center gap-0.5">
+          {t.status === "Pending" ? <EditTask task={t} /> : null}
+          {t.status === "Pending" || t.status === "Running" ? <CancelTask id={t.id} /> : null}
+          <DeleteTask id={t.id} />
+        </div>
+      </div>
+      {t.error ? <p className="text-xs text-destructive mt-1.5 line-clamp-2">خطأ: {t.error}</p> : null}
     </div>
   );
 }

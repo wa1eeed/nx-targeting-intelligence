@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Phone,
   MessageCircle,
+  Megaphone,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CollapsibleCard } from "@/components/ui/collapsible-card";
@@ -33,6 +34,7 @@ import { outreachTiming, followupRecommendation } from "@/lib/outreach";
 import { MessageActions } from "@/app/(app)/messages/message-actions";
 import { MessagePreview } from "@/app/(app)/messages/message-preview";
 import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
+import { Timeline } from "@/components/ui/timeline";
 
 export const dynamic = "force-dynamic";
 
@@ -69,11 +71,12 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
 
   // Build a merged timeline: activities + emails (correspondence).
   const timeline = [
-    ...o.activities.map((a) => ({ at: a.createdAt, type: a.type, summary: a.summary })),
+    ...o.activities.map((a) => ({ at: a.createdAt, type: a.type, summary: a.summary, source: a.source as string | null })),
     ...o.emails.map((e) => ({
       at: e.createdAt,
       type: "email",
       summary: `${e.direction === "Inbound" ? "رسالة واردة" : "رسالة صادرة"}: ${e.subject}`,
+      source: null as string | null,
     })),
   ].sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime());
 
@@ -113,7 +116,11 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         <OutreachBadge company={o.company} emails={o.emails} />
         <Badge variant="muted">تأهيل {o.qualificationScore}٪ · ثقة {o.confidence}٪</Badge>
         {o.estimatedValue ? <Badge variant="muted">{o.estimatedValue.toLocaleString("en")} {o.currency}</Badge> : null}
-        {o.campaign ? <Badge variant="outline">{o.campaign.name}</Badge> : null}
+        {o.campaign ? (
+          <Link href={`/campaigns/${o.campaignId}`} className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors">
+            <Megaphone className="size-3" />{o.campaign.name}
+          </Link>
+        ) : null}
       </div>
 
       {(() => {
@@ -304,21 +311,10 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           <CollapsibleCard title="التايم‑لاين" icon={<ActivityIcon className="size-4 text-primary" />} defaultOpen>
             <div className="space-y-4">
               <AddNote opportunityId={o.id} />
-              {timeline.length ? (
-                <ol className="relative border-r border-border pr-4 space-y-4">
-                  {timeline.map((ev, i) => (
-                    <li key={i} className="relative">
-                      <span className="absolute -right-[22px] top-0.5 flex size-5 items-center justify-center rounded-full bg-primary/10 text-primary">
-                        {activityIcon[ev.type] ?? <CheckCircle2 className="size-3.5" />}
-                      </span>
-                      <div className="text-sm leading-snug">{ev.summary}</div>
-                      <div className="text-[11px] text-muted-foreground" title={new Date(ev.at).toISOString()}>{timeAgo(ev.at)}</div>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="text-sm text-muted-foreground">لا نشاط بعد. ستظهر هنا تغيّرات الحالة والملاحظات والمراسلات.</p>
-              )}
+              <Timeline
+                items={timeline.map((ev, i) => ({ id: String(i), type: ev.type, summary: ev.summary, createdAt: ev.at }))}
+                empty="لا نشاط بعد. ستظهر هنا تغيّرات الحالة والملاحظات والمراسلات."
+              />
             </div>
           </CollapsibleCard>
 

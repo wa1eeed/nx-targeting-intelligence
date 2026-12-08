@@ -126,3 +126,23 @@ export async function cancelTask(taskId: string) {
     data: { status: "Cancelled", claimToken: null, claimExpiresAt: null },
   });
 }
+
+/** Edit a task's instructions/type/priority. Only while it is not actively
+ *  claimed (Running) — editing claimed work would race with Claude. */
+export async function updateTask(
+  taskId: string,
+  input: { instructions?: string; type?: TaskType; priority?: string },
+) {
+  const task = await prisma.task.findUnique({ where: { id: taskId } });
+  if (!task) throw new Error("task not found");
+  if (task.status === "Running") throw new Error("task is running — cannot edit");
+  const data: Record<string, unknown> = {};
+  if (input.instructions) data.instructions = input.instructions;
+  if (input.type) data.type = input.type;
+  if (input.priority) data.priority = input.priority;
+  return prisma.task.update({ where: { id: taskId }, data });
+}
+
+export async function deleteTask(taskId: string) {
+  return prisma.task.delete({ where: { id: taskId } });
+}

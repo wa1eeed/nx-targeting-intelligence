@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DraftEditor } from "./draft-editor";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { EmailStatusBadge, deliveryEventLabel } from "@/lib/labels";
+import { Timestamp } from "@/components/ui/timestamp";
 import { formatDateTime, timeAgo } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
 import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
@@ -82,7 +83,7 @@ export default async function MessagesPage() {
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <div className="text-sm font-medium">{e.subject}</div>
-                            <div className="text-[11px] text-muted-foreground" dir="ltr">{e.toEmail} · {formatDateTime(e.createdAt)} · {e.language === "en" ? "EN" : "عربي"}</div>
+                            <div className="text-[11px] text-muted-foreground flex items-center gap-1" dir="ltr"><span>{e.toEmail}</span><span>·</span><Timestamp value={e.createdAt} /><span>·</span><span>{e.language === "en" ? "EN" : "عربي"}</span></div>
                             {e.company ? (
                               <div className="text-[11px] text-muted-foreground">
                                 {e.opportunityId ? (
