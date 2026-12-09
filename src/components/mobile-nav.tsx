@@ -12,6 +12,7 @@ import {
   Filter,
   Megaphone,
   Mail,
+  Share2,
   ListChecks,
   Settings,
   Radar,
@@ -28,6 +29,7 @@ const primaryNav = [
   { href: "/opportunities", label: "الفرص", icon: Target },
   { href: "/campaigns", label: "الحملات", icon: Megaphone },
   { href: "/messages", label: "المراسلات", icon: Mail },
+  { href: "/social", label: "السوشال ميديا", icon: Share2 },
   { href: "/settings", label: "الإعدادات والمعرفة", icon: Settings },
 ];
 const secondaryNav = [

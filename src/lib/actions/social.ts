@@ -1,0 +1,61 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { upsertSocialPost, setSocialStatus, deleteSocialPost, type SocialStatus } from "@/lib/services/social";
+import { logOperation } from "@/lib/services/logger";
+import { setFlash } from "@/lib/flash";
+
+function parseJson<T>(fd: FormData, key: string, fallback: T): T {
+  const raw = fd.get(key);
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(String(raw)) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export async function saveSocialPostAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "").trim() || undefined;
+  const caption = String(formData.get("caption") ?? "").trim();
+  if (!caption) {
+    setFlash("اكتب نص المنشور (caption) أولاً", "error");
+    return;
+  }
+  const hashtagsRaw = String(formData.get("hashtags") ?? "");
+  const post = await upsertSocialPost({
+    id,
+    platform: String(formData.get("platform") ?? "tiktok"),
+    kind: (String(formData.get("kind") ?? "slideshow") as any),
+    title: String(formData.get("title") ?? "").trim() || null,
+    caption,
+    hashtags: hashtagsRaw.split(/[\s,]+/).filter(Boolean),
+    media: parseJson(formData, "media", []),
+    companyId: String(formData.get("companyId") ?? "").trim() || null,
+    opportunityId: String(formData.get("opportunityId") ?? "").trim() || null,
+    campaignId: String(formData.get("campaignId") ?? "").trim() || null,
+    createdBy: "ui",
+  });
+  await logOperation({ tool: "ui.save_social_post", source: "ui", summary: `${id ? "تحديث" : "إنشاء"} منشور ${post.platform}` });
+  setFlash(id ? "حُفظ المنشور" : "أُنشئ المنشور");
+  revalidatePath("/social");
+}
+
+export async function setSocialStatusAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const status = String(formData.get("status") ?? "") as SocialStatus;
+  if (!id || !status) return;
+  await setSocialStatus(id, status);
+  await logOperation({ tool: "ui.social_status", source: "ui", summary: `حالة منشور ${id} → ${status}` });
+  const msg =
+    status === "ready" ? "المنشور جاهز للنشر" : status === "published" ? "عُلّم المنشور كمنشور" : status === "draft" ? "أُعيد إلى مسودة" : "حُدّثت الحالة";
+  setFlash(msg, "info");
+  revalidatePath("/social");
+}
+
+export async function deleteSocialPostAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  await deleteSocialPost(id);
+  setFlash("حُذف المنشور", "info");
+  revalidatePath("/social");
+}

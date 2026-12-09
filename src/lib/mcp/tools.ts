@@ -34,6 +34,7 @@ import {
 import { publishBriefing } from "@/lib/services/briefings";
 import { getPerformanceSummary } from "@/lib/services/stats";
 import { getJourneyDue, runJourneyStep, getScheduledJourneyActions } from "@/lib/services/journey";
+import { upsertSocialPost, listSocialPosts } from "@/lib/services/social";
 
 export type ToolContext = { source: "mcp" };
 
@@ -557,6 +558,39 @@ export const tools: McpTool[] = [
       "نفّذ خطوة مسار محدّدة لفرصة (من get_journey_actions): تُنشئ المسودة وتربطها بالخطوة، وترسلها آلياً إذا كانت الخطوة auto_send والحملة RestrictedAutoSend وغير موقوفة؛ وإلا تضعها في الطابور كمهمة للمراجعة.",
     schema: z.object({ opportunityId: z.string(), stepId: z.string() }),
     handler: async (a) => runJourneyStep(a.opportunityId, a.stepId),
+  },
+  {
+    name: "upsert_social_post",
+    description:
+      "أنشئ أو حدّث منشور محتوى للسوشال ميديا (تيك توك أولاً) كمسودة قابلة للمراجعة في قسم «السوشال». استخدمه لتوليد محتوى تسويقي: اكتب caption جذّاباً بنبرة المنصة، وhashtags مناسبة، وحدّد kind: «slideshow» (سلايدات صور — الأسرع تنفيذاً) أو «video» أو «image»، وضع media كمصفوفة [{type:'image'|'video', url, caption?}] (روابط صور/فيديو جاهزة؛ لوضع السلايدات رتّب الصور بالترتيب). اربطه اختيارياً بـ companyId/opportunityId/campaignId. الحالة الافتراضية «draft»؛ اضبط status:'ready' عندما يكون المحتوى جاهزاً لاعتماد المستخدم ونشره. لا يُنشَر تلقائياً على تيك توك (النشر الفعلي عبر TikTok API مرحلة قادمة تتطلب ربط الحساب ومراجعة التطبيق).",
+    schema: z.object({
+      id: z.string().optional(),
+      platform: z.string().optional(),
+      kind: z.enum(["slideshow", "video", "image"]).optional(),
+      status: z.enum(["draft", "ready", "scheduled", "published", "failed"]).optional(),
+      title: z.string().optional(),
+      caption: z.string().optional(),
+      hashtags: z.array(z.string()).optional(),
+      media: z.array(z.object({ type: z.enum(["image", "video"]), url: z.string(), caption: z.string().optional() })).optional(),
+      scheduledAt: z.string().optional(),
+      companyId: z.string().optional(),
+      opportunityId: z.string().optional(),
+      campaignId: z.string().optional(),
+    }),
+    handler: async (a) => {
+      const p = await upsertSocialPost({ ...a, createdBy: "mcp" });
+      return { id: p.id, status: p.status, platform: p.platform, kind: p.kind };
+    },
+  },
+  {
+    name: "list_social_posts",
+    description: "اعرض منشورات السوشال ميديا (اختياري: status, platform). لمعرفة ما أُنشئ وما ينتظر الاعتماد أو النشر.",
+    schema: z.object({
+      status: z.enum(["draft", "ready", "scheduled", "published", "failed"]).optional(),
+      platform: z.string().optional(),
+      take: z.number().int().min(1).max(100).optional(),
+    }),
+    handler: async (a) => listSocialPosts(a),
   },
 ];
 

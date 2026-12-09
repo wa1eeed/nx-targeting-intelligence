@@ -1,0 +1,169 @@
+import Link from "next/link";
+import { Share2, Music2, Instagram, Ghost, Twitter, Image as ImageIcon, Video, Hash, Rocket, CheckCircle2, Undo2, Trash2, Info, Layers } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { PageHeader, EmptyState } from "@/components/page-header";
+import { Timestamp } from "@/components/ui/timestamp";
+import { cn } from "@/lib/utils";
+import { listSocialPosts, getSocialCounts, type SocialStatus, type SocialMedia } from "@/lib/services/social";
+import { setSocialStatusAction, deleteSocialPostAction } from "@/lib/actions/social";
+import { PostEditor } from "./post-editor";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "السوشال" };
+
+const PLATFORM: Record<string, { icon: any; label: string; color: string }> = {
+  tiktok: { icon: Music2, label: "تيك توك", color: "#010101" },
+  instagram: { icon: Instagram, label: "إنستغرام", color: "#e1306c" },
+  snapchat: { icon: Ghost, label: "سناب شات", color: "#f7b500" },
+  x: { icon: Twitter, label: "X", color: "#1d9bf0" },
+};
+const KIND_LABEL: Record<string, string> = { slideshow: "سلايدات", video: "فيديو", image: "صورة" };
+const STATUS_META: Record<SocialStatus, { label: string; variant: any }> = {
+  draft: { label: "مسودة", variant: "muted" },
+  ready: { label: "جاهز للنشر", variant: "info" },
+  scheduled: { label: "مجدول", variant: "info" },
+  published: { label: "منشور", variant: "success" },
+  failed: { label: "فشل", variant: "danger" },
+};
+const TABS: { key: string; label: string }[] = [
+  { key: "all", label: "الكل" },
+  { key: "draft", label: "مسودات" },
+  { key: "ready", label: "جاهزة" },
+  { key: "published", label: "منشورة" },
+];
+
+function PostCard({ p }: { p: any }) {
+  const plat = PLATFORM[p.platform] ?? PLATFORM.tiktok;
+  const PIcon = plat.icon;
+  const media: SocialMedia[] = Array.isArray(p.media) ? p.media : [];
+  const cover = media.find((m) => m.type === "image") ?? media[0];
+  const hashtags: string[] = Array.isArray(p.hashtags) ? p.hashtags : [];
+  const sm = STATUS_META[p.status as SocialStatus] ?? STATUS_META.draft;
+
+  return (
+    <div className="rounded-2xl border border-border/70 bg-card overflow-hidden card-elev flex flex-col">
+      {/* 9:16 cover */}
+      <div className="relative aspect-[9/16] bg-muted">
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={cover.url} alt={p.title ?? "منشور"} className="absolute inset-0 size-full object-cover" />
+        ) : (
+          <div className="absolute inset-0 grid place-items-center text-muted-foreground">
+            {p.kind === "video" ? <Video className="size-8" /> : <ImageIcon className="size-8" />}
+          </div>
+        )}
+        <div className="absolute top-2 right-2 flex items-center gap-1">
+          <span className="inline-flex items-center gap-1 rounded-full bg-black/60 text-white px-2 py-0.5 text-[10px] font-semibold backdrop-blur">
+            <PIcon className="size-3" />{plat.label}
+          </span>
+        </div>
+        <div className="absolute top-2 left-2"><Badge variant={sm.variant}>{sm.label}</Badge></div>
+        {media.length > 1 ? (
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/60 text-white px-2 py-0.5 text-[10px] backdrop-blur">
+            <Layers className="size-3" />{media.length}
+          </span>
+        ) : null}
+        <span className="absolute bottom-2 right-2 rounded-full bg-black/60 text-white px-2 py-0.5 text-[10px] backdrop-blur">{KIND_LABEL[p.kind] ?? p.kind}</span>
+      </div>
+
+      {/* Body */}
+      <div className="p-3 flex flex-col gap-2 flex-1">
+        {p.title ? <div className="text-[11px] text-muted-foreground truncate">{p.title}</div> : null}
+        <p className="text-sm leading-relaxed line-clamp-4 whitespace-pre-wrap">{p.caption || "—"}</p>
+        {hashtags.length ? (
+          <div className="flex flex-wrap gap-1">
+            {hashtags.slice(0, 8).map((h, i) => (
+              <span key={i} className="inline-flex items-center gap-0.5 text-[11px] text-primary" dir="ltr"><Hash className="size-2.5" />{h.replace(/^#/, "")}</span>
+            ))}
+          </div>
+        ) : null}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+          <span className="text-[10px] text-muted-foreground"><Timestamp value={p.updatedAt} /></span>
+          <div className="flex items-center gap-0.5">
+            {p.status === "draft" ? (
+              <form action={setSocialStatusAction}>
+                <input type="hidden" name="id" value={p.id} /><input type="hidden" name="status" value="ready" />
+                <Button type="submit" size="sm" variant="outline" className="h-7"><Rocket className="size-3.5" />جهّز</Button>
+              </form>
+            ) : null}
+            {p.status === "ready" ? (
+              <>
+                <form action={setSocialStatusAction}>
+                  <input type="hidden" name="id" value={p.id} /><input type="hidden" name="status" value="published" />
+                  <Button type="submit" size="sm" variant="outline" className="h-7"><CheckCircle2 className="size-3.5" />نُشر</Button>
+                </form>
+                <form action={setSocialStatusAction}>
+                  <input type="hidden" name="id" value={p.id} /><input type="hidden" name="status" value="draft" />
+                  <Button type="submit" size="icon" variant="ghost" className="size-7 text-muted-foreground" aria-label="إرجاع لمسودة"><Undo2 className="size-3.5" /></Button>
+                </form>
+              </>
+            ) : null}
+            <PostEditor post={p} trigger={<Button size="icon" variant="ghost" className="size-7 text-muted-foreground" aria-label="تعديل"><ImageIcon className="size-3.5" /></Button>} />
+            <form action={deleteSocialPostAction}>
+              <input type="hidden" name="id" value={p.id} />
+              <Button type="submit" size="icon" variant="ghost" className="size-7 text-muted-foreground hover:text-destructive" aria-label="حذف"><Trash2 className="size-3.5" /></Button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default async function SocialPage({ searchParams }: { searchParams: { status?: string } }) {
+  const status = (["draft", "ready", "published"].includes(searchParams.status || "") ? searchParams.status : "all") as string;
+  const [posts, counts] = await Promise.all([
+    listSocialPosts(status === "all" ? {} : { status: status as SocialStatus }),
+    getSocialCounts(),
+  ]);
+
+  return (
+    <div className="animate-in">
+      <PageHeader
+        icon={<Share2 className="size-5" />}
+        title="السوشال ميديا"
+        description="محتوى تيك توك وبقية المنصات — يولّده Claude عبر MCP كمسودات، تراجعها وتجهّزها للنشر."
+        action={<PostEditor />}
+      />
+
+      <div className="mb-5 flex items-start gap-2 rounded-xl border border-border/70 bg-muted/30 px-3.5 py-2.5 text-[11px] text-muted-foreground leading-relaxed">
+        <Info className="size-3.5 mt-0.5 shrink-0 text-primary" />
+        المرحلة الحالية: إنشاء المحتوى ومراجعته هنا (سلايدات/فيديو + نص + هاشتاقات)، ثم تنشره يدويّاً. النشر الآلي المباشر على تيك توك عبر Content Posting API مرحلة قادمة — يتطلب ربط حساب الأعمال، صلاحيات النشر، واجتياز مراجعة تيك توك للتطبيق.
+      </div>
+
+      <div className="mb-4 inline-flex items-center gap-1 rounded-xl border border-border/70 bg-card/60 p-1 card-elev">
+        {TABS.map((t) => {
+          const active = status === t.key;
+          const count = t.key === "all" ? counts.total : (counts as any)[t.key] ?? 0;
+          return (
+            <Link
+              key={t.key}
+              href={t.key === "all" ? "/social" : `/social?status=${t.key}`}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+              )}
+            >
+              {t.label}
+              <span className={cn("rounded-full px-1.5 text-[11px] tabular-nums", active ? "bg-primary/15" : "bg-muted")}>{count}</span>
+            </Link>
+          );
+        })}
+      </div>
+
+      {posts.length ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          {posts.map((p) => <PostCard key={p.id} p={p} />)}
+        </div>
+      ) : (
+        <EmptyState
+          icon={<Share2 className="size-6" />}
+          title="لا منشورات بعد"
+          description="أنشئ منشوراً من زر «منشور جديد»، أو اطلب من Claude توليد محتوى تيك توك عبر MCP (upsert_social_post)."
+        />
+      )}
+    </div>
+  );
+}
