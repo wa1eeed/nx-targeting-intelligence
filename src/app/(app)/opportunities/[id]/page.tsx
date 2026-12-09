@@ -39,6 +39,8 @@ import { Timeline } from "@/components/ui/timeline";
 import { TabsLite } from "@/components/ui/tabs-lite";
 import { EmailJourneyPanel } from "@/components/outreach/email-journey-panel";
 import { WhatsAppPanel } from "@/components/outreach/whatsapp-panel";
+import { WhatsAppFromEmail } from "@/components/outreach/whatsapp-from-email";
+import { buildWhatsappDraft } from "@/lib/services/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -205,8 +207,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           {(() => {
             const outEmails = o.emails.filter((m) => m.direction === "Outbound").length;
             const waNum = o.company?.whatsapp || o.company?.mobile || o.company?.phone || "";
-            const cName = o.company?.nameAr || o.company?.nameEn || "";
-            const waTxt = `مرحباً${cName ? ` ${cName}` : ""}، معكم فريق NX Solutions.${o.product ? ` نوفّر ${o.product}.` : ""} هل يناسبكم التعرّف على التفاصيل؟`;
+            const waDraft = buildWhatsappDraft({ emails: o.emails, company: o.company, need: o.need, product: o.product, signature });
             const waLog = o.activities
               .filter((a) => /واتساب|whatsapp/i.test(a.summary))
               .map((a) => ({ id: a.id, type: a.type, summary: a.summary, createdAt: a.createdAt, source: a.source as string | null }));
@@ -231,16 +232,19 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                         icon: <MessageCircle className="size-4" />,
                         count: waLog.length || undefined,
                         content: (
-                          <WhatsAppPanel
-                            waNumber={waNum || undefined}
-                            log={waLog}
-                            actionsSlot={
-                              <>
-                                {waNum ? <WhatsAppButton number={waNum} text={waTxt} /> : null}
-                                <LogWhatsappContact opportunityId={o.id} />
-                              </>
-                            }
-                          />
+                          <div className="space-y-4">
+                            <WhatsAppFromEmail
+                              number={waNum || undefined}
+                              initialText={waDraft.text}
+                              media={waDraft.media}
+                              sourceSubject={waDraft.sourceSubject}
+                            />
+                            <WhatsAppPanel
+                              waNumber={waNum || undefined}
+                              log={waLog}
+                              actionsSlot={<LogWhatsappContact opportunityId={o.id} />}
+                            />
+                          </div>
                         ),
                       },
                     ]}
