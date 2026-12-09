@@ -249,6 +249,11 @@ model Company {
   dataCompleteness Int     @default(0)     // 0..100, computed by service
   notes           String?
 
+  // Manual lifecycle: archive low-value / unqualified companies so they leave
+  // the active directory without being deleted.
+  archived        Boolean  @default(false)
+  archivedReason  String?
+
   contacts        Contact[]
   opportunities   Opportunity[]
   emails          EmailMessage[]
@@ -261,6 +266,7 @@ model Company {
   @@index([fitRating])
   @@index([country])
   @@index([sector])
+  @@index([archived])
 }
 
 // =========================================================================
@@ -524,4 +530,33 @@ model JourneyAction {
 
   @@index([status, dueAt])
   @@index([opportunityId])
+}
+
+/// Social content (TikTok first): a reviewable post the engine or Claude drafts,
+/// then the manager stages for publishing. Publishing to TikTok (Content Posting
+/// API) is a later phase; for now posts live as drafts/ready/published records.
+model SocialPost {
+  id            String    @id @default(cuid())
+  platform      String    @default("tiktok") // tiktok | instagram | x | snapchat
+  kind          String    @default("slideshow") // slideshow | video | image
+  status        String    @default("draft") // draft | ready | scheduled | published | failed
+  title         String?
+  caption       String    @default("")
+  hashtags      Json      @default("[]")  // string[]
+  media         Json      @default("[]")  // [{type:'image'|'video', url, caption?}]
+  scheduledAt   DateTime?
+  publishedAt   DateTime?
+  externalId    String?   // platform post id once published
+  externalUrl   String?
+  // Soft links (no FK) to keep this module self-contained.
+  companyId     String?
+  opportunityId String?
+  campaignId    String?
+  createdBy     String?   // 'mcp' | 'ui'
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status])
+  @@index([platform])
+  @@index([createdAt])
 }

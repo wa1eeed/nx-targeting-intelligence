@@ -27,6 +27,8 @@ import {
   RefreshCw,
   StickyNote,
   CheckCircle2,
+  Archive,
+  ArchiveRestore,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CollapsibleCard } from "@/components/ui/collapsible-card";
@@ -53,6 +55,7 @@ import { MessageActions } from "@/app/(app)/messages/message-actions";
 import { MessagePreview } from "@/app/(app)/messages/message-preview";
 import { EditCompany } from "./edit-company";
 import { DeleteCompany } from "./delete-company";
+import { archiveCompanyAction } from "@/lib/actions/companies";
 
 const actIcon: Record<string, React.ReactNode> = {
   created: <Sparkles className="size-3.5" />,
@@ -164,6 +167,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                 <h1 className="text-2xl font-bold leading-tight">{c.nameAr || c.nameEn}</h1>
                 {c.nameAr && c.nameEn ? <p className="text-sm text-muted-foreground mt-0.5" dir="ltr">{c.nameEn}</p> : null}
                 <div className="flex items-center gap-2 flex-wrap mt-2">
+                  {c.archived ? <Badge variant="muted"><Archive className="size-3 ml-1" />مؤرشفة</Badge> : null}
                   <FitBadge rating={c.fitRating} />
                   {c.sector ? <Badge variant="secondary">{c.sector}</Badge> : null}
                   {c.city || c.country ? <Badge variant="muted"><MapPin className="size-3 ml-1" />{[c.city, c.country].filter(Boolean).join("، ")}</Badge> : null}
@@ -187,6 +191,14 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             </div>
             <div className="flex flex-col items-end gap-3">
               <div className="flex items-center gap-1">
+                <form action={archiveCompanyAction}>
+                  <input type="hidden" name="id" value={c.id} />
+                  <input type="hidden" name="archived" value={c.archived ? "false" : "true"} />
+                  <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground">
+                    {c.archived ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
+                    {c.archived ? "استعادة" : "أرشفة"}
+                  </Button>
+                </form>
                 <EditCompany company={c} />
                 <DeleteCompany id={c.id} redirectTo="/targeting" />
               </div>

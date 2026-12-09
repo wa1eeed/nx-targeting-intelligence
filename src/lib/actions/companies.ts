@@ -1,9 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { upsertCompany, upsertContact, deleteCompany } from "@/lib/services/companies";
+import { upsertCompany, upsertContact, deleteCompany, setCompanyArchived } from "@/lib/services/companies";
 import { upsertOpportunity } from "@/lib/services/opportunities";
 import { logOperation } from "@/lib/services/logger";
+import { setFlash } from "@/lib/flash";
 
 const str = (fd: FormData, k: string) => {
   const v = String(fd.get(k) ?? "").trim();
@@ -61,6 +62,18 @@ export async function deleteCompanyAction(formData: FormData) {
   await logOperation({ tool: "ui.delete_company", source: "ui", summary: `حذف شركة: ${c?.nameEn ?? id}` });
   revalidatePath("/targeting");
   if (redirectTo) redirect(redirectTo);
+}
+
+export async function archiveCompanyAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const archived = String(formData.get("archived") ?? "") === "true";
+  const reason = String(formData.get("reason") ?? "").trim() || undefined;
+  if (!id) return;
+  const c = await setCompanyArchived(id, archived, reason);
+  await logOperation({ tool: "ui.archive_company", source: "ui", summary: `${archived ? "أرشفة" : "استعادة"} شركة: ${c?.nameEn ?? id}` });
+  setFlash(archived ? "أُرشفت الشركة" : "أُعيدت الشركة للنشاط", "info");
+  revalidatePath("/targeting");
+  revalidatePath(`/targeting/${id}`);
 }
 
 export async function saveContactAction(formData: FormData) {

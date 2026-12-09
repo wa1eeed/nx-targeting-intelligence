@@ -212,30 +212,59 @@ export async function deleteCompany(id: string) {
   return c;
 }
 
-export async function searchCompanies(opts: {
+export type CompanyBucket = "active" | "qualified" | "archived";
+
+/** A company counts as "qualified" when Claude rated it a High/Medium fit or it
+ *  already has at least one opportunity. */
+function qualifiedWhere(): Prisma.CompanyWhereInput {
+  return { OR: [{ fitRating: { in: ["High", "Medium"] } }, { opportunities: { some: {} } }] };
+}
+
+function buildCompanyWhere(opts: {
   query?: string;
   sector?: string;
+  city?: string;
   country?: string;
   fitRating?: string;
   campaignId?: string;
+  bucket?: CompanyBucket;
+}): Prisma.CompanyWhereInput {
+  const and: Prisma.CompanyWhereInput[] = [];
+  if (opts.query) {
+    and.push({
+      OR: [
+        { nameEn: { contains: opts.query, mode: "insensitive" } },
+        { nameAr: { contains: opts.query, mode: "insensitive" } },
+        { domain: { contains: opts.query, mode: "insensitive" } },
+        { sector: { contains: opts.query, mode: "insensitive" } },
+        { city: { contains: opts.query, mode: "insensitive" } },
+      ],
+    });
+  }
+  if (opts.sector) and.push({ sector: opts.sector });
+  if (opts.city) and.push({ city: opts.city });
+  if (opts.country) and.push({ country: opts.country });
+  if (opts.fitRating) and.push({ fitRating: opts.fitRating as any });
+  if (opts.campaignId) and.push({ campaigns: { some: { id: opts.campaignId } } });
+  // Bucket: archived shows only archived; everything else is scoped to not-archived.
+  and.push({ archived: opts.bucket === "archived" });
+  if (opts.bucket === "qualified") and.push(qualifiedWhere());
+  return and.length ? { AND: and } : {};
+}
+
+export async function searchCompanies(opts: {
+  query?: string;
+  sector?: string;
+  city?: string;
+  country?: string;
+  fitRating?: string;
+  campaignId?: string;
+  bucket?: CompanyBucket;
   take?: number;
   skip?: number;
   orderBy?: "recent" | "fit" | "completeness";
 }) {
-  const where: Prisma.CompanyWhereInput = {};
-  if (opts.query) {
-    where.OR = [
-      { nameEn: { contains: opts.query, mode: "insensitive" } },
-      { nameAr: { contains: opts.query, mode: "insensitive" } },
-      { domain: { contains: opts.query, mode: "insensitive" } },
-      { sector: { contains: opts.query, mode: "insensitive" } },
-      { city: { contains: opts.query, mode: "insensitive" } },
-    ];
-  }
-  if (opts.sector) where.sector = opts.sector;
-  if (opts.country) where.country = opts.country;
-  if (opts.fitRating) where.fitRating = opts.fitRating as any;
-  if (opts.campaignId) where.campaigns = { some: { id: opts.campaignId } };
+  const where = buildCompanyWhere(opts);
 
   const orderBy: Prisma.CompanyOrderByWithRelationInput =
     opts.orderBy === "fit"
@@ -251,11 +280,54 @@ export async function searchCompanies(opts: {
       orderBy,
       take,
       skip: opts.skip ?? 0,
-      include: { _count: { select: { opportunities: true, contacts: true } } },
+      include: {
+        _count: { select: { opportunities: true, contacts: true } },
+        campaigns: { select: { id: true, name: true }, take: 3 },
+      },
     }),
     prisma.company.count({ where }),
   ]);
   return { items, total, take, skip: opts.skip ?? 0 };
+}
+
+/** Filter facets + tab counts for the companies directory. */
+export async function getCompanyFacets() {
+  const [sectors, cities, activeCount, qualifiedCount, archivedCount] = await Promise.all([
+    prisma.company.findMany({
+      where: { archived: false, sector: { not: null } },
+      select: { sector: true },
+      distinct: ["sector"],
+      orderBy: { sector: "asc" },
+    }),
+    prisma.company.findMany({
+      where: { archived: false, city: { not: null } },
+      select: { city: true },
+      distinct: ["city"],
+      orderBy: { city: "asc" },
+    }),
+    prisma.company.count({ where: { archived: false } }),
+    prisma.company.count({ where: { AND: [{ archived: false }, qualifiedWhere()] } }),
+    prisma.company.count({ where: { archived: true } }),
+  ]);
+  return {
+    sectors: sectors.map((s) => s.sector!).filter(Boolean),
+    cities: cities.map((c) => c.city!).filter(Boolean),
+    counts: { active: activeCount, qualified: qualifiedCount, archived: archivedCount },
+  };
+}
+
+/** Archive / restore a company (manual lifecycle). */
+export async function setCompanyArchived(id: string, archived: boolean, reason?: string) {
+  const c = await prisma.company.update({
+    where: { id },
+    data: { archived, archivedReason: archived ? reason ?? null : null },
+  });
+  await logActivity({
+    type: "status_change",
+    summary: archived ? `أُرشفت الشركة${reason ? ` — ${reason}` : ""}` : "أُعيدت الشركة للنشاط",
+    companyId: id,
+  });
+  return c;
 }
 
 export async function getCompaniesWithMissingData(take = 25) {
