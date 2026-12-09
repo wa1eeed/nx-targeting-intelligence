@@ -24,6 +24,9 @@ export const env = {
   // Public base URL that serves the bucket (r2.dev domain or a custom domain),
   // e.g. https://media.nx.sa or https://pub-xxxx.r2.dev
   r2PublicUrl: process.env.R2_PUBLIC_URL ?? "",
+  // TikTok for Developers app (Login Kit + Content Posting API).
+  tiktokClientKey: process.env.TIKTOK_CLIENT_KEY ?? "",
+  tiktokClientSecret: process.env.TIKTOK_CLIENT_SECRET ?? "",
 };
 
 export function assertServerSecrets() {

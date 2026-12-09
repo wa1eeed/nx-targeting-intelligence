@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Share2, Music2, Instagram, Ghost, Twitter, Image as ImageIcon, Video, Hash, Rocket, CheckCircle2, Undo2, Trash2, Info, Layers } from "lucide-react";
+import { Share2, Music2, Instagram, Ghost, Twitter, Image as ImageIcon, Video, Hash, Rocket, CheckCircle2, Undo2, Trash2, Info, Layers, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -7,11 +7,14 @@ import { PageHeader, EmptyState } from "@/components/page-header";
 import { Timestamp } from "@/components/ui/timestamp";
 import { cn } from "@/lib/utils";
 import { listSocialPosts, getSocialCounts, type SocialStatus, type SocialMedia } from "@/lib/services/social";
-import { setSocialStatusAction, deleteSocialPostAction } from "@/lib/actions/social";
+import { setSocialStatusAction, deleteSocialPostAction, refreshTiktokStatusAction } from "@/lib/actions/social";
+import { getTiktokStatus, queryCreatorInfo } from "@/lib/services/tiktok";
 import { PostEditor } from "./post-editor";
+import { TiktokConnection } from "./tiktok-connection";
+import { PublishToTiktok } from "./publish-tiktok";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "السوشال" };
+export const metadata = { title: "TikTok" };
 
 const PLATFORM: Record<string, { icon: any; label: string; color: string }> = {
   tiktok: { icon: Music2, label: "تيك توك", color: "#010101" },
@@ -34,7 +37,7 @@ const TABS: { key: string; label: string }[] = [
   { key: "published", label: "منشورة" },
 ];
 
-function PostCard({ p }: { p: any }) {
+function PostCard({ p, tk }: { p: any; tk: any }) {
   const plat = PLATFORM[p.platform] ?? PLATFORM.tiktok;
   const PIcon = plat.icon;
   const media: SocialMedia[] = Array.isArray(p.media) ? p.media : [];
@@ -90,15 +93,32 @@ function PostCard({ p }: { p: any }) {
             ) : null}
             {p.status === "ready" ? (
               <>
-                <form action={setSocialStatusAction}>
-                  <input type="hidden" name="id" value={p.id} /><input type="hidden" name="status" value="published" />
-                  <Button type="submit" size="sm" variant="outline" className="h-7"><CheckCircle2 className="size-3.5" />نُشر</Button>
-                </form>
+                {tk.connected && p.platform === "tiktok" ? (
+                  <PublishToTiktok
+                    postId={p.id}
+                    canDirect={tk.canDirect}
+                    privacyOptions={tk.privacyOptions}
+                    commentDisabled={tk.commentDisabled}
+                    duetDisabled={tk.duetDisabled}
+                    stitchDisabled={tk.stitchDisabled}
+                  />
+                ) : (
+                  <form action={setSocialStatusAction}>
+                    <input type="hidden" name="id" value={p.id} /><input type="hidden" name="status" value="published" />
+                    <Button type="submit" size="sm" variant="outline" className="h-7"><CheckCircle2 className="size-3.5" />نُشر</Button>
+                  </form>
+                )}
                 <form action={setSocialStatusAction}>
                   <input type="hidden" name="id" value={p.id} /><input type="hidden" name="status" value="draft" />
                   <Button type="submit" size="icon" variant="ghost" className="size-7 text-muted-foreground" aria-label="إرجاع لمسودة"><Undo2 className="size-3.5" /></Button>
                 </form>
               </>
+            ) : null}
+            {p.status === "scheduled" && p.externalId ? (
+              <form action={refreshTiktokStatusAction}>
+                <input type="hidden" name="id" value={p.id} /><input type="hidden" name="publishId" value={p.externalId} />
+                <Button type="submit" size="sm" variant="outline" className="h-7"><RefreshCw className="size-3.5" />تحديث الحالة</Button>
+              </form>
             ) : null}
             <PostEditor post={p} trigger={<Button size="icon" variant="ghost" className="size-7 text-muted-foreground" aria-label="تعديل"><ImageIcon className="size-3.5" /></Button>} />
             <form action={deleteSocialPostAction}>
@@ -114,23 +134,35 @@ function PostCard({ p }: { p: any }) {
 
 export default async function SocialPage({ searchParams }: { searchParams: { status?: string } }) {
   const status = (["draft", "ready", "published"].includes(searchParams.status || "") ? searchParams.status : "all") as string;
-  const [posts, counts] = await Promise.all([
+  const [posts, counts, tiktok] = await Promise.all([
     listSocialPosts(status === "all" ? {} : { status: status as SocialStatus }),
     getSocialCounts(),
+    getTiktokStatus(),
   ]);
+  const creator = tiktok.connected ? (await queryCreatorInfo().catch(() => null))?.info ?? null : null;
+  const tk = {
+    connected: tiktok.connected,
+    canDirect: tiktok.hasPublish,
+    privacyOptions: (creator?.privacy_level_options as string[]) ?? ["SELF_ONLY"],
+    commentDisabled: !!creator?.comment_disabled,
+    duetDisabled: !!creator?.duet_disabled,
+    stitchDisabled: !!creator?.stitch_disabled,
+  };
 
   return (
     <div className="animate-in">
       <PageHeader
-        icon={<Share2 className="size-5" />}
-        title="السوشال ميديا"
-        description="محتوى تيك توك وبقية المنصات — يولّده Claude عبر MCP كمسودات، تراجعها وتجهّزها للنشر."
+        icon={<Music2 className="size-5" />}
+        title="TikTok"
+        description="محتوى تيك توك — يولّده Claude عبر MCP كمسودات (سلايدات/فيديو + نص + هاشتاقات)، تراجعها وتجهّزها للنشر."
         action={<PostEditor />}
       />
 
+      <TiktokConnection status={tiktok} creator={creator} />
+
       <div className="mb-5 flex items-start gap-2 rounded-xl border border-border/70 bg-muted/30 px-3.5 py-2.5 text-[11px] text-muted-foreground leading-relaxed">
         <Info className="size-3.5 mt-0.5 shrink-0 text-primary" />
-        المرحلة الحالية: إنشاء المحتوى ومراجعته هنا (سلايدات/فيديو + نص + هاشتاقات)، ثم تنشره يدويّاً. النشر الآلي المباشر على تيك توك عبر Content Posting API مرحلة قادمة — يتطلب ربط حساب الأعمال، صلاحيات النشر، واجتياز مراجعة تيك توك للتطبيق.
+        يولّد Claude المحتوى عبر MCP كمسودات هنا. «مسودة في تيك توك» تُرسل للنشر بنقرة من التطبيق (بلا مراجعة)؛ «النشر المباشر» على الحساب يتطلب صلاحية video.publish واجتياز مراجعة تيك توك (قبلها يُقيَّد المحتوى «خاص»).
       </div>
 
       <div className="mb-4 inline-flex items-center gap-1 rounded-xl border border-border/70 bg-card/60 p-1 card-elev">
@@ -155,7 +187,7 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
 
       {posts.length ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {posts.map((p) => <PostCard key={p.id} p={p} />)}
+          {posts.map((p) => <PostCard key={p.id} p={p} tk={tk} />)}
         </div>
       ) : (
         <EmptyState

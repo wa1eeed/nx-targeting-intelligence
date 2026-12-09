@@ -93,6 +93,19 @@ export async function deleteSocialPost(id: string) {
   return prisma.socialPost.delete({ where: { id } });
 }
 
+/** Record that a post was submitted to TikTok (publish_id), pending processing. */
+export async function recordTiktokPublish(id: string, publishId: string) {
+  return prisma.socialPost.update({ where: { id }, data: { status: "scheduled", externalId: publishId } });
+}
+
+/** Mark a post as live on the platform. */
+export async function markSocialPublished(id: string, externalUrl?: string | null) {
+  return prisma.socialPost.update({
+    where: { id },
+    data: { status: "published", publishedAt: new Date(), ...(externalUrl ? { externalUrl } : {}) },
+  });
+}
+
 export async function getSocialCounts() {
   const rows = await prisma.socialPost.groupBy({ by: ["status"], _count: { _all: true } });
   const by = (s: string) => rows.find((r) => r.status === s)?._count._all ?? 0;

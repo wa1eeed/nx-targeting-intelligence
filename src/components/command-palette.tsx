@@ -16,7 +16,7 @@ const NAV: Item[] = [
   { id: "n-opps", title: "الفرص", href: "/opportunities", group: "التنقّل", icon: Target },
   { id: "n-campaigns", title: "الحملات", href: "/campaigns", group: "التنقّل", icon: Megaphone },
   { id: "n-messages", title: "المراسلات", href: "/messages", group: "التنقّل", icon: Mail },
-  { id: "n-social", title: "السوشال ميديا", href: "/social", group: "التنقّل", icon: Share2 },
+  { id: "n-social", title: "TikTok", href: "/social", group: "التنقّل", icon: Share2 },
   { id: "n-followups", title: "المتابعات والجدولة", href: "/followups", group: "التنقّل", icon: CalendarClock },
   { id: "n-insights", title: "التحليلات والقمع", href: "/insights", group: "التنقّل", icon: BarChart3 },
   { id: "n-tasks", title: "المهام وسجل العمليات", href: "/tasks", group: "التنقّل", icon: ListChecks },

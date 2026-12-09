@@ -136,6 +136,9 @@ model Setting {
   operationLimits           Json     @default("{}")
   mcpSettings               Json     @default("{}")
   resendSettings            Json     @default("{}")
+  // TikTok connection + tokens: { openId, unionId, nickname, avatarUrl, scope,
+  // accessToken, refreshToken, expiresAt, refreshExpiresAt, connectedAt }.
+  tiktokSettings            Json     @default("{}")
   updatedAt                 DateTime @updatedAt
 }
 

@@ -1,6 +1,15 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { upsertSocialPost, setSocialStatus, deleteSocialPost, type SocialStatus } from "@/lib/services/social";
+import {
+  upsertSocialPost,
+  setSocialStatus,
+  deleteSocialPost,
+  getSocialPost,
+  recordTiktokPublish,
+  markSocialPublished,
+  type SocialStatus,
+} from "@/lib/services/social";
+import { disconnectTiktok, publishToTiktok, fetchPublishStatus, type PublishOptions } from "@/lib/services/tiktok";
 import { logOperation } from "@/lib/services/logger";
 import { setFlash } from "@/lib/flash";
 
@@ -59,3 +68,70 @@ export async function deleteSocialPostAction(formData: FormData) {
   setFlash("حُذف المنشور", "info");
   revalidatePath("/social");
 }
+
+export async function disconnectTiktokAction() {
+  await disconnectTiktok();
+  await logOperation({ tool: "ui.tiktok_disconnect", source: "ui", summary: "فصل حساب تيك توك" });
+  setFlash("فُصل حساب تيك توك", "info");
+  revalidatePath("/social");
+}
+
+const ON = (fd: FormData, k: string) => fd.get(k) === "on" || fd.get(k) === "true";
+
+/** Publish a post to TikTok (inbox draft or direct post). */
+export async function publishToTiktokAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const post = await getSocialPost(id);
+  if (!post) {
+    setFlash("المنشور غير موجود", "error");
+    return;
+  }
+  const opts: PublishOptions = {
+    mode: String(formData.get("mode") ?? "inbox") === "direct" ? "direct" : "inbox",
+    privacyLevel: String(formData.get("privacyLevel") ?? "SELF_ONLY"),
+    disableComment: ON(formData, "disableComment"),
+    disableDuet: ON(formData, "disableDuet"),
+    disableStitch: ON(formData, "disableStitch"),
+    yourBrand: ON(formData, "yourBrand"),
+    brandedContent: ON(formData, "brandedContent"),
+  };
+  const res = await publishToTiktok(
+    { caption: post.caption, hashtags: (post.hashtags as string[]) ?? [], kind: post.kind, media: (post.media as any) ?? [] },
+    opts,
+  );
+  await logOperation({
+    tool: "ui.tiktok_publish",
+    source: "ui",
+    status: res.ok ? "ok" : "error",
+    summary: res.ok ? `نشر منشور ${id} (${opts.mode})` : `فشل نشر ${id}: ${res.error}`,
+  });
+  if (res.ok && res.publishId) {
+    await recordTiktokPublish(id, res.publishId);
+    setFlash(opts.mode === "inbox" ? "أُرسل إلى مسودات تيك توك — أكمِل النشر من التطبيق" : "أُرسل للنشر على تيك توك (قيد المعالجة)");
+  } else {
+    setFlash(`تعذّر النشر: ${res.error ?? "خطأ"}`, "error");
+  }
+  revalidatePath("/social");
+}
+
+/** Poll TikTok for the processing status of a submitted post. */
+export async function refreshTiktokStatusAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const publishId = String(formData.get("publishId") ?? "");
+  if (!id || !publishId) return;
+  const res = await fetchPublishStatus(publishId);
+  if (res.ok && res.status === "PUBLISH_COMPLETE") {
+    const url = Array.isArray(res.data?.publicly_available_post_id) && res.data.publicly_available_post_id[0]
+      ? `https://www.tiktok.com/@me/video/${res.data.publicly_available_post_id[0]}`
+      : null;
+    await markSocialPublished(id, url);
+    setFlash("اكتمل النشر على تيك توك");
+  } else if (res.ok) {
+    setFlash(`الحالة: ${res.status ?? "قيد المعالجة"}`, "info");
+  } else {
+    setFlash(`تعذّر جلب الحالة: ${res.error ?? "خطأ"}`, "error");
+  }
+  revalidatePath("/social");
+}
+
