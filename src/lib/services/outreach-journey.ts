@@ -161,6 +161,19 @@ export async function getEmailJourney(opts: { opportunityId?: string; campaignId
     include: { company: true, campaign: true, opportunity: true, contact: true },
   });
 
+  // Tag each email that was sent by a journey step with that step's name, so the
+  // UI can show "which journey message this was".
+  const stepNameById = new Map<string, string>();
+  const seenCamp = new Set<string>();
+  for (const e of emails) {
+    const camp = (e as any).campaign;
+    if (camp && !seenCamp.has(camp.id)) {
+      seenCamp.add(camp.id);
+      for (const s of parseJourney(camp.journey).steps ?? []) stepNameById.set(s.id, s.name || s.subject || "خطوة مسار");
+    }
+  }
+  for (const e of emails) (e as any).journeyStepName = e.journeyStepId ? stepNameById.get(e.journeyStepId) ?? null : null;
+
   // Upcoming scheduled sends (resolved to a full preview) reuse the shared
   // resolver, scoped to this opportunity or campaign.
   const scheduled = await getScheduledSends(

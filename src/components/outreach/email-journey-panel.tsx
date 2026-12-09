@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Send, FileEdit, CalendarClock, Mail, Inbox } from "lucide-react";
+import { Send, FileEdit, CalendarClock, Mail, Inbox, OctagonMinus, Route } from "lucide-react";
 import { EmptyState } from "@/components/page-header";
 import { Timestamp } from "@/components/ui/timestamp";
 import { EmailPipeline } from "@/components/ui/email-pipeline";
@@ -26,7 +26,14 @@ function EmailRow({ e, signature, showCompany }: { e: any; signature: EmailSigna
   return (
     <div className="flex items-start justify-between gap-3 py-3">
       <div className="min-w-0 flex-1">
-        <div className="text-sm font-medium truncate">{subject}</div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-sm font-medium truncate">{subject}</span>
+          {e.journeyStepName ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-semibold">
+              <Route className="size-3" />مسار: {e.journeyStepName}
+            </span>
+          ) : null}
+        </div>
         <div className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap" dir="ltr">
           <span>{e.toEmail}</span><span>·</span><Timestamp value={e.sentAt || e.createdAt} />
           {showCompany && e.company ? <span dir="rtl" className="opacity-80">· {e.company.nameAr || e.company.nameEn}</span> : null}
@@ -90,6 +97,10 @@ export async function EmailJourneyPanel({
             showCampaign={showCompany}
             showLink={showCompany}
           />
+          <p className="mt-2 flex items-start gap-1.5 text-[11px] text-muted-foreground">
+            <OctagonMinus className="size-3.5 mt-px shrink-0 text-amber-500" />
+            يتوقّف المسار الآلي تلقائياً لهذه الفرصة عند: ردّ العميل، أو ارتداد/شكوى، أو تحويل الفرصة إلى «مكسوبة» أو «خاسرة».
+          </p>
         </section>
       ) : null}
 

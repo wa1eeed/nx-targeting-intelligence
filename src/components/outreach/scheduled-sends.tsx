@@ -101,7 +101,7 @@ export function ScheduledSends({
                 }`}
               >
                 <Clock className="size-3" />
-                <Countdown dueAt={s.dueAt} />
+                <Countdown dueAt={s.dueAt} precise />
               </span>
               <MessagePreview
                 subject={subject}

@@ -3,8 +3,11 @@ import { useEffect, useState } from "react";
 import { Timer, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Live countdown to a due time (for scheduled journey sends). Ticks each second. */
-export function Countdown({ dueAt, className }: { dueAt: Date | string; className?: string }) {
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Live countdown to a due time (for scheduled journey sends). Ticks each second.
+ *  `precise` shows a full ساعة:دقيقة:ثانية clock (HH:MM:SS, with a day prefix). */
+export function Countdown({ dueAt, className, precise }: { dueAt: Date | string; className?: string; precise?: boolean }) {
   const target = typeof dueAt === "string" ? new Date(dueAt).getTime() : dueAt.getTime();
   const [now, setNow] = useState<number>(() => Date.now());
 
@@ -20,8 +23,9 @@ export function Countdown({ dueAt, className }: { dueAt: Date | string; classNam
   const h = Math.floor((abs % 86400) / 3600);
   const m = Math.floor((abs % 3600) / 60);
   const s = abs % 60;
-  const parts =
-    d > 0 ? `${d}ي ${h}س` : h > 0 ? `${h}س ${m}د` : m > 0 ? `${m}د ${String(s).padStart(2, "0")}ث` : `${s}ث`;
+  const parts = precise
+    ? `${d > 0 ? `${d}ي ` : ""}${pad(h)}:${pad(m)}:${pad(s)}`
+    : d > 0 ? `${d}ي ${h}س` : h > 0 ? `${h}س ${m}د` : m > 0 ? `${m}د ${pad(s)}ث` : `${s}ث`;
 
   return (
     <span
