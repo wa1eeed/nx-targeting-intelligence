@@ -548,6 +548,9 @@ model SocialPost {
   hashtags      Json      @default("[]")  // string[]
   media         Json      @default("[]")  // [{type:'image'|'video', url, caption?}]
   scheduledAt   DateTime?
+  // Publish options captured when a post is scheduled for auto-publish:
+  // { mode, privacyLevel, disableComment, disableDuet, disableStitch, ... }.
+  publishConfig Json      @default("{}")
   publishedAt   DateTime?
   externalId    String?   // platform post id once published
   externalUrl   String?

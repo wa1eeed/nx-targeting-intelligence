@@ -1,4 +1,4 @@
-import { Music2, CheckCircle2, LinkIcon, Unlink, ShieldCheck, ShieldAlert, Clock } from "lucide-react";
+import { Music2, CheckCircle2, LinkIcon, Unlink, ShieldCheck, ShieldAlert, Clock, Users, Heart, BadgeCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { disconnectTiktokAction } from "@/lib/actions/social";
@@ -9,6 +9,12 @@ const PRIVACY_LABEL: Record<string, string> = {
   FOLLOWER_OF_CREATOR: "المتابعون",
   SELF_ONLY: "خاص",
 };
+
+function fmt(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}م`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}ألف`;
+  return String(n);
+}
 
 export function TiktokConnection({ status, creator }: { status: any; creator?: any }) {
   if (!status.configured) {
@@ -21,6 +27,8 @@ export function TiktokConnection({ status, creator }: { status: any; creator?: a
           أنشئ تطبيقاً في TikTok for Developers وأضِف <code className="font-mono">TIKTOK_CLIENT_KEY</code> و
           <code className="font-mono mx-1">TIKTOK_CLIENT_SECRET</code> في Coolify. سجّل رابط التحويل:
           <span dir="ltr" className="font-mono block mt-1 text-foreground">{status.redirectUri}</span>
+          <span className="block mt-1">ورابط الـ Webhook (للإشعارات الفورية):</span>
+          <span dir="ltr" className="font-mono block text-foreground">{status.webhookUrl}</span>
         </p>
       </div>
     );
@@ -57,6 +65,11 @@ export function TiktokConnection({ status, creator }: { status: any; creator?: a
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-sm font-semibold">
               <CheckCircle2 className="size-4 text-emerald-500" />{status.nickname || "حساب تيك توك"}
+              {status.isVerified ? <BadgeCheck className="size-4 text-sky-500" /> : null}
+            </div>
+            <div className="flex items-center gap-3 mt-0.5 text-[11px] text-muted-foreground tabular-nums">
+              {status.followerCount != null ? <span className="inline-flex items-center gap-1"><Users className="size-3" />{fmt(status.followerCount)} متابِع</span> : null}
+              {status.likesCount != null ? <span className="inline-flex items-center gap-1"><Heart className="size-3" />{fmt(status.likesCount)} إعجاب</span> : null}
             </div>
             <div className="flex items-center gap-1.5 mt-1 flex-wrap">
               {status.hasUpload ? <Badge variant="success">رفع المسودات</Badge> : null}

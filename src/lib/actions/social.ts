@@ -7,6 +7,7 @@ import {
   getSocialPost,
   recordTiktokPublish,
   markSocialPublished,
+  scheduleSocialPublish,
   type SocialStatus,
 } from "@/lib/services/social";
 import { disconnectTiktok, publishToTiktok, fetchPublishStatus, type PublishOptions } from "@/lib/services/tiktok";
@@ -96,6 +97,20 @@ export async function publishToTiktokAction(formData: FormData) {
     yourBrand: ON(formData, "yourBrand"),
     brandedContent: ON(formData, "brandedContent"),
   };
+
+  // Scheduled publish: store options and let the internal cron publish at the due time.
+  const scheduledRaw = String(formData.get("scheduledAt") ?? "").trim();
+  if (scheduledRaw) {
+    const when = new Date(scheduledRaw);
+    if (!Number.isNaN(when.getTime()) && when.getTime() > Date.now()) {
+      await scheduleSocialPublish(id, when, opts as any);
+      await logOperation({ tool: "ui.tiktok_schedule", source: "ui", summary: `جدولة نشر ${id} في ${when.toISOString()}` });
+      setFlash(`جُدول النشر على تيك توك (${when.toLocaleString("ar-SA")})`);
+      revalidatePath("/social");
+      return;
+    }
+  }
+
   const res = await publishToTiktok(
     { caption: post.caption, hashtags: (post.hashtags as string[]) ?? [], kind: post.kind, media: (post.media as any) ?? [] },
     opts,

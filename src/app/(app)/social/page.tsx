@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Share2, Music2, Instagram, Ghost, Twitter, Image as ImageIcon, Video, Hash, Rocket, CheckCircle2, Undo2, Trash2, Info, Layers, RefreshCw } from "lucide-react";
+import { Share2, Music2, Instagram, Ghost, Twitter, Image as ImageIcon, Video, Hash, Rocket, CheckCircle2, Undo2, Trash2, Info, Layers, RefreshCw, BarChart3 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,10 +8,11 @@ import { Timestamp } from "@/components/ui/timestamp";
 import { cn } from "@/lib/utils";
 import { listSocialPosts, getSocialCounts, type SocialStatus, type SocialMedia } from "@/lib/services/social";
 import { setSocialStatusAction, deleteSocialPostAction, refreshTiktokStatusAction } from "@/lib/actions/social";
-import { getTiktokStatus, queryCreatorInfo } from "@/lib/services/tiktok";
+import { getTiktokStatus, queryCreatorInfo, listTiktokVideos } from "@/lib/services/tiktok";
 import { PostEditor } from "./post-editor";
 import { TiktokConnection } from "./tiktok-connection";
 import { PublishToTiktok } from "./publish-tiktok";
+import { TiktokInsights } from "./tiktok-insights";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "TikTok" };
@@ -132,14 +133,16 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
   );
 }
 
-export default async function SocialPage({ searchParams }: { searchParams: { status?: string } }) {
+export default async function SocialPage({ searchParams }: { searchParams: { status?: string; view?: string } }) {
   const status = (["draft", "ready", "published"].includes(searchParams.status || "") ? searchParams.status : "all") as string;
   const [posts, counts, tiktok] = await Promise.all([
     listSocialPosts(status === "all" ? {} : { status: status as SocialStatus }),
     getSocialCounts(),
     getTiktokStatus(),
   ]);
+  const view = searchParams.view === "insights" && tiktok.connected ? "insights" : "posts";
   const creator = tiktok.connected ? (await queryCreatorInfo().catch(() => null))?.info ?? null : null;
+  const insights = view === "insights" ? await listTiktokVideos().catch(() => ({ ok: false as const, error: "fetch_failed" })) : null;
   const tk = {
     connected: tiktok.connected,
     canDirect: tiktok.hasPublish,
@@ -165,6 +168,21 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
         يولّد Claude المحتوى عبر MCP كمسودات هنا. «مسودة في تيك توك» تُرسل للنشر بنقرة من التطبيق (بلا مراجعة)؛ «النشر المباشر» على الحساب يتطلب صلاحية video.publish واجتياز مراجعة تيك توك (قبلها يُقيَّد المحتوى «خاص»).
       </div>
 
+      {tiktok.connected ? (
+        <div className="mb-4 inline-flex items-center gap-1 rounded-xl border border-border/70 bg-card/60 p-1 card-elev">
+          <Link href="/social" className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors", view === "posts" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent")}>
+            <Layers className="size-4" />المنشورات
+          </Link>
+          <Link href="/social?view=insights" className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors", view === "insights" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent")}>
+            <BarChart3 className="size-4" />أداء الحساب
+          </Link>
+        </div>
+      ) : null}
+
+      {view === "insights" ? (
+        <TiktokInsights videos={insights?.ok ? insights.videos ?? [] : []} error={insights && !insights.ok ? (insights as any).error : null} />
+      ) : (
+      <>
       <div className="mb-4 inline-flex items-center gap-1 rounded-xl border border-border/70 bg-card/60 p-1 card-elev">
         {TABS.map((t) => {
           const active = status === t.key;
@@ -195,6 +213,8 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
           title="لا منشورات بعد"
           description="أنشئ منشوراً من زر «منشور جديد»، أو اطلب من Claude توليد محتوى تيك توك عبر MCP (upsert_social_post)."
         />
+      )}
+      </>
       )}
     </div>
   );

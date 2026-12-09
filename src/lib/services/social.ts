@@ -79,6 +79,10 @@ export async function getSocialPost(id: string) {
   return prisma.socialPost.findUnique({ where: { id } });
 }
 
+export async function findSocialByExternalId(externalId: string) {
+  return prisma.socialPost.findFirst({ where: { externalId } });
+}
+
 export async function setSocialStatus(id: string, status: SocialStatus) {
   return prisma.socialPost.update({
     where: { id },
@@ -103,6 +107,23 @@ export async function markSocialPublished(id: string, externalUrl?: string | nul
   return prisma.socialPost.update({
     where: { id },
     data: { status: "published", publishedAt: new Date(), ...(externalUrl ? { externalUrl } : {}) },
+  });
+}
+
+/** Schedule a post to auto-publish at a future time (captures publish options). */
+export async function scheduleSocialPublish(id: string, scheduledAt: Date, config: Record<string, unknown>) {
+  return prisma.socialPost.update({
+    where: { id },
+    data: { status: "ready", scheduledAt, publishConfig: config as any },
+  });
+}
+
+/** Posts due for auto-publish now (ready + scheduledAt in the past). */
+export async function getDueScheduledPosts() {
+  return prisma.socialPost.findMany({
+    where: { status: "ready", scheduledAt: { not: null, lte: new Date() } },
+    orderBy: { scheduledAt: "asc" },
+    take: 20,
   });
 }
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
 import { runDueJourney } from "@/lib/services/journey";
+import { runDueTiktokPublishes } from "@/lib/services/tiktok";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,7 +21,8 @@ async function handle(req: Request) {
   }
   try {
     const result = await runDueJourney();
-    return NextResponse.json({ ok: true, ...result });
+    const social = await runDueTiktokPublishes().catch(() => ({ published: 0, failed: 0 }));
+    return NextResponse.json({ ok: true, ...result, social });
   } catch (e) {
     const message = e instanceof Error ? e.message : "error";
     return NextResponse.json({ ok: false, error: message }, { status: 500 });

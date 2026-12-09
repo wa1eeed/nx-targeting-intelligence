@@ -15,14 +15,26 @@ const TOKEN_URL = "https://open.tiktokapis.com/v2/oauth/token/";
 const API = "https://open.tiktokapis.com/v2";
 
 // Scopes we request. video.publish (direct post) needs TikTok audit approval;
-// video.upload (draft to inbox) works for unaudited apps.
-export const TIKTOK_SCOPES = ["user.info.basic", "user.info.profile", "video.upload", "video.publish"];
+// video.upload (draft to inbox) works for unaudited apps. user.info.stats adds
+// account metrics; video.list adds per-post analytics.
+export const TIKTOK_SCOPES = [
+  "user.info.basic",
+  "user.info.profile",
+  "user.info.stats",
+  "video.list",
+  "video.upload",
+  "video.publish",
+];
 
 export type TiktokConn = {
   openId?: string;
   unionId?: string;
   nickname?: string;
   avatarUrl?: string;
+  isVerified?: boolean;
+  followerCount?: number;
+  followingCount?: number;
+  likesCount?: number;
   scope?: string;
   accessToken?: string;
   refreshToken?: string;
@@ -61,7 +73,12 @@ export async function getTiktokStatus() {
     hasPublish: (conn.scope ?? "").includes("video.publish"),
     hasUpload: (conn.scope ?? "").includes("video.upload"),
     connectedAt: conn.connectedAt ?? null,
+    isVerified: conn.isVerified ?? false,
+    followerCount: conn.followerCount ?? null,
+    followingCount: conn.followingCount ?? null,
+    likesCount: conn.likesCount ?? null,
     redirectUri: redirectUri(),
+    webhookUrl: `${env.appUrl.replace(/\/$/, "")}/api/webhooks/tiktok`,
     clientKeySet: !!env.tiktokClientKey,
   };
 }
@@ -155,9 +172,26 @@ async function apiPost(path: string, token: string, body: unknown) {
 async function fetchAndStoreProfile() {
   const token = await getValidAccessToken();
   if (!token) return;
-  const data = await apiGet("/user/info/?fields=open_id,union_id,avatar_url,display_name", token);
+  const data = await apiGet(
+    "/user/info/?fields=open_id,union_id,avatar_url,display_name,is_verified,follower_count,following_count,likes_count",
+    token,
+  );
   const u = data?.data?.user;
-  if (u) await writeConn({ nickname: u.display_name, avatarUrl: u.avatar_url, unionId: u.union_id });
+  if (u)
+    await writeConn({
+      nickname: u.display_name,
+      avatarUrl: u.avatar_url,
+      unionId: u.union_id,
+      isVerified: !!u.is_verified,
+      followerCount: u.follower_count,
+      followingCount: u.following_count,
+      likesCount: u.likes_count,
+    });
+}
+
+/** Refresh the stored profile/stats on demand. */
+export async function refreshProfile() {
+  await fetchAndStoreProfile();
 }
 
 /** Query the connected creator's posting capabilities (required before posting). */
@@ -261,10 +295,67 @@ export async function publishToTiktok(post: {
   return { ok: true, publishId: data?.data?.publish_id };
 }
 
+/** List the connected creator's own public videos with engagement stats
+ *  (Display API, scope video.list). Closes the measurement loop for posts. */
+export async function listTiktokVideos(cursor?: number): Promise<{
+  ok: boolean;
+  videos?: any[];
+  cursor?: number;
+  hasMore?: boolean;
+  error?: string;
+}> {
+  const token = await getValidAccessToken();
+  if (!token) return { ok: false, error: "not_connected" };
+  const fields = "id,title,cover_image_url,share_url,embed_link,view_count,like_count,comment_count,share_count,create_time";
+  const res = await fetch(`${API}/video/list/?fields=${encodeURIComponent(fields)}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json; charset=UTF-8" },
+    body: JSON.stringify({ max_count: 20, ...(cursor ? { cursor } : {}) }),
+  });
+  const data = await res.json();
+  if (data?.error && data.error.code !== "ok") return { ok: false, error: data.error.message || data.error.code };
+  return { ok: true, videos: data?.data?.videos ?? [], cursor: data?.data?.cursor, hasMore: data?.data?.has_more };
+}
+
 export async function fetchPublishStatus(publishId: string): Promise<{ ok: boolean; status?: string; data?: any; error?: string }> {
   const token = await getValidAccessToken();
   if (!token) return { ok: false, error: "not_connected" };
   const data = await apiPost("/post/publish/status/fetch/", token, { publish_id: publishId });
   if (data?.error && data.error.code !== "ok") return { ok: false, error: data.error.message || data.error.code };
   return { ok: true, status: data?.data?.status, data: data?.data };
+}
+
+/**
+ * Publish any posts whose scheduled time is due. Called by the internal cron
+ * worker (TikTok's API has no native scheduling).
+ */
+export async function runDueTiktokPublishes(): Promise<{ published: number; failed: number }> {
+  const { getDueScheduledPosts, recordTiktokPublish } = await import("./social");
+  const prisma = (await import("@/lib/prisma")).prisma;
+  const due = await getDueScheduledPosts();
+  let published = 0;
+  let failed = 0;
+  for (const p of due) {
+    const cfg = (p.publishConfig as any) || {};
+    const res = await publishToTiktok(
+      { caption: p.caption, hashtags: (p.hashtags as string[]) ?? [], kind: p.kind, media: (p.media as any) ?? [] },
+      {
+        mode: cfg.mode === "direct" ? "direct" : "inbox",
+        privacyLevel: cfg.privacyLevel || "SELF_ONLY",
+        disableComment: !!cfg.disableComment,
+        disableDuet: !!cfg.disableDuet,
+        disableStitch: !!cfg.disableStitch,
+        yourBrand: !!cfg.yourBrand,
+        brandedContent: !!cfg.brandedContent,
+      },
+    ).catch(() => ({ ok: false as const, error: "exception" }));
+    if (res.ok && res.publishId) {
+      await recordTiktokPublish(p.id, res.publishId).catch(() => {});
+      published++;
+    } else {
+      await prisma.socialPost.update({ where: { id: p.id }, data: { status: "failed" } }).catch(() => {});
+      failed++;
+    }
+  }
+  return { published, failed };
 }

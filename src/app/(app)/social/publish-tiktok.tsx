@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Send, Inbox, Globe2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Field, Select } from "@/components/ui/input";
+import { Field, Select, Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import { publishToTiktokAction } from "@/lib/actions/social";
 
@@ -89,10 +89,15 @@ export function PublishToTiktok({
             </>
           ) : null}
 
+          <Field label="موعد النشر (اختياري — اتركه فارغاً للنشر الآن)">
+            <Input type="datetime-local" name="scheduledAt" dir="ltr" />
+          </Field>
+
           <div className="flex items-center gap-2 pt-1">
             <Button type="submit" style={{ background: "#010101" }} className="text-white hover:brightness-125"><Send className="size-4" />إرسال إلى تيك توك</Button>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>إلغاء</Button>
           </div>
+          <p className="text-[11px] text-muted-foreground">إن حدّدت موعداً، ينشر المجدول الداخلي المنشور تلقائياً في وقته.</p>
         </form>
       </DialogContent>
     </Dialog>
