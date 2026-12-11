@@ -472,18 +472,33 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             </CardHeader>
             <CardContent>
               {c.contacts.length ? (
-                <div className="divide-y divide-border">
+                <div className="divide-y divide-border/60">
                   {c.contacts.map((ct) => (
-                    <div key={ct.id} className="py-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="text-sm font-medium">{ct.name}</div>
-                        <Badge variant="muted">{ct.emailEligibility === "Eligible" ? "بريد مؤهل" : ct.emailEligibility === "Unsubscribed" ? "ملغى الاشتراك" : "أهلية غير محددة"}</Badge>
-                      </div>
-                      <div className="text-xs text-muted-foreground">{[ct.title, ct.department].filter(Boolean).join(" · ")}</div>
-                      <div className="text-xs text-muted-foreground mt-1 flex flex-wrap gap-x-3" dir="ltr">
-                        {ct.email ? <a href={`mailto:${ct.email}`} className="hover:text-primary">{ct.email}</a> : null}
-                        {ct.mobile ? <a href={`tel:${ct.mobile}`} className="hover:text-primary">{ct.mobile}</a> : null}
-                        {ct.whatsapp ? <span>wa: {ct.whatsapp}</span> : null}
+                    <div key={ct.id} className="flex items-start gap-3 py-3 first:pt-0">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-bold">
+                        {String(ct.name || "؟").trim().charAt(0) || "؟"}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="text-sm font-semibold truncate">{ct.name}</div>
+                          <Badge variant={ct.emailEligibility === "Eligible" ? "success" : ct.emailEligibility === "Unsubscribed" ? "danger" : "muted"}>
+                            {ct.emailEligibility === "Eligible" ? "بريد مؤهل" : ct.emailEligibility === "Unsubscribed" ? "ملغى الاشتراك" : "غير محددة"}
+                          </Badge>
+                        </div>
+                        {[ct.title, ct.department].filter(Boolean).length ? (
+                          <div className="text-xs text-muted-foreground truncate">{[ct.title, ct.department].filter(Boolean).join(" · ")}</div>
+                        ) : null}
+                        <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
+                          {ct.email ? (
+                            <a href={`mailto:${ct.email}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] hover:border-primary/40 hover:text-primary transition-colors"><Mail className="size-3" />{ct.email}</a>
+                          ) : null}
+                          {ct.mobile ? (
+                            <a href={`tel:${ct.mobile}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] hover:border-primary/40 hover:text-primary transition-colors"><Phone className="size-3" />{ct.mobile}</a>
+                          ) : null}
+                          {ct.whatsapp ? (
+                            <a href={`https://wa.me/${ct.whatsapp.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] hover:border-[#25d366]/50 transition-colors" style={{ color: "#1da851" }}><MessageCircle className="size-3" />واتساب</a>
+                          ) : null}
+                        </div>
                       </div>
                     </div>
                   ))}
