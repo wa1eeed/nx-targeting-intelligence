@@ -62,7 +62,7 @@ export default async function DashboardPage() {
   const attention = [
     { icon: Inbox, count: stats.repliesReceived, label: "ردّ وارد بانتظار المعالجة", href: "/messages", chip: "bg-emerald-500/15 text-emerald-500" },
     { icon: FileText, count: stats.drafts, label: "مسودّة بانتظار الاعتماد والإرسال", href: "/messages", chip: "grad-bg text-white" },
-    { icon: CalendarClock, count: stats.followupsDue, label: "متابعة مستحقّة", href: "/opportunities?sort=recent", chip: "bg-amber-500/15 text-amber-500" },
+    { icon: CalendarClock, count: stats.followupsDue, label: "متابعة مستحقّة", href: "/followups", chip: "bg-amber-500/15 text-amber-500" },
     { icon: ListChecks, count: stats.pendingTasks, label: "مهمة معلّقة لـ Claude", href: "/tasks", chip: "bg-muted text-muted-foreground" },
   ].filter((a) => a.count > 0);
 
