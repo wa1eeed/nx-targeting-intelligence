@@ -1,0 +1,89 @@
+# Features (page by page)
+
+The app is a right-to-left Arabic interface. On mobile it uses an app-like bottom tab
+bar (الرئيسية · الشركات · الفرص · المراسلات · المزيد) with a "More" bottom sheet, plus
+notification badges (drafts to review, follow-ups due). On desktop it uses a sidebar.
+
+## Command center — `/`
+Live KPIs, a signature "open pipeline value" hero, and **"ما يحتاج انتباهك اليوم"** — an
+actionable queue (inbound replies, drafts awaiting approval, follow-ups due, pending
+Claude tasks), each linking to the right place. Plus the funnel snapshot and the latest
+executive briefing. An onboarding checklist appears until setup is complete.
+
+## Targeting
+
+### Companies — `/targeting`
+The company directory with tabs (**All / Qualified / Archived**) and live counts;
+filters for sector + city (deduplicated from real data), fit, and sort; each row shows
+its discovery/campaign source; and one-click **archive/restore** to remove low-value
+companies without deleting them.
+
+### Company profile — `/targeting/[id]`
+A redesigned premium profile: a hero (cover + avatar + quick actions: email, WhatsApp,
+website, maps, socials), a quick-stats strip (opportunities / messages / contacts / fit),
+qualification + sales-pipeline side by side, an app-style contacts list (with per-channel
+chips), and an inbox-style message history. Company data is editable here.
+
+## Opportunities
+
+### List — `/opportunities`
+Opportunities with a stats strip, filters, an outreach-state badge, and company links.
+### Board — `/opportunities/board`
+A pipeline (kanban-style) view by status.
+### Detail — `/opportunities/[id]`
+Context strip + quick-stats + a smart, status-aware action box, with **Email** and
+**WhatsApp** journey tabs (sent / in-flight / scheduled-with-countdown / drafts, each
+with its tracking pipeline and a full preview).
+
+## Campaigns
+
+### List — `/campaigns`, New — `/campaigns/new`, Edit — `/campaigns/[id]/edit`
+A grid of campaign cards with counts; a guided create/edit wizard covering targeting
+brief, sending policy, default assets, and the marketing journey.
+### Detail — `/campaigns/[id]`
+Six KPIs, settings, the run-path, **per-step journey analytics** (sent → delivered →
+opened → clicked funnel per step), and the Email/WhatsApp journey tabs aggregated across
+the campaign's opportunities.
+
+## Messages — `/messages`
+The email send queue (draft → approve → send) with two views: the normal queue and
+**grouped by campaign** (a card per campaign with counts + a details link). Includes
+scheduled automated sends with a live countdown, inbound-reply handling, a message
+preview with resolved merge tags, a **suppression (do-not-contact) list**, and a
+**sending-health** panel (deliverability + bounce/complaint rates). Threads at
+`/messages/threads`.
+
+## Follow-ups & scheduling — `/followups`
+The merged hub (formerly `/schedule` + `/retarget`, which redirect here): a timeline of
+what was sent and what is scheduled (with countdowns), and the **re-targeting** list
+("needs follow-up or re-targeting") where each opportunity offers one-click actions —
+draft by Claude, a ready follow-up template, or re-insert into the campaign journey —
+plus follow-up scheduling by duration.
+
+## Insights — `/insights`
+The merged analytics + funnel page (formerly `/analytics` + `/funnel`, which redirect
+here): conversion rates between stages, stage aging, and bottleneck highlighting.
+
+## TikTok / Social — `/social`
+A TikTok-first social workflow: reviewable posts in 9:16 cards with status tabs
+(draft / ready / published), an editor (caption + hashtags + slides/video), approval
+stages, a connection card (OAuth, account stats, scopes), publishing (inbox draft or
+direct post with privacy/interaction options), scheduling, and an account-performance
+(analytics) tab. See [INTEGRATIONS.md](INTEGRATIONS.md#tiktok-social-posting--analytics).
+
+## Tasks — `/tasks`, `/tasks/[id]`
+Claude's assignment queue and operation log (claim → complete/fail), with detail pages.
+
+## Settings — `/settings`
+Business knowledge Claude reads (company profile, offerings, policies, limits,
+signature, templates), the **Integrations hub** ("التكاملات والقنوات": Resend, TikTok,
+WhatsApp, Claude MCP, R2 — each with status), the MCP connector URL + connect steps,
+Resend configuration, diagnostics, and a guarded data-reset.
+
+## Search — `/search` and the ⌘K command palette
+Global fuzzy navigation plus live search across companies, opportunities, and campaigns
+(⌘K / Ctrl+K from anywhere, or the top-bar search button).
+
+## Public
+- `/login` — manager sign-in.
+- `/unsubscribe` — public one-click unsubscribe confirmation (see [EMAIL.md](EMAIL.md)).

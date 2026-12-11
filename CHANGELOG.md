@@ -1,0 +1,86 @@
+# Changelog
+
+All notable changes to NX Targeting Intelligence. The format is based on
+[Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
+semver tags, so entries are grouped by date.
+
+## 2026-12-11 — UX pass, compliance, integrations hub
+
+### Added
+- App-like mobile experience: bottom tab bar + "More" bottom sheet, and notification
+  badges for drafts awaiting approval and follow-ups due.
+- Messages grouped **by campaign** (card per campaign with counts + details).
+- A **sending-health** panel on the messages page (deliverability, bounce/complaint
+  rates with thresholds and alerts).
+- **Email compliance**: one-click unsubscribe (footer + `List-Unsubscribe` headers +
+  signed public page), reinforcing the permanent suppression list.
+- Unified **"التكاملات والقنوات"** (Integrations) hub in Settings (Resend, TikTok,
+  WhatsApp, Claude MCP, R2).
+- Full company-profile redesign: premium hero, quick-stats strip, qualification +
+  pipeline side by side, app-style contacts, inbox-style message history.
+- Opportunity detail quick-stats strip.
+
+### Changed
+- Cleaner company filters (deduplicated sector/city, case-insensitive matching;
+  migration normalizes existing text).
+- Dashboard "متابعة مستحقّة" now points to the follow-ups page.
+
+## 2026-12-09 — TikTok & social
+
+### Added
+- Social section (TikTok phase 1): MCP-generated content staged for review/publishing.
+- TikTok integration: OAuth connect + Content Posting API (inbox draft + direct post).
+- TikTok post analytics, account stats, webhooks, and scheduling.
+- WhatsApp version generated from an opportunity's email.
+- Companies directory: classification, campaign source, and archive.
+- Clearer automated journey: H:M:S countdown, stop conditions, step labels.
+
+## 2026-12-08 — Redesign, journeys, merges
+
+### Added
+- Bespoke redesign across all pages; new design language + Email/WhatsApp journey tabs.
+- Event-driven **marketing journey** + re-targeting queue; journey delays + internal
+  scheduler worker; per-step journey analytics.
+- One-click re-targeting mechanism; scheduled automated sends with a true preview.
+- Global **⌘K command palette** (fuzzy nav + live company/opportunity/campaign search).
+- Merge tags for personalized drafts and journey steps.
+- In-app toasts for every server action.
+- R2 storage for email media & attachments; hybrid campaign assets + draft test-send.
+- Tracking pipeline with per-stage timestamps; smart reply inbox; funnel aging &
+  bottlenecks.
+
+### Changed
+- Merged pages: **Insights** (funnel + analytics) and **Followups** (schedule +
+  retarget); old routes redirect.
+- Timestamps pinned to Saudi time (Asia/Riyadh); English timestamps platform-wide.
+
+### Fixed
+- Journey editor: allow `0` for `afterDays` (a `||` fallback had turned 0 into 3).
+
+## 2026-12-06 / 12-07 — Profiles, funnel, outreach controls
+
+### Added
+- Company profile as a hub (tabbed opportunities + messages); redesigned profile;
+  sales funnel; actionable dashboard; pipeline board; task detail; templates;
+  diagnostics.
+- Approve/send folded into opportunities; email attachments; contact completeness.
+- Platform-managed, configurable email signature; configurable Reply-To.
+- Onboarding guide + per-campaign run-path wizard; opportunity-qualification bar.
+- Guarded data-reset in Settings.
+
+### Changed
+- Renamed the "الاستهداف" nav/page to "الشركات" and tightened company↔opportunity links.
+- Design overhaul: signature gradient system, layered depth, premium KPIs.
+
+## 2026-11-29 / 11-30 — Foundation
+
+### Added
+- Initial platform: Next.js + Prisma/PostgreSQL + MCP + Resend + Docker Compose.
+- Token-in-URL MCP endpoint for header-less connectors; `update_settings` and
+  `upsert_campaign` tools; full Opportunities section + self-serve connect card.
+- Flexible `offerings` list replacing the rigid products/pricing/idealCustomers trio.
+
+### Fixed
+- Coolify deploy uses `expose` instead of host port binding.
+- MCP returns `404` for `/.well-known/*` and drops `WWW-Authenticate` on 401 to avoid
+  Claude's OAuth auto-trigger.

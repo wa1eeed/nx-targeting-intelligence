@@ -1,0 +1,83 @@
+# Email Engine
+
+Outbound email is approval-gated and compliance-aware. Provider: Resend, behind an
+`EmailProvider` abstraction (`src/lib/email/provider.ts`) so the provider can change.
+Core logic: `src/lib/services/emails.ts`.
+
+## Send pipeline
+
+```
+draft ──▶ approve ──▶ eligibility check ──▶ send (Resend) ──▶ delivery tracking
+```
+
+1. **Draft** (`create_email_draft` / UI) — status `Draft`. Nothing leaves the system.
+2. **Approve** — manager approves in the UI (or Claude only in `RestrictedAutoSend`
+   mode). Records `approvedAt` / `approvedBy`.
+3. **Eligibility** (`checkEligibility`) — blocks the send if the address is on the
+   **suppression list**, the contact channel is ineligible/unsubscribed, the campaign
+   is paused, or a daily/window limit is exceeded. A recent-send **duplicate guard**
+   prevents a second message to the same address inside a window unless it is an
+   intentional follow-up.
+4. **Send** — dispatched via Resend with a unique **idempotency key** (so a retry never
+   double-sends) and a unique `providerMessageId`. At send time the campaign's
+   `defaultMedia` / `defaultAttachments` are merged in (unless `inheritCampaignAssets`
+   is false), and **merge tags** are resolved.
+5. **Track** — Resend delivery webhooks append to `deliveryEvents` and advance
+   `status` through `Sent → Delivered → Opened → Clicked` (or `Bounced` / `Complained`).
+
+## Suppression (permanent do-not-contact)
+
+The `Suppression` table is the permanent block list, keyed by email.
+
+- **Automatic**: on a `bounce` or `complaint` webhook, the address is added to
+  suppression and the opportunity's journey is stopped (`applyDeliveryEvent`).
+- **Unsubscribe**: a recipient who unsubscribes is added with reason `unsubscribe`.
+- **Enforced on every send**: `checkEligibility` refuses any suppressed address, in all
+  future rounds, permanently. Claude can check this ahead of time with
+  `get_email_eligibility`, so it avoids suppressed addresses during discovery too.
+
+## Compliance — one-click unsubscribe
+
+Every outgoing message carries an unsubscribe mechanism (`src/lib/unsubscribe.ts`):
+
+- A footer link (Arabic + English) is appended to the body.
+- **One-click headers** `List-Unsubscribe` and `List-Unsubscribe-Post:
+  List-Unsubscribe=One-Click` (required by Gmail/Yahoo bulk-sender rules), so an
+  "Unsubscribe" button appears in the recipient's mail client.
+- Tokens are **HMAC-signed** (`AUTH_SECRET`), so nobody can unsubscribe another address.
+- `POST /api/unsubscribe` handles the one-click; `/unsubscribe` is a public branded
+  confirmation page. Either adds the address to suppression permanently.
+
+## Deliverability — sending health
+
+The messages page shows a **sending-health** panel (`getSendingHealth`): counts and
+rates for delivered / opened, plus **bounce rate** and **complaint rate** against
+industry thresholds (warning / critical), with an alert when either climbs. High
+bounce/complaint rates are what get a sending domain throttled, so this is monitored.
+
+## Marketing journey
+
+Automated follow-up sequences defined per campaign — see
+[ARCHITECTURE.md](ARCHITECTURE.md#the-marketing-journey-automated-follow-up). Each sent
+email records which `journeyStepId` produced it; scheduled upcoming sends are shown
+with a live countdown and a full message preview across the messages, opportunity,
+campaign, and company views.
+
+## Merge tags
+
+Drafts and journey steps may use `{{company}}`, `{{contact}}`, `{{need}}`, `{{city}}`,
+`{{sector}}`. They are stored literally and **resolved at send time** (and in previews),
+so a draft reads e.g. "مرحباً مؤسسة نماء للنقل في الرياض…" when sent.
+
+## Signature & templates
+
+- A **platform-managed signature** (`Setting.emailSignature`) is appended to every
+  outgoing message for a consistent, professional close.
+- **Reusable templates** (`Setting.emailTemplates`) are available in the draft editor
+  and readable by Claude over MCP.
+
+## Inbound replies
+
+Inbound mail (Resend Inbound → the same webhook) is recorded as an `EmailMessage` with
+`direction = Inbound`, threaded via `inReplyToId`, linked to its opportunity, and
+surfaced as top priority (a reply is the hottest signal in the loop).

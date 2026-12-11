@@ -1,0 +1,67 @@
+# Configuration
+
+All configuration is via environment variables, read centrally in
+[`src/lib/env.ts`](../src/lib/env.ts). Set them in `.env` locally and in Coolify for
+production. **Never commit `.env` or any secret.**
+
+## Required
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `AUTH_SECRET` | Signing key for the session JWT (≥ 16 chars; use 48 bytes base64) |
+| `ADMIN_EMAIL` | The single manager's login email |
+| `ADMIN_PASSWORD` | The single manager's login password |
+| `MCP_TOKEN` | Secret that authenticates the Claude MCP connector (token-in-URL) |
+
+`assertServerSecrets()` reports which of `AUTH_SECRET`, `ADMIN_EMAIL`,
+`ADMIN_PASSWORD`, `MCP_TOKEN` are missing or too short.
+
+## Deployment
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `APP_URL` | Public base URL (used by unsubscribe links, TikTok OAuth redirect) | `http://localhost:3000` |
+| `CRON_SECRET` | Shared secret the journey-cron worker sends to `/api/cron/journey` | — |
+| `NODE_ENV` | `production` enables secure cookies | `development` |
+
+## Email (Resend)
+
+| Variable | Purpose |
+|---|---|
+| `RESEND_API_KEY` | Enables sending (without it, drafting/approval work; sending is off) |
+| `RESEND_FROM` | Default From address |
+| `RESEND_REPLY_TO` | Optional Reply-To |
+| `RESEND_WEBHOOK_SECRET` | Svix signing secret for delivery/inbound webhooks |
+
+## Media storage (Cloudflare R2)
+
+| Variable | Purpose |
+|---|---|
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | R2 credentials |
+| `R2_PUBLIC_URL` | Public base URL serving the bucket (custom domain or `pub-xxxx.r2.dev`) |
+
+## TikTok
+
+| Variable | Purpose |
+|---|---|
+| `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` | TikTok for Developers app credentials |
+
+(The OAuth redirect is `${APP_URL}/api/tiktok/callback`; tokens are stored in the DB.)
+
+## Generating secrets
+
+```bash
+openssl rand -base64 48   # AUTH_SECRET
+openssl rand -hex 32      # MCP_TOKEN / CRON_SECRET
+```
+
+## Settings stored in the database
+
+Business knowledge and operational policy are **not** env vars — they live in the
+`Setting` singleton and are edited in the UI (or via `update_settings` over MCP):
+company profile, offerings/pricing notes, Claude instructions and policies, operation
+limits (`maxCompaniesPerRun`, `maxEmailsPerDay`), email signature and templates,
+`resendSettings` (from/replyTo override), and `tiktokSettings` (connection tokens).
+Env values take precedence where both exist (e.g. `RESEND_FROM` over
+`resendSettings.from`).

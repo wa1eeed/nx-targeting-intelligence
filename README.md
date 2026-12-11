@@ -1,125 +1,142 @@
 # NX Targeting Intelligence
 
-منصة داخلية لشركة **NX Solutions** — مركز قيادة ومتابعة لقسم الاستهداف والتسويق وتطوير الأعمال.
-العقل هو **Claude Cowork** (عبر Remote MCP)، والمنصة هي الذاكرة والأدوات ومركز القيادة.
+An internal B2B targeting, marketing, and business-development platform for
+**NX Solutions**. It is the command center, memory, and toolset for the sales and
+outreach function — while the **reasoning engine is Claude**, connected over a
+Remote MCP connector.
 
-> فلسفة المشروع: كل ما يستطيع Claude تنفيذه من بحث وتحليل وكتابة لا يُبنى له محرك داخلي. البرمجة
-> التقليدية تتكفّل بالحفظ والتحقق والصلاحيات والإحصائيات وتنفيذ الإجراءات. لا Claude API، لا n8n،
-> لا CRM تقليدي، لا محرك وكلاء داخلي.
+> **Design philosophy.** Anything Claude can do well — research, analysis, writing —
+> is *not* rebuilt as an internal engine. Conventional software handles what it does
+> best: persistence, validation, permissions, statistics, and the actual execution of
+> actions (sending email, recording outcomes). There is no Claude API in the app, no
+> n8n, no traditional CRM, no in-app agent framework, no in-app AI chat.
 
-## المكوّنات
-- **Next.js + TypeScript** (App Router) — واجهة عربية RTL، خط Tajawal، Dark/Light.
-- **PostgreSQL + Prisma** — قاعدة بيانات واحدة.
-- **Tailwind + shadcn/ui + Lucide** — تصميم Minimal مستوحى من Linear/Attio.
-- **MCP (Remote, Streamable HTTP)** على `/api/mcp` — أدوات محدودة وواضحة لـ Claude.
-- **Resend** — المراسلات، مع EmailProvider abstraction لتغيير المزود لاحقاً.
-- **Docker Compose** — خدمتان فقط: `app` و `db`.
-
-## الأقسام الستة
-مركز القيادة · الاستهداف (شركات + فرص + رادار السوق) · الحملات · المراسلات · المهام وسجل العمليات · الإعدادات والمعرفة.
+Live deployment: **https://isales.nx.sa** (self-hosted on Coolify). The UI is Arabic,
+right-to-left; **all project documentation is in English.**
 
 ---
 
-## التشغيل المحلي (بدون Docker)
+## Table of contents
 
-المتطلبات: Node 20، وPostgreSQL يعمل محلياً.
+- [What it does](#what-it-does)
+- [Tech stack](#tech-stack)
+- [Quick start (local)](#quick-start-local)
+- [Project structure](#project-structure)
+- [Documentation](#documentation)
+- [Conventions](#conventions)
+
+## What it does
+
+The platform runs a daily outreach loop:
+
+**discover → qualify → verify contact → draft → approve → send → track → follow up → learn**
+
+- **Targeting** — a directory of companies (with classification, discovery source,
+  qualification, and archiving) and the **opportunities** derived from them.
+- **Campaigns** — targeting briefs that also carry the outreach policy (send window,
+  daily limit, default assets) and an optional **event-driven marketing journey**
+  (automated follow-up sequence).
+- **Messages** — the email send queue (draft → approve → send), inbound replies,
+  scheduled automated sends with a live countdown, a per-campaign grouped view, and a
+  **sending-health** panel (deliverability, bounce/complaint rates).
+- **Email engine** — approval-gated sending via Resend, recipient eligibility checks,
+  idempotency, a permanent **suppression list**, delivery-event tracking, merge tags,
+  a managed signature, and **one-click unsubscribe** for compliance.
+- **Social / TikTok** — a reviewable social-content workflow with a full TikTok
+  integration (OAuth, Content Posting API, account stats, post analytics, webhooks,
+  scheduling). WhatsApp outreach today is manual via `wa.me`.
+- **Command center** — live KPIs, an actionable "needs your attention today" queue,
+  the funnel, and executive briefings published by Claude.
+
+Claude touches all of this **only** through a constrained set of MCP tools that share
+the same business logic as the UI — never direct database access.
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Framework | Next.js 14 (App Router), TypeScript, React 18 |
+| Database | PostgreSQL + Prisma |
+| Styling | Tailwind CSS, shadcn/ui-style primitives, Lucide icons, Tajawal font (RTL) |
+| AI integration | Model Context Protocol (Remote, Streamable HTTP) on `/api/mcp` |
+| Email | Resend (behind an `EmailProvider` abstraction) |
+| Media storage | Cloudflare R2 (S3-compatible), public URLs for email/social media |
+| Social | TikTok Login Kit + Content Posting + Display API |
+| Scheduler | A tiny standalone worker that pings an internal cron endpoint every 60s |
+| Deployment | Docker Compose on Coolify (services: `app`, `db`, `journey-cron`) |
+
+## Quick start (local)
+
+Requires Node 20 and a local PostgreSQL.
 
 ```bash
-cp .env.example .env     # عدّل القيم (DATABASE_URL, ADMIN_*, AUTH_SECRET, MCP_TOKEN)
+cp .env.example .env     # set DATABASE_URL, ADMIN_*, AUTH_SECRET, MCP_TOKEN
 npm install
-npm run prisma:migrate -- --name init   # ينشئ الجداول ومجلد prisma/migrations
-npm run db:seed                          # إعدادات أساسية + حملة مثال
-npm run dev                              # http://localhost:3000
+npm run prisma:migrate   # create tables (prisma migrate dev)
+npm run db:seed          # base settings + an example campaign
+npm run dev              # http://localhost:3000
 ```
 
-ولّد الأسرار:
+Generate secrets:
 
 ```bash
 openssl rand -base64 48   # AUTH_SECRET
 openssl rand -hex 32      # MCP_TOKEN
 ```
 
-## التشغيل عبر Docker Compose
-
-قاعدة البيانات تعمل تلقائياً مع التطبيق على Persistent Volume، ومنفذها **غير مكشوف** للإنترنت.
-يُنفّذ تحديث المخطط تلقائياً عند الإقلاع (migrations إن وُجدت، وإلا `db push`)، ثم بذرة الإعدادات.
+Checks:
 
 ```bash
-cp .env.example .env      # عبّئ POSTGRES_PASSWORD, AUTH_SECRET, ADMIN_*, MCP_TOKEN, (اختياري) RESEND_*
-docker compose up -d --build
+npm run typecheck         # tsc --noEmit
+npm run build             # production build (runs prisma generate)
 ```
 
-- التطبيق: `http://localhost:3000`
-- فحص الصحة: `GET /api/health`
-- البيانات تبقى بعد `docker compose restart` أو إعادة البناء (Volume: `nx_pgdata`).
+See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for every environment variable and
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for Docker Compose and Coolify.
 
-> للنشر الإنتاجي الموصى به: أضف هجرة حقيقية (`prisma migrate dev --name init`) والتزمها في Git
-> ليعمل `migrate deploy` بشكل مُتحكَّم بالإصدارات بدل `db push`.
+## Project structure
 
-## النشر على Coolify (VPS)
-
-1. اربط مستودع GitHub في Coolify واختر **Docker Compose**.
-2. اضبط متغيّرات البيئة من `.env.example` في Coolify (لا تلتزم `.env`).
-3. النطاق: `isales.nx.sa` → اضبطه على خدمة **`app`** (منفذ 3000؛ Coolify يتولى TLS).
-   ملاحظة: `docker-compose.yml` يستخدم `expose` لا `ports`، وبروكسي Coolify يوجّه النطاق داخلياً.
-4. خدمة `db` داخلية فقط — لا تنشر منفذها.
-5. أعد النشر عند كل Push؛ الهجرات/المزامنة تُنفّذ تلقائياً عند الإقلاع.
-
-## ربط Claude Cowork (Remote MCP)
-
-أضف Custom Connector في Claude. موصّلات Claude تحاول OAuth تلقائياً، لذا الطريقة
-الموصى بها هي **الرمز داخل الرابط** (بلا Header وبلا OAuth):
-
-- **URL**: `https://isales.nx.sa/api/mcp/<MCP_TOKEN>`
-
-يتحقق الخادم من الرمز من المسار، ويعيد `404` لمسارات `/.well-known/*` و`403` بلا
-`WWW-Authenticate` للرمز الخاطئ، فلا يبدأ Claude أي تسجيل OAuth. تعامل مع الرابط
-كسرّ (الرمز جزء منه). طريقة الـ Header (`Authorization: Bearer <MCP_TOKEN>` على
-`/api/mcp`) تبقى متاحة لـ MCP Inspector وcurl.
-
-ثم ضع محتوى مجلد `cowork/` كـ Skill لـ Claude:
-`SKILL.md` (التعليمات العامة) و`research-task.md` / `marketing-task.md` / `followup-task.md`.
-المهام المجدولة تُدار من اشتراك Claude نفسه — **لا يوجد جدولة داخل التطبيق**.
-
-### اختبار MCP بـ MCP Inspector
-
-```bash
-npx @modelcontextprotocol/inspector
-# Transport: Streamable HTTP
-# URL: http://localhost:3000/api/mcp
-# Header: Authorization: Bearer <MCP_TOKEN>
 ```
-جرّب `get_workspace_context` ثم `upsert_company` ثم `upsert_opportunity`.
-
-## إعداد Resend
-
-- `RESEND_API_KEY` و`RESEND_FROM` لتفعيل الإرسال (بدونها: المسودات والاعتماد تعمل، الإرسال معطّل).
-- Webhook التسليم → `https://isales.nx.sa/api/webhooks/resend` مع `RESEND_WEBHOOK_SECRET` (توقيع Svix).
-- للبريد الوارد: فعّل Resend Inbound ووجّهه إلى نفس الـ Webhook.
-
-## أدوات MCP (ملخص)
-`get_workspace_context`, `get_active_campaigns`, `get_campaign_details`, `get_performance_summary`,
-`search_companies`, `get_company_details`, `upsert_company`, `update_company_contact_data`,
-`get_companies_with_missing_data`, `upsert_contact`, `get_company_contacts`,
-`list_opportunities`, `upsert_opportunity`, `update_opportunity`, `get_pending_followups`,
-`get_pending_tasks`, `claim_task`, `complete_task`, `fail_task`,
-`create_email_draft`, `get_email_eligibility`, `approve_email`, `send_approved_email`,
-`get_email_history`, `get_inbound_emails`, `publish_briefing`, `save_business_learning`.
-
-## ضوابط السلامة
-- لا وصول مباشر لقاعدة البيانات من Claude — أدوات MCP فقط، بنفس Business Logic للواجهة.
-- الإرسال يتطلب اعتماداً + أهلية مستلم + ضمن الحدود؛ مع Idempotency Key وSuppression List.
-- لا يمكن تجاوز ضوابط الإرسال عبر MCP (الاعتماد عبر MCP مسموح فقط في وضع RestrictedAutoSend).
-- كل عمليات MCP والواجهة تُسجَّل في `OperationLog`.
-- التحقق من توقيع Webhook (Svix) قبل أي معالجة.
-
-## الفحوصات
-
-```bash
-npm run typecheck     # فحص الأنواع
-npm run build         # بناء إنتاجي (يشمل prisma generate)
+src/
+  app/
+    (app)/            Authenticated app pages (dashboard, targeting, campaigns, …)
+    api/              Route handlers: mcp, cron, webhooks, tiktok, upload, health
+    login/            Sign-in
+    unsubscribe/      Public one-click unsubscribe page
+  components/         UI primitives + feature components
+  lib/
+    services/         Business logic (the only path to the database)
+    mcp/              MCP server + tool definitions
+    email/            Email provider abstraction
+    storage/          R2 client
+    auth.ts, env.ts, …
+prisma/
+  schema.prisma       Data model
+  migrations/         Versioned migrations
+scripts/              journey-cron worker, seed-if-empty
+docs/                 This documentation set
+cowork/               Claude skill + task playbooks (Arabic, used operationally)
 ```
 
-## ما لم يُبنَ (عمداً)
-Multi-tenancy، فوترة، إدارة مستخدمين معقدة، Microservices، Redis، Message Queues،
-Vector DB/RAG، محرك وكلاء، محادثة AI داخل المنصة، محرك Workflow، مولّد PDF.
+## Documentation
+
+| Document | What's in it |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design, the outreach loop, the journey engine + scheduler, auth, logging |
+| [docs/DATABASE.md](docs/DATABASE.md) | Every model, enum, relation, and index |
+| [docs/MCP.md](docs/MCP.md) | The Claude connector: setup, token-in-URL auth, every tool, safety rules |
+| [docs/EMAIL.md](docs/EMAIL.md) | Sending pipeline, eligibility, suppression, webhooks, unsubscribe, journey, merge tags |
+| [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | Resend, Cloudflare R2, TikTok, WhatsApp, Claude MCP |
+| [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | All environment variables and how to generate secrets |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Docker Compose, Coolify, the cron worker, migrations, health |
+| [docs/FEATURES.md](docs/FEATURES.md) | Page-by-page guide to every route |
+| [docs/future/SAAS.md](docs/future/SAAS.md) | Deferred multi-tenant SaaS plan (captured, not started) |
+| [CHANGELOG.md](CHANGELOG.md) | Version history |
+| [README.ar.md](README.ar.md) | The original Arabic overview |
+| [docs/operating-rhythm.md](docs/operating-rhythm.md) | Daily operating playbook (Arabic — contains the actual Claude prompts) |
+
+## Conventions
+
+See [CLAUDE.md](CLAUDE.md) for the working conventions, including the rule that
+**documentation is updated alongside every change**, the commit/deploy workflow, and
+the attribution lines.
