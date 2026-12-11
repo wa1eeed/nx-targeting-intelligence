@@ -53,11 +53,23 @@ function clean(input: OpportunityInput) {
   return d;
 }
 
+// Keep the campaign↔company link in step: an opportunity in a campaign means that
+// company belongs to the campaign, so campaign company counts stay accurate.
+async function linkCompanyToCampaign(companyId?: string | null, campaignId?: string | null) {
+  if (!companyId || !campaignId) return;
+  try {
+    await prisma.campaign.update({ where: { id: campaignId }, data: { companies: { connect: { id: companyId } } } });
+  } catch {
+    /* campaign may not exist; ignore */
+  }
+}
+
 /** Create or update. De-dups a new opportunity by (companyId + need). */
 export async function upsertOpportunity(input: OpportunityInput, source: OperationSource = "ui") {
   if (input.id) {
     const before = await prisma.opportunity.findUnique({ where: { id: input.id } });
     const opportunity = await prisma.opportunity.update({ where: { id: input.id }, data: clean(input) });
+    await linkCompanyToCampaign(opportunity.companyId, opportunity.campaignId);
     if (before && input.status && before.status !== input.status) {
       await logActivity({ type: "status_change", summary: `تغيّرت الحالة: ${before.status} ← ${input.status}`, opportunityId: opportunity.id, companyId: opportunity.companyId, source });
     } else {
@@ -73,6 +85,7 @@ export async function upsertOpportunity(input: OpportunityInput, source: Operati
   });
   if (existing) {
     const opportunity = await prisma.opportunity.update({ where: { id: existing.id }, data: clean(input) });
+    await linkCompanyToCampaign(opportunity.companyId, opportunity.campaignId);
     await logActivity({ type: "update", summary: "تحديث الفرصة", opportunityId: opportunity.id, companyId: opportunity.companyId, source });
     return { opportunity, created: false };
   }
@@ -91,6 +104,7 @@ export async function upsertOpportunity(input: OpportunityInput, source: Operati
       ...clean(input),
     } as Prisma.OpportunityUncheckedCreateInput,
   });
+  await linkCompanyToCampaign(opportunity.companyId, opportunity.campaignId);
   await logActivity({ type: "created", summary: `أُنشئت الفرصة: ${opportunity.need}`, opportunityId: opportunity.id, companyId: opportunity.companyId, source });
   return { opportunity, created: true };
 }

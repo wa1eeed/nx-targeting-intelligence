@@ -9,6 +9,17 @@ semver tags, so entries are grouped by date.
 ### Added
 - Comprehensive English documentation set (README, CLAUDE.md, CHANGELOG, `docs/`,
   `docs/future/SAAS.md`).
+- Companies directory: **bulk actions** — select multiple companies and bulk
+  archive/restore or add-to-campaign from a sticky action bar.
+- Insights funnel: **per-stage dwell time** panel (how long opportunities sit in each
+  stage, slowest highlighted).
+
+### Fixed
+- Insights accuracy: the campaign-performance **"شركات"** count now reflects the
+  distinct companies the campaign actually touched (via its opportunities), not only
+  the many-to-many link — which `upsert_opportunity` did not populate. That link is now
+  also kept in step when an opportunity is created/updated in a campaign.
+- Insights "عمر الفرص المفتوحة" now measures true age from creation, not last edit.
 - WhatsApp message **tone variants** (from-email / short intro / follow-up), switchable
   with one tap in the opportunity's WhatsApp tab, then freely editable.
 - Opportunity detail: one-click **status changer** along the pipeline, and a **richer

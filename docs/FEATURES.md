@@ -16,7 +16,8 @@ executive briefing. An onboarding checklist appears until setup is complete.
 The company directory with tabs (**All / Qualified / Archived**) and live counts;
 filters for sector + city (deduplicated from real data), fit, and sort; each row shows
 its discovery/campaign source; and one-click **archive/restore** to remove low-value
-companies without deleting them.
+companies without deleting them. **Bulk actions**: select multiple companies (per-row or
+select-all) and bulk archive/restore or add-to-campaign from a sticky action bar.
 
 ### Company profile — `/targeting/[id]`
 A redesigned premium profile: a hero (cover + avatar + quick actions: email, WhatsApp,
@@ -74,7 +75,11 @@ and **snooze**; plus a "launch for all" that drafts via Claude for the whole lis
 
 ## Insights — `/insights`
 The merged analytics + funnel page (formerly `/analytics` + `/funnel`, which redirect
-here): conversion rates between stages, stage aging, and bottleneck highlighting.
+here). **الأداء** tab: 30-day activity trend + a campaign-performance table (companies,
+opportunities, stage counts, reply rate, pipeline). **القمع** tab: the pipeline value
+stats, the conversion funnel with the weakest-transition bottleneck, overall open-age,
+and a **per-stage dwell-time** panel (how long opportunities sit in each stage, slowest
+highlighted).
 
 ## TikTok / Social — `/social`
 A TikTok-first social workflow: reviewable posts in 9:16 cards with status tabs

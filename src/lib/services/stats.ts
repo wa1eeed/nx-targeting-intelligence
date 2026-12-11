@@ -120,7 +120,7 @@ export async function getFunnel() {
   const [companies, opps] = await Promise.all([
     prisma.company.count(),
     prisma.opportunity.findMany({
-      select: { status: true, estimatedValue: true, qualificationScore: true, updatedAt: true },
+      select: { status: true, estimatedValue: true, qualificationScore: true, createdAt: true },
     }),
   ]);
 
@@ -157,9 +157,9 @@ export async function getFunnel() {
     ? candidates.reduce((min, c) => (c.pct < min.pct ? c : min))
     : null;
 
-  // Aging of open opportunities (days since last change).
+  // Aging of open opportunities (true age since creation — not last edit).
   const ageDays = (d: Date) => Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
-  const openAges = open.map((o) => ageDays(o.updatedAt as any));
+  const openAges = open.map((o) => ageDays(o.createdAt as any));
   const openAvgAgeDays = openAges.length ? Math.round(openAges.reduce((s, n) => s + n, 0) / openAges.length) : 0;
   const openOldestDays = openAges.length ? Math.max(...openAges) : 0;
 
@@ -206,8 +206,8 @@ export async function getCampaignsPerformance() {
   const campaigns = await prisma.campaign.findMany({
     orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
     include: {
-      _count: { select: { companies: true } },
-      opportunities: { select: { status: true, estimatedValue: true } },
+      companies: { select: { id: true } },
+      opportunities: { select: { status: true, estimatedValue: true, companyId: true } },
     },
   });
   return campaigns.map((c) => {
@@ -218,11 +218,16 @@ export async function getCampaignsPerformance() {
     const won = has(["Won"]);
     const open = opps.filter((o) => !["Won", "Lost"].includes(o.status));
     const pipeline = open.reduce((s, o) => s + (o.estimatedValue ?? 0), 0);
+    // Distinct companies this campaign actually touched: those explicitly linked
+    // plus those with an opportunity in it (upsert_opportunity may not link the
+    // company, so the many-to-many count alone understated it).
+    const companyIds = new Set<string>(c.companies.map((x) => x.id));
+    for (const o of opps) if (o.companyId) companyIds.add(o.companyId);
     return {
       id: c.id,
       name: c.name,
       status: c.status,
-      companies: c._count.companies,
+      companies: companyIds.size,
       opportunities: opps.length,
       qualified: has(["Qualified", "Contacted", "Replied", "Won"]),
       contacted,
