@@ -487,6 +487,48 @@ export async function getEmailHistory(opts: {
   return { items, total };
 }
 
+/**
+ * Sending health: delivery / open / bounce / complaint rates plus the suppression
+ * size, so the manager can watch sender reputation. Bounce and complaint rates
+ * are the ones that get a domain throttled or blocked, so they carry thresholds.
+ */
+export async function getSendingHealth() {
+  const [rows, suppressions] = await Promise.all([
+    prisma.emailMessage.groupBy({
+      by: ["status"],
+      where: { direction: "Outbound" },
+      _count: { _all: true },
+    }),
+    prisma.suppression.count(),
+  ]);
+  const by = (s: string) => rows.find((r) => r.status === s)?._count._all ?? 0;
+  const sent = by("Sent") + by("Delivered") + by("Opened") + by("Clicked") + by("Bounced") + by("Complained");
+  const delivered = by("Delivered") + by("Opened") + by("Clicked");
+  const opened = by("Opened") + by("Clicked");
+  const clicked = by("Clicked");
+  const bounced = by("Bounced");
+  const complained = by("Complained");
+  const pct = (n: number) => (sent > 0 ? Math.round((n / sent) * 1000) / 10 : 0);
+  return {
+    sent,
+    delivered,
+    opened,
+    clicked,
+    bounced,
+    complained,
+    suppressions,
+    deliveryRate: pct(delivered),
+    openRate: pct(opened),
+    clickRate: pct(clicked),
+    bounceRate: pct(bounced),
+    complaintRate: pct(complained),
+    // Reputation thresholds (industry norms): bounce > 2% warn / > 5% critical,
+    // complaint > 0.1% warn / > 0.3% critical.
+    bounceLevel: pct(bounced) >= 5 ? "critical" : pct(bounced) >= 2 ? "warn" : "ok",
+    complaintLevel: pct(complained) >= 0.3 ? "critical" : pct(complained) >= 0.1 ? "warn" : "ok",
+  };
+}
+
 export async function addSuppression(email: string, reason?: string) {
   const e = email.trim().toLowerCase();
   return prisma.suppression.upsert({

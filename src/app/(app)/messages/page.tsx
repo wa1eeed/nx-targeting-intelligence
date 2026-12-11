@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Reply, Paperclip, Send, Megaphone, Layers, ArrowRight, MailOpen, MousePointerClick, FileEdit } from "lucide-react";
+import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Reply, Paperclip, Send, Megaphone, Layers, ArrowRight, MailOpen, MousePointerClick, FileEdit, Activity } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { DraftEditor } from "./draft-editor";
@@ -9,7 +9,7 @@ import { Timestamp } from "@/components/ui/timestamp";
 import { EmailPipeline } from "@/components/ui/email-pipeline";
 import { formatDateTime, timeAgo } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
-import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
+import { renderEmailHtml, effectiveEmailAssets, getSendingHealth } from "@/lib/services/emails";
 import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import { unsubscribeUrl } from "@/lib/unsubscribe";
 import { getEmailSignature } from "@/lib/services/settings";
@@ -51,7 +51,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     }),
     prisma.suppression.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
   ]);
-  const [signature, scheduledSends] = await Promise.all([getEmailSignature(), getScheduledSends()]);
+  const [signature, scheduledSends, health] = await Promise.all([getEmailSignature(), getScheduledSends(), getSendingHealth()]);
   const groups = view === "campaigns" ? await getCampaignMessageGroups() : [];
   const activeCampaignName = campaignId === "__none__" ? "بدون حملة" : campaignId ? outbound.find((e) => e.campaignId === campaignId)?.campaign?.name : null;
   const providerReady = getEmailProvider().configured;
@@ -310,7 +310,43 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           </Card>
         </div>
 
-        <div>
+        <div className="space-y-5">
+          {/* Sending health */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />صحة الإرسال</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div><div className="text-lg font-extrabold tabular-nums">{health.sent}</div><div className="text-[10px] text-muted-foreground">مُرسلة</div></div>
+                <div><div className="text-lg font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">{health.deliveryRate}٪</div><div className="text-[10px] text-muted-foreground">تسليم</div></div>
+                <div><div className="text-lg font-extrabold tabular-nums text-primary">{health.openRate}٪</div><div className="text-[10px] text-muted-foreground">فتح</div></div>
+              </div>
+              <div className="space-y-1.5 pt-1">
+                {[
+                  { label: "معدّل الارتداد", value: health.bounceRate, level: health.bounceLevel, count: health.bounced },
+                  { label: "معدّل الشكاوى", value: health.complaintRate, level: health.complaintLevel, count: health.complained },
+                ].map((r) => {
+                  const cls = r.level === "critical" ? "text-destructive" : r.level === "warn" ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400";
+                  const dot = r.level === "critical" ? "bg-destructive" : r.level === "warn" ? "bg-amber-500" : "bg-emerald-500";
+                  return (
+                    <div key={r.label} className="flex items-center justify-between gap-2 text-sm">
+                      <span className="inline-flex items-center gap-1.5 text-muted-foreground"><span className={`size-1.5 rounded-full ${dot}`} />{r.label}</span>
+                      <span className={`font-bold tabular-nums ${cls}`}>{r.value}٪ <span className="text-[11px] font-normal text-muted-foreground">({r.count})</span></span>
+                    </div>
+                  );
+                })}
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="inline-flex items-center gap-1.5 text-muted-foreground"><ShieldOff className="size-3.5" />قائمة المنع</span>
+                  <span className="font-bold tabular-nums">{health.suppressions}</span>
+                </div>
+              </div>
+              {(health.bounceLevel !== "ok" || health.complaintLevel !== "ok") ? (
+                <p className="text-[11px] text-amber-600 dark:text-amber-400 leading-relaxed">ارتفاع الارتداد أو الشكاوى يضرّ سمعة الإرسال — راجِع جودة القوائم والمحتوى.</p>
+              ) : null}
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><ShieldOff className="size-4 text-primary" />قائمة المنع</CardTitle>
