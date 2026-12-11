@@ -29,6 +29,7 @@ import {
   CheckCircle2,
   Archive,
   ArchiveRestore,
+  Megaphone,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CollapsibleCard } from "@/components/ui/collapsible-card";
@@ -172,6 +173,11 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                   {c.sector ? <Badge variant="secondary">{c.sector}</Badge> : null}
                   {c.city || c.country ? <Badge variant="muted"><MapPin className="size-3 ml-1" />{[c.city, c.country].filter(Boolean).join("، ")}</Badge> : null}
                   {c.companySize ? <Badge variant="muted"><Users className="size-3 ml-1" />{c.companySize}</Badge> : null}
+                  {c.campaigns?.length ? (
+                    <Badge variant="muted"><Megaphone className="size-3 ml-1" />{c.campaigns.map((cm: any) => cm.name).join("، ")}</Badge>
+                  ) : c.discoverySource ? (
+                    <Badge variant="muted"><Sparkles className="size-3 ml-1" />{c.discoverySource}</Badge>
+                  ) : null}
                 </div>
                 {c.activity ? <p className="text-sm text-muted-foreground mt-2 max-w-2xl">{c.activity}</p> : null}
 
@@ -210,6 +216,24 @@ export default async function CompanyProfile({ params }: { params: { id: string 
           </div>
         </CardContent>
       </Card>
+
+      {/* Quick stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
+        {[
+          { label: "الفرص", value: c.opportunities.length, tone: "text-primary", icon: Target },
+          { label: "المراسلات", value: c.emails.length, tone: "text-emerald-600 dark:text-emerald-400", icon: Mail },
+          { label: "جهات الاتصال", value: c.contacts.length, tone: "", icon: Users },
+          { label: "درجة الملاءمة", value: `${c.fitScore}٪`, tone: "text-amber-600 dark:text-amber-400", icon: Target },
+        ].map((s) => {
+          const Icon = s.icon;
+          return (
+            <div key={s.label} className="rounded-2xl border border-border/70 bg-card px-3.5 py-3 card-elev">
+              <div className={`text-xl font-extrabold tabular-nums ${s.tone} flex items-center gap-1.5`}><Icon className="size-4 opacity-70" />{s.value}</div>
+              <div className="text-[11px] text-muted-foreground mt-0.5">{s.label}</div>
+            </div>
+          );
+        })}
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
