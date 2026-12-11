@@ -32,6 +32,8 @@ import {
   Megaphone,
   Pencil,
   Trash2,
+  Reply,
+  Info,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CollapsibleCard } from "@/components/ui/collapsible-card";
@@ -421,12 +423,15 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                         <div>
                           <div className="text-sm font-semibold mb-2">السجل ({c.emails.length})</div>
                           {c.emails.length ? (
-                            <div className="divide-y divide-border">
+                            <div className="divide-y divide-border/60">
                               {c.emails.map((e) => (
-                                <div key={e.id} className="py-3 flex items-start justify-between gap-3">
-                                  <div className="min-w-0">
-                                    <div className="text-sm truncate">{applyMergeTags(e.subject, mergeCtx)}</div>
-                                    <div className="text-[11px] text-muted-foreground" dir="ltr">{e.direction === "Inbound" ? "← " : "→ "}{e.toEmail} · {formatDateTime(e.createdAt)}</div>
+                                <div key={e.id} className="py-3 flex items-start gap-3">
+                                  <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${e.direction === "Inbound" ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-primary/10 text-primary"}`}>
+                                    {e.direction === "Inbound" ? <Reply className="size-4" /> : <Mail className="size-4" />}
+                                  </span>
+                                  <div className="min-w-0 flex-1">
+                                    <div className="text-sm font-medium truncate">{applyMergeTags(e.subject, mergeCtx)}</div>
+                                    <div className="text-[11px] text-muted-foreground truncate" dir="ltr">{e.direction === "Inbound" ? "وارد · " : ""}{e.toEmail} · {formatDateTime(e.createdAt)}</div>
                                   </div>
                                   <div className="flex flex-col items-end gap-2 shrink-0">
                                     <EmailStatusBadge status={e.status} />
@@ -514,7 +519,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
         {/* Sidebar */}
         <div className="space-y-5">
           <Card>
-            <CardHeader><CardTitle>معلومات</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Info className="size-4 text-primary" />معلومات</CardTitle></CardHeader>
             <CardContent className="divide-y divide-border/60">
               <InfoRow icon={<MapPin className="size-4" />} label="العنوان" value={c.address || [c.city, c.region, c.country].filter(Boolean).join("، ")} href={mapsHref} />
               <InfoRow icon={<Globe className="size-4" />} label="الموقع" value={c.website} href={siteHref} />
