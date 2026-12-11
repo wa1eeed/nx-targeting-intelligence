@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Filter, Wallet, Scale, Trophy, Percent, XCircle, TrendingDown, ArrowLeft } from "lucide-react";
+import { Filter, Wallet, Scale, Trophy, Percent, XCircle, TrendingDown, ArrowLeft, Hourglass } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard } from "@/components/stat-card";
-import { getFunnel } from "@/lib/services/stats";
+import { getFunnel, getStageAging } from "@/lib/services/stats";
 
 const money = (n: number) => `${Math.round(n).toLocaleString("en")} ر.س`;
 const stageHref: Record<string, string> = {
@@ -15,7 +15,7 @@ const stageHref: Record<string, string> = {
 };
 
 export async function FunnelSection() {
-  const f = await getFunnel();
+  const [f, aging] = await Promise.all([getFunnel(), getStageAging()]);
   const first = Math.max(1, f.stages[0].count);
   return (
     <div>
@@ -76,6 +76,46 @@ export async function FunnelSection() {
           </p>
         </CardContent>
       </Card>
+
+      {aging.active.length ? (
+        <Card className="mt-6">
+          <CardHeader className="flex-row items-center justify-between border-b border-border/60">
+            <CardTitle className="flex items-center gap-2"><Hourglass className="size-4 text-primary" />زمن المكوث في كل مرحلة</CardTitle>
+            <span className="text-[11px] text-muted-foreground">منذ آخر تحرّك للفرصة</span>
+          </CardHeader>
+          <CardContent className="pt-5">
+            <div className="space-y-3">
+              {aging.active.map((r) => {
+                const pct = Math.round((r.avgDays / aging.maxAvg) * 100);
+                const isSlow = aging.slowest?.status === r.status && aging.active.length > 1;
+                return (
+                  <div key={r.status} className="flex items-center gap-3">
+                    <span className="w-20 shrink-0 text-xs font-medium text-left">{r.label}</span>
+                    <div className="flex-1 h-6 rounded-lg bg-muted overflow-hidden relative">
+                      <div
+                        className={`h-full rounded-lg ${isSlow ? "bg-amber-500/70" : "bg-primary/60"}`}
+                        style={{ width: `${Math.max(6, pct)}%` }}
+                      />
+                      <span className="absolute inset-y-0 right-2 flex items-center text-[11px] font-bold tabular-nums text-foreground/80">
+                        {r.avgDays} يوم متوسطاً
+                      </span>
+                    </div>
+                    <span className="w-24 shrink-0 text-[11px] text-muted-foreground tabular-nums text-left">
+                      {r.count} فرصة · أقدم {r.maxDays}ي
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            {aging.slowest && aging.active.length > 1 ? (
+              <div className="mt-5 flex items-center justify-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-sm text-amber-700 dark:text-amber-300 text-center leading-relaxed">
+                <Hourglass className="size-4 shrink-0" />
+                <span>الفرص تمكث أطول في مرحلة <b>{aging.slowest.label}</b> (متوسط {aging.slowest.avgDays} يوم) — حرّكها بمتابعة أو إعادة استهداف.</span>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

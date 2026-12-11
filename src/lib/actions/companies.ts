@@ -5,6 +5,7 @@ import { upsertCompany, upsertContact, deleteCompany, setCompanyArchived } from 
 import { upsertOpportunity } from "@/lib/services/opportunities";
 import { logOperation } from "@/lib/services/logger";
 import { setFlash } from "@/lib/flash";
+import { prisma } from "@/lib/prisma";
 
 const str = (fd: FormData, k: string) => {
   const v = String(fd.get(k) ?? "").trim();
@@ -74,6 +75,29 @@ export async function archiveCompanyAction(formData: FormData) {
   setFlash(archived ? "أُرشفت الشركة" : "أُعيدت الشركة للنشاط", "info");
   revalidatePath("/targeting");
   revalidatePath(`/targeting/${id}`);
+}
+
+export async function bulkArchiveCompaniesAction(ids: string[], archived: boolean) {
+  const clean = Array.from(new Set((ids || []).filter(Boolean)));
+  if (!clean.length) return { count: 0 };
+  for (const id of clean) await setCompanyArchived(id, archived);
+  await logOperation({ tool: "ui.bulk_archive_company", source: "ui", summary: `${archived ? "أرشفة" : "استعادة"} ${clean.length} شركة (جماعي)` });
+  setFlash(`${archived ? "أُرشفت" : "أُعيدت"} ${clean.length} شركة`, "info");
+  revalidatePath("/targeting");
+  return { count: clean.length };
+}
+
+export async function bulkAddCompaniesToCampaignAction(ids: string[], campaignId: string) {
+  const clean = Array.from(new Set((ids || []).filter(Boolean)));
+  if (!clean.length || !campaignId) return { count: 0 };
+  await prisma.campaign.update({
+    where: { id: campaignId },
+    data: { companies: { connect: clean.map((id) => ({ id })) } },
+  });
+  await logOperation({ tool: "ui.bulk_add_to_campaign", source: "ui", summary: `إضافة ${clean.length} شركة لحملة (جماعي)` });
+  setFlash(`أُضيفت ${clean.length} شركة للحملة`, "success");
+  revalidatePath("/targeting");
+  return { count: clean.length };
 }
 
 export async function saveContactAction(formData: FormData) {

@@ -1,40 +1,15 @@
 import Link from "next/link";
-import { Search, Building2, Radar, Globe, Mail, Phone, MessageCircle, Crosshair, Pencil, Trash2, Archive, ArchiveRestore, Megaphone } from "lucide-react";
+import { Search, Building2, Radar, Crosshair } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { CompletenessBar } from "@/components/ui/completeness-bar";
-import { FitBadge } from "@/lib/labels";
-import { QualificationBar } from "@/components/qualification-bar";
 import { cn, formatDate } from "@/lib/utils";
-import { EditCompany } from "./[id]/edit-company";
-import { DeleteCompany } from "./[id]/delete-company";
-import { archiveCompanyAction } from "@/lib/actions/companies";
-
-function ChannelDots({ c }: { c: any }) {
-  const items = [
-    { on: !!c.website, icon: Globe, label: "موقع" },
-    { on: !!(c.email || c.salesEmail), icon: Mail, label: "بريد" },
-    { on: !!(c.phone || c.mobile), icon: Phone, label: "هاتف" },
-    { on: !!c.whatsapp, icon: MessageCircle, label: "واتساب" },
-  ];
-  return (
-    <div className="flex items-center gap-1.5">
-      {items.map((it, i) => {
-        const Icon = it.icon;
-        return (
-          <span key={i} title={it.label} className={it.on ? "text-primary" : "text-muted-foreground/30"}>
-            <Icon className="size-3.5" />
-          </span>
-        );
-      })}
-    </div>
-  );
-}
 import { searchCompanies, getCompanyFacets, type CompanyBucket } from "@/lib/services/companies";
 import { getActivityFeed } from "@/lib/services/stats";
+import { listCampaigns } from "@/lib/services/campaigns";
 import { AddCompany } from "./add-company";
+import { TargetingList } from "./targeting-list";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +41,7 @@ export default async function TargetingPage({
     getCompanyFacets(),
     getActivityFeed(10),
   ]);
+  const campaignsList = (await listCampaigns()).map((c) => ({ id: c.id, name: c.name }));
 
   // Preserve the current filters when switching buckets.
   const bucketHref = (b: CompanyBucket) => {
@@ -151,57 +127,7 @@ export default async function TargetingPage({
             </CardHeader>
             <CardContent>
               {items.length ? (
-                <div className="space-y-1.5">
-                  {items.map((c) => {
-                    const name = c.nameAr || c.nameEn || "—";
-                    return (
-                    <div key={c.id} className="animate-in flex items-center gap-3 rounded-xl border border-transparent p-2.5 hover:border-border/70 hover:bg-accent/40 transition-all group">
-                      <Link href={`/targeting/${c.id}`} className="flex items-center gap-3 flex-1 min-w-0">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary font-bold text-sm ring-1 ring-primary/10">
-                          {String(name).trim().charAt(0) || "؟"}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{name}</div>
-                          <div className="text-[11px] text-muted-foreground truncate mt-0.5">
-                            {[c.sector, c.city, c.country].filter(Boolean).join(" · ") || "—"}
-                          </div>
-                          {(c.campaigns?.length || c.discoverySource) ? (
-                            <div className="text-[11px] text-muted-foreground/90 truncate mt-0.5 flex items-center gap-1">
-                              <Megaphone className="size-3 shrink-0 opacity-70" />
-                              <span className="truncate">
-                                {c.campaigns?.length ? c.campaigns.map((cm: any) => cm.name).join("، ") : c.discoverySource}
-                              </span>
-                            </div>
-                          ) : null}
-                          <div className="mt-1.5 md:hidden"><ChannelDots c={c} /></div>
-                        </div>
-                        <div className="hidden md:block w-20"><CompletenessBar value={c.dataCompleteness} /></div>
-                        <span className="hidden md:inline-flex"><ChannelDots c={c} /></span>
-                        <span className="hidden sm:inline text-[11px] text-muted-foreground w-14 text-left tabular-nums">{c._count.opportunities} فرصة</span>
-                        <span className="hidden lg:inline-flex"><QualificationBar compact fitScore={c.fitScore} qualification={(c as any).qualification} hasOpportunity={c._count.opportunities > 0} /></span>
-                        <FitBadge rating={c.fitRating} />
-                      </Link>
-                      <div className="flex items-center shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <form action={archiveCompanyAction}>
-                          <input type="hidden" name="id" value={c.id} />
-                          <input type="hidden" name="archived" value={bucket === "archived" ? "false" : "true"} />
-                          <Button
-                            type="submit"
-                            variant="ghost"
-                            size="icon"
-                            className="size-8 text-muted-foreground hover:text-foreground"
-                            aria-label={bucket === "archived" ? "استعادة" : "أرشفة"}
-                            title={bucket === "archived" ? "إعادة للنشاط" : "أرشفة"}
-                          >
-                            {bucket === "archived" ? <ArchiveRestore className="size-3.5" /> : <Archive className="size-3.5" />}
-                          </Button>
-                        </form>
-                        <EditCompany company={c} trigger={<Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label="تعديل"><Pencil className="size-3.5" /></Button>} />
-                        <DeleteCompany id={c.id} trigger={<Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-destructive" aria-label="حذف"><Trash2 className="size-3.5" /></Button>} />
-                      </div>
-                    </div>
-                  );})}
-                </div>
+                <TargetingList companies={items} bucket={bucket} campaigns={campaignsList} />
               ) : (
                 <EmptyState
                   icon={<Building2 className="size-6" />}

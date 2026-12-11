@@ -78,6 +78,44 @@ export async function getActivityFeed(take = 10) {
   });
 }
 
+// Per-stage dwell time: for each active stage, how long the opportunities sitting
+// there have been there (since the latest status_change into it, else since created).
+// Pinpoints where deals stall — complements the funnel's conversion bottleneck.
+export async function getStageAging() {
+  const STAGES: { status: string; label: string }[] = [
+    { status: "New", label: "جديدة" },
+    { status: "Qualified", label: "مؤهّلة" },
+    { status: "Contacted", label: "تم التواصل" },
+    { status: "Replied", label: "ردّ وارد" },
+  ];
+  const opps = await prisma.opportunity.findMany({
+    where: { status: { in: STAGES.map((s) => s.status) as any } },
+    select: {
+      status: true,
+      createdAt: true,
+      activities: {
+        where: { type: "status_change" },
+        select: { createdAt: true },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+      },
+    },
+  });
+  const now = Date.now();
+  const days = (d: Date) => Math.max(0, Math.floor((now - new Date(d).getTime()) / 86400000));
+  const rows = STAGES.map((s) => {
+    const items = opps.filter((o) => o.status === s.status);
+    const ages = items.map((o) => days((o.activities[0]?.createdAt ?? o.createdAt) as any));
+    const avgDays = ages.length ? Math.round(ages.reduce((a, b) => a + b, 0) / ages.length) : 0;
+    const maxDays = ages.length ? Math.max(...ages) : 0;
+    return { ...s, count: items.length, avgDays, maxDays };
+  });
+  const active = rows.filter((r) => r.count > 0);
+  const slowest = active.length ? active.reduce((m, r) => (r.avgDays > m.avgDays ? r : m)) : null;
+  const maxAvg = active.length ? Math.max(...active.map((r) => r.avgDays), 1) : 1;
+  return { rows, active, slowest, maxAvg };
+}
+
 export async function getFunnel() {
   const [companies, opps] = await Promise.all([
     prisma.company.count(),
