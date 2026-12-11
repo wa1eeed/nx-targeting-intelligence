@@ -78,3 +78,58 @@ export function buildWhatsappDraft(opts: {
 
   return { text: body, media, sourceSubject: src ? applyMergeTags(src.subject, ctx) : null };
 }
+
+// ---------------------------------------------------------------------------
+// Tone variants — the same outreach in three WhatsApp tones the manager can
+// switch between with one tap (then still edit freely). No persistence / no
+// model change: variants are derived from the opportunity + its latest email.
+// ---------------------------------------------------------------------------
+
+export type WaTone = "email" | "intro" | "followup";
+export type WhatsappVariant = { tone: WaTone; label: string; text: string };
+export type WhatsappVariants = {
+  variants: WhatsappVariant[];
+  media: WaMedia[];
+  sourceSubject: string | null;
+};
+
+export function buildWhatsappVariants(opts: {
+  emails: any[];
+  company?: any;
+  need?: string | null;
+  product?: string | null;
+  signature?: EmailSignature;
+}): WhatsappVariants {
+  const companyName = opts.company?.nameAr || opts.company?.nameEn || "";
+  const greeting = `مرحباً${companyName ? ` ${companyName}` : ""}،`;
+  const team = opts.signature?.team || "فريق NX Solutions";
+  const subject = (opts.product || opts.need || "").trim();
+
+  // The full "from the email" tone reuses buildWhatsappDraft (media included).
+  const fromEmail = buildWhatsappDraft(opts);
+  const mediaLinks = fromEmail.media.length
+    ? `\n\n` + fromEmail.media.map((m) => `${m.label}: ${m.url}`).join("\n")
+    : "";
+
+  // Short intro: greeting + one-line value + CTA.
+  const valueLine = opts.product
+    ? `نحن في ${team} نوفّر ${opts.product}`
+    : opts.need
+      ? `نتواصل معكم بخصوص ${opts.need}`
+      : `نتواصل معكم من ${team}`;
+  const intro = `${greeting} ${valueLine}. هل يناسبكم التعرّف على التفاصيل في مكالمة قصيرة؟${mediaLinks}\n\n${team}`;
+
+  // Follow-up: a light nudge that references the earlier message.
+  const followupTopic = subject ? ` بخصوص ${subject}` : "";
+  const followup = `${greeting} نتابع معكم رسالتنا السابقة${followupTopic}. هل كان لديكم فرصة لإلقاء نظرة؟ يسعدنا الإجابة عن أي استفسار.${mediaLinks}\n\n${team}`;
+
+  return {
+    media: fromEmail.media,
+    sourceSubject: fromEmail.sourceSubject ?? null,
+    variants: [
+      { tone: "email", label: "من رسالة الإيميل", text: fromEmail.text },
+      { tone: "intro", label: "تعريف مختصر", text: intro },
+      { tone: "followup", label: "متابعة", text: followup },
+    ],
+  };
+}

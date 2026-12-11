@@ -3,7 +3,7 @@ import { useState } from "react";
 import { MessageCircle, Copy, Check, Image as ImageIcon, Video, Paperclip, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
-import type { WaMedia } from "@/lib/services/whatsapp";
+import type { WaMedia, WhatsappVariant } from "@/lib/services/whatsapp";
 
 function toWaDigits(raw?: string | null): string {
   if (!raw) return "";
@@ -22,18 +22,26 @@ const kindIcon = { image: ImageIcon, video: Video, file: Paperclip } as const;
  */
 export function WhatsAppFromEmail({
   number,
-  initialText,
+  variants,
   media = [],
   sourceSubject,
 }: {
   number?: string | null;
-  initialText: string;
+  variants: WhatsappVariant[];
   media?: WaMedia[];
   sourceSubject?: string | null;
 }) {
-  const [text, setText] = useState(initialText);
+  const [tone, setTone] = useState(variants[0]?.tone);
+  const [text, setText] = useState(variants[0]?.text ?? "");
+  const [edited, setEdited] = useState(false);
   const [copied, setCopied] = useState(false);
   const digits = toWaDigits(number);
+
+  const pickTone = (v: WhatsappVariant) => {
+    setTone(v.tone);
+    setText(v.text);
+    setEdited(false);
+  };
 
   const send = () => {
     if (!digits) return;
@@ -52,11 +60,43 @@ export function WhatsAppFromEmail({
   return (
     <div className="space-y-2.5 rounded-xl border border-[#25d366]/25 bg-[#25d366]/[0.04] p-3.5">
       <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1da851]">
-        <Sparkles className="size-3.5" />نسخة واتساب من رسالة الفرصة
+        <Sparkles className="size-3.5" />نسخة واتساب جاهزة
         {sourceSubject ? <span className="text-muted-foreground font-normal truncate">· من: {sourceSubject}</span> : null}
       </div>
 
-      <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={7} dir="auto" className="text-sm bg-background" />
+      {variants.length > 1 ? (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="نبرة الرسالة">
+          {variants.map((v) => {
+            const active = tone === v.tone && !edited;
+            return (
+              <button
+                key={v.tone}
+                type="button"
+                onClick={() => pickTone(v)}
+                aria-pressed={active}
+                className={
+                  "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors " +
+                  (active
+                    ? "bg-[#25d366] text-white"
+                    : "border border-[#25d366]/30 text-[#1da851] hover:bg-[#25d366]/10")
+                }
+              >
+                {v.label}
+              </button>
+            );
+          })}
+          {edited ? <span className="text-[10px] text-muted-foreground">نصّ معدّل</span> : null}
+        </div>
+      ) : null}
+
+      <Textarea
+        value={text}
+        onChange={(e) => { setText(e.target.value); setEdited(true); }}
+        rows={7}
+        dir="auto"
+        aria-label="نص رسالة الواتساب"
+        className="text-sm bg-background"
+      />
 
       {media.length ? (
         <div className="space-y-1">

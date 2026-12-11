@@ -21,6 +21,54 @@ import {
   moveOpportunityStatusAction,
 } from "@/lib/actions/opportunities";
 
+const STATUS_FLOW: { value: string; label: string }[] = [
+  { value: "New", label: "جديدة" },
+  { value: "Qualified", label: "مؤهّلة" },
+  { value: "Contacted", label: "تم التواصل" },
+  { value: "Replied", label: "ردّ" },
+  { value: "Won", label: "مكسوبة" },
+  { value: "Lost", label: "خاسرة" },
+];
+
+/** One-click status change along the pipeline — faster than opening the edit dialog. */
+export function QuickStatus({ opportunityId, current }: { opportunityId: string; current: string }) {
+  const [pending, start] = useTransition();
+  const [optimistic, setOptimistic] = useState(current);
+  return (
+    <div className="flex flex-wrap items-center gap-1" role="group" aria-label="تغيير حالة الفرصة">
+      {STATUS_FLOW.map((s) => {
+        const active = optimistic === s.value;
+        const won = s.value === "Won";
+        const lost = s.value === "Lost";
+        return (
+          <button
+            key={s.value}
+            type="button"
+            disabled={pending || active}
+            aria-pressed={active}
+            onClick={() => {
+              setOptimistic(s.value);
+              start(() => moveOpportunityStatusAction(opportunityId, s.value).then(() => {}));
+            }}
+            className={
+              "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-100 " +
+              (active
+                ? won
+                  ? "grad-bg text-white"
+                  : lost
+                    ? "bg-destructive text-white"
+                    : "bg-primary text-white"
+                : "border border-border text-muted-foreground hover:border-primary/40 hover:text-primary disabled:cursor-default")
+            }
+          >
+            {s.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function FollowupActions({ opportunityId }: { opportunityId: string }) {
   const [pending, start] = useTransition();
   const [done, setDone] = useState<string | null>(null);

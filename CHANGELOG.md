@@ -7,6 +7,13 @@ semver tags, so entries are grouped by date.
 ## 2026-12-11 — UX pass, compliance, integrations hub
 
 ### Added
+- Comprehensive English documentation set (README, CLAUDE.md, CHANGELOG, `docs/`,
+  `docs/future/SAAS.md`).
+- WhatsApp message **tone variants** (from-email / short intro / follow-up), switchable
+  with one tap in the opportunity's WhatsApp tab, then freely editable.
+- Opportunity detail: one-click **status changer** along the pipeline, and a **richer
+  timeline** that includes email engagement milestones (delivered / opened / clicked /
+  bounced / complained) and distinct inbound-reply entries.
 - App-like mobile experience: bottom tab bar + "More" bottom sheet, and notification
   badges for drafts awaiting approval and follow-ups due.
 - Messages grouped **by campaign** (card per campaign with counts + details).

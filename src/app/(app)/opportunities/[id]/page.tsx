@@ -28,7 +28,7 @@ import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { getOpportunity } from "@/lib/services/opportunities";
 import { listCampaigns } from "@/lib/services/campaigns";
 import { getSettings, getEmailSignature } from "@/lib/services/settings";
-import { EditOpportunity, DeleteOpportunity, AddTask, AddNote, LogWhatsappContact, FollowupActions } from "./opportunity-actions";
+import { EditOpportunity, DeleteOpportunity, AddTask, AddNote, LogWhatsappContact, FollowupActions, QuickStatus } from "./opportunity-actions";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { outreachTiming, followupRecommendation } from "@/lib/outreach";
@@ -40,7 +40,7 @@ import { TabsLite } from "@/components/ui/tabs-lite";
 import { EmailJourneyPanel } from "@/components/outreach/email-journey-panel";
 import { WhatsAppPanel } from "@/components/outreach/whatsapp-panel";
 import { WhatsAppFromEmail } from "@/components/outreach/whatsapp-from-email";
-import { buildWhatsappDraft } from "@/lib/services/whatsapp";
+import { buildWhatsappVariants } from "@/lib/services/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -75,15 +75,31 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
 
   const evidence = Array.isArray(o.evidence) ? (o.evidence as any[]) : [];
 
-  // Build a merged timeline: activities + emails (correspondence).
+  // Build a richer merged timeline: activities + correspondence + per-email
+  // engagement milestones (delivered / opened / clicked / bounced / complained),
+  // each at its own event time, so the history shows real engagement moments.
+  const engagementLabel: Record<string, string> = {
+    delivered: "وصلت الرسالة",
+    opened: "فُتحت الرسالة",
+    clicked: "نُقر على رابط في الرسالة",
+    bounced: "ارتدّت الرسالة",
+    complained: "بلاغ إزعاج على الرسالة",
+  };
+  const emailEvents = o.emails.flatMap((e) => {
+    const evs = Array.isArray(e.deliveryEvents) ? (e.deliveryEvents as any[]) : [];
+    return evs
+      .filter((ev) => ev && ev.at && engagementLabel[ev.type])
+      .map((ev) => ({ at: ev.at as string, type: ev.type as string, summary: `${engagementLabel[ev.type]} — ${e.subject}`, source: null as string | null }));
+  });
   const timeline = [
     ...o.activities.map((a) => ({ at: a.createdAt, type: a.type, summary: a.summary, source: a.source as string | null })),
     ...o.emails.map((e) => ({
       at: e.createdAt,
-      type: "email",
+      type: e.direction === "Inbound" ? "inbound" : "email",
       summary: `${e.direction === "Inbound" ? "رسالة واردة" : "رسالة صادرة"}: ${e.subject}`,
       source: null as string | null,
     })),
+    ...emailEvents,
   ].sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime());
 
   return (
@@ -127,6 +143,12 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
             <Megaphone className="size-3" />{o.campaign.name}
           </Link>
         ) : null}
+      </div>
+
+      {/* Quick status changer — one-click pipeline move */}
+      <div className="flex items-center gap-2 flex-wrap mb-6">
+        <span className="text-[11px] font-semibold text-muted-foreground">الحالة:</span>
+        <QuickStatus opportunityId={o.id} current={o.status} />
       </div>
 
       {/* Quick stats */}
@@ -230,7 +252,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           {(() => {
             const outEmails = o.emails.filter((m) => m.direction === "Outbound").length;
             const waNum = o.company?.whatsapp || o.company?.mobile || o.company?.phone || "";
-            const waDraft = buildWhatsappDraft({ emails: o.emails, company: o.company, need: o.need, product: o.product, signature });
+            const waDraft = buildWhatsappVariants({ emails: o.emails, company: o.company, need: o.need, product: o.product, signature });
             const waLog = o.activities
               .filter((a) => /واتساب|whatsapp/i.test(a.summary))
               .map((a) => ({ id: a.id, type: a.type, summary: a.summary, createdAt: a.createdAt, source: a.source as string | null }));
@@ -258,7 +280,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                           <div className="space-y-4">
                             <WhatsAppFromEmail
                               number={waNum || undefined}
-                              initialText={waDraft.text}
+                              variants={waDraft.variants}
                               media={waDraft.media}
                               sourceSubject={waDraft.sourceSubject}
                             />

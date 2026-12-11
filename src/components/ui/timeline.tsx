@@ -1,4 +1,4 @@
-import { Sparkles, ArrowRightLeft, StickyNote, Mail, ListChecks, Clock, Pencil, Circle } from "lucide-react";
+import { Sparkles, ArrowRightLeft, StickyNote, Mail, ListChecks, Clock, Pencil, Circle, MailOpen, MousePointerClick, MailCheck, AlertTriangle, Reply } from "lucide-react";
 import { Timestamp } from "@/components/ui/timestamp";
 
 type Activity = {
@@ -17,6 +17,13 @@ const META: Record<string, { icon: any; ring: string; dot: string }> = {
   task: { icon: ListChecks, ring: "ring-violet-500/30", dot: "bg-violet-500" },
   followup: { icon: Clock, ring: "ring-emerald-500/30", dot: "bg-emerald-500" },
   update: { icon: Pencil, ring: "ring-muted-foreground/30", dot: "bg-muted-foreground" },
+  // Email engagement milestones (from delivery events) and inbound replies.
+  inbound: { icon: Reply, ring: "ring-emerald-500/30", dot: "bg-emerald-500" },
+  delivered: { icon: MailCheck, ring: "ring-sky-500/30", dot: "bg-sky-500" },
+  opened: { icon: MailOpen, ring: "ring-emerald-500/30", dot: "bg-emerald-500" },
+  clicked: { icon: MousePointerClick, ring: "ring-primary/30", dot: "bg-primary" },
+  bounced: { icon: AlertTriangle, ring: "ring-amber-500/30", dot: "bg-amber-500" },
+  complained: { icon: AlertTriangle, ring: "ring-destructive/30", dot: "bg-destructive" },
 };
 
 /**

@@ -31,9 +31,12 @@ Opportunities with a stats strip, filters, an outreach-state badge, and company 
 ### Board — `/opportunities/board`
 A pipeline (kanban-style) view by status.
 ### Detail — `/opportunities/[id]`
-Context strip + quick-stats + a smart, status-aware action box, with **Email** and
-**WhatsApp** journey tabs (sent / in-flight / scheduled-with-countdown / drafts, each
-with its tracking pipeline and a full preview).
+Context strip + a one-click **status changer** along the pipeline + quick-stats + a
+smart, status-aware action box, with **Email** and **WhatsApp** journey tabs (sent /
+in-flight / scheduled-with-countdown / drafts, each with its tracking pipeline and a
+full preview). The WhatsApp tab offers **tone variants** (from-email / short intro /
+follow-up). A **rich timeline** merges activities, correspondence, and email engagement
+milestones (delivered / opened / clicked / bounced) at their real event times.
 
 ## Campaigns
 
