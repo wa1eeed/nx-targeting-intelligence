@@ -11,6 +11,7 @@ export type SendInput = {
   idempotencyKey?: string;
   attachments?: EmailAttachment[];
   replyTo?: string;
+  headers?: Record<string, string>;
 };
 
 export type SendResult =
@@ -43,6 +44,7 @@ class ResendProvider implements EmailProvider {
           html: input.html,
           ...(input.attachments?.length ? { attachments: input.attachments } : {}),
           ...(input.replyTo ? { replyTo: input.replyTo } : {}),
+          ...(input.headers ? { headers: input.headers } : {}),
         },
         input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined,
       );

@@ -11,6 +11,7 @@ import { formatDateTime, timeAgo } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
 import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
 import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
+import { unsubscribeUrl } from "@/lib/unsubscribe";
 import { getEmailSignature } from "@/lib/services/settings";
 import { getScheduledSends, getCampaignMessageGroups } from "@/lib/services/outreach-journey";
 import { ScheduledSends } from "@/components/outreach/scheduled-sends";
@@ -196,7 +197,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                           <div className="flex flex-col items-end gap-2 shrink-0">
                             <EmailStatusBadge status={e.status} />
                             <div className="flex items-center gap-1.5">
-                              <MessagePreview subject={subject} html={renderEmailHtml(applyMergeTags(e.body, ctx), media, { language: e.language, signature })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={attachments} />
+                              <MessagePreview subject={subject} html={renderEmailHtml(applyMergeTags(e.body, ctx), media, { language: e.language, signature, unsubscribeUrl: unsubscribeUrl(e.toEmail) })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={attachments} />
                               <MessageActions id={e.id} status={e.status} />
                             </div>
                           </div>

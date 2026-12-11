@@ -3,6 +3,7 @@ import { getEmailProvider } from "@/lib/email/provider";
 import { getOperationLimits, getResendFrom, getResendReplyTo, getEmailSignature, type EmailSignature } from "./settings";
 import { logActivity } from "./activity";
 import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
+import { unsubscribeUrl, unsubscribePostUrl } from "@/lib/unsubscribe";
 import { env } from "@/lib/env";
 import type { OperationSource, Prisma } from "@prisma/client";
 
@@ -249,13 +250,20 @@ export function normalizeBodyHtml(body: string): string {
 export function renderEmailHtml(
   body: string,
   media: unknown,
-  opts?: { language?: string; signature?: EmailSignature },
+  opts?: { language?: string; signature?: EmailSignature; unsubscribeUrl?: string },
 ): string {
   const inner = withMedia(normalizeBodyHtml(body), media);
   const isEn = opts?.language === "en";
   const dir = isEn ? "ltr" : "rtl";
   const align = isEn ? "left" : "right";
   const brand = opts?.signature?.brand || "NX Solutions";
+  const unsub = opts?.unsubscribeUrl
+    ? `<div style="max-width:600px;margin:10px auto 0;padding:0 16px;font-family:'Tajawal',Arial,Helvetica,sans-serif;font-size:11px;color:#9aa0a6;text-align:center;direction:${dir};">${
+        isEn
+          ? `You received this because we reached out about a business opportunity. If you'd rather not hear from us, <a href="${opts.unsubscribeUrl}" style="color:#9aa0a6;text-decoration:underline;">unsubscribe</a>.`
+          : `وصلتك هذه الرسالة لأننا تواصلنا معك بخصوص فرصة عمل. إن لم تعد ترغب باستقبال رسائلنا، <a href="${opts.unsubscribeUrl}" style="color:#9aa0a6;text-decoration:underline;">إلغاء الاشتراك</a>.`
+      }</div>`
+    : "";
   return `<!DOCTYPE html><html dir="${dir}" lang="${isEn ? "en" : "ar"}"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/></head>
 <body style="margin:0;padding:0;background:#f4f5f7;">
   <div style="max-width:600px;margin:0 auto;padding:24px 16px;font-family:'Tajawal',Arial,Helvetica,sans-serif;color:#1f2933;direction:${dir};text-align:${align};">
@@ -265,6 +273,7 @@ export function renderEmailHtml(
       <div style="padding:4px 28px 28px;font-size:15px;line-height:1.9;">${inner}${signatureHtml(opts?.signature)}</div>
     </div>
   </div>
+  ${unsub}
 </body></html>`;
 }
 
@@ -382,10 +391,14 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     to: email.toEmail,
     from,
     subject: finalSubject,
-    html: renderEmailHtml(finalBody, finalMedia, { language: email.language, signature }),
+    html: renderEmailHtml(finalBody, finalMedia, { language: email.language, signature, unsubscribeUrl: unsubscribeUrl(email.toEmail) }),
     idempotencyKey,
     attachments: toProviderAttachments(finalAttachments),
     replyTo: replyTo || undefined,
+    headers: {
+      "List-Unsubscribe": `<${unsubscribePostUrl(email.toEmail)}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
   });
 
   if (!res.ok) {
@@ -439,7 +452,7 @@ export async function sendTestEmail(opts: { id: string; toEmail: string }) {
     to,
     from,
     subject: `[اختبار] ${applyMergeTags(email.subject, ctx)}`,
-    html: renderEmailHtml(applyMergeTags(email.body, ctx), finalMedia, { language: email.language, signature }),
+    html: renderEmailHtml(applyMergeTags(email.body, ctx), finalMedia, { language: email.language, signature, unsubscribeUrl: unsubscribeUrl(to) }),
     attachments: toProviderAttachments(finalAttachments),
     replyTo: (await getResendReplyTo()) || undefined,
   });
