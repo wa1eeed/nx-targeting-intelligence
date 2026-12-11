@@ -17,6 +17,10 @@ semver tags, so entries are grouped by date.
 - Campaign detail: the journey editor, per-step analytics, and campaign email journey
   are consolidated into one **"مسار التسويق والتحليلات"** control panel (status header +
   الإعداد / الأداء / الرسائل tabs).
+- Follow-ups / re-targeting tab clarified: a collapsible "how it works" explainer, and
+  the "needs follow-up or re-targeting" list is now **grouped by reason** (cold / due /
+  waiting / recent) with per-group icon, count, and criterion, and each row shows the
+  exact reason and days since last contact.
 - App-like mobile experience: bottom tab bar + "More" bottom sheet, and notification
   badges for drafts awaiting approval and follow-ups due.
 - Messages grouped **by campaign** (card per campaign with counts + details).

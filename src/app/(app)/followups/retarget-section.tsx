@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Flame, Clock, Target, PlayCircle, PauseCircle, Zap, FileEdit, Sparkles } from "lucide-react";
+import { Flame, Clock, Target, PlayCircle, PauseCircle, Zap, FileEdit, Sparkles, HelpCircle, ChevronDown, Snowflake, CalendarCheck, MailQuestion, Hourglass } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/page-header";
@@ -9,6 +9,16 @@ import { outreachTiming, followupRecommendation } from "@/lib/outreach";
 import { getJourneyDue, JOURNEY_TRIGGER_LABEL, parseJourney } from "@/lib/services/journey";
 import { startJourneyStepAction, parkOpportunityAction, retargetAllViaClaudeAction } from "@/lib/actions/opportunities";
 import { RetargetMenu, FollowupMenu } from "@/components/retarget-menu";
+
+// The reason an opportunity surfaces here, grouped for scannability. Order is by
+// how much they need a decision: cold first, then due, then waiting.
+type GroupKey = "cold" | "due" | "warn" | "recent";
+const GROUPS: { key: GroupKey; label: string; desc: string; icon: any; dot: string; text: string; border: string; bg: string }[] = [
+  { key: "cold", label: "باردة — قرار مطلوب", desc: "مضى ≥ ٣٠ يوماً دون ردّ. أعِد الاستهداف برسالة جديدة أو علّقها.", icon: Snowflake, dot: "bg-destructive", text: "text-destructive", border: "border-destructive/25", bg: "bg-destructive/[0.04]" },
+  { key: "due", label: "متابعة مستحقّة", desc: "حان موعد المتابعة الذي ضبطته لهذه الفرصة.", icon: CalendarCheck, dot: "bg-primary", text: "text-primary", border: "border-primary/25", bg: "bg-primary/[0.04]" },
+  { key: "warn", label: "بانتظار الرد — حان وقت المتابعة", desc: "أرسلنا ولم يردّوا منذ ≥ ٣ أيام.", icon: MailQuestion, dot: "bg-amber-500", text: "text-amber-600 dark:text-amber-400", border: "border-amber-500/25", bg: "bg-amber-500/[0.04]" },
+  { key: "recent", label: "بانتظار الرد — حديثاً", desc: "أُرسلت مؤخراً ولم يردّوا بعد (أقل من ٣ أيام).", icon: Hourglass, dot: "bg-muted-foreground", text: "text-muted-foreground", border: "border-border", bg: "bg-muted/20" },
+];
 
 export async function RetargetSection() {
   const [journeyDue, opps] = await Promise.all([
@@ -28,16 +38,48 @@ export async function RetargetSection() {
       const rec = followupRecommendation({ status: o.status, followupAt: o.followupAt, daysSince: timing.daysSince, awaitingReply: timing.awaitingReply });
       const j = parseJourney((o as any).campaign?.journey);
       const hasJourney = !!(j.enabled && j.steps?.length);
-      return { o, timing, rec, hasJourney };
+      const group: GroupKey | null = rec?.tone ?? (timing.awaitingReply ? "recent" : null);
+      return { o, timing, rec, hasJourney, group };
     })
-    .filter((x) => !dueOppIds.has(x.o.id) && (x.rec || x.timing.awaitingReply))
-    .sort((a, b) => {
-      const w = (t?: string) => (t === "cold" ? 3 : t === "due" ? 2 : t === "warn" ? 1 : 0);
-      return w(b.rec?.tone) - w(a.rec?.tone) || (b.timing.daysSince ?? 0) - (a.timing.daysSince ?? 0);
-    });
+    .filter((x): x is typeof x & { group: GroupKey } => x.group !== null);
+
+  const allIds = needAttention.map((x) => x.o.id);
+  const byGroup = GROUPS.map((g) => ({
+    ...g,
+    items: needAttention
+      .filter((x) => x.group === g.key)
+      .sort((a, b) => (b.timing.daysSince ?? 0) - (a.timing.daysSince ?? 0)),
+  })).filter((g) => g.items.length);
 
   return (
     <div>
+      {/* Self-documenting explainer — how an opportunity lands here & what each action does */}
+      <details className="group mb-5 rounded-2xl border border-border/70 bg-muted/20 overflow-hidden">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+          <HelpCircle className="size-4 text-primary" />كيف تعمل إعادة الاستهداف؟
+          <ChevronDown className="size-4 ms-auto text-muted-foreground transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="space-y-3 px-4 pb-4 text-[12px] leading-relaxed text-muted-foreground">
+          <div>
+            <div className="font-semibold text-foreground mb-1">متى تظهر الفرصة هنا؟</div>
+            فرصة نشطة (جديدة/مؤهّلة/تم التواصل/ردّ) ليست ضمن «خطوات المسار المستحقّة»، ولها موعد متابعة مضى، أو أرسلنا لها ولم يردّوا. تُرتَّب: الباردة أولاً، فالمستحقّة، فالمنتظِرة.
+          </div>
+          <div>
+            <div className="font-semibold text-foreground mb-1">ماذا تفعل الإجراءات؟</div>
+            <ul className="space-y-1">
+              <li><span className="font-medium text-foreground">إعادة الاستهداف ▾</span> — ثلاث طرق تنتهي كلها بمسودة <span className="font-medium">للمراجعة قبل الإرسال</span>: صياغة بواسطة Claude، أو قالب جاهز، أو إدراج في مسار الحملة الآلي (إن وُجد).</li>
+              <li><span className="font-medium text-foreground">متابعة ▾</span> — يضبط تاريخ تذكير (بعد يوم/٣/أسبوع…)؛ تظهر عندها في «الجدول الزمني».</li>
+              <li><span className="font-medium text-foreground">تعليق</span> — يوقف متابعة الفرصة ويزيلها من هذه القائمة.</li>
+              <li><span className="font-medium text-foreground">إطلاق للكل</span> — يجهّز مسودات Claude لكل فرص القائمة دفعة واحدة.</li>
+            </ul>
+          </div>
+          <div className="flex items-start gap-1.5 text-[11px]">
+            <Sparkles className="size-3.5 mt-px shrink-0 text-primary" />
+            لا شيء يُرسل للعميل دون مراجعتك — عدا خطوات المسار الآلي التي ضبطتها مسبقاً.
+          </div>
+        </div>
+      </details>
+
       <div className="grid grid-cols-2 gap-3 mb-5">
         <div className="rounded-2xl border border-primary/20 bg-primary/[0.04] px-4 py-3 card-elev">
           <div className="text-2xl font-extrabold tabular-nums text-primary">{journeyDue.length}</div>
@@ -89,7 +131,7 @@ export async function RetargetSection() {
           <CardTitle className="flex items-center gap-2"><Flame className="size-4 text-amber-500" />تحتاج متابعة أو إعادة استهداف</CardTitle>
           {needAttention.length ? (
             <form action={retargetAllViaClaudeAction}>
-              <input type="hidden" name="ids" value={needAttention.map((x) => x.o.id).join(",")} />
+              <input type="hidden" name="ids" value={allIds.join(",")} />
               <Button type="submit" size="sm" variant="outline">
                 <Sparkles className="size-4" />إطلاق إعادة الاستهداف للكل
               </Button>
@@ -97,35 +139,56 @@ export async function RetargetSection() {
           ) : null}
         </CardHeader>
         <CardContent className="pt-0">
-          {needAttention.length ? (
-            <div className="divide-y divide-border/60">
-              {needAttention.map(({ o, timing, rec, hasJourney }) => (
-                <div key={o.id} className="flex items-center justify-between gap-3 flex-wrap py-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <Link href={`/opportunities/${o.id}`} className="text-sm font-semibold hover:text-primary transition-colors truncate">{o.need}</Link>
-                      <OpportunityStatusBadge status={o.status} />
-                      <PriorityBadge priority={o.priority} />
-                      {rec ? (
-                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${rec.tone === "cold" ? "bg-destructive/12 text-destructive" : rec.tone === "due" ? "bg-primary/12 text-primary" : "bg-amber-500/12 text-amber-600 dark:text-amber-400"}`}>{rec.label}</span>
-                      ) : null}
+          {byGroup.length ? (
+            <div className="space-y-5">
+              {byGroup.map((g) => {
+                const GIcon = g.icon;
+                return (
+                  <section key={g.key}>
+                    <div className={`flex items-start gap-2.5 rounded-xl border ${g.border} ${g.bg} px-3.5 py-2.5 mb-2`}>
+                      <span className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg ${g.text}`}><GIcon className="size-4" /></span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className={`text-sm font-bold ${g.text}`}>{g.label}</span>
+                          <span className="inline-flex items-center justify-center rounded-full bg-background px-2 py-0.5 text-[11px] font-bold tabular-nums">{g.items.length}</span>
+                        </div>
+                        <div className="text-[11px] text-muted-foreground mt-0.5">{g.desc}</div>
+                      </div>
                     </div>
-                    <div className="text-[11px] text-muted-foreground mt-1">
-                      {o.company?.nameAr || o.company?.nameEn}
-                      {o.campaign ? ` · ${o.campaign.name}` : ""}
-                      {timing.awaitingReply ? ` · بانتظار الرد منذ ${timing.daysSince}ي` : ""}
+                    <div className="divide-y divide-border/60">
+                      {g.items.map(({ o, timing, rec, hasJourney }) => (
+                        <div key={o.id} className="flex items-center justify-between gap-3 flex-wrap py-3">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <Link href={`/opportunities/${o.id}`} className="text-sm font-semibold hover:text-primary transition-colors truncate">{o.need}</Link>
+                              <OpportunityStatusBadge status={o.status} />
+                              <PriorityBadge priority={o.priority} />
+                              {rec ? (
+                                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${rec.tone === "cold" ? "bg-destructive/12 text-destructive" : rec.tone === "due" ? "bg-primary/12 text-primary" : "bg-amber-500/12 text-amber-600 dark:text-amber-400"}`}>{rec.label}</span>
+                              ) : null}
+                            </div>
+                            <div className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1.5 flex-wrap">
+                              <span>{o.company?.nameAr || o.company?.nameEn}</span>
+                              {o.campaign ? <span>· {o.campaign.name}</span> : null}
+                              {timing.daysSince != null ? (
+                                <span className="inline-flex items-center gap-1"><Clock className="size-3" />آخر تواصل منذ {timing.daysSince}ي</span>
+                              ) : null}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <RetargetMenu id={o.id} hasJourney={hasJourney} />
+                            <FollowupMenu id={o.id} />
+                            <form action={parkOpportunityAction}>
+                              <input type="hidden" name="id" value={o.id} />
+                              <Button type="submit" size="sm" variant="ghost" className="text-muted-foreground"><PauseCircle className="size-4" />تعليق</Button>
+                            </form>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <RetargetMenu id={o.id} hasJourney={hasJourney} />
-                    <FollowupMenu id={o.id} />
-                    <form action={parkOpportunityAction}>
-                      <input type="hidden" name="id" value={o.id} />
-                      <Button type="submit" size="sm" variant="ghost" className="text-muted-foreground"><PauseCircle className="size-4" />تعليق</Button>
-                    </form>
-                  </div>
-                </div>
-              ))}
+                  </section>
+                );
+              })}
             </div>
           ) : (
             <EmptyState icon={<Target className="size-6" />} title="لا شيء يحتاج انتباهاً" description="كل الفرص متابَعة أو حديثة. أحسنت!" />

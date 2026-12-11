@@ -60,10 +60,17 @@ preview with resolved merge tags, a **suppression (do-not-contact) list**, and a
 
 ## Follow-ups & scheduling — `/followups`
 The merged hub (formerly `/schedule` + `/retarget`, which redirect here): a timeline of
-what was sent and what is scheduled (with countdowns), and the **re-targeting** list
-("needs follow-up or re-targeting") where each opportunity offers one-click actions —
-draft by Claude, a ready follow-up template, or re-insert into the campaign journey —
-plus follow-up scheduling by duration.
+what was sent and what is scheduled (with countdowns), and the **re-targeting** tab.
+
+The re-targeting tab opens with a collapsible **"كيف تعمل إعادة الاستهداف؟"** explainer
+(why an opportunity surfaces here and what each action does), then the due journey
+steps, then the **"needs follow-up or re-targeting"** list **grouped by reason** —
+**باردة** (≥30d, decision needed), **متابعة مستحقّة** (follow-up date passed),
+**بانتظار الرد** (≥3d), and **حديثاً** (<3d) — each group color-coded with an icon,
+count, and one-line criterion. Every row shows status, priority, the exact reason, and
+days since last contact, with one-click actions: **re-target** (Claude draft / ready
+template / re-insert into the campaign journey), **follow-up** scheduling by duration,
+and **snooze**; plus a "launch for all" that drafts via Claude for the whole list.
 
 ## Insights — `/insights`
 The merged analytics + funnel page (formerly `/analytics` + `/funnel`, which redirect
