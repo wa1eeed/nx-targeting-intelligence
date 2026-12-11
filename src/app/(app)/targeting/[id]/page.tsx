@@ -30,6 +30,8 @@ import {
   Archive,
   ArchiveRestore,
   Megaphone,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CollapsibleCard } from "@/components/ui/collapsible-card";
@@ -155,67 +157,86 @@ export default async function CompanyProfile({ params }: { params: { id: string 
         <ArrowRight className="size-4" />عودة إلى الشركات
       </Link>
 
-      {/* Header */}
-      <Card className="mb-5 overflow-hidden">
-        <div className="h-1.5 bg-gradient-to-l from-primary/70 to-primary/20" />
-        <CardContent className="pt-5">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-start gap-4 min-w-0">
-              <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <Building2 className="size-7" />
-              </div>
-              <div className="min-w-0">
-                <h1 className="text-2xl font-bold leading-tight">{c.nameAr || c.nameEn}</h1>
-                {c.nameAr && c.nameEn ? <p className="text-sm text-muted-foreground mt-0.5" dir="ltr">{c.nameEn}</p> : null}
-                <div className="flex items-center gap-2 flex-wrap mt-2">
-                  {c.archived ? <Badge variant="muted"><Archive className="size-3 ml-1" />مؤرشفة</Badge> : null}
-                  <FitBadge rating={c.fitRating} />
-                  {c.sector ? <Badge variant="secondary">{c.sector}</Badge> : null}
-                  {c.city || c.country ? <Badge variant="muted"><MapPin className="size-3 ml-1" />{[c.city, c.country].filter(Boolean).join("، ")}</Badge> : null}
-                  {c.companySize ? <Badge variant="muted"><Users className="size-3 ml-1" />{c.companySize}</Badge> : null}
-                  {c.campaigns?.length ? (
-                    <Badge variant="muted"><Megaphone className="size-3 ml-1" />{c.campaigns.map((cm: any) => cm.name).join("، ")}</Badge>
-                  ) : c.discoverySource ? (
-                    <Badge variant="muted"><Sparkles className="size-3 ml-1" />{c.discoverySource}</Badge>
-                  ) : null}
-                </div>
-                {c.activity ? <p className="text-sm text-muted-foreground mt-2 max-w-2xl">{c.activity}</p> : null}
+      {/* Hero */}
+      <div className="mb-5 overflow-hidden rounded-3xl border border-border/70 bg-card card-elev">
+        {/* Cover band + top actions */}
+        <div className="relative h-24 sm:h-28 grad-bg">
+          <div className="absolute inset-0 opacity-[0.12] mix-blend-overlay" style={{ backgroundImage: "radial-gradient(circle at 20% 30%, #fff 0, transparent 40%), radial-gradient(circle at 80% 70%, #fff 0, transparent 35%)" }} />
+          <div className="absolute top-3 left-3 flex items-center gap-1">
+            <form action={archiveCompanyAction}>
+              <input type="hidden" name="id" value={c.id} />
+              <input type="hidden" name="archived" value={c.archived ? "false" : "true"} />
+              <Button type="submit" variant="ghost" size="icon" className="size-8 text-white/90 hover:bg-white/15 hover:text-white" aria-label={c.archived ? "استعادة" : "أرشفة"} title={c.archived ? "استعادة" : "أرشفة"}>
+                {c.archived ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
+              </Button>
+            </form>
+            <EditCompany company={c} trigger={<Button variant="ghost" size="icon" className="size-8 text-white/90 hover:bg-white/15 hover:text-white" aria-label="تعديل"><Pencil className="size-4" /></Button>} />
+            <DeleteCompany id={c.id} redirectTo="/targeting" trigger={<Button variant="ghost" size="icon" className="size-8 text-white/90 hover:bg-white/15 hover:text-white" aria-label="حذف"><Trash2 className="size-4" /></Button>} />
+          </div>
+        </div>
 
-                {/* quick links row */}
-                <div className="flex items-center gap-2 flex-wrap mt-3">
-                  {siteHref ? <RoundLink href={siteHref} title="الموقع الإلكتروني"><Globe className="size-4" /></RoundLink> : null}
-                  {mapsHref ? <RoundLink href={mapsHref} title="خرائط قوقل" color="#1a73e8"><MapPin className="size-4" /></RoundLink> : null}
-                  {waHref ? <RoundLink href={waHref} title="واتساب" color="#25d366"><MessageCircle className="size-4" /></RoundLink> : null}
-                  {socialEntries.map(([k, v]) => {
-                    const S = SOCIAL[k];
-                    const Icon = S.icon;
-                    return <RoundLink key={k} href={normUrl(v)!} title={S.label} color={S.color}><Icon className="size-4" /></RoundLink>;
-                  })}
-                  {c.contactFormUrl ? <RoundLink href={normUrl(c.contactFormUrl)!} title="نموذج التواصل"><ClipboardList className="size-4" /></RoundLink> : null}
-                </div>
-              </div>
+        <div className="px-4 sm:px-6 pb-5">
+          {/* Avatar + completeness */}
+          <div className="flex items-end justify-between gap-3 -mt-11">
+            <div className="flex size-20 sm:size-24 shrink-0 items-center justify-center rounded-2xl border-4 border-card bg-primary/10 text-primary shadow-pop">
+              <span className="text-3xl font-extrabold">{String(c.nameAr || c.nameEn || "؟").trim().charAt(0) || "؟"}</span>
             </div>
-            <div className="flex flex-col items-end gap-3">
-              <div className="flex items-center gap-1">
-                <form action={archiveCompanyAction}>
-                  <input type="hidden" name="id" value={c.id} />
-                  <input type="hidden" name="archived" value={c.archived ? "false" : "true"} />
-                  <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground">
-                    {c.archived ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
-                    {c.archived ? "استعادة" : "أرشفة"}
-                  </Button>
-                </form>
-                <EditCompany company={c} />
-                <DeleteCompany id={c.id} redirectTo="/targeting" />
-              </div>
-              <div className="w-44">
-                <div className="text-[11px] text-muted-foreground mb-1 text-left">اكتمال البيانات</div>
-                <CompletenessBar value={c.dataCompleteness} />
-              </div>
+            <div className="mb-1 w-28 sm:w-44 shrink-0">
+              <div className="text-[11px] text-muted-foreground mb-1 text-left tabular-nums">اكتمال البيانات · {c.dataCompleteness}٪</div>
+              <CompletenessBar value={c.dataCompleteness} />
             </div>
           </div>
-        </CardContent>
-      </Card>
+
+          {/* Identity */}
+          <div className="mt-3">
+            <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight text-balance">{c.nameAr || c.nameEn}</h1>
+            {c.nameAr && c.nameEn ? <p className="text-sm text-muted-foreground mt-0.5" dir="ltr">{c.nameEn}</p> : null}
+            <div className="flex items-center gap-2 flex-wrap mt-2.5">
+              {c.archived ? <Badge variant="muted"><Archive className="size-3 ml-1" />مؤرشفة</Badge> : null}
+              <FitBadge rating={c.fitRating} />
+              {c.sector ? <Badge variant="secondary">{c.sector}</Badge> : null}
+              {c.city || c.country ? <Badge variant="muted"><MapPin className="size-3 ml-1" />{[c.city, c.country].filter(Boolean).join("، ")}</Badge> : null}
+              {c.companySize ? <Badge variant="muted"><Users className="size-3 ml-1" />{c.companySize}</Badge> : null}
+              {c.campaigns?.length ? (
+                <Badge variant="muted"><Megaphone className="size-3 ml-1" />{c.campaigns.map((cm: any) => cm.name).join("، ")}</Badge>
+              ) : c.discoverySource ? (
+                <Badge variant="muted"><Sparkles className="size-3 ml-1" />{c.discoverySource}</Badge>
+              ) : null}
+            </div>
+            {c.activity ? <p className="text-sm text-muted-foreground mt-2.5 max-w-2xl leading-relaxed">{c.activity}</p> : null}
+          </div>
+
+          {/* Quick actions */}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {companyEmail ? (
+              <DraftEditor
+                mode="create"
+                initial={{ companyId: c.id, toEmail: companyEmail }}
+                trigger={<Button size="sm"><Mail className="size-4" />راسِل بريد</Button>}
+              />
+            ) : null}
+            {waHref ? (
+              <a href={waHref} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-white transition-all hover:brightness-110" style={{ background: "#25D366" }}>
+                <MessageCircle className="size-4" />واتساب
+              </a>
+            ) : null}
+            {siteHref ? (
+              <a href={siteHref} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-card px-3 py-2 text-sm font-medium hover:border-primary/40 hover:bg-accent transition-colors"><Globe className="size-4 text-primary" />الموقع</a>
+            ) : null}
+            {mapsHref ? (
+              <a href={mapsHref} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-card px-3 py-2 text-sm font-medium hover:border-primary/40 hover:bg-accent transition-colors"><MapPin className="size-4" style={{ color: "#1a73e8" }} />الخريطة</a>
+            ) : null}
+            <div className="flex items-center gap-1.5">
+              {socialEntries.map(([k, v]) => {
+                const S = SOCIAL[k];
+                const Icon = S.icon;
+                return <RoundLink key={k} href={normUrl(v)!} title={S.label} color={S.color}><Icon className="size-4" /></RoundLink>;
+              })}
+              {c.contactFormUrl ? <RoundLink href={normUrl(c.contactFormUrl)!} title="نموذج التواصل"><ClipboardList className="size-4" /></RoundLink> : null}
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Quick stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
