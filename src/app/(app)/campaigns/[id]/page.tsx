@@ -23,6 +23,7 @@ import { JourneyEditor } from "./journey-editor";
 import { getEmailSignature } from "@/lib/services/settings";
 import { EmailJourneyPanel } from "@/components/outreach/email-journey-panel";
 import { JourneyAnalytics } from "@/components/outreach/journey-analytics";
+import { TabsLite } from "@/components/ui/tabs-lite";
 
 export const dynamic = "force-dynamic";
 
@@ -144,45 +145,59 @@ export default async function CampaignDetail({ params }: { params: { id: string 
         </CardContent>
       </Card>
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />مسار التسويق (Journey)</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
-            خطوات متابعة تُشغَّل بأحداث الرسالة. لكل خطوة محفّز (فتح/نقر/لم تُفتح/لم يُرد) ومهلة قبل الإرسال (فوراً أو بعد دقائق/ساعات/أيام) وإجراء (إرسال آلي أو مسودة للمراجعة) ونصّ. مجدول داخلي يُرسِل في موعدها بدقّة ٢٤/٧ بمعزل عن تشغيل Claude. ردّ العميل أو الارتداد يوقف المسار تلقائياً.
-          </p>
-          {(() => {
-            const j = (c.journey && typeof c.journey === "object" ? (c.journey as any) : {}) as { enabled?: boolean; steps?: any[] };
-            return (
-              <JourneyEditor
-                campaignId={c.id}
-                initialEnabled={!!j.enabled}
-                initialSteps={Array.isArray(j.steps) ? j.steps : []}
-                isAutoSendCampaign={c.mode === "RestrictedAutoSend"}
+      {(() => {
+        const j = (c.journey && typeof c.journey === "object" ? (c.journey as any) : {}) as { enabled?: boolean; steps?: any[] };
+        const steps = Array.isArray(j.steps) ? j.steps : [];
+        return (
+          <Card className="mb-6">
+            <CardHeader>
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />مسار التسويق والتحليلات</CardTitle>
+                <div className="flex items-center gap-1.5">
+                  <Badge variant={j.enabled ? "success" : "muted"}>{j.enabled ? "مفعّل" : "متوقّف"}</Badge>
+                  <Badge variant="muted">{steps.length} خطوة</Badge>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <TabsLite
+                tabs={[
+                  {
+                    key: "setup",
+                    label: "الإعداد",
+                    icon: <Route className="size-4" />,
+                    content: (
+                      <div>
+                        <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
+                          خطوات متابعة تُشغَّل بأحداث الرسالة. لكل خطوة محفّز (فتح/نقر/لم تُفتح/لم يُرد) ومهلة قبل الإرسال (فوراً أو بعد دقائق/ساعات/أيام) وإجراء (إرسال آلي أو مسودة للمراجعة) ونصّ. مجدول داخلي يُرسِل في موعدها بدقّة ٢٤/٧ بمعزل عن تشغيل Claude. ردّ العميل أو الارتداد يوقف المسار تلقائياً.
+                        </p>
+                        <JourneyEditor
+                          campaignId={c.id}
+                          initialEnabled={!!j.enabled}
+                          initialSteps={steps}
+                          isAutoSendCampaign={c.mode === "RestrictedAutoSend"}
+                        />
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "analytics",
+                    label: "الأداء",
+                    icon: <BarChart3 className="size-4" />,
+                    content: <JourneyAnalytics campaignId={c.id} />,
+                  },
+                  {
+                    key: "messages",
+                    label: "الرسائل",
+                    icon: <Send className="size-4" />,
+                    content: <EmailJourneyPanel campaignId={c.id} signature={signature} />,
+                  },
+                ]}
               />
-            );
-          })()}
-        </CardContent>
-      </Card>
-
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" />تحليلات الرحلة — أداء كل خطوة</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <JourneyAnalytics campaignId={c.id} />
-        </CardContent>
-      </Card>
-
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Send className="size-4 text-primary" />رحلة الإيميل — الحملة</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <EmailJourneyPanel campaignId={c.id} signature={signature} />
-        </CardContent>
-      </Card>
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
         <Card className="lg:col-span-2">

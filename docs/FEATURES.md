@@ -44,9 +44,11 @@ milestones (delivered / opened / clicked / bounced) at their real event times.
 A grid of campaign cards with counts; a guided create/edit wizard covering targeting
 brief, sending policy, default assets, and the marketing journey.
 ### Detail — `/campaigns/[id]`
-Six KPIs, settings, the run-path, **per-step journey analytics** (sent → delivered →
-opened → clicked funnel per step), and the Email/WhatsApp journey tabs aggregated across
-the campaign's opportunities.
+Six KPIs, settings, and the run-path, plus a single **"مسار التسويق والتحليلات"** control
+panel with a status header (enabled / step count) and three tabs — **الإعداد** (journey
+editor), **الأداء** (per-step analytics: sent → opened → clicked per step), and
+**الرسائل** (the campaign's email journey). Below: the campaign funnel, run log, and
+resulting opportunities/companies.
 
 ## Messages — `/messages`
 The email send queue (draft → approve → send) with two views: the normal queue and

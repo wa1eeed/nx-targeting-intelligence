@@ -14,6 +14,9 @@ semver tags, so entries are grouped by date.
 - Opportunity detail: one-click **status changer** along the pipeline, and a **richer
   timeline** that includes email engagement milestones (delivered / opened / clicked /
   bounced / complained) and distinct inbound-reply entries.
+- Campaign detail: the journey editor, per-step analytics, and campaign email journey
+  are consolidated into one **"مسار التسويق والتحليلات"** control panel (status header +
+  الإعداد / الأداء / الرسائل tabs).
 - App-like mobile experience: bottom tab bar + "More" bottom sheet, and notification
   badges for drafts awaiting approval and follow-ups due.
 - Messages grouped **by campaign** (card per campaign with counts + details).
