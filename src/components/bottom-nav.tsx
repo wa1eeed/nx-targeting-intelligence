@@ -29,10 +29,11 @@ const isActive = (pathname: string, href: string, exact?: boolean) =>
   exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
 
 /** App-style bottom tab bar for mobile; a "More" sheet holds the rest. */
-export function BottomNav() {
+export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const moreActive = MORE.some((m) => isActive(pathname, m.href));
+  const moreHasBadge = MORE.some((m) => badges[m.href]);
 
   return (
     <>
@@ -54,7 +55,14 @@ export function BottomNav() {
                 )}
               >
                 {active ? <span className="absolute top-0 h-0.5 w-8 rounded-full grad-bg" /> : null}
-                <Icon className={cn("size-5 transition-transform", active && "scale-110")} />
+                <span className="relative">
+                  <Icon className={cn("size-5 transition-transform", active && "scale-110")} />
+                  {badges[t.href] ? (
+                    <span className="absolute -top-1.5 -left-2 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-white tabular-nums ring-2 ring-background">
+                      {badges[t.href] > 99 ? "99+" : badges[t.href]}
+                    </span>
+                  ) : null}
+                </span>
                 {t.label}
               </Link>
             );
@@ -64,7 +72,10 @@ export function BottomNav() {
             onClick={() => setOpen(true)}
             className={cn("flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium", moreActive ? "text-primary" : "text-muted-foreground")}
           >
-            <MoreHorizontal className="size-5" />
+            <span className="relative">
+              <MoreHorizontal className="size-5" />
+              {moreHasBadge ? <span className="absolute -top-1 -left-1 size-2 rounded-full bg-primary ring-2 ring-background" /> : null}
+            </span>
             المزيد
           </button>
         </div>
@@ -91,10 +102,15 @@ export function BottomNav() {
                     href={m.href}
                     onClick={() => setOpen(false)}
                     className={cn(
-                      "flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center text-[11px] font-medium transition-colors",
+                      "relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center text-[11px] font-medium transition-colors",
                       active ? "border-primary/40 bg-primary/10 text-primary" : "border-border/70 text-muted-foreground hover:bg-accent",
                     )}
                   >
+                    {badges[m.href] ? (
+                      <span className="absolute top-1.5 left-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-white tabular-nums">
+                        {badges[m.href] > 99 ? "99+" : badges[m.href]}
+                      </span>
+                    ) : null}
                     <Icon className="size-5" />
                     <span className="leading-tight">{m.label}</span>
                   </Link>

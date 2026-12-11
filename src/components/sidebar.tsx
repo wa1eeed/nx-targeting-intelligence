@@ -33,8 +33,14 @@ const secondaryNav = [
   { href: "/tasks", label: "سجلّ Claude والمهام", icon: ListChecks },
 ];
 
-export function Sidebar() {
+export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
   const pathname = usePathname();
+  const Badge = ({ href }: { href: string }) =>
+    badges[href] ? (
+      <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-white tabular-nums">
+        {badges[href] > 99 ? "99+" : badges[href]}
+      </span>
+    ) : null;
   return (
     <aside className="hidden md:flex w-64 shrink-0 flex-col border-l border-border/70 glass">
       <div className="flex items-center gap-2.5 px-5 h-16 border-b border-border/70">
@@ -64,6 +70,7 @@ export function Sidebar() {
               {active ? <span className="absolute inset-y-1.5 right-0 w-1 rounded-full grad-bg" /> : null}
               <Icon className={cn("size-[18px] transition-transform", !active && "group-hover:scale-110")} />
               {item.label}
+              <Badge href={item.href} />
             </Link>
           );
         })}
@@ -84,6 +91,7 @@ export function Sidebar() {
               >
                 <Icon className="size-4" />
                 {item.label}
+                <Badge href={item.href} />
               </Link>
             );
           })}

@@ -6,6 +6,19 @@ function startOfToday() {
   return d;
 }
 
+/** Small actionable counts for nav badges: drafts awaiting approval and
+ *  follow-ups that are due now. */
+export async function getNavBadges() {
+  const [drafts, dueFollowups, inbound] = await Promise.all([
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Draft" } }),
+    prisma.opportunity.count({
+      where: { status: { in: ["New", "Qualified", "Contacted", "Replied"] }, followupAt: { not: null, lte: new Date() } },
+    }),
+    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: new Date(Date.now() - 7 * 86400000) } } }),
+  ]);
+  return { "/messages": drafts + inbound, "/followups": dueFollowups } as Record<string, number>;
+}
+
 export async function getDashboardStats() {
   const today = startOfToday();
   const [
