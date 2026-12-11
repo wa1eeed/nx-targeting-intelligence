@@ -307,37 +307,42 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />تأهيل الفرصة</CardTitle></CardHeader>
-            <CardContent>
-              <QualificationBar fitScore={c.fitScore} qualification={(c as any).qualification} hasOpportunity={c.opportunities.length > 0} />
-            </CardContent>
-          </Card>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <Card>
+              <CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="size-4 text-primary" />تأهيل الفرصة</CardTitle></CardHeader>
+              <CardContent>
+                <QualificationBar fitScore={c.fitScore} qualification={(c as any).qualification} hasOpportunity={c.opportunities.length > 0} />
+              </CardContent>
+            </Card>
 
-          {/* Mini funnel */}
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />مسار البيع لهذه الشركة</CardTitle></CardHeader>
-            <CardContent>
-              {c.opportunities.length ? (
-                <div className="space-y-2.5">
-                  {stages.map((s) => {
-                    const n = stageCount(s);
-                    return (
-                      <div key={s} className="flex items-center gap-3">
-                        <span className="w-20 text-xs text-muted-foreground shrink-0">{opportunityStatusLabel[s]}</span>
-                        <div className="flex-1 h-5 rounded-md bg-muted overflow-hidden">
-                          <div className="h-full bg-primary/70 rounded-md transition-all" style={{ width: `${(n / maxStage) * 100}%` }} />
+            {/* Mini funnel */}
+            <Card>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />مسار البيع</CardTitle></CardHeader>
+              <CardContent>
+                {c.opportunities.length ? (
+                  <div className="space-y-2">
+                    {stages.map((s) => {
+                      const n = stageCount(s);
+                      const cls = s === "Won" ? "grad-bg" : s === "Replied" ? "bg-emerald-500/75" : s === "Contacted" ? "bg-primary/70" : "bg-foreground/25";
+                      const pct = n ? Math.max(14, (n / maxStage) * 100) : 0;
+                      return (
+                        <div key={s} className="flex items-center gap-2.5">
+                          <span className="w-16 text-[11px] text-muted-foreground shrink-0">{opportunityStatusLabel[s]}</span>
+                          <div className="flex-1 h-6 rounded-lg bg-muted overflow-hidden">
+                            <div className={`h-full rounded-lg ${cls} transition-all flex items-center justify-end px-2`} style={{ width: `${pct}%` }}>
+                              {n ? <span className="text-[11px] font-bold text-white tabular-nums">{n}</span> : null}
+                            </div>
+                          </div>
                         </div>
-                        <span className="w-6 text-sm tabular-nums text-left">{n}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">لا فرص بعد لرسم المسار.</p>
-              )}
-            </CardContent>
-          </Card>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">لا فرص بعد لرسم المسار.</p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
 
           {c.claudeAnalysis ? (
             <CollapsibleCard title="تحليل Claude" icon={<Sparkles className="size-4 text-primary" />}>
