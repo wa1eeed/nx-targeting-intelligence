@@ -129,6 +129,29 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         ) : null}
       </div>
 
+      {/* Quick stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
+        {(() => {
+          const out = o.emails.filter((e) => e.direction === "Outbound").length;
+          const opened = o.emails.filter((e) => ["Opened", "Clicked"].includes(e.status)).length;
+          const t = outreachTiming(o.emails);
+          return [
+            { label: "مراسلات صادرة", value: out, icon: Mail, tone: "text-primary" },
+            { label: "فُتحت", value: opened, icon: CheckCircle2, tone: "text-emerald-600 dark:text-emerald-400" },
+            { label: "منذ آخر تواصل", value: t.daysSince != null ? `${t.daysSince}ي` : "—", icon: CalendarClock, tone: "" },
+            { label: "التأهيل", value: `${o.qualificationScore}٪`, icon: Target, tone: "text-amber-600 dark:text-amber-400" },
+          ].map((s) => {
+            const Icon = s.icon;
+            return (
+              <div key={s.label} className="rounded-2xl border border-border/70 bg-card px-3.5 py-3 card-elev">
+                <div className={`text-xl font-extrabold tabular-nums ${s.tone} flex items-center gap-1.5`}><Icon className="size-4 opacity-70" />{s.value}</div>
+                <div className="text-[11px] text-muted-foreground mt-0.5">{s.label}</div>
+              </div>
+            );
+          });
+        })()}
+      </div>
+
       {(() => {
         const st = outreachState(o.company, o.emails);
         const toEmail =
