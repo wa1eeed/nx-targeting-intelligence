@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Reply, Paperclip, Send } from "lucide-react";
+import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Reply, Paperclip, Send, Megaphone, Layers, ArrowRight, MailOpen, MousePointerClick, FileEdit } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { DraftEditor } from "./draft-editor";
@@ -12,7 +12,7 @@ import { getEmailProvider } from "@/lib/email/provider";
 import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
 import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import { getEmailSignature } from "@/lib/services/settings";
-import { getScheduledSends } from "@/lib/services/outreach-journey";
+import { getScheduledSends, getCampaignMessageGroups } from "@/lib/services/outreach-journey";
 import { ScheduledSends } from "@/components/outreach/scheduled-sends";
 import { prisma } from "@/lib/prisma";
 import { MessageActions } from "./message-actions";
@@ -30,10 +30,14 @@ function Rationale({ icon, label, value }: { icon: React.ReactNode; label: strin
 
 export const dynamic = "force-dynamic";
 
-export default async function MessagesPage() {
+export default async function MessagesPage({ searchParams }: { searchParams: { view?: string; campaignId?: string } }) {
+  const campaignId = searchParams.campaignId?.trim() || undefined;
+  const view = searchParams.view === "campaigns" && !campaignId ? "campaigns" : "queue";
+  const campaignFilter = campaignId === "__none__" ? { campaignId: null } : campaignId ? { campaignId } : {};
+
   const [outbound, inbound, suppressions] = await Promise.all([
     prisma.emailMessage.findMany({
-      where: { direction: "Outbound" },
+      where: { direction: "Outbound", ...campaignFilter },
       orderBy: { createdAt: "desc" },
       take: 100,
       include: { company: true, campaign: true, opportunity: true, contact: true },
@@ -47,6 +51,8 @@ export default async function MessagesPage() {
     prisma.suppression.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
   ]);
   const [signature, scheduledSends] = await Promise.all([getEmailSignature(), getScheduledSends()]);
+  const groups = view === "campaigns" ? await getCampaignMessageGroups() : [];
+  const activeCampaignName = campaignId === "__none__" ? "بدون حملة" : campaignId ? outbound.find((e) => e.campaignId === campaignId)?.campaign?.name : null;
   const providerReady = getEmailProvider().configured;
 
   return (
@@ -67,6 +73,78 @@ export default async function MessagesPage() {
         </Card>
       ) : null}
 
+      {/* View toggle */}
+      <div className="mb-4 inline-flex items-center gap-1 rounded-xl border border-border/70 bg-card/60 p-1 card-elev">
+        <Link href="/messages" className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${view === "queue" && !campaignId ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent"}`}>
+          <Mail className="size-4" />الطابور
+        </Link>
+        <Link href="/messages?view=campaigns" className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${view === "campaigns" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent"}`}>
+          <Megaphone className="size-4" />حسب الحملة
+        </Link>
+      </div>
+
+      {campaignId ? (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/[0.04] px-3.5 py-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <Megaphone className="size-4 text-primary shrink-0" />
+            <span className="text-sm font-semibold truncate">مراسلات حملة: {activeCampaignName || "—"}</span>
+            <span className="rounded-full bg-primary/12 text-primary px-2 py-0.5 text-[11px] font-semibold tabular-nums">{outbound.length}</span>
+          </div>
+          <Link href="/messages?view=campaigns" className="inline-flex items-center gap-1 text-xs text-primary hover:underline shrink-0">
+            كل الحملات <ArrowRight className="size-3.5" />
+          </Link>
+        </div>
+      ) : null}
+
+      {view === "campaigns" ? (
+        groups.length ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {groups.map((g) => (
+              <div key={g.campaignId ?? "none"} className="rounded-2xl border border-border/70 bg-card p-4 card-elev flex flex-col gap-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <Megaphone className="size-4 text-primary shrink-0" />
+                      <span className="text-sm font-semibold truncate">{g.name}</span>
+                    </div>
+                    <div className="text-[11px] text-muted-foreground mt-0.5">{g.total} رسالة · {g.sent} مُرسلة</div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-lg bg-muted/40 py-1.5">
+                    <div className="text-sm font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1"><MailOpen className="size-3" />{g.opened}</div>
+                    <div className="text-[10px] text-muted-foreground">فُتحت</div>
+                  </div>
+                  <div className="rounded-lg bg-muted/40 py-1.5">
+                    <div className="text-sm font-extrabold tabular-nums text-primary flex items-center justify-center gap-1"><MousePointerClick className="size-3" />{g.clicked}</div>
+                    <div className="text-[10px] text-muted-foreground">نُقر</div>
+                  </div>
+                  <div className="rounded-lg bg-muted/40 py-1.5">
+                    <div className="text-sm font-extrabold tabular-nums text-amber-600 dark:text-amber-400 flex items-center justify-center gap-1"><FileEdit className="size-3" />{g.drafts}</div>
+                    <div className="text-[10px] text-muted-foreground">مسودات</div>
+                  </div>
+                </div>
+                {g.campaignId ? (
+                  <div className="flex items-center gap-2 mt-auto">
+                    <Link href={`/messages?campaignId=${g.campaignId}`} className="flex-1">
+                      <Button size="sm" variant="outline" className="w-full"><Layers className="size-4" />تفاصيل المراسلات</Button>
+                    </Link>
+                    <Link href={`/campaigns/${g.campaignId}`}>
+                      <Button size="sm" variant="ghost" className="text-muted-foreground"><ArrowRight className="size-4" /></Button>
+                    </Link>
+                  </div>
+                ) : (
+                  <Link href="/messages?campaignId=__none__" className="mt-auto">
+                    <Button size="sm" variant="outline" className="w-full"><Layers className="size-4" />تفاصيل</Button>
+                  </Link>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <EmptyState icon={<Megaphone className="size-6" />} title="لا مراسلات بعد" description="عند إرسال رسائل مرتبطة بحملات تظهر هنا مجمّعة بكرت لكل حملة." />
+        )
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
           {scheduledSends.length ? (
@@ -255,6 +333,7 @@ export default async function MessagesPage() {
           </Card>
         </div>
       </div>
+      )}
     </div>
   );
 }

@@ -116,7 +116,7 @@ export async function upsertCompany(input: CompanyInput) {
   const data: Prisma.CompanyUncheckedCreateInput | Prisma.CompanyUpdateInput = {};
   const assign = (k: string, v: unknown) => {
     if (v !== undefined && v !== null && !(typeof v === "string" && v.trim() === "")) {
-      (data as any)[k] = v;
+      (data as any)[k] = typeof v === "string" ? v.trim() : v;
     }
   };
   assign("nameAr", input.nameAr);
@@ -241,8 +241,8 @@ function buildCompanyWhere(opts: {
       ],
     });
   }
-  if (opts.sector) and.push({ sector: opts.sector });
-  if (opts.city) and.push({ city: opts.city });
+  if (opts.sector) and.push({ sector: { equals: opts.sector, mode: "insensitive" } });
+  if (opts.city) and.push({ city: { equals: opts.city, mode: "insensitive" } });
   if (opts.country) and.push({ country: opts.country });
   if (opts.fitRating) and.push({ fitRating: opts.fitRating as any });
   if (opts.campaignId) and.push({ campaigns: { some: { id: opts.campaignId } } });
@@ -291,27 +291,37 @@ export async function searchCompanies(opts: {
 }
 
 /** Filter facets + tab counts for the companies directory. */
+/** Collapse near-duplicate facet values (trim + case-insensitive), ordered by
+ *  frequency so the most common sectors/cities surface first. */
+function dedupFacet(values: (string | null)[]): string[] {
+  const map = new Map<string, { display: string; count: number }>();
+  for (const raw of values) {
+    const v = (raw ?? "").trim();
+    if (!v) continue;
+    const key = v.toLowerCase();
+    const cur = map.get(key);
+    if (cur) {
+      cur.count++;
+      if (v.length < cur.display.length) cur.display = v; // prefer the tightest form
+    } else {
+      map.set(key, { display: v, count: 1 });
+    }
+  }
+  return [...map.values()]
+    .sort((a, b) => b.count - a.count || a.display.localeCompare(b.display, "ar"))
+    .map((x) => x.display);
+}
+
 export async function getCompanyFacets() {
-  const [sectors, cities, activeCount, qualifiedCount, archivedCount] = await Promise.all([
-    prisma.company.findMany({
-      where: { archived: false, sector: { not: null } },
-      select: { sector: true },
-      distinct: ["sector"],
-      orderBy: { sector: "asc" },
-    }),
-    prisma.company.findMany({
-      where: { archived: false, city: { not: null } },
-      select: { city: true },
-      distinct: ["city"],
-      orderBy: { city: "asc" },
-    }),
+  const [rows, activeCount, qualifiedCount, archivedCount] = await Promise.all([
+    prisma.company.findMany({ where: { archived: false }, select: { sector: true, city: true } }),
     prisma.company.count({ where: { archived: false } }),
     prisma.company.count({ where: { AND: [{ archived: false }, qualifiedWhere()] } }),
     prisma.company.count({ where: { archived: true } }),
   ]);
   return {
-    sectors: sectors.map((s) => s.sector!).filter(Boolean),
-    cities: cities.map((c) => c.city!).filter(Boolean),
+    sectors: dedupFacet(rows.map((r) => r.sector)),
+    cities: dedupFacet(rows.map((r) => r.city)),
     counts: { active: activeCount, qualified: qualifiedCount, archived: archivedCount },
   };
 }

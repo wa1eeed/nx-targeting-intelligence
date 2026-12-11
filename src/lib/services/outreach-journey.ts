@@ -203,6 +203,45 @@ export async function getEmailJourney(opts: { opportunityId?: string; campaignId
   };
 }
 
+// ── Messages grouped by campaign ─────────────────────────────────────────────
+
+export type CampaignMessageGroup = {
+  campaignId: string | null;
+  name: string;
+  status: string | null;
+  total: number;
+  sent: number;
+  opened: number;
+  clicked: number;
+  drafts: number;
+  lastAt: number | null;
+};
+
+/** Outbound messages rolled up per campaign, for the messages overview cards. */
+export async function getCampaignMessageGroups(): Promise<CampaignMessageGroup[]> {
+  const emails = await prisma.emailMessage.findMany({
+    where: { direction: "Outbound" },
+    select: { campaignId: true, status: true, createdAt: true, campaign: { select: { name: true, status: true } } },
+  });
+  const map = new Map<string, CampaignMessageGroup>();
+  for (const e of emails) {
+    const key = e.campaignId ?? "__none__";
+    let g = map.get(key);
+    if (!g) {
+      g = { campaignId: e.campaignId, name: e.campaign?.name ?? "بدون حملة", status: e.campaign?.status ?? null, total: 0, sent: 0, opened: 0, clicked: 0, drafts: 0, lastAt: null };
+      map.set(key, g);
+    }
+    g.total++;
+    if (["Sent", "Delivered", "Opened", "Clicked", "Bounced", "Complained"].includes(e.status)) g.sent++;
+    if (["Opened", "Clicked"].includes(e.status)) g.opened++;
+    if (e.status === "Clicked") g.clicked++;
+    if (e.status === "Draft") g.drafts++;
+    const t = new Date(e.createdAt).getTime();
+    if (!g.lastAt || t > g.lastAt) g.lastAt = t;
+  }
+  return [...map.values()].sort((a, b) => (b.lastAt ?? 0) - (a.lastAt ?? 0));
+}
+
 // ── Per-step journey analytics ───────────────────────────────────────────────
 
 export type JourneyStepStats = {

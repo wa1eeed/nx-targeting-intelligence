@@ -1,6 +1,6 @@
+import { Radar } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LogoutButton } from "@/components/logout-button";
-import { MobileNav } from "@/components/mobile-nav";
 import { CommandTrigger } from "@/components/command-trigger";
 import { getSession } from "@/lib/auth";
 
@@ -9,7 +9,9 @@ export async function Topbar() {
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-border/70 px-4 md:px-6 glass">
       <div className="flex items-center gap-2 md:hidden">
-        <MobileNav />
+        <span className="flex size-8 items-center justify-center rounded-lg grad-bg text-white shadow-card ring-1 ring-white/10">
+          <Radar className="size-4" />
+        </span>
         <span className="text-sm font-bold tracking-tight">NX Targeting</span>
       </div>
       <CommandTrigger />
