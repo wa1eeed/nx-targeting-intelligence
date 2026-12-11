@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Plug, Mail, ShieldCheck, Settings as SettingsIcon, CheckCircle2, Circle, Stethoscope, Trash2, HardDrive } from "lucide-react";
+import { Plug, Mail, ShieldCheck, Settings as SettingsIcon, CheckCircle2, Circle, Stethoscope, Trash2, HardDrive, Music2, MessageCircle, ArrowLeft } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/page-header";
 import { getSettings, getEmailSignature } from "@/lib/services/settings";
+import { getTiktokStatus } from "@/lib/services/tiktok";
 import { getEmailProvider } from "@/lib/email/provider";
 import { r2Configured, r2MissingKeys } from "@/lib/storage/r2";
 import { prisma } from "@/lib/prisma";
@@ -19,7 +20,7 @@ import { CopyField } from "@/components/ui/copy-field";
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const [settings, campaignCount, signature] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature()]);
+  const [settings, campaignCount, signature, tiktok] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature(), getTiktokStatus()]);
   const providerReady = getEmailProvider().configured;
   const r2Ready = r2Configured();
   const r2Missing = r2MissingKeys();
@@ -46,6 +47,43 @@ export default async function SettingsPage() {
         title="الإعدادات والمعرفة التجارية"
         description="المصدر الذي يقرأ منه Claude معلومات NX وسياساتها وحدودها. حدّثها لتوجيه عمله."
       />
+
+      {/* Integrations & channels */}
+      <Card className="mb-5">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Plug className="size-4 text-primary" />التكاملات والقنوات</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {[
+              { name: "بريد الإرسال (Resend)", icon: Mail, color: "text-primary", badge: providerReady ? { v: "success", t: "متّصل" } : { v: "danger", t: "غير مهيأ" }, detail: providerReady ? effectiveFrom || "جاهز للإرسال" : "أضف RESEND_API_KEY" },
+              { name: "تيك توك", icon: Music2, wa: false, badge: tiktok.connected ? { v: "success", t: "مربوط" } : { v: "muted", t: tiktok.configured ? "غير مربوط" : "غير مهيأ" }, detail: tiktok.connected ? tiktok.nickname || "حساب مربوط" : "اربط من صفحة TikTok", href: "/social" },
+              { name: "واتساب", icon: MessageCircle, wa: true, badge: { v: "info", t: "يدوي" }, detail: "wa.me يدوي — الإرسال الآلي عبر Business API لاحقاً" },
+              { name: "ربط Claude (MCP)", icon: Plug, color: "text-primary", badge: env.mcpToken ? { v: "success", t: "جاهز" } : { v: "danger", t: "غير مُعد" }, detail: "الموصّل في البطاقة أدناه" },
+              { name: "تخزين الوسائط (R2)", icon: HardDrive, badge: r2Ready ? { v: "success", t: "متّصل" } : { v: "muted", t: "غير مهيأ" }, detail: r2Ready ? "جاهز للصور والمرفقات" : "أضف مفاتيح R2" },
+            ].map((it: any) => {
+              const Icon = it.icon;
+              const body = (
+                <div className="flex items-center gap-3 rounded-xl border border-border/70 p-3 h-full hover:border-primary/40 transition-colors">
+                  <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted ${it.color ?? ""}`} style={it.wa ? { color: "#25d366" } : undefined}>
+                    <Icon className="size-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold truncate">{it.name}</div>
+                    <div className="text-[11px] text-muted-foreground truncate">{it.detail}</div>
+                  </div>
+                  <Badge variant={it.badge.v}>{it.badge.t}</Badge>
+                  {it.href ? <ArrowLeft className="size-4 text-muted-foreground/40 shrink-0" /> : null}
+                </div>
+              );
+              return it.href ? <Link key={it.name} href={it.href} className="block">{body}</Link> : <div key={it.name}>{body}</div>;
+            })}
+          </div>
+          <p className="mt-3 text-[11px] text-muted-foreground leading-relaxed border-t border-border/60 pt-3">
+            كل قناة تربطها هنا تخصّ حسابك. عند تحويل المنصة إلى خدمة متعددة المستخدمين، سيربط كل مشترِك قنواته بشكل مستقل ومعزول.
+          </p>
+        </CardContent>
+      </Card>
 
       {doneCount < checklist.length ? (
         <Card className="mb-5 border-primary/20 bg-primary/[0.02]">
