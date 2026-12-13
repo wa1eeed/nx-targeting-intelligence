@@ -98,8 +98,11 @@ WhatsApp, Claude MCP, R2 — each with status), the MCP connector URL + connect 
 Resend configuration, diagnostics, and a guarded data-reset.
 
 ## Search — `/search` and the ⌘K command palette
-Global fuzzy navigation plus live search across companies, opportunities, and campaigns
-(⌘K / Ctrl+K from anywhere, or the top-bar search button).
+Global fuzzy navigation plus live server-side search across **companies, opportunities,
+campaigns, and messages** (⌘K / Ctrl+K, the top-bar search button, or a mobile search
+icon in the top bar). It matches names (ar/en), domain, sector, **every email channel**,
+and **phone/mobile/WhatsApp in any format** (05…, +9665…, or a partial number) — plus a
+company's contacts. Results are grouped by type with emails and numbers shown LTR.
 
 ## Public
 - `/login` — manager sign-in.

@@ -7,6 +7,12 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
 ### Added
+- **Search by email and phone, from mobile.** The ⌘K palette (and a new mobile search
+  icon in the top bar — phones previously had none) now searches, server-side, across
+  names (ar/en), domain, sector, every email channel, and phone/mobile/WhatsApp in any
+  format (05…, +9665…, partial), plus a company's contacts — and adds a **messages**
+  group (by recipient/sender/subject). Results are grouped by type with emails/numbers
+  shown LTR.
 - **Manual outreach stop/resume from one control, everywhere.** A stop button with a
   reason (replied / requested-stop / phone-follow-up / other) and scope (this
   opportunity, or all the company's campaigns) on the opportunity page, the company

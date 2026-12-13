@@ -1,7 +1,7 @@
 import { Radar } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LogoutButton } from "@/components/logout-button";
-import { CommandTrigger } from "@/components/command-trigger";
+import { CommandTrigger, MobileSearchButton } from "@/components/command-trigger";
 import { getSession } from "@/lib/auth";
 
 export async function Topbar() {
@@ -21,6 +21,7 @@ export async function Topbar() {
             <span className="size-1.5 rounded-full bg-emerald-500" />{session.email}
           </span>
         ) : null}
+        <MobileSearchButton />
         <ThemeToggle />
         <LogoutButton />
       </div>

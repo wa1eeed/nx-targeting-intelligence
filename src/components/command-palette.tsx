@@ -23,7 +23,7 @@ const NAV: Item[] = [
   { id: "n-settings", title: "الإعدادات والمعرفة", href: "/settings", group: "التنقّل", icon: Settings },
 ];
 
-const GROUP_ICON: Record<string, any> = { الشركات: Building2, الفرص: Target, الحملات: Megaphone };
+const GROUP_ICON: Record<string, any> = { الشركات: Building2, الفرص: Target, الحملات: Megaphone, المراسلات: Mail };
 
 export function CommandPalette() {
   const router = useRouter();
@@ -74,6 +74,7 @@ export function CommandPalette() {
           ...(d.companies || []).map((x: any) => ({ ...x, group: "الشركات", icon: Building2 })),
           ...(d.opportunities || []).map((x: any) => ({ ...x, group: "الفرص", icon: Target })),
           ...(d.campaigns || []).map((x: any) => ({ ...x, group: "الحملات", icon: Megaphone })),
+          ...(d.messages || []).map((x: any) => ({ ...x, group: "المراسلات", icon: Mail })),
         ];
         setRemote(items);
       } catch { setRemote([]); } finally { setLoading(false); }
@@ -102,7 +103,7 @@ export function CommandPalette() {
 
   // Group for rendering, tracking flat index for highlight
   let flatIdx = -1;
-  const groups = ["التنقّل", "الشركات", "الفرص", "الحملات"];
+  const groups = ["التنقّل", "الشركات", "الفرص", "الحملات", "المراسلات"];
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -119,7 +120,7 @@ export function CommandPalette() {
               ref={inputRef}
               value={q}
               onChange={(e) => { setQ(e.target.value); setActive(0); }}
-              placeholder="ابحث عن شركة أو فرصة أو حملة، أو انتقل لصفحة…"
+              placeholder="ابحث بالاسم أو البريد أو الجوال — شركة، فرصة، حملة، مراسلة…"
               className="h-14 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/70"
             />
             <kbd className="hidden sm:inline-flex items-center rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground shrink-0">ESC</kbd>
