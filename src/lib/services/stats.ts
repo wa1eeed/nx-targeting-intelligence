@@ -16,7 +16,7 @@ export async function getNavBadges() {
     }),
     prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: new Date(Date.now() - 7 * 86400000) } } }),
   ]);
-  return { "/messages": drafts + inbound, "/followups": dueFollowups } as Record<string, number>;
+  return { "/messages": drafts, "/inbox": inbound, "/followups": dueFollowups } as Record<string, number>;
 }
 
 export async function getDashboardStats() {

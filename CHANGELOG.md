@@ -7,6 +7,12 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
 ### Added
+- **Inbox section** (`/inbox`, in the nav with a badge): customer replies with filter
+  chips by classification, and a context card per reply — the reply body, its class, the
+  outbound message it answers, the customer (company/email/phone/contact), and the linked
+  opportunity with status/campaign/next action, plus reply + open-opportunity actions.
+- Project **quality standards** captured under `docs/standards/` (admin-panel + website
+  pages) and referenced from `CLAUDE.md`.
 - **Inbound replies resolve to their message, are classified, and forwarded.** Each
   outbound email now carries a unique signed Reply-To on the inbound subdomain
   (`r-<id>-<sig>@reply.nx.sa`, configurable in Settings) so a reply resolves straight to

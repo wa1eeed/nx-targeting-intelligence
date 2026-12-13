@@ -51,6 +51,15 @@ editor), **الأداء** (per-step analytics: sent → opened → clicked per s
 **الرسائل** (the campaign's email journey). Below: the campaign funnel, run log, and
 resulting opportunities/companies.
 
+## Inbox — `/inbox`
+A dedicated inbox for customer replies. Filter chips by classification (all / interested
+/ needs-review / requested-stop / auto-reply) with counts, and one card per reply showing
+the reply body (sanitized), its classification badge, **"رداً على"** the outbound message
+it answers, the **reply / open-opportunity** actions, and a **customer context card**
+(company link, email and phone LTR, contact, and the linked opportunity with its status,
+campaign, and next action). Replies also appear on the opportunity timeline, the company
+profile, and the messages page. A nav badge counts recent replies.
+
 ## Messages — `/messages`
 The email send queue (draft → approve → send) with two views: the normal queue and
 **grouped by campaign** (a card per campaign with counts + a details link). Includes

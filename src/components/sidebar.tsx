@@ -15,6 +15,7 @@ import {
   CalendarClock,
   BarChart3,
   RotateCcw,
+  Inbox,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ const primaryNav = [
   { href: "/opportunities", label: "الفرص", icon: Target },
   { href: "/campaigns", label: "الحملات", icon: Megaphone },
   { href: "/messages", label: "المراسلات", icon: Mail },
+  { href: "/inbox", label: "صندوق الوارد", icon: Inbox },
   { href: "/social", label: "TikTok", icon: Share2 },
   { href: "/settings", label: "الإعدادات والمعرفة", icon: Settings },
 ];

@@ -702,6 +702,31 @@ export async function getInboundEmails(take = 50) {
   });
 }
 
+/** The inbox: inbound replies with full context — the customer (company + contact),
+ *  the outbound message they replied to, the linked opportunity + campaign, and the
+ *  rules-based classification. Powers the Inbox page and badge. */
+export async function getInbox(take = 80) {
+  const rows = await prisma.emailMessage.findMany({
+    where: { direction: "Inbound" },
+    orderBy: { receivedAt: "desc" },
+    take: Math.min(take, 120),
+    include: {
+      company: true,
+      contact: true,
+      opportunity: { include: { campaign: true } },
+      inReplyTo: { select: { id: true, subject: true, sentAt: true, createdAt: true } },
+    },
+  });
+  return rows.map((m) => ({
+    ...m,
+    classification: ((m.raw as any)?._classification ?? null) as string | null,
+  }));
+}
+
+export async function getInboxCount() {
+  return prisma.emailMessage.count({ where: { direction: "Inbound" } });
+}
+
 /** Apply a Resend delivery webhook event to the matching message. */
 export async function applyDeliveryEvent(event: {
   type: string;
