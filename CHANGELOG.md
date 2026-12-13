@@ -6,6 +6,14 @@ semver tags, so entries are grouped by date.
 
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
+### Added
+- **HTML emails are sanitized and sent two-part.** A shared allowlist sanitizer
+  (`src/lib/sanitize-html.ts`) cleans any HTML body (keeps `p/br/div/span/a/strong/
+  ul/li/h1-3` + `dir/style/href`, drops scripts, event handlers, and unsafe URLs);
+  plain text still becomes paragraphs. Sends now include a plain-text part extracted
+  from the clean HTML. The journey-step editor shows a **format badge (text/HTML)** and
+  an **edit/preview toggle** that renders the formatted message instead of raw tags.
+
 ### Fixed
 - **Pausing a campaign now stops all sending.** A non-active status (Paused / Archived /
   Draft) blocks outreach just like the `sendingPaused` switch — checked in

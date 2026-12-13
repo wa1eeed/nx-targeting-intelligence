@@ -8,6 +8,7 @@ export type SendInput = {
   from: string;
   subject: string;
   html: string;
+  text?: string;
   idempotencyKey?: string;
   attachments?: EmailAttachment[];
   replyTo?: string;
@@ -42,6 +43,7 @@ class ResendProvider implements EmailProvider {
           from: input.from,
           subject: input.subject,
           html: input.html,
+          ...(input.text ? { text: input.text } : {}),
           ...(input.attachments?.length ? { attachments: input.attachments } : {}),
           ...(input.replyTo ? { replyTo: input.replyTo } : {}),
           ...(input.headers ? { headers: input.headers } : {}),

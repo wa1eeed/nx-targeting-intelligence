@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
-import { Plus, Trash2, Check, Loader2, MousePointerClick, Eye, MailX, Clock, Zap, FileEdit } from "lucide-react";
+import { Plus, Trash2, Check, Loader2, MousePointerClick, Eye, MailX, Clock, Zap, FileEdit, Pencil, Code2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Select } from "@/components/ui/input";
 import { saveCampaignJourneyAction } from "@/lib/actions/campaigns";
+import { looksLikeHtml, toSafeEmailHtml } from "@/lib/sanitize-html";
 
 type TriggerOn = "clicked" | "opened" | "no_open" | "no_reply";
 type DelayUnit = "immediate" | "minutes" | "hours" | "days";
@@ -67,6 +68,7 @@ export function JourneyEditor({
   );
   const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
+  const [previewing, setPreviewing] = useState<Record<number, boolean>>({});
 
   const upd = (i: number, p: Partial<Step>) => setSteps((s) => s.map((x, idx) => (idx === i ? { ...x, ...p } : x)));
   const updTrigger = (i: number, p: Partial<Step["trigger"]>) =>
@@ -165,7 +167,29 @@ export function JourneyEditor({
                   <option value="auto_send">إرسال آلي فوري</option>
                 </Select>
               </div>
-              <Textarea value={s.body ?? ""} onChange={(e) => upd(i, { body: e.target.value })} rows={3} placeholder="نص الرسالة — فقرات قصيرة، بلا توقيع (المنصة تضيفه)." dir="auto" className="text-xs" />
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+                    {looksLikeHtml(s.body ?? "") ? <><Code2 className="size-3" />HTML</> : <><Pencil className="size-3" />نص</>}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewing((p) => ({ ...p, [i]: !p[i] }))}
+                    className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline"
+                  >
+                    {previewing[i] ? <><Pencil className="size-3" />تحرير</> : <><Eye className="size-3" />معاينة</>}
+                  </button>
+                </div>
+                {previewing[i] ? (
+                  <div
+                    className="min-h-[4.5rem] rounded-lg border border-border bg-background px-3 py-2 text-xs leading-relaxed [&_p]:my-1 [&_a]:text-primary [&_a]:underline"
+                    dir="auto"
+                    dangerouslySetInnerHTML={{ __html: toSafeEmailHtml(s.body ?? "") || "<span style='color:#999'>لا محتوى</span>" }}
+                  />
+                ) : (
+                  <Textarea value={s.body ?? ""} onChange={(e) => upd(i, { body: e.target.value })} rows={3} placeholder="نص الرسالة — فقرات قصيرة، بلا توقيع (المنصة تضيفه)." dir="auto" className="text-xs" />
+                )}
+              </div>
               <label className="flex items-center gap-2 text-[11px] text-muted-foreground cursor-pointer">
                 <input type="checkbox" checked={s.inheritAssets !== false} onChange={(e) => upd(i, { inheritAssets: e.target.checked })} className="size-3.5 accent-[hsl(var(--primary))]" />
                 أرفِق مرفقات الحملة الافتراضية (البروشور/الصور) مع هذه الخطوة

@@ -4,6 +4,7 @@ import { getOperationLimits, getResendFrom, getResendReplyTo, getEmailSignature,
 import { logActivity } from "./activity";
 import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import { unsubscribeUrl, unsubscribePostUrl } from "@/lib/unsubscribe";
+import { toSafeEmailHtml, htmlToPlainText } from "@/lib/sanitize-html";
 import { env } from "@/lib/env";
 import type { OperationSource, Prisma } from "@prisma/client";
 
@@ -239,17 +240,12 @@ function signatureHtml(sig?: EmailSignature): string {
   return `<div style="margin-top:22px;padding-top:14px;border-top:1px solid #e5e7eb;font-size:14px;color:#475569;line-height:1.9">${body}</div>`;
 }
 
-/** Turn a plain-text body (with line breaks) into clean paragraphs, so emails
- *  always look professionally formatted. If the body already contains block
- *  HTML, it is trusted as-is. */
+/** Turn a body into clean, safe HTML: plain text becomes paragraphs, and an
+ *  already-HTML body is passed through an allowlist sanitizer. This is the single
+ *  choke point used by both the actual send and every in-app preview, so no raw
+ *  tags or unsafe markup ever reach the recipient or the screen. */
 export function normalizeBodyHtml(body: string): string {
-  const b = (body ?? "").trim();
-  if (!b) return "";
-  if (/<(p|br|div|ul|ol|h[1-6]|table|blockquote)\b/i.test(b)) return b;
-  return b
-    .split(/\n{2,}/)
-    .map((para) => `<p style="margin:0 0 14px;">${para.trim().replace(/\n/g, "<br/>")}</p>`)
-    .join("");
+  return toSafeEmailHtml(body);
 }
 
 export function renderEmailHtml(
@@ -397,6 +393,9 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     from,
     subject: finalSubject,
     html: renderEmailHtml(finalBody, finalMedia, { language: email.language, signature, unsubscribeUrl: unsubscribeUrl(email.toEmail) }),
+    // Plain-text alternative part extracted from the clean HTML body — better
+    // deliverability and a readable fallback in text-only clients.
+    text: htmlToPlainText(toSafeEmailHtml(finalBody)),
     idempotencyKey,
     attachments: toProviderAttachments(finalAttachments),
     replyTo: replyTo || undefined,

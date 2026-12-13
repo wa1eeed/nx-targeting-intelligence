@@ -24,7 +24,13 @@ draft ──▶ approve ──▶ eligibility check ──▶ send (Resend) ─�
 4. **Send** — dispatched via Resend with a unique **idempotency key** (so a retry never
    double-sends) and a unique `providerMessageId`. At send time the campaign's
    `defaultMedia` / `defaultAttachments` are merged in (unless `inheritCampaignAssets`
-   is false), and **merge tags** are resolved.
+   is false), and **merge tags** are resolved. The body is turned into clean HTML
+   (`src/lib/sanitize-html.ts`): plain text becomes paragraphs, and an already-HTML body
+   passes an **allowlist sanitizer** (keeps `p/br/div/span/a/strong/ul/li/h1-3` +
+   `dir/style/href`; drops scripts, event handlers, unsafe URLs). The email is sent
+   **two-part** — the HTML plus a plain-text alternative extracted from it. The same
+   `normalizeBodyHtml` is the single choke point for the send and every in-app preview,
+   so no raw tags or unsafe markup ever reach the recipient or the screen.
 5. **Track** — Resend delivery webhooks append to `deliveryEvents` and advance
    `status` through `Sent → Delivered → Opened → Clicked` (or `Bounced` / `Complained`).
 
