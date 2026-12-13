@@ -4,6 +4,17 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-14 — Next version, Phase 1 (send safety)
+
+### Fixed
+- **Pausing a campaign now stops all sending.** A non-active status (Paused / Archived /
+  Draft) blocks outreach just like the `sendingPaused` switch — checked in
+  `checkEligibility` at send time, so a message scheduled before the pause is still
+  blocked. Journey steps that come due during a pause stay **pending** (not sent, not
+  consumed) and run on the next tick after the campaign resumes. The campaign page shows
+  a "paused since … · N pending" alert, and pause/resume is recorded (new `pausedAt` /
+  `pausedBy` on `Campaign`, plus the audit log naming who paused/resumed).
+
 ## 2026-12-11 — UX pass, compliance, integrations hub
 
 ### Added

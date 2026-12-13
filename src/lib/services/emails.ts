@@ -38,7 +38,12 @@ export async function checkEligibility(opts: {
   if (opts.campaignId) {
     const campaign = await prisma.campaign.findUnique({ where: { id: opts.campaignId } });
     if (campaign) {
-      if (campaign.sendingPaused) reasons.push("campaign_paused");
+      // Either signal stops all sending: the sendingPaused switch OR a non-active
+      // campaign status (Paused/Archived/Draft). Checked here, at send time, so a
+      // message scheduled before the pause is still blocked.
+      if (campaign.sendingPaused || campaign.status === "Paused" || campaign.status === "Archived" || campaign.status === "Draft") {
+        reasons.push("campaign_paused");
+      }
       if (campaign.mode === "ResearchOnly") reasons.push("campaign_research_only");
       // daily limit for this campaign
       const sentToday = await countSentToday(campaign.id);

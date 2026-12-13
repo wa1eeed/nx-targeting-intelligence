@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { upsertCampaign, setCampaignStatus, deleteCampaign, setCampaignAssets } from "@/lib/services/campaigns";
 import { logOperation } from "@/lib/services/logger";
+import { getSession } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 
 function parseJsonArray(v: FormDataEntryValue | null): unknown[] {
   try {
@@ -37,8 +39,10 @@ export async function toggleCampaignAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const status = String(formData.get("status") ?? "");
   if (!id || !status) return;
-  await setCampaignStatus(id, status);
-  await logOperation({ tool: "ui.toggle_campaign", source: "ui", summary: `حالة الحملة ${id} ← ${status}` });
+  const by = (await getSession())?.email;
+  await setCampaignStatus(id, status, by);
+  const verb = status === "Paused" ? "أوقف الحملة" : status === "Active" ? "شغّل الحملة" : `حالة الحملة ← ${status}`;
+  await logOperation({ tool: "ui.toggle_campaign", source: "ui", summary: `${by ?? "مستخدم"} ${verb} (${id})` });
   revalidatePath("/campaigns");
   revalidatePath(`/campaigns/${id}`);
 }
@@ -83,6 +87,12 @@ export async function saveCampaignAction(formData: FormData) {
     sendingPaused: formData.get("sendingPaused") === "on",
   };
   if (!data.name) return;
+  // Keep the pause stamp consistent with the resulting state: set when newly
+  // blocked (preserving an existing "since" time), cleared when fully active.
+  const blocked = data.sendingPaused || ["Paused", "Archived", "Draft"].includes(data.status);
+  const prev = id ? await prisma.campaign.findUnique({ where: { id }, select: { pausedAt: true, pausedBy: true } }) : null;
+  (data as any).pausedAt = blocked ? (prev?.pausedAt ?? new Date()) : null;
+  (data as any).pausedBy = blocked ? (prev?.pausedBy ?? (await getSession())?.email ?? null) : null;
   const c = await upsertCampaign(data);
   await logOperation({ tool: "ui.save_campaign", source: "ui", summary: `حفظ حملة: ${c.name}` });
   revalidatePath("/campaigns");

@@ -170,6 +170,10 @@ model Campaign {
   sendWindowEnd     String         @default("17:00")
   followupEnabled   Boolean        @default(true)
   sendingPaused     Boolean        @default(false)
+  // Set when outreach is paused (status Paused or sendingPaused on) so the UI can
+  // show "paused since …" and the audit trail records who paused/resumed.
+  pausedAt          DateTime?
+  pausedBy          String?
 
   // Default assets attached to every outgoing email in this campaign (brochure,
   // catalogue, hero image). Merged with each draft's own media/attachments at

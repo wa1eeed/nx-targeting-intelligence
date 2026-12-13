@@ -105,6 +105,8 @@ const EDITABLE = [
   "sendWindowEnd",
   "followupEnabled",
   "sendingPaused",
+  "pausedAt",
+  "pausedBy",
   "defaultMedia",
   "defaultAttachments",
   "journey",
@@ -121,8 +123,18 @@ export async function upsertCampaign(input: Record<string, unknown> & { id?: str
   return prisma.campaign.create({ data: data as Prisma.CampaignUncheckedCreateInput });
 }
 
-export async function setCampaignStatus(id: string, status: string) {
-  return prisma.campaign.update({ where: { id }, data: { status: status as any } });
+export async function setCampaignStatus(id: string, status: string, by?: string) {
+  const data: Record<string, unknown> = { status: status as any };
+  if (status === "Paused" || status === "Archived") {
+    data.pausedAt = new Date();
+    data.pausedBy = by ?? null;
+  } else if (status === "Active") {
+    // Resuming to Active clears the pause stamp (the sendingPaused switch, if still
+    // on, keeps outreach blocked but is managed separately).
+    data.pausedAt = null;
+    data.pausedBy = null;
+  }
+  return prisma.campaign.update({ where: { id }, data });
 }
 
 /** Set the campaign's default media/attachments (inherited by its drafts). */

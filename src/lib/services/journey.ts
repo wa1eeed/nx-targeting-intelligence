@@ -109,7 +109,7 @@ async function executeStep(opp: OppWithRels, step: JourneyStep): Promise<void> {
   const subject = step.subject?.trim() || `متابعة — ${opp.company?.nameAr || opp.company?.nameEn || ""}`.trim();
   const body = step.body?.trim() || "";
   const canAutoSend =
-    step.action === "auto_send" && campaign?.mode === "RestrictedAutoSend" && !campaign?.sendingPaused && !!toEmail;
+    step.action === "auto_send" && campaign?.mode === "RestrictedAutoSend" && !isCampaignSendingPaused(campaign) && !!toEmail;
 
   // Always create the draft (linked to the step so it won't re-fire).
   const draft = await createEmailDraft(
@@ -235,7 +235,9 @@ export async function runDueJourney(): Promise<{ scheduled: number; timeDue: num
     take: 100,
   });
   for (const a of dueActions) {
-    const res = await runJourneyStep(a.opportunityId, a.stepId).catch(() => ({ ok: false }));
+    const res = await runJourneyStep(a.opportunityId, a.stepId).catch(() => ({ ok: false }) as any);
+    // A paused campaign leaves the action pending — do not consume it.
+    if ((res as any).skipped) continue;
     await prisma.journeyAction
       .update({ where: { id: a.id }, data: { status: res.ok ? "done" : "failed" } })
       .catch(() => {});
@@ -330,12 +332,33 @@ export async function getScheduledJourneyActions() {
 }
 
 /** Execute a specific due step now (used by the re-target UI / MCP). */
-export async function runJourneyStep(opportunityId: string, stepId: string): Promise<{ ok: boolean; error?: string }> {
+/** Count of scheduled journey steps that are waiting (due but not yet sent) for a
+ *  campaign — shown in the "paused since … · N pending" alert. */
+export async function countPendingJourney(campaignId: string): Promise<number> {
+  return prisma.journeyAction.count({
+    where: { campaignId, status: "pending", dueAt: { lte: new Date() } },
+  });
+}
+
+/** A campaign blocks all outreach while its sending switch is off or its status
+ *  is not Active. Journey steps that come due during a pause stay pending. */
+export function isCampaignSendingPaused(campaign?: { status?: string; sendingPaused?: boolean } | null): boolean {
+  if (!campaign) return false;
+  return !!campaign.sendingPaused || campaign.status === "Paused" || campaign.status === "Archived" || campaign.status === "Draft";
+}
+
+export async function runJourneyStep(
+  opportunityId: string,
+  stepId: string,
+): Promise<{ ok: boolean; error?: string; skipped?: boolean }> {
   const opp = await prisma.opportunity.findUnique({
     where: { id: opportunityId },
     include: { company: true, campaign: true },
   });
   if (!opp || !opp.campaign) return { ok: false, error: "not_found" };
+  // Paused campaign: leave the step pending (do not execute, do not create a
+  // draft). It will run on the next cron tick after the campaign resumes.
+  if (isCampaignSendingPaused(opp.campaign)) return { ok: false, skipped: true };
   const journey = parseJourney(opp.campaign.journey);
   const step = journey.steps?.find((s) => s.id === stepId);
   if (!step) return { ok: false, error: "step_not_found" };

@@ -40,7 +40,8 @@ A targeting brief plus outreach policy. Targeting fields (`objective`, `product`
 `targetDescription`, `geoMarket`, `targetingCriteria`, `needSignals`,
 `exclusionCriteria`, `preferredSources`, `minQualification`, `companiesPerRun`),
 controls (`priority`, `status`, `mode`), sending policy (`dailyEmailLimit`,
-`sendWindowStart/End`, `followupEnabled`, `sendingPaused`), default assets
+`sendWindowStart/End`, `followupEnabled`, `sendingPaused`, `pausedAt`, `pausedBy`),
+default assets
 (`defaultMedia`, `defaultAttachments`), and the `journey` JSON (event-driven follow-up
 sequence). Relations: `companies` (many-to-many `CampaignCompanies`), `opportunities`,
 `emails`, `tasks`. Indexed on `status`, `priority`.

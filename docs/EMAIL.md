@@ -14,10 +14,13 @@ draft ──▶ approve ──▶ eligibility check ──▶ send (Resend) ─�
 2. **Approve** — manager approves in the UI (or Claude only in `RestrictedAutoSend`
    mode). Records `approvedAt` / `approvedBy`.
 3. **Eligibility** (`checkEligibility`) — blocks the send if the address is on the
-   **suppression list**, the contact channel is ineligible/unsubscribed, the campaign
-   is paused, or a daily/window limit is exceeded. A recent-send **duplicate guard**
-   prevents a second message to the same address inside a window unless it is an
-   intentional follow-up.
+   **suppression list**, the contact channel is ineligible/unsubscribed, the **campaign
+   is paused** (either the `sendingPaused` switch or a non-active status —
+   Paused/Archived/Draft), or a daily/window limit is exceeded. This runs **at send
+   time**, so a message scheduled before a pause is still blocked. A recent-send
+   **duplicate guard** prevents a second message to the same address inside a window
+   unless it is an intentional follow-up. Journey steps that come due while a campaign
+   is paused stay pending and resume on the next tick after it is reactivated.
 4. **Send** — dispatched via Resend with a unique **idempotency key** (so a retry never
    double-sends) and a unique `providerMessageId`. At send time the campaign's
    `defaultMedia` / `defaultAttachments` are merged in (unless `inheritCampaignAssets`

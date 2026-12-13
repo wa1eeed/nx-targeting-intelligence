@@ -24,6 +24,9 @@ import { getEmailSignature } from "@/lib/services/settings";
 import { EmailJourneyPanel } from "@/components/outreach/email-journey-panel";
 import { JourneyAnalytics } from "@/components/outreach/journey-analytics";
 import { TabsLite } from "@/components/ui/tabs-lite";
+import { isCampaignSendingPaused, countPendingJourney } from "@/lib/services/journey";
+import { formatDateTime } from "@/lib/utils";
+import { PauseCircle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +52,8 @@ export default async function CampaignDetail({ params }: { params: { id: string 
     .filter((e) => ["Draft", "Approved"].includes(e.status))
     .reduce((s, e) => s + e.count, 0);
   const repliedStage = metrics.oppStages.find((s) => s.key === "replied")?.count ?? 0;
+  const paused = isCampaignSendingPaused(c);
+  const pendingSteps = paused ? await countPendingJourney(c.id) : 0;
 
   return (
     <div className="animate-in">
@@ -78,6 +83,17 @@ export default async function CampaignDetail({ params }: { params: { id: string 
           <DeleteCampaign id={c.id} />
         </div>
       </div>
+
+      {paused ? (
+        <div className="mb-6 flex flex-wrap items-center gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
+          <PauseCircle className="size-5 shrink-0" />
+          <span className="font-semibold">الحملة موقوفة</span>
+          {c.pausedAt ? <span>منذ {formatDateTime(c.pausedAt)}</span> : null}
+          {c.pausedBy ? <span className="text-amber-700/80 dark:text-amber-400/80" dir="ltr">· {c.pausedBy}</span> : null}
+          <span className="font-semibold tabular-nums">· {pendingSteps} خطوة معلّقة</span>
+          <span className="text-amber-700/80 dark:text-amber-400/80">— لا تُرسل أي رسالة حتى الاستئناف، والمعلّقات تُستأنف داخل نافذة الإرسال وبالحد اليومي.</span>
+        </div>
+      ) : null}
 
       <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border bg-card card-elev p-4 text-sm">
         <span className="font-semibold flex items-center gap-2"><Clock className="size-4 text-primary" />إعدادات الإرسال</span>
