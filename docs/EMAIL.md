@@ -88,5 +88,16 @@ so a draft reads e.g. "مرحباً مؤسسة نماء للنقل في الري
 ## Inbound replies
 
 Inbound mail (Resend Inbound → the same webhook) is recorded as an `EmailMessage` with
-`direction = Inbound`, threaded via `inReplyToId`, linked to its opportunity, and
-surfaced as top priority (a reply is the hottest signal in the loop).
+`direction = Inbound`, linked to its opportunity, and surfaced as top priority.
+
+- **Resolution.** Each outbound email carries a unique **signed Reply-To** on the inbound
+  subdomain — `r-<messageId>-<sig>@<replyDomain>` (`src/lib/reply-token.ts`; `replyDomain`
+  set in Settings). The webhook decodes the address the reply came to and threads to the
+  exact message/opportunity; otherwise it falls back to the latest outbound to that sender.
+- **Classification** (`src/lib/reply-classify.ts`, rules first; Claude can re-review):
+  `auto_reply` (out-of-office — does **not** stop the journey or advance the stage),
+  `requested_stop` (opt-out — adds the address to suppression as "إيقاف من العميل" and
+  closes the opportunity as Lost), `interested`, or `other` (both stop the journey and move
+  the opportunity to **Replied** with next action "رد المؤسس").
+- **Founder forwarding.** Every reply is forwarded to the founder's configured address
+  (Settings → `forwardEmail`) with a link to the opportunity.

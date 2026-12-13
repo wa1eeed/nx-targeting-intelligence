@@ -7,6 +7,14 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
 ### Added
+- **Inbound replies resolve to their message, are classified, and forwarded.** Each
+  outbound email now carries a unique signed Reply-To on the inbound subdomain
+  (`r-<id>-<sig>@reply.nx.sa`, configurable in Settings) so a reply resolves straight to
+  its message/opportunity (sender-match is the fallback). Replies are classified
+  (auto-reply / requested-stop / interested / other): a real reply stops the journey and
+  moves the opportunity to Replied with next action "رد المؤسس"; an opt-out suppresses
+  the address ("إيقاف من العميل") and closes the opportunity; an out-of-office auto-reply
+  does neither. Every reply is also forwarded to the founder's configured address.
 - **Search by email and phone, from mobile.** The ⌘K palette (and a new mobile search
   icon in the top bar — phones previously had none) now searches, server-side, across
   names (ar/en), domain, sector, every email channel, and phone/mobile/WhatsApp in any

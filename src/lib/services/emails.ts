@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { getEmailProvider } from "@/lib/email/provider";
-import { getOperationLimits, getResendFrom, getResendReplyTo, getEmailSignature, type EmailSignature } from "./settings";
+import { getOperationLimits, getResendFrom, getResendReplyTo, getReplyDomain, getFounderForwardEmail, getEmailSignature, type EmailSignature } from "./settings";
+import { replyToAddress, parseReplyAddress } from "@/lib/reply-token";
+import { classifyReply, REPLY_CLASS_LABEL, type ReplyClass } from "@/lib/reply-classify";
 import { logActivity } from "./activity";
 import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import { unsubscribeUrl, unsubscribePostUrl } from "@/lib/unsubscribe";
@@ -373,7 +375,10 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
 
   const from = email.fromEmail || (await getResendFrom());
   if (!from) return { ok: false as const, error: "no_from_address" };
-  const replyTo = await getResendReplyTo();
+  // Per-message Reply-To on the inbound subdomain (reply.nx.sa) when configured, so a
+  // reply resolves straight to this message/opportunity; else the global Reply-To.
+  const replyDomain = await getReplyDomain();
+  const replyTo = replyDomain ? replyToAddress(email.id, replyDomain) : await getResendReplyTo();
   const signature = await getEmailSignature();
 
   const idempotencyKey = opts.idempotencyKey || `email_${email.id}`;
@@ -576,11 +581,19 @@ export async function recordInbound(input: {
   });
   const contact = await prisma.contact.findFirst({ where: { email: from } });
 
-  // Try to thread to the most recent outbound to this address.
-  const parent = await prisma.emailMessage.findFirst({
-    where: { direction: "Outbound", toEmail: from },
-    orderBy: { sentAt: "desc" },
-  });
+  // Resolve the exact outbound message: first via the signed Reply-To token on the
+  // address the reply was sent to, then fall back to the latest outbound to this sender.
+  let parent = null as Awaited<ReturnType<typeof prisma.emailMessage.findUnique>> | null;
+  const tokenId = parseReplyAddress(input.toEmail);
+  if (tokenId) parent = await prisma.emailMessage.findUnique({ where: { id: tokenId } });
+  if (!parent) {
+    parent = await prisma.emailMessage.findFirst({
+      where: { direction: "Outbound", toEmail: from },
+      orderBy: { sentAt: "desc" },
+    });
+  }
+
+  const replyClass: ReplyClass = classifyReply({ subject: input.subject, body: input.body, raw: input.raw });
 
   const msg = await prisma.emailMessage.create({
     data: {
@@ -591,7 +604,7 @@ export async function recordInbound(input: {
       subject: input.subject,
       body: input.body,
       receivedAt: input.receivedAt ?? new Date(),
-      raw: (input.raw ?? undefined) as any,
+      raw: { ...(input.raw && typeof input.raw === "object" ? (input.raw as object) : {}), _classification: replyClass } as any,
       companyId: company?.id,
       contactId: contact?.id,
       opportunityId: parent?.opportunityId ?? undefined,
@@ -600,25 +613,84 @@ export async function recordInbound(input: {
     },
   });
 
-  // A customer reply advances the opportunity to "Replied" (never downgrades a
-  // Won/Lost deal) and is logged to the timeline.
   if (parent?.opportunityId) {
-    const opp = await prisma.opportunity.findUnique({ where: { id: parent.opportunityId } });
-    if (opp && ["New", "Qualified", "Contacted"].includes(opp.status)) {
-      await prisma.opportunity.update({ where: { id: opp.id }, data: { status: "Replied" } }).catch(() => {});
-    }
-    // A reply stops the automated journey — no more follow-ups to someone who answered.
     const { stopJourney } = await import("./journey");
-    await stopJourney(parent.opportunityId, "ردّ العميل").catch(() => {});
+    const opp = await prisma.opportunity.findUnique({ where: { id: parent.opportunityId } });
+    if (replyClass === "requested_stop") {
+      // Opt-out: suppress the address permanently and close the opportunity.
+      await addSuppression(from, "إيقاف من العميل").catch(() => {});
+      if (opp && !["Won", "Lost"].includes(opp.status)) {
+        await prisma.opportunity
+          .update({ where: { id: opp.id }, data: { status: "Lost", outcomeReason: "طلب العميل التوقف", outreachStoppedAt: new Date(), outreachStoppedReason: "requested_stop" } })
+          .catch(() => {});
+      }
+      await stopJourney(parent.opportunityId, "طلب العميل التوقف").catch(() => {});
+    } else if (replyClass === "auto_reply") {
+      // Auto-reply (out of office): do NOT stop the journey or advance the stage.
+    } else {
+      if (opp && ["New", "Qualified", "Contacted"].includes(opp.status)) {
+        await prisma.opportunity.update({ where: { id: opp.id }, data: { status: "Replied", nextAction: "رد المؤسس" } }).catch(() => {});
+      }
+      await stopJourney(parent.opportunityId, "ردّ العميل").catch(() => {});
+    }
     await logActivity({
       type: "email",
-      summary: `ردّ وارد من العميل: ${input.subject || "(بلا موضوع)"}`,
+      summary: `ردّ وارد (${REPLY_CLASS_LABEL[replyClass]}): ${input.subject || "(بلا موضوع)"}`,
       opportunityId: parent.opportunityId,
       companyId: company?.id,
       source: "system",
     }).catch(() => {});
   }
+
+  // Forward a copy to the founder so nothing is missed.
+  await forwardReplyToFounder({
+    from,
+    subject: input.subject,
+    body: input.body,
+    company: company?.nameAr || company?.nameEn || null,
+    opportunityId: parent?.opportunityId ?? null,
+    replyClass,
+  }).catch(() => {});
+
   return msg;
+}
+
+/** Forward an inbound reply to the founder's configured address, with a link to the
+ *  opportunity. Best-effort — never blocks recording the reply. */
+async function forwardReplyToFounder(opts: {
+  from: string;
+  subject: string;
+  body: string;
+  company: string | null;
+  opportunityId: string | null;
+  replyClass: ReplyClass;
+}): Promise<void> {
+  const to = await getFounderForwardEmail();
+  if (!to) return;
+  const provider = getEmailProvider();
+  if (!provider.configured) return;
+  const sendFrom = await getResendFrom();
+  if (!sendFrom) return;
+  const base = env.appUrl.replace(/\/$/, "");
+  const link = opts.opportunityId ? `${base}/opportunities/${opts.opportunityId}` : `${base}/messages`;
+  const who = opts.company || opts.from;
+  const bodyHtml = toSafeEmailHtml(opts.body || "");
+  const html = `<div dir="rtl" style="font-family:Tajawal,Arial,sans-serif;color:#1f2933">
+    <p style="margin:0 0 6px"><strong>ردّ وارد من ${esc(who)}</strong> — ${esc(REPLY_CLASS_LABEL[opts.replyClass])}</p>
+    <p style="margin:0 0 12px;color:#64748b" dir="ltr">${esc(opts.from)}</p>
+    <div style="border-right:3px solid #4f46e5;padding:4px 12px;color:#334155">${bodyHtml}</div>
+    <p style="margin:14px 0 0"><a href="${link}" style="color:#4f46e5">فتح الفرصة في المنصة ←</a></p>
+  </div>`;
+  await provider
+    .send({
+      to,
+      from: sendFrom,
+      subject: `↩️ رد (${REPLY_CLASS_LABEL[opts.replyClass]}) من ${who}: ${opts.subject || "(بلا موضوع)"}`,
+      html,
+      text: htmlToPlainText(bodyHtml),
+      replyTo: opts.from,
+    })
+    .catch(() => {});
 }
 
 export async function getInboundEmails(take = 50) {

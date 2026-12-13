@@ -183,7 +183,16 @@ export default async function SettingsPage() {
                   <Input name="replyTo" defaultValue={rs.replyTo ?? ""} dir="ltr" placeholder="sales@nx.sa" disabled={!!env.resendReplyTo} className="text-xs" />
                   {env.resendReplyTo ? <p className="text-[11px] text-muted-foreground">مضبوط من RESEND_REPLY_TO.</p> : null}
                 </div>
-                <Button type="submit" size="sm" variant="secondary" disabled={!!env.resendFrom && !!env.resendReplyTo}>حفظ</Button>
+                <div className="space-y-1">
+                  <label className="text-xs text-muted-foreground">نطاق استقبال الردود — نطاق فرعي بسجلات MX في Resend</label>
+                  <Input name="replyDomain" defaultValue={(rs as any).replyDomain ?? ""} dir="ltr" placeholder="reply.nx.sa" className="text-xs" />
+                  <p className="text-[11px] text-muted-foreground">عند ضبطه، كل رسالة تحصل على عنوان ردّ فريد <code className="font-mono">r-…@{(rs as any).replyDomain || "reply.nx.sa"}</code> يربط الردّ بالفرصة.</p>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs text-muted-foreground">توجيه نسخة من كل ردّ إلى (بريد المؤسس)</label>
+                  <Input name="forwardEmail" defaultValue={(rs as any).forwardEmail ?? ""} dir="ltr" placeholder="founder@nx.sa" className="text-xs" />
+                </div>
+                <Button type="submit" size="sm" variant="secondary">حفظ</Button>
               </form>
               <p className="text-xs text-muted-foreground leading-relaxed border-t border-border pt-2.5">
                 المفتاح يُضبط عبر <code className="font-mono">RESEND_API_KEY</code> في البيئة (سرّي، لا يُدار من هنا).

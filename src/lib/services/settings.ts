@@ -71,6 +71,21 @@ export async function getResendReplyTo(): Promise<string> {
   return String(rs.replyTo ?? "");
 }
 
+/** Inbound reply subdomain (e.g. reply.nx.sa). When set, each outbound email gets a
+ *  unique signed Reply-To on it so replies resolve to their exact message. */
+export async function getReplyDomain(): Promise<string> {
+  const s = await getSettings();
+  const rs = (s.resendSettings as Record<string, unknown>) || {};
+  return String(rs.replyDomain ?? "").trim().replace(/^@/, "");
+}
+
+/** Address the founder also wants every reply forwarded to (so nothing is missed). */
+export async function getFounderForwardEmail(): Promise<string> {
+  const s = await getSettings();
+  const rs = (s.resendSettings as Record<string, unknown>) || {};
+  return String(rs.forwardEmail ?? "").trim();
+}
+
 export type EmailSignature = {
   enabled: boolean;
   closing: string;
