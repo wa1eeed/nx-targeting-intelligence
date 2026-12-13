@@ -18,6 +18,8 @@ export async function checkEligibility(opts: {
   toEmail: string;
   contactId?: string | null;
   campaignId?: string | null;
+  opportunityId?: string | null;
+  companyId?: string | null;
 }): Promise<Eligibility> {
   const reasons: string[] = [];
   const email = opts.toEmail.trim().toLowerCase();
@@ -28,6 +30,19 @@ export async function checkEligibility(opts: {
 
   const suppressed = await prisma.suppression.findUnique({ where: { email } });
   if (suppressed) reasons.push("suppressed");
+
+  // Manual outreach stop — on the opportunity or company-wide. One source of truth,
+  // checked here so every send path (manual queue, journey, initial) is blocked.
+  if (opts.opportunityId) {
+    const opp = await prisma.opportunity.findUnique({
+      where: { id: opts.opportunityId },
+      select: { outreachStoppedAt: true, companyId: true, company: { select: { outreachStoppedAt: true } } },
+    });
+    if (opp?.outreachStoppedAt || opp?.company?.outreachStoppedAt) reasons.push("outreach_stopped");
+  } else if (opts.companyId) {
+    const company = await prisma.company.findUnique({ where: { id: opts.companyId }, select: { outreachStoppedAt: true } });
+    if (company?.outreachStoppedAt) reasons.push("outreach_stopped");
+  }
 
   if (opts.contactId) {
     const contact = await prisma.contact.findUnique({ where: { id: opts.contactId } });
@@ -333,6 +348,8 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     toEmail: email.toEmail,
     contactId: email.contactId,
     campaignId: email.campaignId,
+    opportunityId: email.opportunityId,
+    companyId: email.companyId,
   });
   if (!elig.eligible) {
     return { ok: false as const, error: "ineligible", reasons: elig.reasons };

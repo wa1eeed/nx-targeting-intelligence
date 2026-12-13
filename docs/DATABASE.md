@@ -53,7 +53,8 @@ A discovered organization. Identity (`nameAr`, `nameEn`, `sector`, `activity`,
 `phone`, `mobile`, `whatsapp`, plus `contactEmails` / `contactPhones` / `socialLinks`
 JSON, `mapsUrl`), discovery (`discoverySource`, `discoveredAt`), AI assessment
 (`claudeAnalysis`, `fitScore`, `fitRating`, `qualification` JSON), provenance
-(`dataSources`, `dataCompleteness` 0–100), and lifecycle (`archived`, `archivedReason`).
+(`dataSources`, `dataCompleteness` 0–100), lifecycle (`archived`, `archivedReason`), and
+a company-wide outreach stop (`outreachStoppedAt`/`outreachStoppedReason`/`outreachStoppedBy`).
 Relations: `contacts`, `opportunities`, `emails`, `activities`, `campaigns`.
 Indexed on `fitRating`, `country`, `sector`, `archived`.
 
@@ -66,8 +67,10 @@ A person at a company. Identity + per-channel eligibility
 A qualified need derived from a company, optionally tied to a campaign. Fields:
 `need`, `targetingReason`, `evidence` JSON, `qualificationScore`, `confidence`,
 `product`, `outreachStrategy`, `estimatedValue` / `currency` (default `SAR`),
-`status`, `priority`, `nextAction`, `followupAt`, `outcomeReason`, and
-`journeyStatus` (`active` / `stopped` / `done`). Relations: `emails`, `tasks`,
+`status`, `priority`, `nextAction`, `followupAt`, `outcomeReason`,
+`journeyStatus` (`active` / `stopped` / `done`), and a manual outreach stop
+(`outreachStoppedAt` / `outreachStoppedReason` / `outreachStoppedBy`). Relations:
+`emails`, `tasks`,
 `activities`. Indexed on `companyId`, `campaignId`, `status`, `priority`, `followupAt`.
 
 ### `Activity`

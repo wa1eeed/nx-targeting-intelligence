@@ -356,9 +356,11 @@ export async function runJourneyStep(
     include: { company: true, campaign: true },
   });
   if (!opp || !opp.campaign) return { ok: false, error: "not_found" };
-  // Paused campaign: leave the step pending (do not execute, do not create a
-  // draft). It will run on the next cron tick after the campaign resumes.
+  // Paused campaign OR a manual outreach stop (on the opportunity or its company):
+  // leave the step pending (do not execute, do not create a draft). It runs on the
+  // next cron tick after the campaign resumes / the stop is lifted.
   if (isCampaignSendingPaused(opp.campaign)) return { ok: false, skipped: true };
+  if (opp.outreachStoppedAt || (opp.company as any)?.outreachStoppedAt) return { ok: false, skipped: true };
   const journey = parseJourney(opp.campaign.journey);
   const step = journey.steps?.find((s) => s.id === stepId);
   if (!step) return { ok: false, error: "step_not_found" };

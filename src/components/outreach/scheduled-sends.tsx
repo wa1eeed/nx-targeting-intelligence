@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/page-header";
 import { Countdown } from "@/components/ui/countdown";
 import { Timestamp } from "@/components/ui/timestamp";
 import { MessagePreview } from "@/app/(app)/messages/message-preview";
+import { OutreachControl } from "@/components/outreach/outreach-control";
 import { renderEmailHtml } from "@/lib/services/emails";
 import { applyMergeTags } from "@/lib/merge-tags";
 import { triggeredByLabel, type ScheduledSend } from "@/lib/services/outreach-journey";
@@ -121,6 +122,7 @@ export function ScheduledSends({
                   </Button>
                 </form>
               ) : null}
+              <OutreachControl opportunityId={s.opportunityId} stop={s.stop} compact />
             </div>
           </div>
         );

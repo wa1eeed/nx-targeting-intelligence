@@ -41,6 +41,7 @@ import { EmailJourneyPanel } from "@/components/outreach/email-journey-panel";
 import { WhatsAppPanel } from "@/components/outreach/whatsapp-panel";
 import { WhatsAppFromEmail } from "@/components/outreach/whatsapp-from-email";
 import { buildWhatsappVariants } from "@/lib/services/whatsapp";
+import { OutreachControl, type OutreachStop } from "@/components/outreach/outreach-control";
 
 export const dynamic = "force-dynamic";
 
@@ -145,10 +146,20 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         ) : null}
       </div>
 
-      {/* Quick status changer — one-click pipeline move */}
+      {/* Quick status changer + outreach stop/resume */}
       <div className="flex items-center gap-2 flex-wrap mb-6">
         <span className="text-[11px] font-semibold text-muted-foreground">الحالة:</span>
         <QuickStatus opportunityId={o.id} current={o.status} />
+        <span className="ms-auto">
+          {(() => {
+            const stop: OutreachStop = (o.company as any)?.outreachStoppedAt
+              ? { reason: (o.company as any).outreachStoppedReason, at: (o.company as any).outreachStoppedAt, by: (o.company as any).outreachStoppedBy, scope: "company" }
+              : (o as any).outreachStoppedAt
+                ? { reason: (o as any).outreachStoppedReason, at: (o as any).outreachStoppedAt, by: (o as any).outreachStoppedBy, scope: "opportunity" }
+                : null;
+            return <OutreachControl opportunityId={o.id} stop={stop} />;
+          })()}
+        </span>
       </div>
 
       {/* Quick stats */}

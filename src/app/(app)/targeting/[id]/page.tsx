@@ -50,6 +50,7 @@ import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
 import { applyMergeTags, type MergeContext } from "@/lib/merge-tags";
 import { getScheduledSends } from "@/lib/services/outreach-journey";
 import { ScheduledSends } from "@/components/outreach/scheduled-sends";
+import { OutreachControl } from "@/components/outreach/outreach-control";
 import { AddContact } from "./add-contact";
 import { AddOpportunity } from "./add-opportunity";
 import { QualificationBar } from "@/components/qualification-bar";
@@ -256,6 +257,14 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             </div>
           );
         })}
+      </div>
+
+      {/* Company-wide outreach stop/resume */}
+      <div className="mb-5 flex items-center gap-2 flex-wrap">
+        <OutreachControl
+          companyId={c.id}
+          stop={(c as any).outreachStoppedAt ? { reason: (c as any).outreachStoppedReason, at: (c as any).outreachStoppedAt, by: (c as any).outreachStoppedBy, scope: "company" } : null}
+        />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">

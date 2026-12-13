@@ -7,6 +7,14 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
 ### Added
+- **Manual outreach stop/resume from one control, everywhere.** A stop button with a
+  reason (replied / requested-stop / phone-follow-up / other) and scope (this
+  opportunity, or all the company's campaigns) on the opportunity page, the company
+  profile, and the scheduled-sends (auto-send) rows. One source of truth — fields on the
+  opportunity and company — read by the send gate (`checkEligibility` → `outreach_stopped`)
+  and every screen, so a stop anywhere shows everywhere and blocks all sending. Resume
+  doesn't send immediately; it clears the stop so the next step reschedules. Every
+  stop/resume is on the opportunity timeline and the audit log.
 - **HTML emails are sanitized and sent two-part.** A shared allowlist sanitizer
   (`src/lib/sanitize-html.ts`) cleans any HTML body (keeps `p/br/div/span/a/strong/
   ul/li/h1-3` + `dir/style/href`, drops scripts, event handlers, and unsafe URLs);

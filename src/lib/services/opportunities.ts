@@ -1,7 +1,115 @@
 import { prisma } from "@/lib/prisma";
 import type { OperationSource, Prisma } from "@prisma/client";
 import { logActivity } from "./activity";
+import { logOperation } from "./logger";
 import { hasContactMethod } from "./companies";
+
+export type StopReason = "replied" | "requested_stop" | "phone_followup" | "other";
+export type StopScope = "opportunity" | "company";
+export const STOP_REASON_LABEL: Record<StopReason, string> = {
+  replied: "ردّت",
+  requested_stop: "طلبت التوقف",
+  phone_followup: "تواصل هاتفي جارٍ",
+  other: "أخرى",
+};
+
+/** Manual outreach stop — blocks every send for this opportunity (or the whole
+ *  company). One source of truth: fields on the opportunity and/or company that the
+ *  send gate and every screen read. Also halts the marketing journey. */
+export async function stopOutreach(opts: {
+  opportunityId: string;
+  reason: StopReason;
+  scope: StopScope;
+  by?: string | null;
+}) {
+  const opp = await prisma.opportunity.findUnique({
+    where: { id: opts.opportunityId },
+    select: { id: true, companyId: true, company: { select: { nameAr: true, nameEn: true } } },
+  });
+  if (!opp) throw new Error("not_found");
+  const now = new Date();
+  const label = STOP_REASON_LABEL[opts.reason];
+  if (opts.scope === "company" && opp.companyId) {
+    await prisma.company.update({
+      where: { id: opp.companyId },
+      data: { outreachStoppedAt: now, outreachStoppedReason: opts.reason, outreachStoppedBy: opts.by ?? null },
+    });
+    // Halt the journey for every active opportunity of this company.
+    await prisma.opportunity.updateMany({
+      where: { companyId: opp.companyId, journeyStatus: "active" },
+      data: { journeyStatus: "stopped" },
+    });
+  } else {
+    await prisma.opportunity.update({
+      where: { id: opp.id },
+      data: { outreachStoppedAt: now, outreachStoppedReason: opts.reason, outreachStoppedBy: opts.by ?? null, journeyStatus: "stopped" },
+    });
+  }
+  await logActivity({
+    type: "followup",
+    summary: `أُوقف الإرسال (${opts.scope === "company" ? "كل حملات الشركة" : "هذه الفرصة"}) — ${label}`,
+    opportunityId: opp.id,
+    companyId: opp.companyId,
+    source: "ui",
+  }).catch(() => {});
+  await logOperation({
+    tool: "ui.stop_outreach",
+    source: "ui",
+    summary: `${opts.by ?? "مستخدم"} أوقف الإرسال (${opts.scope}) — ${label} — ${opp.company?.nameAr || opp.company?.nameEn || opp.companyId}`,
+  }).catch(() => {});
+}
+
+/** Company-wide stop, started from the company profile (no opportunity context). */
+export async function stopCompanyOutreach(companyId: string, reason: StopReason, by?: string | null) {
+  const now = new Date();
+  await prisma.company.update({
+    where: { id: companyId },
+    data: { outreachStoppedAt: now, outreachStoppedReason: reason, outreachStoppedBy: by ?? null },
+  });
+  await prisma.opportunity.updateMany({ where: { companyId, journeyStatus: "active" }, data: { journeyStatus: "stopped" } });
+  await logActivity({ type: "followup", summary: `أُوقف الإرسال (كل حملات الشركة) — ${STOP_REASON_LABEL[reason]}`, companyId, source: "ui" }).catch(() => {});
+  await logOperation({ tool: "ui.stop_outreach", source: "ui", summary: `${by ?? "مستخدم"} أوقف إرسال الشركة — ${STOP_REASON_LABEL[reason]} (${companyId})` }).catch(() => {});
+}
+
+export async function resumeCompanyOutreach(companyId: string, by?: string | null) {
+  await prisma.company.update({
+    where: { id: companyId },
+    data: { outreachStoppedAt: null, outreachStoppedReason: null, outreachStoppedBy: null },
+  });
+  await prisma.opportunity.updateMany({
+    where: { companyId, journeyStatus: "stopped", status: { notIn: ["Won", "Lost", "Replied"] } },
+    data: { journeyStatus: "active" },
+  });
+  await logActivity({ type: "followup", summary: "استُؤنف الإرسال (كل حملات الشركة)", companyId, source: "ui" }).catch(() => {});
+  await logOperation({ tool: "ui.resume_outreach", source: "ui", summary: `${by ?? "مستخدم"} استأنف إرسال الشركة (${companyId})` }).catch(() => {});
+}
+
+/** Resume outreach. Does not send immediately — clears the stop so the next journey
+ *  step is rescheduled within the sending window on the next tick. */
+export async function resumeOutreach(opts: { opportunityId: string; scope: StopScope; by?: string | null }) {
+  const opp = await prisma.opportunity.findUnique({
+    where: { id: opts.opportunityId },
+    select: { id: true, companyId: true },
+  });
+  if (!opp) throw new Error("not_found");
+  if (opts.scope === "company" && opp.companyId) {
+    await prisma.company.update({
+      where: { id: opp.companyId },
+      data: { outreachStoppedAt: null, outreachStoppedReason: null, outreachStoppedBy: null },
+    });
+    await prisma.opportunity.updateMany({
+      where: { companyId: opp.companyId, journeyStatus: "stopped", status: { notIn: ["Won", "Lost", "Replied"] } },
+      data: { journeyStatus: "active" },
+    });
+  } else {
+    await prisma.opportunity.update({
+      where: { id: opp.id },
+      data: { outreachStoppedAt: null, outreachStoppedReason: null, outreachStoppedBy: null, journeyStatus: "active" },
+    });
+  }
+  await logActivity({ type: "followup", summary: `استُؤنف الإرسال (${opts.scope === "company" ? "كل حملات الشركة" : "هذه الفرصة"})`, opportunityId: opp.id, companyId: opp.companyId, source: "ui" }).catch(() => {});
+  await logOperation({ tool: "ui.resume_outreach", source: "ui", summary: `${opts.by ?? "مستخدم"} استأنف الإرسال (${opts.scope}) — ${opp.id}` }).catch(() => {});
+}
 
 export type OpportunityInput = Partial<{
   id: string;

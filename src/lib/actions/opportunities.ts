@@ -2,12 +2,56 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { upsertOpportunity, deleteOpportunity } from "@/lib/services/opportunities";
+import { upsertOpportunity, deleteOpportunity, stopOutreach, resumeOutreach, stopCompanyOutreach, resumeCompanyOutreach, type StopReason, type StopScope } from "@/lib/services/opportunities";
 import { createTask } from "@/lib/services/tasks";
 import { logActivity } from "@/lib/services/activity";
 import { logOperation } from "@/lib/services/logger";
 import { setFlash } from "@/lib/flash";
+import { getSession } from "@/lib/auth";
 import type { TaskType } from "@prisma/client";
+
+function revalidateOutreach(companyId?: string | null) {
+  revalidatePath("/opportunities");
+  revalidatePath("/messages");
+  revalidatePath("/followups");
+  if (companyId) revalidatePath(`/targeting/${companyId}`);
+}
+
+export async function stopOutreachAction(opportunityId: string, reason: StopReason, scope: StopScope) {
+  if (!opportunityId) return;
+  const by = (await getSession())?.email;
+  await stopOutreach({ opportunityId, reason, scope, by });
+  const opp = await prisma.opportunity.findUnique({ where: { id: opportunityId }, select: { companyId: true } });
+  setFlash("أُوقف الإرسال", "info");
+  revalidatePath(`/opportunities/${opportunityId}`);
+  revalidateOutreach(opp?.companyId);
+}
+
+export async function resumeOutreachAction(opportunityId: string, scope: StopScope) {
+  if (!opportunityId) return;
+  const by = (await getSession())?.email;
+  await resumeOutreach({ opportunityId, scope, by });
+  const opp = await prisma.opportunity.findUnique({ where: { id: opportunityId }, select: { companyId: true } });
+  setFlash("استُؤنف الإرسال", "success");
+  revalidatePath(`/opportunities/${opportunityId}`);
+  revalidateOutreach(opp?.companyId);
+}
+
+export async function stopCompanyOutreachAction(companyId: string, reason: StopReason) {
+  if (!companyId) return;
+  const by = (await getSession())?.email;
+  await stopCompanyOutreach(companyId, reason, by);
+  setFlash("أُوقف إرسال الشركة", "info");
+  revalidateOutreach(companyId);
+}
+
+export async function resumeCompanyOutreachAction(companyId: string) {
+  if (!companyId) return;
+  const by = (await getSession())?.email;
+  await resumeCompanyOutreach(companyId, by);
+  setFlash("استُؤنف إرسال الشركة", "success");
+  revalidateOutreach(companyId);
+}
 
 const str = (fd: FormData, k: string) => {
   const v = String(fd.get(k) ?? "").trim();

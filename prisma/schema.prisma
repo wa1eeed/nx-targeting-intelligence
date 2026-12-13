@@ -261,6 +261,12 @@ model Company {
   archived        Boolean  @default(false)
   archivedReason  String?
 
+  // Company-wide outreach stop (scope = "all campaigns"): blocks every send to this
+  // company's opportunities. Single source of truth read by the send gate and every UI.
+  outreachStoppedAt     DateTime?
+  outreachStoppedReason String?
+  outreachStoppedBy     String?
+
   contacts        Contact[]
   opportunities   Opportunity[]
   emails          EmailMessage[]
@@ -344,6 +350,12 @@ model Opportunity {
   // for journey steps), "stopped" (replied / bounced / complained / Won / Lost),
   // or "done" (all steps exhausted). Prevents re-targeting people who replied.
   journeyStatus      String   @default("active")
+
+  // Manual outreach stop (scope = "this opportunity"): blocks every send for this
+  // opportunity, with the reason/who/when. Read by the send gate and every UI screen.
+  outreachStoppedAt     DateTime?
+  outreachStoppedReason String?
+  outreachStoppedBy     String?
 
   emails             EmailMessage[]
   tasks              Task[]

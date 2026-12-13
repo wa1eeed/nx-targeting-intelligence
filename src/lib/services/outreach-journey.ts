@@ -27,6 +27,7 @@ export type ScheduledSend = {
   need: string;
   campaign: string | null;
   campaignId: string | null;
+  stop: { reason?: string | null; at?: Date | string | null; by?: string | null; scope: "opportunity" | "company" } | null;
 };
 
 const TRIGGER_AR: Record<string, string> = {
@@ -46,6 +47,9 @@ type OppForSend = {
   need: string | null;
   companyId: string | null;
   campaignId: string | null;
+  outreachStoppedAt?: Date | null;
+  outreachStoppedReason?: string | null;
+  outreachStoppedBy?: string | null;
   company: {
     nameAr?: string | null;
     nameEn?: string | null;
@@ -53,6 +57,9 @@ type OppForSend = {
     salesEmail?: string | null;
     procurementEmail?: string | null;
     adminEmail?: string | null;
+    outreachStoppedAt?: Date | null;
+    outreachStoppedReason?: string | null;
+    outreachStoppedBy?: string | null;
   } | null;
   campaign: { name?: string | null; defaultMedia?: unknown; defaultAttachments?: unknown; journey?: unknown } | null;
 };
@@ -97,6 +104,11 @@ function resolveScheduledSend(
     need: opp?.need || "—",
     campaign: opp?.campaign?.name ?? null,
     campaignId: opp?.campaignId ?? null,
+    stop: opp?.company?.outreachStoppedAt
+      ? { reason: opp.company.outreachStoppedReason, at: opp.company.outreachStoppedAt, by: opp.company.outreachStoppedBy, scope: "company" }
+      : opp?.outreachStoppedAt
+        ? { reason: opp.outreachStoppedReason, at: opp.outreachStoppedAt, by: opp.outreachStoppedBy, scope: "opportunity" }
+        : null,
   };
 }
 
