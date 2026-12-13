@@ -64,7 +64,10 @@ and an action (`auto_send` or `queue`).
   worker calls `/api/cron/journey` every 60s; the app executes any actions that are
   due. This is what powers the live countdown shown in the UI.
 - An opportunity's `journeyStatus` (`active` / `stopped` / `done`) prevents re-targeting
-  someone who replied, bounced, complained, or was marked Won/Lost.
+  someone who replied, bounced, complained, or was marked Won/Lost. When the journey
+  stops, `stopJourney` **cancels every pending `JourneyAction`** for that opportunity and
+  the runner skips any non-active opportunity — so a reply cancels the customer's
+  already-scheduled follow-ups instead of letting them send.
 
 ## Authentication
 

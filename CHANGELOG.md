@@ -43,6 +43,11 @@ semver tags, so entries are grouped by date.
   an **edit/preview toggle** that renders the formatted message instead of raw tags.
 
 ### Fixed
+- **A customer reply now cancels their scheduled follow-ups.** `stopJourney` cancels
+  every pending `JourneyAction` for the opportunity (not just flipping its status), and
+  the journey runner skips any opportunity whose journey is no longer active — so once a
+  customer replies (or the opportunity is closed/stopped), the queued automated messages
+  do not go out. The journey existed only to chase a reply.
 - **Pausing a campaign now stops all sending.** A non-active status (Paused / Archived /
   Draft) blocks outreach just like the `sendingPaused` switch — checked in
   `checkEligibility` at send time, so a message scheduled before the pause is still

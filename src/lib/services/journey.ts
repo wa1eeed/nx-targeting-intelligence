@@ -82,9 +82,15 @@ export async function stopJourney(opportunityId: string | null | undefined, reas
   await prisma.opportunity
     .update({ where: { id: opportunityId }, data: { journeyStatus: "stopped" } })
     .catch(() => {});
+  // Cancel every follow-up still scheduled for this opportunity — the journey existed
+  // only to chase a reply; once the customer answered (or we stopped), the queued
+  // automated messages must not go out.
+  const cancelled = await prisma.journeyAction
+    .updateMany({ where: { opportunityId, status: "pending" }, data: { status: "cancelled" } })
+    .catch(() => ({ count: 0 }));
   await logActivity({
     type: "followup",
-    summary: `توقّف مسار التسويق: ${reason}`,
+    summary: `توقّف مسار التسويق: ${reason}${cancelled.count ? ` — أُلغيت ${cancelled.count} رسالة مجدولة` : ""}`,
     opportunityId,
     source: "system",
   }).catch(() => {});
@@ -236,11 +242,11 @@ export async function runDueJourney(): Promise<{ scheduled: number; timeDue: num
   });
   for (const a of dueActions) {
     const res = await runJourneyStep(a.opportunityId, a.stepId).catch(() => ({ ok: false }) as any);
-    // A paused campaign leaves the action pending — do not consume it.
+    // A paused campaign / outreach stop leaves the action pending — do not consume it.
     if ((res as any).skipped) continue;
-    await prisma.journeyAction
-      .update({ where: { id: a.id }, data: { status: res.ok ? "done" : "failed" } })
-      .catch(() => {});
+    // Journey no longer active (replied / closed / stopped) → cancel the action.
+    const status = (res as any).cancelled ? "cancelled" : res.ok ? "done" : "failed";
+    await prisma.journeyAction.update({ where: { id: a.id }, data: { status } }).catch(() => {});
     if (res.ok) executed++;
   }
 
@@ -350,12 +356,15 @@ export function isCampaignSendingPaused(campaign?: { status?: string; sendingPau
 export async function runJourneyStep(
   opportunityId: string,
   stepId: string,
-): Promise<{ ok: boolean; error?: string; skipped?: boolean }> {
+): Promise<{ ok: boolean; error?: string; skipped?: boolean; cancelled?: boolean }> {
   const opp = await prisma.opportunity.findUnique({
     where: { id: opportunityId },
     include: { company: true, campaign: true },
   });
   if (!opp || !opp.campaign) return { ok: false, error: "not_found" };
+  // The journey is no longer active for this opportunity (customer replied, deal
+  // closed, or it was stopped) — cancel the step so no follow-up goes out.
+  if (opp.journeyStatus !== "active") return { ok: false, cancelled: true };
   // Paused campaign OR a manual outreach stop (on the opportunity or its company):
   // leave the step pending (do not execute, do not create a draft). It runs on the
   // next cron tick after the campaign resumes / the stop is lifted.
