@@ -22,8 +22,9 @@ setup is complete.
 ## Targeting
 
 ### Companies — `/targeting`
-The company directory with tabs (**All / Qualified / ناقصة التواصل / Archived**) and
-live counts — the "ناقصة التواصل" tab is the enrichment queue of active companies with
+A responsive **card grid** (letter avatar, fit badge, source, filled/empty channel chips,
+opportunity count, hover archive/edit/delete, and a data-completeness strip on each card's
+bottom edge) with tabs (**All / Qualified / ناقصة التواصل / Archived**) and live counts — the "ناقصة التواصل" tab is the enrichment queue of active companies with
 no contact channel at all (no email/phone/WhatsApp), which leave it automatically once a
 channel is added;
 filters for sector + city (deduplicated from real data), fit, and sort; each row shows

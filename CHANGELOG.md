@@ -15,6 +15,12 @@ semver tags, so entries are grouped by date.
 - **Card system polish.** Cards gain a subtle "lit-from-above" top highlight and a
   refined hover lift (tinted shadow + primary-tinted border); `Card` now takes an
   `interactive` prop. Propagates across every page.
+- **Companies as a premium card grid.** The company directory is now a responsive card
+  grid (letter avatar, fit badge, source, filled/empty channel chips, opportunity count,
+  hover actions, and a data-completeness strip along each card's bottom edge) instead of
+  flat rows, no longer nested inside an outer card.
+- **Campaign detail hero.** A gradient hero (sheen + glow, glass icon chip, white-tinted
+  status/priority/mode chips, objective) replaces the plain title row.
 - **Composed empty states + glossy headers.** Empty states now have a soft spotlight and
   concentric rings around the icon for an intentional "getting-started" feel; page-header
   gradient icon chips get a subtle sheen. Both propagate app-wide.
