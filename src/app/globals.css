@@ -198,7 +198,27 @@
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
   }
+
+  /* Staggered entry: direct children cascade in rather than mounting all at once. */
+  .stagger > * { animation: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .stagger > *:nth-child(1) { animation-delay: 0.03s; }
+  .stagger > *:nth-child(2) { animation-delay: 0.07s; }
+  .stagger > *:nth-child(3) { animation-delay: 0.11s; }
+  .stagger > *:nth-child(4) { animation-delay: 0.15s; }
+  .stagger > *:nth-child(5) { animation-delay: 0.19s; }
+  .stagger > *:nth-child(6) { animation-delay: 0.23s; }
+  .stagger > *:nth-child(7) { animation-delay: 0.27s; }
+  .stagger > *:nth-child(8) { animation-delay: 0.31s; }
 }
+
+/* Elegant, visible keyboard focus ring everywhere (accessibility + polish). Mouse
+   clicks stay clean; only keyboard focus shows the ring. */
+:focus-visible {
+  outline: 2px solid hsl(var(--primary) / 0.6);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+:focus:not(:focus-visible) { outline: none; }
 
 /* Keep app chrome above the grain layer */
 #app-shell, main { position: relative; z-index: 1; }

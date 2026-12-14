@@ -156,7 +156,7 @@ export default async function OpportunitiesPage({
 
       {/* Rows */}
       {rows.length ? (
-        <div className="space-y-2">
+        <div className="space-y-2 stagger">
           {rows.map(({ o, timing, rec }) => (
             <div
               key={o.id}

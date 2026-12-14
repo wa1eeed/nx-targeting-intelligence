@@ -84,7 +84,7 @@ export function TargetingList({
       </label>
 
       {/* Card grid */}
-      <div className="grid grid-cols-1 gap-3 pb-2 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 pb-2 sm:grid-cols-2 xl:grid-cols-3 stagger">
         {companies.map((c) => {
           const name = c.nameAr || c.nameEn || "—";
           const isSel = selected.has(c.id);

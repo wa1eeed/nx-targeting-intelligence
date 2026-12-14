@@ -27,6 +27,12 @@ semver tags, so entries are grouped by date.
   (`NX Solutions <r-…@server.nx.sa>`) so customers see a name, not the raw token.
 
 ### Changed
+- **Design polish: accessible focus + staggered motion.** Added an elegant keyboard
+  `:focus-visible` ring across the whole app (mouse clicks stay clean), and a `.stagger`
+  utility so list/grid items cascade in on load instead of mounting at once — applied to
+  the opportunities list and the companies grid. Builds on the existing design system
+  (grain, glass, gradient, sheen, tinted shadows, thin scrollbars) rather than piling on
+  effects.
 - **360° cross-linking + inbox dedupe.** The message queue no longer duplicates the inbox —
   the "الردود الواردة" list became a single compact link to `/inbox` (with a count), so
   replies have one home. Entity names are now consistent deep links: a company's campaigns
