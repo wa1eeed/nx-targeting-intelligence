@@ -1,0 +1,139 @@
+import { prisma } from "@/lib/prisma";
+import type { OpportunityStatus } from "@prisma/client";
+import { getSendingHealth } from "./emails";
+import { timeAgo } from "@/lib/utils";
+
+const ACTIVE_STATUSES: OpportunityStatus[] = ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"];
+
+export type NotifItem = { title: string; subtitle?: string; href: string; ago?: string };
+export type NotifGroup = {
+  key: string;
+  label: string;
+  icon: "inbox" | "draft" | "clock" | "send" | "alert";
+  tone: "emerald" | "primary" | "amber" | "sky" | "destructive";
+  href: string;
+  count: number;
+  items: NotifItem[];
+};
+
+/** Aggregates everything that needs the operator's attention into one actionable feed:
+ *  new customer replies, drafts awaiting approval, follow-ups due now, imminent automated
+ *  sends, and sending-health alerts. Each item deep-links to where it's handled. The badge
+ *  reflects real pending work and shrinks as you act on it — no "mark read" needed. */
+export async function getNotifications(): Promise<{ groups: NotifGroup[]; total: number }> {
+  const now = new Date();
+  const soon = new Date(now.getTime() + 2 * 3600 * 1000);
+  const recentSince = new Date(now.getTime() - 3 * 86400000);
+
+  const [replyRows, replyCount, draftRows, draftCount, followupRows, followupCount, scheduledSoon, health] = await Promise.all([
+    prisma.emailMessage.findMany({
+      where: { direction: "Inbound", receivedAt: { gte: recentSince } },
+      orderBy: { receivedAt: "desc" },
+      take: 4,
+      include: { company: true, opportunity: { select: { id: true } } },
+    }),
+    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: recentSince } } }),
+    prisma.emailMessage.findMany({
+      where: { direction: "Outbound", status: "Draft" },
+      orderBy: { createdAt: "desc" },
+      take: 4,
+      include: { company: true },
+    }),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Draft" } }),
+    prisma.opportunity.findMany({
+      where: { status: { in: ACTIVE_STATUSES }, followupAt: { not: null, lte: now } },
+      orderBy: { followupAt: "asc" },
+      take: 4,
+      include: { company: true },
+    }),
+    prisma.opportunity.count({ where: { status: { in: ACTIVE_STATUSES }, followupAt: { not: null, lte: now } } }),
+    prisma.journeyAction.count({ where: { status: "pending", dueAt: { lte: soon } } }),
+    getSendingHealth(),
+  ]);
+
+  const groups: NotifGroup[] = [];
+
+  if (replyCount > 0) {
+    groups.push({
+      key: "replies",
+      label: "ردود العملاء",
+      icon: "inbox",
+      tone: "emerald",
+      href: "/inbox",
+      count: replyCount,
+      items: replyRows.map((r) => ({
+        title: r.subject || "(بلا موضوع)",
+        subtitle: r.company?.nameAr || r.company?.nameEn || r.fromEmail || undefined,
+        href: r.opportunityId ? `/opportunities/${r.opportunityId}` : "/inbox",
+        ago: r.receivedAt ? timeAgo(r.receivedAt) : undefined,
+      })),
+    });
+  }
+
+  if (draftCount > 0) {
+    groups.push({
+      key: "drafts",
+      label: "مسودات بانتظار الاعتماد",
+      icon: "draft",
+      tone: "primary",
+      href: "/messages",
+      count: draftCount,
+      items: draftRows.map((d) => ({
+        title: d.subject || "(بلا موضوع)",
+        subtitle: d.company?.nameAr || d.company?.nameEn || d.toEmail,
+        href: d.opportunityId ? `/opportunities/${d.opportunityId}` : "/messages",
+        ago: timeAgo(d.createdAt),
+      })),
+    });
+  }
+
+  if (followupCount > 0) {
+    groups.push({
+      key: "followups",
+      label: "متابعات مستحقّة",
+      icon: "clock",
+      tone: "amber",
+      href: "/followups",
+      count: followupCount,
+      items: followupRows.map((o) => ({
+        title: o.company?.nameAr || o.company?.nameEn || o.need,
+        subtitle: o.need,
+        href: `/opportunities/${o.id}`,
+        ago: o.followupAt ? timeAgo(o.followupAt) : undefined,
+      })),
+    });
+  }
+
+  if (scheduledSoon > 0) {
+    groups.push({
+      key: "scheduled",
+      label: "إرسال آلي وشيك (خلال ساعتين)",
+      icon: "send",
+      tone: "sky",
+      href: "/messages?view=scheduled",
+      count: scheduledSoon,
+      items: [],
+    });
+  }
+
+  if (health.bounceLevel !== "ok" || health.complaintLevel !== "ok") {
+    groups.push({
+      key: "health",
+      label: "تنبيه صحة الإرسال",
+      icon: "alert",
+      tone: "destructive",
+      href: "/messages",
+      count: 1,
+      items: [
+        {
+          title: "ارتفاع الارتداد أو الشكاوى",
+          subtitle: `ارتداد ${health.bounceRate}٪ · شكاوى ${health.complaintRate}٪ — راجِع جودة القوائم والمحتوى`,
+          href: "/messages",
+        },
+      ],
+    });
+  }
+
+  const total = replyCount + draftCount + followupCount + (health.bounceLevel !== "ok" || health.complaintLevel !== "ok" ? 1 : 0);
+  return { groups, total };
+}

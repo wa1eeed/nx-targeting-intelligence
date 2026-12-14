@@ -34,6 +34,12 @@ semver tags, so entries are grouped by date.
   Opportunity ↔ Campaign ↔ Messages are one click apart from anywhere.
 
 ### Added
+- **Notification center.** A bell in the top bar with a live count opens a detailed,
+  actionable panel grouping everything that needs attention — new customer replies, drafts
+  awaiting approval, follow-ups due now, imminent automated sends (within 2h), and
+  sending-health alerts. Each group and item deep-links to where it's handled; the badge
+  reflects real pending work and shrinks as you act on it (no "mark read" to manage).
+  `src/lib/services/notifications.ts` + `NotificationBell`.
 - **Pagination across the long lists.** Companies, opportunities, the message queue, and
   the inbox now paginate (URL-driven `page`, preserving the active filters) instead of
   capping at 100 — with a shared RTL-aware `Pagination` component (page window + "from–to

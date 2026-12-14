@@ -11,6 +11,15 @@ integrations, business knowledge (the `SettingsForm` Claude reads), the layered 
 library, sending & replies (Resend + signature), the Claude/MCP connector, R2 storage,
 diagnostics & security, and a danger zone (data reset).
 
+## Shell — top bar & notifications
+Every screen shares a glass top bar with the command/search palette and a **notification
+center** (bell + live count). The bell opens a grouped, actionable panel — new customer
+replies, drafts awaiting approval, follow-ups due now, imminent automated sends (within
+2h), and sending-health alerts — each group and item deep-linking to where it's handled.
+The badge reflects real pending work and shrinks as you act on it (no "mark read" state to
+manage). `src/lib/services/notifications.ts` + `NotificationBell`. The sidebar/mobile nav
+also carry per-section badges (drafts, replies, due follow-ups).
+
 ## Command center — `/`
 Live KPIs, a signature "open pipeline value" hero, a **realized-revenue strip** (annual
 revenue, ARR, won deals + win rate, this-month bookings — shown once a deal is recorded),
