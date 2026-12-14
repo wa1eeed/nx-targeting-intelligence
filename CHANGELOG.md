@@ -7,6 +7,10 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
 ### Added
+- **Campaign-level revenue (Phase 3).** The campaign page now closes the loop from
+  outreach to money: its won-value stat uses the real recorded deal value (monthly
+  annualized), its funnel counts the Meeting/Quote stages, and a new "صفقات الحملة
+  المكسوبة" card lists the campaign's won deals with their values and annual total.
 - **"ناقصة التواصل" queue (Phase 3).** A new tab on the companies page lists active
   companies that have no contact channel at all (no email, phone, or WhatsApp) — the
   ones that cannot be targeted until a contact is added. It carries a live count, a

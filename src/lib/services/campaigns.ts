@@ -36,7 +36,17 @@ export async function getCampaignMetrics(id: string) {
   const [opps, emailsByStatus, tasks] = await Promise.all([
     prisma.opportunity.findMany({
       where: { campaignId: id },
-      select: { status: true, estimatedValue: true, qualificationScore: true },
+      select: {
+        id: true,
+        status: true,
+        estimatedValue: true,
+        qualificationScore: true,
+        need: true,
+        dealValue: true,
+        dealContractType: true,
+        dealClosedAt: true,
+        company: { select: { nameAr: true } },
+      },
     }),
     prisma.emailMessage.groupBy({
       by: ["status"],
@@ -55,14 +65,25 @@ export async function getCampaignMetrics(id: string) {
   const won = count(["Won"]);
   const open = opps.filter((o) => !["Won", "Lost"].includes(o.status));
   const sum = (list: typeof opps) => list.reduce((s, o) => s + (o.estimatedValue ?? 0), 0);
+  // A deal's value in riyals: the recorded deal (halalas, monthly annualized ×12)
+  // when present, else the estimate.
+  const dealSar = (o: (typeof opps)[number]) =>
+    o.dealValue != null ? (o.dealContractType === "monthly" ? o.dealValue * 12 : o.dealValue) / 100 : o.estimatedValue ?? 0;
 
+  const post = ["Meeting", "Quote", "Won"];
   const oppStages = [
     { key: "total", label: "فرص", count: opps.length },
-    { key: "qualified", label: "مؤهّلة", count: count(["Qualified", "Contacted", "Replied", "Won"]) },
-    { key: "contacted", label: "تواصل", count: count(["Contacted", "Replied", "Won"]) },
-    { key: "replied", label: "ردّ", count: count(["Replied", "Won"]) },
+    { key: "qualified", label: "مؤهّلة", count: count(["Qualified", "Contacted", "Replied", ...post]) },
+    { key: "contacted", label: "تواصل", count: count(["Contacted", "Replied", ...post]) },
+    { key: "replied", label: "ردّ", count: count(["Replied", ...post]) },
     { key: "won", label: "مكسوبة", count: won },
   ];
+
+  const wonDeals = opps
+    .filter((o) => o.status === "Won")
+    .sort((a, b) => (new Date(b.dealClosedAt ?? 0).getTime()) - (new Date(a.dealClosedAt ?? 0).getTime()))
+    .slice(0, 8)
+    .map((o) => ({ company: o.company?.nameAr ?? "—", need: o.need, valueSar: dealSar(o), contract: o.dealContractType, at: o.dealClosedAt }));
 
   const sent = emailsByStatus
     .filter((e) => ["Sent", "Delivered", "Opened", "Clicked"].includes(e.status))
@@ -76,7 +97,8 @@ export async function getCampaignMetrics(id: string) {
     oppStages,
     emailsByStatus: emailsByStatus.map((e) => ({ status: e.status, count: e._count._all })),
     pipelineValue: sum(open),
-    wonValue: sum(opps.filter((o) => o.status === "Won")),
+    wonValue: opps.filter((o) => o.status === "Won").reduce((s, o) => s + dealSar(o), 0),
+    wonDeals,
     winRate: opps.length ? Math.round((won / opps.length) * 100) : 0,
     replyRate: contacted ? Math.round((replied / contacted) * 100) : 0,
     sent,

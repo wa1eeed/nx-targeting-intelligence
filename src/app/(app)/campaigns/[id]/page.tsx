@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock, PlayCircle, Paperclip, Route, Send, BarChart3 } from "lucide-react";
+import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock, PlayCircle, Paperclip, Route, Send, BarChart3, Trophy } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +14,7 @@ import {
   FitBadge,
   campaignModeLabel,
 } from "@/lib/labels";
-import { timeAgo } from "@/lib/utils";
+import { timeAgo, formatDate } from "@/lib/utils";
 import { getCampaignDetails, getCampaignMetrics } from "@/lib/services/campaigns";
 import { CampaignToggle, DeleteCampaign } from "../campaign-actions";
 import { CampaignRunPath } from "./run-path";
@@ -275,6 +275,32 @@ export default async function CampaignDetail({ params }: { params: { id: string 
           </CardContent>
         </Card>
       </div>
+
+      {metrics.wonDeals.length ? (
+        <Card className="mb-5">
+          <CardHeader className="flex-row items-center justify-between border-b border-border/60">
+            <CardTitle className="flex items-center gap-2"><Trophy className="size-4 text-emerald-500" />صفقات الحملة المكسوبة</CardTitle>
+            <span className="text-sm font-bold tabular-nums">{Math.round(metrics.wonValue).toLocaleString("en")} ر.س<span className="text-[11px] font-normal text-muted-foreground"> قيمة سنوية</span></span>
+          </CardHeader>
+          <CardContent className="pt-4">
+            <ul className="divide-y divide-border/60">
+              {metrics.wonDeals.map((d, i) => (
+                <li key={i} className="flex items-center gap-3 py-2.5">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"><Trophy className="size-4" /></span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold">{d.company}</div>
+                    <div className="truncate text-[11px] text-muted-foreground">{d.need}{d.contract === "monthly" ? " · شهري" : d.contract === "yearly" ? " · سنوي" : d.contract === "one_time" ? " · مرة واحدة" : ""}</div>
+                  </div>
+                  <div className="shrink-0 text-left">
+                    <div className="text-sm font-extrabold tabular-nums">{Math.round(d.valueSar).toLocaleString("en")} ر.س</div>
+                    {d.at ? <div className="text-[10px] text-muted-foreground">{formatDate(d.at)}</div> : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <Card className="lg:col-span-1">

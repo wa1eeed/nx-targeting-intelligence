@@ -59,8 +59,9 @@ brief, sending policy, default assets, and the marketing journey.
 Six KPIs, settings, and the run-path, plus a single **"مسار التسويق والتحليلات"** control
 panel with a status header (enabled / step count) and three tabs — **الإعداد** (journey
 editor), **الأداء** (per-step analytics: sent → opened → clicked per step), and
-**الرسائل** (the campaign's email journey). Below: the campaign funnel, run log, and
-resulting opportunities/companies.
+**الرسائل** (the campaign's email journey). Below: the campaign funnel (full stage
+ladder), run log, a **"صفقات الحملة المكسوبة"** card (won deals with values + annual
+total, using the real recorded deal value), and resulting opportunities/companies.
 
 ## Inbox — `/inbox`
 A dedicated inbox for customer replies. Filter chips by classification (all / interested
