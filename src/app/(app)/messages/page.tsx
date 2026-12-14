@@ -23,6 +23,7 @@ import { QueueFilters } from "./queue-filters";
 import { BulkSend } from "./bulk-send";
 import { removeSuppressionAction } from "@/lib/actions/emails";
 import { ConfirmAction } from "@/components/ui/confirm-action";
+import { Pagination, parsePage } from "@/components/ui/pagination";
 
 function Rationale({ icon, label, value }: { icon: React.ReactNode; label: string; value?: string | null }) {
   if (!value) return null;
@@ -36,9 +37,10 @@ function Rationale({ icon, label, value }: { icon: React.ReactNode; label: strin
 
 export const dynamic = "force-dynamic";
 
-export default async function MessagesPage({ searchParams }: { searchParams: { view?: string; campaignId?: string; q?: string; status?: string } }) {
+export default async function MessagesPage({ searchParams }: { searchParams: { view?: string; campaignId?: string; q?: string; status?: string; page?: string } }) {
   const campaignId = searchParams.campaignId?.trim() || undefined;
   const q = searchParams.q?.trim() || undefined;
+  const page = parsePage(searchParams.page);
   const statusFilter = searchParams.status === "pending" || searchParams.status === "sent" ? searchParams.status : undefined;
   let view: "queue" | "scheduled" | "campaigns" = "queue";
   if (!campaignId) {
@@ -58,13 +60,16 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
   if (statusFilter === "pending") where.status = { in: ["Draft", "Approved"] };
   else if (statusFilter === "sent") where.status = { in: ["Sent", "Delivered", "Opened", "Clicked"] };
 
-  const [outbound, inbound, suppressions, campaignOptions, pendingCount] = await Promise.all([
+  const QUEUE_PAGE_SIZE = 40;
+  const [outbound, outboundTotal, inbound, suppressions, campaignOptions, pendingCount] = await Promise.all([
     prisma.emailMessage.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      take: 100,
+      take: QUEUE_PAGE_SIZE,
+      skip: (page - 1) * QUEUE_PAGE_SIZE,
       include: { company: true, campaign: true, opportunity: true, contact: true },
     }),
+    prisma.emailMessage.count({ where }),
     prisma.emailMessage.findMany({
       where: { direction: "Inbound" },
       orderBy: { receivedAt: "desc" },
@@ -315,6 +320,13 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                   description="يعدّ Claude المسودات المخصصة بعد تأهيل الفرص. تظهر هنا للمراجعة والاعتماد."
                 />
               )}
+              <Pagination
+                total={outboundTotal}
+                page={page}
+                pageSize={QUEUE_PAGE_SIZE}
+                basePath="/messages"
+                params={{ view: searchParams.view, campaignId, q, status: searchParams.status }}
+              />
             </CardContent>
           </Card>
 

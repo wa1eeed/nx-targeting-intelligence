@@ -770,6 +770,45 @@ export async function getInboxCount() {
   return prisma.emailMessage.count({ where: { direction: "Inbound" } });
 }
 
+/** Reply counts per classification (via the stored `raw._classification` JSON path),
+ *  for the inbox filter chips — correct across the whole inbox, not just one page. */
+export async function getInboxClassCounts(): Promise<Record<string, number>> {
+  const base: Prisma.EmailMessageWhereInput = { direction: "Inbound" };
+  const classes = ["interested", "other", "requested_stop", "auto_reply"] as const;
+  const [all, ...rest] = await Promise.all([
+    prisma.emailMessage.count({ where: base }),
+    ...classes.map((c) => prisma.emailMessage.count({ where: { ...base, raw: { path: ["_classification"], equals: c } } })),
+  ]);
+  const out: Record<string, number> = { all };
+  classes.forEach((c, i) => (out[c] = rest[i]));
+  return out;
+}
+
+/** One page of inbound replies, optionally filtered by classification (server-side via
+ *  the JSON path), newest first. */
+export async function getInboxPage(opts: { take: number; skip: number; classification?: string }) {
+  const where: Prisma.EmailMessageWhereInput = { direction: "Inbound" };
+  if (opts.classification && opts.classification !== "all") {
+    where.raw = { path: ["_classification"], equals: opts.classification };
+  }
+  const [rows, total] = await Promise.all([
+    prisma.emailMessage.findMany({
+      where,
+      orderBy: { receivedAt: "desc" },
+      take: opts.take,
+      skip: opts.skip,
+      include: {
+        company: true,
+        contact: true,
+        opportunity: { include: { campaign: true } },
+        inReplyTo: { select: { id: true, subject: true, sentAt: true, createdAt: true } },
+      },
+    }),
+    prisma.emailMessage.count({ where }),
+  ]);
+  return { items: rows.map((m) => ({ ...m, classification: ((m.raw as any)?._classification ?? null) as string | null })), total };
+}
+
 /** Apply a Resend delivery webhook event to the matching message. */
 export async function applyDeliveryEvent(event: {
   type: string;

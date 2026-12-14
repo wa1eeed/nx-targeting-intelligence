@@ -9,6 +9,9 @@ import { OpportunityStatusBadge, PriorityBadge, OutreachBadge } from "@/lib/labe
 import { Timestamp } from "@/components/ui/timestamp";
 import { formatMoney } from "@/lib/utils";
 import { listOpportunities } from "@/lib/services/opportunities";
+import { Pagination, parsePage } from "@/components/ui/pagination";
+
+const PAGE_SIZE = 50;
 import { listCampaigns } from "@/lib/services/campaigns";
 import { getCompany } from "@/lib/services/companies";
 import { outreachTiming, followupRecommendation } from "@/lib/outreach";
@@ -26,8 +29,9 @@ const priorityAccent: Record<string, string> = {
 export default async function OpportunitiesPage({
   searchParams,
 }: {
-  searchParams: { q?: string; status?: string; priority?: string; campaignId?: string; companyId?: string; followupDue?: string; sort?: string };
+  searchParams: { q?: string; status?: string; priority?: string; campaignId?: string; companyId?: string; followupDue?: string; sort?: string; page?: string };
 }) {
+  const page = parsePage(searchParams.page);
   const [{ items, total }, campaigns, company] = await Promise.all([
     listOpportunities({
       query: searchParams.q,
@@ -37,7 +41,8 @@ export default async function OpportunitiesPage({
       companyId: searchParams.companyId,
       followupDue: searchParams.followupDue === "1",
       orderBy: (searchParams.sort as any) || "priority",
-      take: 100,
+      take: PAGE_SIZE,
+      skip: (page - 1) * PAGE_SIZE,
     }),
     listCampaigns(),
     searchParams.companyId ? getCompany(searchParams.companyId) : Promise.resolve(null),
@@ -230,7 +235,13 @@ export default async function OpportunitiesPage({
         </Card>
       )}
 
-      <p className="text-xs text-muted-foreground mt-4">عرض {rows.length} من {total} فرصة</p>
+      <Pagination
+        total={total}
+        page={page}
+        pageSize={PAGE_SIZE}
+        basePath="/opportunities"
+        params={{ q: searchParams.q, status: searchParams.status, priority: searchParams.priority, campaignId: searchParams.campaignId, companyId: searchParams.companyId, followupDue: searchParams.followupDue, sort: searchParams.sort }}
+      />
     </div>
   );
 }

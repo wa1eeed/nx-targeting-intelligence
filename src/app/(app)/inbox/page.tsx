@@ -6,7 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { OpportunityStatusBadge } from "@/lib/labels";
 import { formatDateTime, timeAgo, cn } from "@/lib/utils";
-import { getInbox } from "@/lib/services/emails";
+import { getInboxPage, getInboxClassCounts } from "@/lib/services/emails";
+import { Pagination, parsePage } from "@/components/ui/pagination";
 import { REPLY_CLASS_LABEL } from "@/lib/reply-classify";
 import { toSafeEmailHtml } from "@/lib/sanitize-html";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
@@ -34,12 +35,15 @@ const FILTERS: { key: string; label: string }[] = [
   { key: "auto_reply", label: "رد آلي" },
 ];
 
-export default async function InboxPage({ searchParams }: { searchParams: { class?: string } }) {
-  const all = await getInbox(120);
+const PAGE_SIZE = 25;
+
+export default async function InboxPage({ searchParams }: { searchParams: { class?: string; page?: string } }) {
   const active = FILTERS.some((f) => f.key === searchParams.class) ? searchParams.class! : "all";
-  const counts: Record<string, number> = { all: all.length };
-  for (const m of all) counts[(m.classification as string) || "other"] = (counts[(m.classification as string) || "other"] || 0) + 1;
-  const rows = active === "all" ? all : all.filter((m) => ((m.classification as string) || "other") === active);
+  const page = parsePage(searchParams.page);
+  const [{ items: rows, total }, counts] = await Promise.all([
+    getInboxPage({ take: PAGE_SIZE, skip: (page - 1) * PAGE_SIZE, classification: active }),
+    getInboxClassCounts(),
+  ]);
 
   return (
     <div className="animate-in">
@@ -189,6 +193,8 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
           description="تظهر هنا ردود العملاء فور وصولها (عند تهيئة استقبال البريد في Resend). كل ردّ يوقف المسار ويحوّل الفرصة إلى «تم الرد»."
         />
       )}
+
+      <Pagination total={total} page={page} pageSize={PAGE_SIZE} basePath="/inbox" params={{ class: searchParams.class }} />
     </div>
   );
 }

@@ -10,6 +10,9 @@ import { getActivityFeed } from "@/lib/services/stats";
 import { listCampaigns } from "@/lib/services/campaigns";
 import { AddCompany } from "./add-company";
 import { ExportButton } from "@/components/export-button";
+import { Pagination, parsePage } from "@/components/ui/pagination";
+
+const PAGE_SIZE = 50;
 import { TargetingList } from "./targeting-list";
 
 export const dynamic = "force-dynamic";
@@ -24,11 +27,12 @@ const BUCKETS: { key: CompanyBucket; label: string }[] = [
 export default async function TargetingPage({
   searchParams,
 }: {
-  searchParams: { q?: string; fit?: string; order?: string; bucket?: string; sector?: string; city?: string };
+  searchParams: { q?: string; fit?: string; order?: string; bucket?: string; sector?: string; city?: string; page?: string };
 }) {
   const bucket: CompanyBucket = (["active", "qualified", "archived", "missing"].includes(searchParams.bucket || "")
     ? searchParams.bucket
     : "active") as CompanyBucket;
+  const page = parsePage(searchParams.page);
 
   const [{ items, total }, facets, feed] = await Promise.all([
     searchCompanies({
@@ -38,7 +42,8 @@ export default async function TargetingPage({
       city: searchParams.city,
       bucket,
       orderBy: (searchParams.order as any) || "recent",
-      take: 50,
+      take: PAGE_SIZE,
+      skip: (page - 1) * PAGE_SIZE,
     }),
     getCompanyFacets(),
     getActivityFeed(10),
@@ -139,7 +144,16 @@ export default async function TargetingPage({
               </div>
             ) : null}
             {items.length ? (
-              <TargetingList companies={items} bucket={bucket} campaigns={campaignsList} />
+              <>
+                <TargetingList companies={items} bucket={bucket} campaigns={campaignsList} />
+                <Pagination
+                  total={total}
+                  page={page}
+                  pageSize={PAGE_SIZE}
+                  basePath="/targeting"
+                  params={{ q: searchParams.q, fit: searchParams.fit, sector: searchParams.sector, city: searchParams.city, order: searchParams.order, bucket: searchParams.bucket }}
+                />
+              </>
             ) : bucket === "missing" ? (
               <EmptyState
                 icon={<Crosshair className="size-6" />}

@@ -27,6 +27,11 @@ semver tags, so entries are grouped by date.
   (`NX Solutions <r-…@server.nx.sa>`) so customers see a name, not the raw token.
 
 ### Added
+- **Pagination across the long lists.** Companies, opportunities, the message queue, and
+  the inbox now paginate (URL-driven `page`, preserving the active filters) instead of
+  capping at 100 — with a shared RTL-aware `Pagination` component (page window + "from–to
+  من total"). The inbox paginates and counts per classification server-side via the stored
+  `raw._classification` JSON path, so the filter chips stay accurate across all pages.
 - **CRM-style confirm dialogs.** Consequential actions now confirm with a plain-language
   **"ما سيحدث"** box before they fire — removing an address from the do-not-contact list
   ("سيُسمح بمراسلته مجدداً") and converting an opportunity to Lost ("تتحوّل إلى خاسرة
