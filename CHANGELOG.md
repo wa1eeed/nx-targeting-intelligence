@@ -7,6 +7,11 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
 ### Added
+- **"ناقصة التواصل" queue (Phase 3).** A new tab on the companies page lists active
+  companies that have no contact channel at all (no email, phone, or WhatsApp) — the
+  ones that cannot be targeted until a contact is added. It carries a live count, a
+  guidance banner, and its own empty state; companies leave the queue automatically once
+  any channel is filled (by hand or by Claude via the MCP enrichment tools).
 - **Revenue & ROI dashboard (Phase 3).** A new "الإيراد والعائد" tab on the analytics
   page, built on recorded deals: annual contract value, **MRR/ARR** (monthly recurring
   × 12), one-time vs recurring composition, average deal size, win rate, this-month

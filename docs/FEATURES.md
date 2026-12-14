@@ -13,7 +13,10 @@ executive briefing. An onboarding checklist appears until setup is complete.
 ## Targeting
 
 ### Companies — `/targeting`
-The company directory with tabs (**All / Qualified / Archived**) and live counts;
+The company directory with tabs (**All / Qualified / ناقصة التواصل / Archived**) and
+live counts — the "ناقصة التواصل" tab is the enrichment queue of active companies with
+no contact channel at all (no email/phone/WhatsApp), which leave it automatically once a
+channel is added;
 filters for sector + city (deduplicated from real data), fit, and sort; each row shows
 its discovery/campaign source; and one-click **archive/restore** to remove low-value
 companies without deleting them. **Bulk actions**: select multiple companies (per-row or

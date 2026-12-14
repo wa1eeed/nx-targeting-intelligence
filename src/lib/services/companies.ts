@@ -212,12 +212,31 @@ export async function deleteCompany(id: string) {
   return c;
 }
 
-export type CompanyBucket = "active" | "qualified" | "archived";
+export type CompanyBucket = "active" | "qualified" | "archived" | "missing";
 
 /** A company counts as "qualified" when Claude rated it a High/Medium fit or it
  *  already has at least one opportunity. */
 function qualifiedWhere(): Prisma.CompanyWhereInput {
   return { OR: [{ fitRating: { in: ["High", "Medium"] } }, { opportunities: { some: {} } }] };
+}
+
+const emptyField = (field: keyof Prisma.CompanyWhereInput): Prisma.CompanyWhereInput =>
+  ({ OR: [{ [field]: null }, { [field]: "" }] } as Prisma.CompanyWhereInput);
+
+/** A company is unreachable (needs enrichment) when it has no email channel at all
+ *  AND no phone/WhatsApp — we cannot target it until a contact is added. */
+function missingContactWhere(): Prisma.CompanyWhereInput {
+  return {
+    AND: [
+      emptyField("email"),
+      emptyField("salesEmail"),
+      emptyField("procurementEmail"),
+      emptyField("adminEmail"),
+      emptyField("phone"),
+      emptyField("mobile"),
+      emptyField("whatsapp"),
+    ],
+  };
 }
 
 function buildCompanyWhere(opts: {
@@ -249,6 +268,7 @@ function buildCompanyWhere(opts: {
   // Bucket: archived shows only archived; everything else is scoped to not-archived.
   and.push({ archived: opts.bucket === "archived" });
   if (opts.bucket === "qualified") and.push(qualifiedWhere());
+  if (opts.bucket === "missing") and.push(missingContactWhere());
   return and.length ? { AND: and } : {};
 }
 
@@ -313,16 +333,17 @@ function dedupFacet(values: (string | null)[]): string[] {
 }
 
 export async function getCompanyFacets() {
-  const [rows, activeCount, qualifiedCount, archivedCount] = await Promise.all([
+  const [rows, activeCount, qualifiedCount, archivedCount, missingCount] = await Promise.all([
     prisma.company.findMany({ where: { archived: false }, select: { sector: true, city: true } }),
     prisma.company.count({ where: { archived: false } }),
     prisma.company.count({ where: { AND: [{ archived: false }, qualifiedWhere()] } }),
     prisma.company.count({ where: { archived: true } }),
+    prisma.company.count({ where: { AND: [{ archived: false }, missingContactWhere()] } }),
   ]);
   return {
     sectors: dedupFacet(rows.map((r) => r.sector)),
     cities: dedupFacet(rows.map((r) => r.city)),
-    counts: { active: activeCount, qualified: qualifiedCount, archived: archivedCount },
+    counts: { active: activeCount, qualified: qualifiedCount, archived: archivedCount, missing: missingCount },
   };
 }
 
