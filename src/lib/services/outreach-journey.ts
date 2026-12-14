@@ -214,9 +214,63 @@ export async function getEmailJourney(opts: { opportunityId?: string; campaignId
     scheduled,
   };
 
+  // Journey-level state (only meaningful for a single opportunity): did the customer
+  // reply, is the automated journey still active/stopped/done, and how many messages
+  // does the plan hold in total (initial + each journey step) so we can say "N of M".
+  let journey: {
+    opportunityStatus: string;
+    journeyStatus: string;
+    replied: boolean;
+    repliedAt: Date | null;
+    stoppedReason: string | null;
+    stoppedAt: Date | null;
+    total: number;
+    sentOrdered: { id: string; seq: number }[];
+  } | null = null;
+
+  if (opts.opportunityId) {
+    const [opp, inbound] = await Promise.all([
+      prisma.opportunity.findUnique({
+        where: { id: opts.opportunityId },
+        select: {
+          status: true,
+          journeyStatus: true,
+          outreachStoppedAt: true,
+          outreachStoppedReason: true,
+          campaign: { select: { journey: true } },
+        },
+      }),
+      prisma.emailMessage.findFirst({
+        where: { opportunityId: opts.opportunityId, direction: "Inbound" },
+        orderBy: { createdAt: "asc" },
+        select: { createdAt: true },
+      }),
+    ]);
+    if (opp) {
+      const steps = parseJourney(opp.campaign?.journey).steps ?? [];
+      const total = steps.length + 1; // initial message + each journey step
+      const replied = opp.status === "Replied" || !!inbound;
+      // Number sent messages oldest-first as 1..N for "الرسالة N من M".
+      const sentOrdered = [...buckets.sent]
+        .sort((a, b) => new Date(a.sentAt || a.createdAt).getTime() - new Date(b.sentAt || b.createdAt).getTime())
+        .map((e, i) => ({ id: e.id, seq: i + 1 }));
+      journey = {
+        opportunityStatus: opp.status,
+        journeyStatus: opp.journeyStatus,
+        replied,
+        repliedAt: inbound?.createdAt ?? null,
+        stoppedReason: opp.outreachStoppedReason ?? null,
+        stoppedAt: opp.outreachStoppedAt ?? null,
+        total,
+        sentOrdered,
+      };
+    }
+  }
+
   return {
     emails,
     buckets,
+    journey,
     counts: {
       total: emails.length,
       sent: buckets.sent.length,

@@ -49,9 +49,12 @@ value, contract type, close date — money kept as integer halalas, shown in riy
 marks the opportunity Won and feeds the funnel's won-value, with a deal summary card +
 a **"تسجيل خسارة"** action (marks the opportunity Lost with a structured reason + note,
 feeding the win/loss breakdown) + quick-stats + a
-smart, status-aware action box, with **Email** and **WhatsApp** journey tabs (sent /
-in-flight / scheduled-with-countdown / drafts, each with its tracking pipeline and a
-full preview). The WhatsApp tab offers **tone variants** (from-email / short intro /
+smart, status-aware action box, with **Email** and **WhatsApp** journey tabs. The email
+tab opens with a **360° status banner** — replied (→ follow-ups stopped, reassurance that
+no more messages go out), active (with the exact next-send date), stopped, or finished —
+plus a progress bar ("أُرسلت N من M · فُتح X · نُقر Y") and every sent message numbered
+N of M; then sent / in-flight / scheduled-with-countdown / drafts, each with its tracking
+pipeline and a full preview. The WhatsApp tab offers **tone variants** (from-email / short intro /
 follow-up). A **rich timeline** merges activities, correspondence, and email engagement
 milestones (delivered / opened / clicked / bounced) at their real event times.
 

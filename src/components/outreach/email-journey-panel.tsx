@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Send, FileEdit, CalendarClock, Mail, Inbox, OctagonMinus, Route } from "lucide-react";
+import { Send, FileEdit, CalendarClock, Mail, Inbox, OctagonMinus, Route, CheckCircle2, Radio, PauseCircle, Flag } from "lucide-react";
 import { EmptyState } from "@/components/page-header";
 import { Timestamp } from "@/components/ui/timestamp";
 import { EmailPipeline } from "@/components/ui/email-pipeline";
 import { MessagePreview } from "@/app/(app)/messages/message-preview";
 import { ScheduledSends } from "@/components/outreach/scheduled-sends";
 import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
+import { formatDateTime } from "@/lib/utils";
 import { getEmailJourney } from "@/lib/services/outreach-journey";
 import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import type { EmailSignature } from "@/lib/services/settings";
@@ -19,7 +20,80 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: str
   );
 }
 
-function EmailRow({ e, signature, showCompany }: { e: any; signature: EmailSignature; showCompany?: boolean }) {
+/** The 360° status banner: at a glance — did the customer reply, are the automated
+ *  follow-ups still running or stopped, and how far along the plan we are. */
+function JourneySummary({ j }: { j: any }) {
+  const jr = j.journey;
+  const c = j.counts;
+  const total = Math.max(jr.total, c.sent + c.scheduled + c.inFlight);
+  const nextDue = j.buckets.scheduled[0]?.dueAt as Date | undefined;
+
+  // Pick the headline state, most important first.
+  let tone: "green" | "amber" | "slate" | "red" = "amber";
+  let Icon = Radio;
+  let title = "المتابعة التلقائية نشطة";
+  let note = "";
+
+  if (jr.replied) {
+    tone = "green";
+    Icon = CheckCircle2;
+    title = "ردّ العميل — المتابعات التلقائية موقوفة";
+    note = "لن تصله أي رسالة متابعة تلقائية بعد الآن. الكرة في ملعبك: ردّ عليه من المراسلات.";
+  } else if (jr.stoppedAt) {
+    tone = "red";
+    Icon = PauseCircle;
+    title = "الإرسال موقوف يدوياً";
+    note = jr.stoppedReason ? `السبب: ${jr.stoppedReason}` : "أُوقف الإرسال لهذه الفرصة.";
+  } else if (jr.opportunityStatus === "Won" || jr.opportunityStatus === "Lost") {
+    tone = "slate";
+    Icon = Flag;
+    title = jr.opportunityStatus === "Won" ? "الفرصة مكسوبة — المسار منتهٍ" : "الفرصة خاسرة — المسار منتهٍ";
+    note = "لا رسائل تلقائية أخرى.";
+  } else if (jr.journeyStatus === "done" || (c.scheduled === 0 && c.inFlight === 0)) {
+    tone = "slate";
+    Icon = Flag;
+    title = "اكتملت رسائل المسار";
+    note = "لا رسائل مجدولة قادمة. أضِف متابعة يدوية أو أعد الاستهداف إذا لزم.";
+  } else {
+    note = "المحرّك سيرسل الرسالة القادمة تلقائياً في موعدها، ويتوقّف فور ردّ العميل.";
+  }
+
+  const toneCls = {
+    green: "border-emerald-500/30 bg-emerald-500/[0.07] text-emerald-700 dark:text-emerald-400",
+    amber: "border-amber-500/30 bg-amber-500/[0.07] text-amber-700 dark:text-amber-400",
+    red: "border-destructive/30 bg-destructive/[0.06] text-destructive",
+    slate: "border-border/70 bg-muted/40 text-foreground",
+  }[tone];
+
+  const pct = total > 0 ? Math.round((c.sent / total) * 100) : 0;
+
+  return (
+    <div className={`rounded-2xl border p-4 ${toneCls}`}>
+      <div className="flex items-start gap-2.5">
+        <Icon className="mt-0.5 size-5 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-bold">{title}</div>
+          {note ? <div className="mt-0.5 text-[12px] leading-relaxed opacity-90">{note}</div> : null}
+          {!jr.replied && nextDue ? (
+            <div className="mt-1 text-[11px] opacity-90">الرسالة القادمة: <span className="font-semibold">{formatDateTime(nextDue)}</span></div>
+          ) : null}
+        </div>
+      </div>
+      {/* Progress: sent of total plan */}
+      <div className="mt-3">
+        <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-foreground/80">
+          <span>تقدّم المسار</span>
+          <span className="tabular-nums">أُرسلت {c.sent} من {total} · فُتح {c.opened} · نُقر {c.clicked}{c.scheduled ? ` · ${c.scheduled} مجدولة` : ""}</span>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-foreground/10">
+          <div className="h-full rounded-full bg-current opacity-70" style={{ width: `${Math.max(4, pct)}%` }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EmailRow({ e, signature, showCompany, seq, total }: { e: any; signature: EmailSignature; showCompany?: boolean; seq?: number; total?: number }) {
   const assets = effectiveEmailAssets(e);
   const ctx = mergeContextFromEmail(e, { brand: signature.brand, sender: signature.team });
   const subject = applyMergeTags(e.subject, ctx);
@@ -27,6 +101,9 @@ function EmailRow({ e, signature, showCompany }: { e: any; signature: EmailSigna
     <div className="flex items-start justify-between gap-3 py-3">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
+          {seq ? (
+            <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary/12 text-[10px] font-bold text-primary tabular-nums shrink-0" title={total ? `الرسالة ${seq} من ${total}` : `الرسالة ${seq}`}>{seq}</span>
+          ) : null}
           <span className="text-sm font-medium truncate">{subject}</span>
           {e.journeyStepName ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-semibold">
@@ -75,9 +152,15 @@ export async function EmailJourneyPanel({
     );
   }
 
+  const seqById = new Map<string, number>((j.journey?.sentOrdered ?? []).map((s: any) => [s.id, s.seq]));
+  const journeyTotal = j.journey?.total;
+
   return (
     <div className="space-y-5">
-      {/* Summary */}
+      {/* 360° status banner — the headline: replied? stopped? how far along? */}
+      {j.journey ? <JourneySummary j={j} /> : null}
+
+      {/* Summary counters */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <Stat label="مُرسلة" value={c.sent} />
         <Stat label="فُتحت" value={c.opened} tone="text-emerald-600 dark:text-emerald-400" />
@@ -123,7 +206,7 @@ export async function EmailJourneyPanel({
             <Inbox className="size-3.5 text-emerald-500" />مُرسلة — مع التتبّع
           </h4>
           <div className="divide-y divide-border/60">
-            {j.buckets.sent.map((e) => <EmailRow key={e.id} e={e} signature={signature} showCompany={showCompany} />)}
+            {j.buckets.sent.map((e) => <EmailRow key={e.id} e={e} signature={signature} showCompany={showCompany} seq={seqById.get(e.id)} total={journeyTotal} />)}
           </div>
         </section>
       ) : null}

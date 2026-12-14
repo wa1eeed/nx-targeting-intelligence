@@ -7,6 +7,12 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version: send-safety (Phase 1), inbox, results measurement (Phase 3)
 
 ### Added
+- **360° customer-journey panel.** The opportunity's email tab now opens with a status
+  banner that answers at a glance: did the customer reply (→ green "المتابعات موقوفة، لن
+  تصله رسائل أخرى"), is the automated journey active (amber, with the exact next-send
+  date), stopped, or finished — plus a progress bar ("أُرسلت N من M · فُتح X · نُقر Y") and
+  each sent message numbered N of M. Built so a sales/marketing manager sees the whole
+  journey and never annoys a customer who already replied.
 - **Monthly revenue trend.** The revenue tab now has an "اتجاه الإيراد الشهري" bar chart
   of the last 6 months of closed deals (annualized value + deal count per month).
 - **CSV export.** Export buttons on the opportunities list, companies list, and the
