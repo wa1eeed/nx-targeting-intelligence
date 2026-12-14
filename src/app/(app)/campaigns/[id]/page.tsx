@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock, PlayCircle, Paperclip, Route, Send, BarChart3, Trophy } from "lucide-react";
+import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock, PlayCircle, Paperclip, Route, Send, BarChart3, Trophy, Megaphone } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/stat-card";
 import {
-  CampaignStatusBadge,
   PriorityBadge,
   OpportunityStatusBadge,
   TaskStatusBadge,
   EmailStatusBadge,
   FitBadge,
   campaignModeLabel,
+  campaignStatusLabel,
+  priorityLabel,
 } from "@/lib/labels";
 import { timeAgo, formatDate } from "@/lib/utils";
 import { getCampaignDetails, getCampaignMetrics } from "@/lib/services/campaigns";
@@ -62,26 +63,35 @@ export default async function CampaignDetail({ params }: { params: { id: string 
         عودة إلى الحملات
       </Link>
 
-      <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
-        <div>
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl font-bold">{c.name}</h1>
-            <CampaignStatusBadge status={c.status} />
-            <PriorityBadge priority={c.priority} />
-            <Badge variant="muted">{campaignModeLabel[c.mode]}</Badge>
+      {/* Premium hero */}
+      <div className="relative mb-5 overflow-hidden rounded-3xl grad-bg sheen p-6 text-white shadow-pop">
+        <span className="pointer-events-none absolute -left-10 -top-16 size-48 rounded-full bg-white/10 blur-3xl" />
+        <div className="relative flex items-start gap-3.5">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
+            <Megaphone className="size-6" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-extrabold leading-tight text-balance">{c.name}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {[campaignStatusLabel[c.status] ?? c.status, priorityLabel[c.priority] ?? c.priority, campaignModeLabel[c.mode]].map((t, i) => (
+                <span key={i} className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-white/20">{t}</span>
+              ))}
+            </div>
+            {c.objective ? <p className="mt-2.5 max-w-2xl text-[13px] leading-relaxed text-white/85 text-pretty">{c.objective}</p> : null}
           </div>
-          <p className="text-sm text-muted-foreground mt-1 max-w-2xl leading-relaxed">{c.objective}</p>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <CampaignToggle id={c.id} status={c.status} />
-          <Button asChild variant="outline">
-            <Link href={`/opportunities?campaignId=${c.id}`}><Target className="size-4" />فرص الحملة</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link href={`/campaigns/${c.id}/edit`}><Pencil className="size-4" />تعديل</Link>
-          </Button>
-          <DeleteCampaign id={c.id} />
-        </div>
+      </div>
+
+      {/* Actions */}
+      <div className="mb-6 flex flex-wrap items-center gap-2">
+        <CampaignToggle id={c.id} status={c.status} />
+        <Button asChild variant="outline">
+          <Link href={`/opportunities?campaignId=${c.id}`}><Target className="size-4" />فرص الحملة</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href={`/campaigns/${c.id}/edit`}><Pencil className="size-4" />تعديل</Link>
+        </Button>
+        <DeleteCampaign id={c.id} />
       </div>
 
       {paused ? (
