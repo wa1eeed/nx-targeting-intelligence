@@ -5,10 +5,12 @@ bar (الرئيسية · الشركات · الفرص · المراسلات · �
 notification badges (drafts to review, follow-ups due). On desktop it uses a sidebar.
 
 ## Command center — `/`
-Live KPIs, a signature "open pipeline value" hero, and **"ما يحتاج انتباهك اليوم"** — an
-actionable queue (inbound replies, drafts awaiting approval, follow-ups due, pending
-Claude tasks), each linking to the right place. Plus the funnel snapshot and the latest
-executive briefing. An onboarding checklist appears until setup is complete.
+Live KPIs, a signature "open pipeline value" hero, a **realized-revenue strip** (annual
+revenue, ARR, won deals + win rate, this-month bookings — shown once a deal is recorded),
+and **"ما يحتاج انتباهك اليوم"** — an actionable queue (inbound replies, drafts awaiting
+approval, follow-ups due, pending Claude tasks), each linking to the right place. Plus the
+funnel snapshot and the latest executive briefing. An onboarding checklist appears until
+setup is complete.
 
 ## Targeting
 

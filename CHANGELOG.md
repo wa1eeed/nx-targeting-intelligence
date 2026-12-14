@@ -7,6 +7,9 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
 ### Added
+- **Dashboard revenue strip (Phase 3).** The command center now opens with the money:
+  a prominent strip shows annual realized revenue, ARR, won-deal count + win rate, and
+  this-month bookings, linking through to the revenue tab. Shown only once a deal exists.
 - **Campaign-level revenue (Phase 3).** The campaign page now closes the loop from
   outreach to money: its won-value stat uses the real recorded deal value (monthly
   annualized), its funnel counts the Meeting/Quote stages, and a new "صفقات الحملة

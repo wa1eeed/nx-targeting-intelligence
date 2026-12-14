@@ -29,16 +29,17 @@ import {
   getRecentOperations,
   getFunnel,
   getActivitySeries,
+  getRevenue,
 } from "@/lib/services/stats";
 import { getLatestBriefing } from "@/lib/services/briefings";
 import { getActiveCampaigns } from "@/lib/services/campaigns";
 import { OnboardingCard } from "@/components/onboarding-card";
-import { AlertTriangle, Filter, ArrowLeft } from "lucide-react";
+import { AlertTriangle, Filter, ArrowLeft, Coins, Trophy, Repeat, CalendarCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const [stats, briefing, priority, ops, campaigns, funnel, series] = await Promise.all([
+  const [stats, briefing, priority, ops, campaigns, funnel, series, revenue] = await Promise.all([
     getDashboardStats(),
     getLatestBriefing(),
     getPriorityOpportunities(6),
@@ -46,7 +47,9 @@ export default async function DashboardPage() {
     getActiveCampaigns(),
     getFunnel(),
     getActivitySeries(14),
+    getRevenue(),
   ]);
+  const sar = (halalas: number) => `${Math.round(halalas / 100).toLocaleString("en")} ر.س`;
 
   const conv = (() => {
     const s = funnel.stages;
@@ -136,6 +139,43 @@ export default async function DashboardPage() {
           )}
         </CardContent>
       </Card>
+
+      {revenue.wonCount > 0 ? (
+        <Link href="/insights?tab=revenue" className="group mb-6 block overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-l from-emerald-500/[0.08] to-primary/[0.06] p-5 card-elev transition-all duration-300 hover:scale-[1.005] press">
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+            <div className="flex items-center gap-3">
+              <span className="flex size-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"><Coins className="size-5" /></span>
+              <div>
+                <div className="text-[11px] font-medium text-muted-foreground">الإيراد السنوي المحقق</div>
+                <div className="text-2xl font-extrabold tabular-nums leading-tight">{sar(revenue.annualRevenue)}</div>
+              </div>
+            </div>
+            <div className="h-9 w-px bg-border/60 hidden sm:block" />
+            <div className="flex items-center gap-2">
+              <Repeat className="size-4 text-muted-foreground" />
+              <div>
+                <div className="text-[11px] text-muted-foreground">متكرّر سنوي (ARR)</div>
+                <div className="text-base font-bold tabular-nums">{sar(revenue.arr)}</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Trophy className="size-4 text-muted-foreground" />
+              <div>
+                <div className="text-[11px] text-muted-foreground">صفقات مكسوبة</div>
+                <div className="text-base font-bold tabular-nums">{revenue.wonCount} · فوز {revenue.winRate}٪</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <CalendarCheck className="size-4 text-muted-foreground" />
+              <div>
+                <div className="text-[11px] text-muted-foreground">هذا الشهر</div>
+                <div className="text-base font-bold tabular-nums">{revenue.thisMonthCount} صفقة · {sar(revenue.thisMonthValue)}</div>
+              </div>
+            </div>
+            <ArrowLeft className="ms-auto size-4 text-muted-foreground transition-transform group-hover:-translate-x-1" />
+          </div>
+        </Link>
+      ) : null}
 
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 mb-6">
         <StatCard href="/targeting" label="الشركات المكتشفة" value={stats.companies} icon={<Building2 className="size-4" />} />
