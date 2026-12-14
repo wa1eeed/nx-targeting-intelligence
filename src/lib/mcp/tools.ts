@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { logOperation } from "@/lib/services/logger";
-import { getSettings, appendLearning, getOperationLimits, updateSettings } from "@/lib/services/settings";
+import { getSettings, appendLearning, getOperationLimits, updateSettings, getWritingGuidelines } from "@/lib/services/settings";
 import { getActiveCampaigns, getCampaignDetails, upsertCampaign } from "@/lib/services/campaigns";
 import {
   upsertCompany,
@@ -140,6 +140,15 @@ export const tools: McpTool[] = [
     description: "تفاصيل حملة محددة مع الشركات والفرص المرتبطة.",
     schema: z.object({ campaignId: z.string() }),
     handler: async (a) => getCampaignDetails(a.campaignId),
+  },
+  {
+    name: "get_writing_guidelines",
+    description: "تعليمات صياغة NX المدمجة (عامة + القناة + الحملة) لتقرأها قبل كتابة أي رسالة. مرّر channel والحملة اختيارياً. احفظ رقم الإصدار مع كل مسودة.",
+    schema: z.object({
+      campaignId: z.string().optional(),
+      channel: z.enum(["email", "whatsapp", "call"]).optional(),
+    }),
+    handler: async (a) => getWritingGuidelines({ campaignId: a.campaignId, channel: a.channel }),
   },
   {
     name: "search_companies",

@@ -24,6 +24,7 @@ export async function updateSettings(data: Record<string, unknown>) {
     "mcpSettings",
     "resendSettings",
     "tiktokSettings",
+    "writingGuidelines",
   ];
   const patch: Record<string, unknown> = {};
   for (const k of allowed) if (k in data) patch[k] = data[k];
@@ -69,6 +70,80 @@ export async function getResendReplyTo(): Promise<string> {
   const s = await getSettings();
   const rs = (s.resendSettings as Record<string, unknown>) || {};
   return String(rs.replyTo ?? "");
+}
+
+export type WritingGuidelines = {
+  version: number;
+  general: string;
+  email: string;
+  whatsapp: string;
+  call: string;
+  updatedAt?: string;
+  updatedBy?: string;
+};
+const CHANNEL_LABEL: Record<string, string> = { email: "البريد", whatsapp: "الواتساب", call: "الاتصال" };
+
+export async function getWritingGuidelinesRaw(): Promise<WritingGuidelines> {
+  const s = await getSettings();
+  const w = ((s as any).writingGuidelines as Record<string, unknown>) || {};
+  return {
+    version: Number(w.version || 0),
+    general: String(w.general ?? ""),
+    email: String(w.email ?? ""),
+    whatsapp: String(w.whatsapp ?? ""),
+    call: String(w.call ?? ""),
+    updatedAt: w.updatedAt as string | undefined,
+    updatedBy: w.updatedBy as string | undefined,
+  };
+}
+
+/** Compose the guidelines Claude reads before drafting: the general layer, then the
+ *  channel layer, then the campaign's own instructions. Priority on conflict is
+ *  campaign > channel > general (stated in the header). Returns the text + version. */
+export async function getWritingGuidelines(opts?: {
+  campaignId?: string;
+  channel?: "email" | "whatsapp" | "call";
+}): Promise<{ text: string; version: number }> {
+  const w = await getWritingGuidelinesRaw();
+  const parts: string[] = [];
+  if (w.general.trim()) parts.push(`## قواعد عامة لكل رسائل NX\n${w.general.trim()}`);
+  const ch = opts?.channel;
+  if (ch && (w as any)[ch]?.trim()) parts.push(`## قناة ${CHANNEL_LABEL[ch]}\n${(w as any)[ch].trim()}`);
+  if (opts?.campaignId) {
+    const { prisma } = await import("@/lib/prisma");
+    const c = await prisma.campaign.findUnique({
+      where: { id: opts.campaignId },
+      select: { name: true, extraInstructions: true, product: true, targetDescription: true, needSignals: true, exclusionCriteria: true },
+    });
+    if (c) {
+      const bits = [
+        c.product && `المنتج/العرض: ${c.product}`,
+        c.targetDescription && `الشريحة: ${c.targetDescription}`,
+        c.needSignals && `إشارات الحاجة: ${c.needSignals}`,
+        c.exclusionCriteria && `ممنوعات: ${c.exclusionCriteria}`,
+        c.extraInstructions,
+      ]
+        .filter(Boolean)
+        .join("\n");
+      if (bits.trim()) parts.push(`## الحملة: ${c.name}\n${bits.trim()}`);
+    }
+  }
+  const header = "# تعليمات صياغة NX (الأولوية عند التعارض: الحملة ثم القناة ثم العامة)";
+  const text = parts.length ? `${header}\n\n${parts.join("\n\n")}` : "";
+  return { text, version: w.version };
+}
+
+export async function saveWritingGuidelines(input: Partial<WritingGuidelines>, by?: string): Promise<WritingGuidelines> {
+  const cur = await getWritingGuidelinesRaw();
+  const next: WritingGuidelines = {
+    ...cur,
+    ...input,
+    version: (cur.version || 0) + 1,
+    updatedAt: new Date().toISOString(),
+    updatedBy: by,
+  };
+  await updateSettings({ writingGuidelines: next as any });
+  return next;
 }
 
 /** Inbound reply subdomain (e.g. reply.nx.sa). When set, each outbound email gets a

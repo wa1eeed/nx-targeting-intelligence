@@ -19,7 +19,7 @@ model to reach the database directly.
 ```
                     ┌─────────────────────────┐
    Claude Cowork ──▶ │  /api/mcp/<token>       │  MCP server (Streamable HTTP)
-   (Remote MCP)      │  src/lib/mcp/*          │  34 constrained tools
+   (Remote MCP)      │  src/lib/mcp/*          │  35 constrained tools
                     └───────────┬─────────────┘
                                 │  (same service layer as the UI)
    Manager (browser) ─────────▶ │

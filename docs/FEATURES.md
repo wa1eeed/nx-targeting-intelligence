@@ -107,7 +107,9 @@ Claude's assignment queue and operation log (claim → complete/fail), with deta
 
 ## Settings — `/settings`
 Business knowledge Claude reads (company profile, offerings, policies, limits,
-signature, templates), the **Integrations hub** ("التكاملات والقنوات": Resend, TikTok,
+signature, templates), a **writing-guidelines library** (a general layer + per-channel
+layers for email/WhatsApp/call, versioned; composed with each campaign's own instructions
+and read by Claude via `get_writing_guidelines`), the **Integrations hub** ("التكاملات والقنوات": Resend, TikTok,
 WhatsApp, Claude MCP, R2 — each with status), the MCP connector URL + connect steps,
 Resend configuration, diagnostics, and a guarded data-reset.
 

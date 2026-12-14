@@ -35,7 +35,7 @@ runs time-based journey steps).
 
 ## Tools
 
-All 34 tools share the UI's business logic and are written to `OperationLog`.
+All 35 tools share the UI's business logic and are written to `OperationLog`.
 
 ### Context & performance
 - `get_workspace_context` — business profile, offerings, policies, limits, and current state.
@@ -85,6 +85,9 @@ All 34 tools share the UI's business logic and are written to `OperationLog`.
 ### Settings & campaigns
 - `update_settings` — update business knowledge / policies / limits.
 - `upsert_campaign` — create or update a campaign.
+- `get_writing_guidelines` — the composed writing guidelines (general + channel + campaign)
+  Claude reads before drafting; optional `campaignId` and `channel`. Returns the text and
+  a version to store with the draft.
 
 ### Journey
 - `get_journey_actions` — scheduled/pending marketing-journey actions.

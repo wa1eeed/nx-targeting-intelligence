@@ -3,8 +3,24 @@ import { revalidatePath } from "next/cache";
 import { env } from "@/lib/env";
 import { handleRpc } from "@/lib/mcp/server";
 import { getEmailProvider } from "@/lib/email/provider";
-import { getResendFrom, getSettings, updateSettings } from "@/lib/services/settings";
+import { getResendFrom, getSettings, updateSettings, saveWritingGuidelines } from "@/lib/services/settings";
 import { logOperation } from "@/lib/services/logger";
+import { getSession } from "@/lib/auth";
+
+export async function saveWritingGuidelinesAction(formData: FormData): Promise<void> {
+  const by = (await getSession())?.email;
+  await saveWritingGuidelines(
+    {
+      general: String(formData.get("general") ?? ""),
+      email: String(formData.get("g_email") ?? ""),
+      whatsapp: String(formData.get("g_whatsapp") ?? ""),
+      call: String(formData.get("g_call") ?? ""),
+    },
+    by,
+  );
+  await logOperation({ tool: "ui.save_writing_guidelines", source: "ui", summary: `${by ?? "مستخدم"} حدّث مكتبة تعليمات الصياغة` });
+  revalidatePath("/settings");
+}
 
 /** Exercises the MCP brain end-to-end in-process (tools/list) + token presence. */
 export async function testMcpAction(): Promise<{ ok: boolean; tools?: number; error?: string; tokenSet: boolean }> {

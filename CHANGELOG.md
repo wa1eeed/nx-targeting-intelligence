@@ -7,6 +7,11 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
 ### Added
+- **Writing-guidelines library.** Layered drafting rules in Settings — a general layer
+  plus per-channel layers (email / WhatsApp / call) — written once and versioned. A
+  `getWritingGuidelines` service composes them with a campaign's own instructions
+  (priority: campaign > channel > general), exposed to Claude as the new
+  **`get_writing_guidelines`** MCP tool so it reads them before every draft.
 - **Add a company and start outreach from one screen.** The "add company" dialog now
   takes contact channels (email + country-code mobile/WhatsApp) and a required source,
   de-dups by domain/email/mobile (links to the existing record), refuses a suppressed

@@ -32,8 +32,9 @@ legacy `products` / `pricing` / `idealCustomers`, `claudeGeneralInstructions`,
 `emailTemplates` (`[{id,name,subject,body,language}]`),
 `emailSignature` (`{enabled,team,brand,phone,email,website}`),
 `operationLimits` (e.g. `maxCompaniesPerRun`, `maxEmailsPerDay`),
-`mcpSettings`, `resendSettings` (`{from,replyTo}`),
-`tiktokSettings` (connection + OAuth tokens).
+`mcpSettings`, `resendSettings` (`{from,replyTo,replyDomain,forwardEmail}`),
+`tiktokSettings` (connection + OAuth tokens),
+`writingGuidelines` (`{version,general,email,whatsapp,call,updatedAt,updatedBy}`).
 
 ### `Campaign`
 A targeting brief plus outreach policy. Targeting fields (`objective`, `product`,

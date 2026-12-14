@@ -136,6 +136,10 @@ model Setting {
   operationLimits           Json     @default("{}")
   mcpSettings               Json     @default("{}")
   resendSettings            Json     @default("{}")
+  // Layered writing guidelines Claude reads before drafting any message:
+  // { version, general, email, whatsapp, call, updatedAt, updatedBy }. Composed
+  // (general + channel + campaign) by getWritingGuidelines.
+  writingGuidelines         Json     @default("{}")
   // TikTok connection + tokens: { openId, unionId, nickname, avatarUrl, scope,
   // accessToken, refreshToken, expiresAt, refreshExpiresAt, connectedAt }.
   tiktokSettings            Json     @default("{}")
