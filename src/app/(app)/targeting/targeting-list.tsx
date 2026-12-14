@@ -1,29 +1,35 @@
 "use client";
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Globe, Mail, Phone, MessageCircle, Megaphone, Archive, ArchiveRestore, Pencil, Trash2, X, Loader2 } from "lucide-react";
+import { Globe, Mail, Phone, MessageCircle, Megaphone, Archive, ArchiveRestore, Pencil, Trash2, X, Loader2, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CompletenessBar } from "@/components/ui/completeness-bar";
-import { QualificationBar } from "@/components/qualification-bar";
 import { FitBadge } from "@/lib/labels";
 import { EditCompany } from "./[id]/edit-company";
 import { DeleteCompany } from "./[id]/delete-company";
 import { archiveCompanyAction, bulkArchiveCompaniesAction, bulkAddCompaniesToCampaignAction } from "@/lib/actions/companies";
 
-function ChannelDots({ c }: { c: any }) {
+/** The reachable channels a company has, as filled/empty chips. */
+function Channels({ c }: { c: any }) {
   const items = [
-    { on: !!c.website, icon: Globe, label: "موقع" },
     { on: !!(c.email || c.salesEmail), icon: Mail, label: "بريد" },
     { on: !!(c.phone || c.mobile), icon: Phone, label: "هاتف" },
     { on: !!c.whatsapp, icon: MessageCircle, label: "واتساب" },
+    { on: !!c.website, icon: Globe, label: "موقع" },
   ];
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-1">
       {items.map((it, i) => {
         const Icon = it.icon;
         return (
-          <span key={i} title={it.label} className={it.on ? "text-primary" : "text-muted-foreground/30"}>
-            <Icon className="size-3.5" />
+          <span
+            key={i}
+            title={it.label}
+            className={
+              "flex size-6 items-center justify-center rounded-lg " +
+              (it.on ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground/35")
+            }
+          >
+            <Icon className="size-3" />
           </span>
         );
       })}
@@ -66,76 +72,91 @@ export function TargetingList({
   return (
     <div>
       {/* Select-all header */}
-      <label className="mb-2 flex cursor-pointer items-center gap-2.5 px-2.5 text-[11px] font-medium text-muted-foreground select-none">
+      <label className="mb-3 flex w-fit cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-[11px] font-medium text-muted-foreground select-none hover:bg-accent/50">
         <input
           type="checkbox"
           checked={allSelected}
           onChange={toggleAll}
           aria-label="تحديد كل الشركات في الصفحة"
-          className="size-4 accent-[hsl(var(--primary))]"
+          className="size-3.5 accent-[hsl(var(--primary))]"
         />
         {selected.size ? `محدّد ${selected.size}` : "تحديد الكل"}
       </label>
 
-      <div className="space-y-1.5 pb-2">
+      {/* Card grid */}
+      <div className="grid grid-cols-1 gap-3 pb-2 sm:grid-cols-2 xl:grid-cols-3">
         {companies.map((c) => {
           const name = c.nameAr || c.nameEn || "—";
           const isSel = selected.has(c.id);
+          const source = c.campaigns?.length ? c.campaigns.map((cm: any) => cm.name).join("، ") : c.discoverySource;
+          const pct = Math.max(0, Math.min(100, c.dataCompleteness ?? 0));
           return (
             <div
               key={c.id}
               className={
-                "animate-in flex items-center gap-2.5 rounded-xl border p-2.5 transition-all group " +
-                (isSel ? "border-primary/40 bg-primary/[0.05]" : "border-transparent hover:border-border/70 hover:bg-accent/40")
+                "group animate-in relative flex flex-col overflow-hidden rounded-2xl border bg-card p-4 pb-5 card-elev transition-all duration-300 hover:-translate-y-0.5 hover:shadow-card " +
+                (isSel ? "border-primary/50 ring-1 ring-primary/25" : "border-border/70 hover:border-primary/40")
               }
             >
-              <input
-                type="checkbox"
-                checked={isSel}
-                onChange={() => toggle(c.id)}
-                aria-label={`تحديد ${name}`}
-                className="size-4 shrink-0 accent-[hsl(var(--primary))]"
-              />
-              <Link href={`/targeting/${c.id}`} className="flex items-center gap-3 flex-1 min-w-0">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary font-bold text-sm ring-1 ring-primary/10">
+              {/* Full-card navigation overlay */}
+              <Link href={`/targeting/${c.id}`} aria-label={name} className="absolute inset-0 z-0" />
+
+              {/* Top: select + fit */}
+              <div className="relative z-10 mb-3 flex items-start justify-between gap-2">
+                <input
+                  type="checkbox"
+                  checked={isSel}
+                  onChange={() => toggle(c.id)}
+                  aria-label={`تحديد ${name}`}
+                  className="size-4 shrink-0 accent-[hsl(var(--primary))]"
+                />
+                <FitBadge rating={c.fitRating} />
+              </div>
+
+              {/* Identity */}
+              <div className="pointer-events-none relative flex items-start gap-3">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-lg font-extrabold text-primary ring-1 ring-primary/10">
                   {String(name).trim().charAt(0) || "؟"}
                 </span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{name}</div>
-                  <div className="text-[11px] text-muted-foreground truncate mt-0.5">
+                <div className="min-w-0 flex-1 pt-0.5">
+                  <div className="truncate text-sm font-bold leading-tight group-hover:text-primary transition-colors">{name}</div>
+                  <div className="mt-1 truncate text-[11px] text-muted-foreground">
                     {[c.sector, c.city, c.country].filter(Boolean).join(" · ") || "—"}
                   </div>
-                  {c.campaigns?.length || c.discoverySource ? (
-                    <div className="text-[11px] text-muted-foreground/90 truncate mt-0.5 flex items-center gap-1">
+                  {source ? (
+                    <div className="mt-1 flex items-center gap-1 truncate text-[11px] text-muted-foreground/80">
                       <Megaphone className="size-3 shrink-0 opacity-70" />
-                      <span className="truncate">
-                        {c.campaigns?.length ? c.campaigns.map((cm: any) => cm.name).join("، ") : c.discoverySource}
-                      </span>
+                      <span className="truncate">{source}</span>
                     </div>
                   ) : null}
-                  {/* Mobile: fit + channels on their own line so the name keeps a full line */}
-                  <div className="mt-1.5 flex items-center gap-2 md:hidden">
-                    <FitBadge rating={c.fitRating} />
-                    <ChannelDots c={c} />
-                    <span className="text-[11px] text-muted-foreground tabular-nums">{c._count.opportunities} فرصة</span>
-                  </div>
                 </div>
-                <div className="hidden md:block w-20"><CompletenessBar value={c.dataCompleteness} /></div>
-                <span className="hidden md:inline-flex"><ChannelDots c={c} /></span>
-                <span className="hidden sm:inline text-[11px] text-muted-foreground w-14 text-left tabular-nums">{c._count.opportunities} فرصة</span>
-                <span className="hidden lg:inline-flex"><QualificationBar compact fitScore={c.fitScore} qualification={c.qualification} hasOpportunity={c._count.opportunities > 0} /></span>
-                <span className="hidden md:inline-flex"><FitBadge rating={c.fitRating} /></span>
-              </Link>
-              <div className="flex items-center shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+              </div>
+
+              {/* Footer: channels + opportunities */}
+              <div className="pointer-events-none relative mt-4 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
+                <Channels c={c} />
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold tabular-nums text-muted-foreground">
+                  <Target className="size-3 text-primary" />
+                  {c._count.opportunities} فرصة
+                </span>
+              </div>
+
+              {/* Hover actions */}
+              <div className="absolute bottom-3 left-3 z-10 flex items-center rounded-lg bg-card/90 opacity-0 shadow-sm ring-1 ring-border/60 backdrop-blur transition-opacity group-hover:opacity-100">
                 <form action={archiveCompanyAction}>
                   <input type="hidden" name="id" value={c.id} />
                   <input type="hidden" name="archived" value={archived ? "false" : "true"} />
-                  <Button type="submit" variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-foreground" aria-label={archived ? "استعادة" : "أرشفة"} title={archived ? "إعادة للنشاط" : "أرشفة"}>
+                  <Button type="submit" variant="ghost" size="icon" className="size-7 text-muted-foreground hover:text-foreground" aria-label={archived ? "استعادة" : "أرشفة"} title={archived ? "إعادة للنشاط" : "أرشفة"}>
                     {archived ? <ArchiveRestore className="size-3.5" /> : <Archive className="size-3.5" />}
                   </Button>
                 </form>
-                <EditCompany company={c} trigger={<Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label="تعديل"><Pencil className="size-3.5" /></Button>} />
-                <DeleteCompany id={c.id} trigger={<Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-destructive" aria-label="حذف"><Trash2 className="size-3.5" /></Button>} />
+                <EditCompany company={c} trigger={<Button variant="ghost" size="icon" className="size-7 text-muted-foreground" aria-label="تعديل"><Pencil className="size-3.5" /></Button>} />
+                <DeleteCompany id={c.id} trigger={<Button variant="ghost" size="icon" className="size-7 text-muted-foreground hover:text-destructive" aria-label="حذف"><Trash2 className="size-3.5" /></Button>} />
+              </div>
+
+              {/* Data-completeness strip along the bottom edge */}
+              <div className="absolute inset-x-0 bottom-0 h-1 bg-muted/60" title={`اكتمال البيانات ${pct}%`}>
+                <div className={"h-full " + (pct >= 80 ? "bg-emerald-500/70" : pct >= 50 ? "bg-primary/60" : "bg-amber-500/60")} style={{ width: `${pct}%` }} />
               </div>
             </div>
           );

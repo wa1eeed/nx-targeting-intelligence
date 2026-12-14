@@ -124,38 +124,36 @@ export default async function TargetingPage({
             <Button type="submit" variant="secondary">تطبيق</Button>
           </form>
 
-          <Card>
-            <CardHeader className="flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Building2 className="size-4 text-primary" />
+          <div>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                <Building2 className="size-5 text-primary" />
                 الشركات
-              </CardTitle>
+              </h2>
               <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">{total}</span>
-            </CardHeader>
-            <CardContent>
-              {bucket === "missing" && items.length ? (
-                <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-[13px] leading-relaxed text-amber-700 dark:text-amber-300">
-                  <Crosshair className="mt-0.5 size-4 shrink-0" />
-                  <span>هذه الشركات بلا أي قناة تواصل (بريد أو جوال/واتساب) فلا يمكن استهدافها بعد. افتح كل شركة وأضِف جهة اتصال، أو كلّف Claude بإثرائها — ثم تخرج من هذا الطابور تلقائياً.</span>
-                </div>
-              ) : null}
-              {items.length ? (
-                <TargetingList companies={items} bucket={bucket} campaigns={campaignsList} />
-              ) : bucket === "missing" ? (
-                <EmptyState
-                  icon={<Crosshair className="size-6" />}
-                  title="لا توجد شركات ناقصة التواصل"
-                  description="كل الشركات النشطة لديها قناة تواصل واحدة على الأقل — لا شيء ينتظر الإثراء."
-                />
-              ) : (
-                <EmptyState
-                  icon={<Building2 className="size-6" />}
-                  title="لا توجد شركات بعد"
-                  description="أنشئ حملة ثم كلّف Claude بالبحث، أو أضف شركة يدوياً من زر الإضافة أعلاه."
-                />
-              )}
-            </CardContent>
-          </Card>
+            </div>
+            {bucket === "missing" && items.length ? (
+              <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-[13px] leading-relaxed text-amber-700 dark:text-amber-300">
+                <Crosshair className="mt-0.5 size-4 shrink-0" />
+                <span>هذه الشركات بلا أي قناة تواصل (بريد أو جوال/واتساب) فلا يمكن استهدافها بعد. افتح كل شركة وأضِف جهة اتصال، أو كلّف Claude بإثرائها — ثم تخرج من هذا الطابور تلقائياً.</span>
+              </div>
+            ) : null}
+            {items.length ? (
+              <TargetingList companies={items} bucket={bucket} campaigns={campaignsList} />
+            ) : bucket === "missing" ? (
+              <EmptyState
+                icon={<Crosshair className="size-6" />}
+                title="لا توجد شركات ناقصة التواصل"
+                description="كل الشركات النشطة لديها قناة تواصل واحدة على الأقل — لا شيء ينتظر الإثراء."
+              />
+            ) : (
+              <EmptyState
+                icon={<Building2 className="size-6" />}
+                title="لا توجد شركات بعد"
+                description="أنشئ حملة ثم كلّف Claude بالبحث، أو أضف شركة يدوياً من زر الإضافة أعلاه."
+              />
+            )}
+          </div>
         </div>
 
         {/* Market radar / activity feed */}
