@@ -63,7 +63,11 @@ export function JourneyEditor({
   const [steps, setSteps] = useState<Step[]>(
     initialSteps.map((s) => {
       const d = minutesToUnit(s.delayMinutes);
-      return { ...s, _delayValue: d.value, _delayUnit: d.unit, inheritAssets: s.inheritAssets !== false };
+      // Be robust to partial steps (from MCP, seed, or legacy journeys) that may lack
+      // a trigger/action so the editor never crashes on malformed data.
+      const on = (s.trigger && (s.trigger as any).on) as TriggerOn | undefined;
+      const trigger = on && TRIGGERS.some((t) => t.v === on) ? s.trigger : { on: "clicked" as TriggerOn };
+      return { ...s, trigger, action: s.action === "auto_send" ? "auto_send" : "queue", _delayValue: d.value, _delayUnit: d.unit, inheritAssets: s.inheritAssets !== false };
     }),
   );
   const [saved, setSaved] = useState(false);

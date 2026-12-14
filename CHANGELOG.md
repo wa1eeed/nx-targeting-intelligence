@@ -25,7 +25,17 @@ semver tags, so entries are grouped by date.
   concentric rings around the icon for an intentional "getting-started" feel; page-header
   gradient icon chips get a subtle sheen. Both propagate app-wide.
 
+### Fixed
+- **Journey with a malformed step no longer crashes the campaign page.** `parseJourney`
+  now normalizes every step (valid `trigger.on` + `action`), and the journey editor is
+  defensive too — so a journey created via MCP/seed/legacy that lacks a step `trigger`
+  can't take down the campaign detail page or its analytics.
+
 ### Fixed / improved
+- **Scheduled-send rows stack on mobile.** Each automated scheduled send now stacks its
+  content and actions vertically on phones (they were cramped side-by-side, squeezing the
+  countdown and date). Fix applies everywhere the component is used (messages, opportunity,
+  company, follow-ups).
 - **Mobile polish.** The campaign-performance table on the analytics page now renders as
   per-campaign cards on phones (it was cut off in a horizontal scroll), and the company
   profile hero's data-completeness indicator moved to a full-width row on mobile so it no

@@ -40,9 +40,23 @@ export type JourneyStep = {
 };
 export type Journey = { enabled?: boolean; steps?: JourneyStep[] };
 
+const VALID_TRIGGERS: JourneyTriggerOn[] = ["clicked", "opened", "no_open", "no_reply"];
+
+/** Normalize one raw step so every consumer gets a valid trigger + action, even if the
+ *  journey JSON came from MCP, a seed, or a legacy shape missing fields. */
+function normalizeStep(s: any): JourneyStep {
+  const on: JourneyTriggerOn = VALID_TRIGGERS.includes(s?.trigger?.on) ? s.trigger.on : "clicked";
+  return {
+    ...s,
+    id: s?.id ?? Math.random().toString(36).slice(2, 9),
+    trigger: { on, ...(s?.trigger?.afterDays != null ? { afterDays: Number(s.trigger.afterDays) || 3 } : {}) },
+    action: s?.action === "auto_send" ? "auto_send" : "queue",
+  } as JourneyStep;
+}
+
 export function parseJourney(raw: unknown): Journey {
   if (raw && typeof raw === "object" && Array.isArray((raw as any).steps)) {
-    return { enabled: !!(raw as any).enabled, steps: (raw as any).steps as JourneyStep[] };
+    return { enabled: !!(raw as any).enabled, steps: ((raw as any).steps as any[]).map(normalizeStep) };
   }
   return { enabled: false, steps: [] };
 }

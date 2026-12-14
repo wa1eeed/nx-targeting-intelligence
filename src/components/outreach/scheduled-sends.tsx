@@ -55,7 +55,7 @@ export function ScheduledSends({
         return (
           <div
             key={s.id}
-            className={`relative flex items-start justify-between gap-3 flex-wrap rounded-xl border pr-5 pl-3.5 py-3 ${
+            className={`relative rounded-xl border pr-5 pl-3.5 py-3 ${
               s.overdue ? "border-amber-500/30 bg-amber-500/[0.05]" : "border-border/60 bg-muted/20"
             }`}
           >
@@ -63,6 +63,7 @@ export function ScheduledSends({
               className={`absolute top-4 right-0 size-3.5 rounded-full border-2 border-card ${s.overdue ? "bg-amber-500" : "bg-primary"}`}
               aria-hidden
             />
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <Title
@@ -122,7 +123,7 @@ export function ScheduledSends({
                 <div className="mt-2 text-[11px] text-muted-foreground">لم تُرسَل رسائل سابقة لهذا العميل — هذه أولى رسائله.</div>
               )}
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <MessagePreview
                 subject={subject}
                 html={renderEmailHtml(applyMergeTags(s.body, ctx), s.media, { language: s.language, signature })}
@@ -142,6 +143,7 @@ export function ScheduledSends({
                 </form>
               ) : null}
               <OutreachControl opportunityId={s.opportunityId} stop={s.stop} compact />
+            </div>
             </div>
           </div>
         );
