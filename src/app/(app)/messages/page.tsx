@@ -16,8 +16,11 @@ import { getEmailSignature } from "@/lib/services/settings";
 import { getScheduledSends, getCampaignMessageGroups } from "@/lib/services/outreach-journey";
 import { ScheduledSends } from "@/components/outreach/scheduled-sends";
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 import { MessageActions } from "./message-actions";
 import { MessagePreview } from "./message-preview";
+import { QueueFilters } from "./queue-filters";
+import { BulkSend } from "./bulk-send";
 
 function Rationale({ icon, label, value }: { icon: React.ReactNode; label: string; value?: string | null }) {
   if (!value) return null;
@@ -31,18 +34,31 @@ function Rationale({ icon, label, value }: { icon: React.ReactNode; label: strin
 
 export const dynamic = "force-dynamic";
 
-export default async function MessagesPage({ searchParams }: { searchParams: { view?: string; campaignId?: string } }) {
+export default async function MessagesPage({ searchParams }: { searchParams: { view?: string; campaignId?: string; q?: string; status?: string } }) {
   const campaignId = searchParams.campaignId?.trim() || undefined;
+  const q = searchParams.q?.trim() || undefined;
+  const statusFilter = searchParams.status === "pending" || searchParams.status === "sent" ? searchParams.status : undefined;
   let view: "queue" | "scheduled" | "campaigns" = "queue";
   if (!campaignId) {
     if (searchParams.view === "campaigns") view = "campaigns";
     else if (searchParams.view === "scheduled") view = "scheduled";
   }
-  const campaignFilter = campaignId === "__none__" ? { campaignId: null } : campaignId ? { campaignId } : {};
+  const where: Prisma.EmailMessageWhereInput = { direction: "Outbound" };
+  if (campaignId === "__none__") where.campaignId = null;
+  else if (campaignId) where.campaignId = campaignId;
+  if (q) {
+    where.OR = [
+      { subject: { contains: q, mode: "insensitive" } },
+      { toEmail: { contains: q, mode: "insensitive" } },
+      { company: { is: { OR: [{ nameAr: { contains: q, mode: "insensitive" } }, { nameEn: { contains: q, mode: "insensitive" } }] } } },
+    ];
+  }
+  if (statusFilter === "pending") where.status = { in: ["Draft", "Approved"] };
+  else if (statusFilter === "sent") where.status = { in: ["Sent", "Delivered", "Opened", "Clicked"] };
 
-  const [outbound, inbound, suppressions] = await Promise.all([
+  const [outbound, inbound, suppressions, campaignOptions, pendingCount] = await Promise.all([
     prisma.emailMessage.findMany({
-      where: { direction: "Outbound", ...campaignFilter },
+      where,
       orderBy: { createdAt: "desc" },
       take: 100,
       include: { company: true, campaign: true, opportunity: true, contact: true },
@@ -54,6 +70,10 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       include: { company: true },
     }),
     prisma.suppression.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
+    prisma.campaign.findMany({ where: { status: { not: "Archived" } }, select: { id: true, name: true }, orderBy: { createdAt: "desc" } }),
+    campaignId && campaignId !== "__none__"
+      ? prisma.emailMessage.count({ where: { direction: "Outbound", campaignId, status: { in: ["Draft", "Approved"] } } })
+      : Promise.resolve(0),
   ]);
   const [signature, scheduledSends, health] = await Promise.all([getEmailSignature(), getScheduledSends(), getSendingHealth()]);
   const groups = view === "campaigns" ? await getCampaignMessageGroups() : [];
@@ -182,11 +202,16 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           </CardContent>
         </Card>
       ) : (
+      <>
+      <QueueFilters campaigns={campaignOptions} campaignId={campaignId} q={q} status={searchParams.status} />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><FileEdit className="size-4 text-primary" />طابور المراجعة والإرسال</CardTitle>
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <CardTitle className="flex items-center gap-2"><FileEdit className="size-4 text-primary" />طابور المراجعة والإرسال</CardTitle>
+                {campaignId && campaignId !== "__none__" && pendingCount ? <BulkSend campaignId={campaignId} count={pendingCount} /> : null}
+              </div>
             </CardHeader>
             <CardContent>
               {outbound.length ? (
@@ -392,6 +417,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           </Card>
         </div>
       </div>
+      </>
       )}
     </div>
   );

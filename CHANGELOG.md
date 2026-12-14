@@ -17,6 +17,14 @@ semver tags, so entries are grouped by date.
 - **Friendly reply address.** The token Reply-To now carries the sender's display name
   (`NX Solutions <r-…@server.nx.sa>`) so customers see a name, not the raw token.
 
+### Added
+- **Send-queue filter bar + bulk send.** The review/send queue gains free-text search
+  (subject / recipient / company), a campaign picker, and status chips (all / awaiting-send
+  / sent), all URL-driven. When filtered to one campaign, a **"اعتماد وإرسال دفعة"** button
+  approves + sends up to 20 of its pending drafts in one click through the normal send path
+  (eligibility, suppression, daily limit, dedupe all still apply); it refuses when the
+  campaign is paused and reports sent / held / skipped with reasons.
+
 ### Changed
 - **Campaign detail reorganised into tabs.** The long single-column page is now a premium
   hero + action bar, an always-visible six-KPI strip, and three top-level tabs —

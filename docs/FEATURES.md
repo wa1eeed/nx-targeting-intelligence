@@ -96,12 +96,18 @@ campaign, and next action). Replies also appear on the opportunity timeline, the
 profile, and the messages page. A nav badge counts recent replies.
 
 ## Messages — `/messages`
-The email send queue (draft → approve → send) with two views: the normal queue and
-**grouped by campaign** (a card per campaign with counts + a details link). Includes
-scheduled automated sends with a live countdown, inbound-reply handling, a message
-preview with resolved merge tags, a **suppression (do-not-contact) list**, and a
-**sending-health** panel (deliverability + bounce/complaint rates). Threads at
-`/messages/threads`.
+The email send queue (draft → approve → send) with three views: the review/send queue,
+the **scheduled automated sends** (live countdown), and **grouped by campaign** (a card
+per campaign with counts + a details link). The review/send queue has a **filter bar** —
+free-text search (subject / recipient / company), a **campaign picker**, and status chips
+(all / awaiting-send / sent) — all URL-driven and shareable. When filtered to one
+campaign, a **"اعتماد وإرسال دفعة"** (bulk approve & send) button appears: it pushes up to
+20 of that campaign's pending drafts through the normal send path in one click, so every
+message still passes eligibility, suppression, the daily limit, and dedupe; it refuses
+outright when the campaign is paused (activate it first) and reports exactly what was
+sent / held / skipped and why. Also: inbound-reply handling, a message preview with
+resolved merge tags, a **suppression (do-not-contact) list**, and a **sending-health**
+panel (deliverability + bounce/complaint rates). Threads at `/messages/threads`.
 
 ## Follow-ups & scheduling — `/followups`
 The merged hub (formerly `/schedule` + `/retarget`, which redirect here): a timeline of
