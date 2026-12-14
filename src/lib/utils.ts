@@ -5,6 +5,17 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** The riyal label used across the UI. SAR (and an empty currency) render as the Arabic
+ *  "ر.س"; any other currency keeps its code. One place so money reads consistently. */
+export function currencyLabel(code?: string | null): string {
+  return !code || code === "SAR" ? "ر.س" : code;
+}
+
+/** Format an amount (in major units, e.g. riyals) with a thousands separator + currency. */
+export function formatMoney(amount: number, currency?: string | null): string {
+  return `${Math.round(amount).toLocaleString("en")} ${currencyLabel(currency)}`;
+}
+
 export function timingSafeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) {
     // Still compare to reduce timing signal, but length differs → false.

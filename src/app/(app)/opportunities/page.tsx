@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export-button";
 import { OpportunityStatusBadge, PriorityBadge, OutreachBadge } from "@/lib/labels";
 import { Timestamp } from "@/components/ui/timestamp";
+import { formatMoney } from "@/lib/utils";
 import { listOpportunities } from "@/lib/services/opportunities";
 import { listCampaigns } from "@/lib/services/campaigns";
 import { getCompany } from "@/lib/services/companies";
@@ -194,6 +195,12 @@ export default async function OpportunitiesPage({
                     <span className="inline-flex items-center gap-0.5 text-muted-foreground/70 truncate"><Megaphone className="size-3" />{o.campaign.name}</span>
                   ) : null}
                 </div>
+                {/* Mobile meta: the status + value the desktop cluster shows, so phone rows are complete */}
+                <div className="mt-2 flex items-center gap-2 sm:hidden">
+                  <OpportunityStatusBadge status={o.status} />
+                  <PriorityBadge priority={o.priority} />
+                  {o.estimatedValue ? <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">{formatMoney(o.estimatedValue, o.currency)}</span> : null}
+                </div>
               </div>
 
               {/* Meta cluster */}
@@ -201,7 +208,7 @@ export default async function OpportunitiesPage({
                 <PriorityBadge priority={o.priority} />
                 <OpportunityStatusBadge status={o.status} />
                 <span className="w-24 text-left text-xs tabular-nums text-muted-foreground">
-                  {o.estimatedValue ? `${o.estimatedValue.toLocaleString("en")} ${o.currency || ""}` : "—"}
+                  {o.estimatedValue ? formatMoney(o.estimatedValue, o.currency) : "—"}
                 </span>
                 <Timestamp value={o.updatedAt} className="w-20 text-left text-[11px] text-muted-foreground" />
               </Link>

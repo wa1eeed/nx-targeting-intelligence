@@ -113,13 +113,18 @@ export function TargetingList({
                       </span>
                     </div>
                   ) : null}
-                  <div className="mt-1.5 md:hidden"><ChannelDots c={c} /></div>
+                  {/* Mobile: fit + channels on their own line so the name keeps a full line */}
+                  <div className="mt-1.5 flex items-center gap-2 md:hidden">
+                    <FitBadge rating={c.fitRating} />
+                    <ChannelDots c={c} />
+                    <span className="text-[11px] text-muted-foreground tabular-nums">{c._count.opportunities} فرصة</span>
+                  </div>
                 </div>
                 <div className="hidden md:block w-20"><CompletenessBar value={c.dataCompleteness} /></div>
                 <span className="hidden md:inline-flex"><ChannelDots c={c} /></span>
                 <span className="hidden sm:inline text-[11px] text-muted-foreground w-14 text-left tabular-nums">{c._count.opportunities} فرصة</span>
                 <span className="hidden lg:inline-flex"><QualificationBar compact fitScore={c.fitScore} qualification={c.qualification} hasOpportunity={c._count.opportunities > 0} /></span>
-                <FitBadge rating={c.fitRating} />
+                <span className="hidden md:inline-flex"><FitBadge rating={c.fitRating} /></span>
               </Link>
               <div className="flex items-center shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
                 <form action={archiveCompanyAction}>

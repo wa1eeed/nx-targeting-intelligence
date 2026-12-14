@@ -24,7 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
 import { OpportunityStatusBadge, PriorityBadge, TaskStatusBadge, EmailStatusBadge, OutreachBadge, outreachState, taskStatusLabel } from "@/lib/labels";
 import { Button } from "@/components/ui/button";
-import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
+import { formatDate, formatDateTime, timeAgo, formatMoney } from "@/lib/utils";
 import { getOpportunity } from "@/lib/services/opportunities";
 import { listCampaigns } from "@/lib/services/campaigns";
 import { getSettings, getEmailSignature } from "@/lib/services/settings";
@@ -138,7 +138,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         <OpportunityStatusBadge status={o.status} />
         <OutreachBadge company={o.company} emails={o.emails} />
         <Badge variant="muted">تأهيل {o.qualificationScore}٪ · ثقة {o.confidence}٪</Badge>
-        {o.estimatedValue ? <Badge variant="muted">{o.estimatedValue.toLocaleString("en")} {o.currency}</Badge> : null}
+        {o.estimatedValue ? <Badge variant="muted">{formatMoney(o.estimatedValue, o.currency)}</Badge> : null}
         {o.campaign ? (
           <Link href={`/campaigns/${o.campaignId}`} className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors">
             <Megaphone className="size-3" />{o.campaign.name}
