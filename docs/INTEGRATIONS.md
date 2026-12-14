@@ -9,14 +9,16 @@ The platform connects to external channels. In Settings, the **"التكاملا
   sending is disabled.
 - Delivery webhook: `https://isales.nx.sa/api/webhooks/resend` (Svix-signed). For
   inbound mail, enable Resend Inbound and route it to the same webhook.
-- **DNS setup** is guided in Settings → الإرسال والردود → "إعداد نطاق Resend (سجلات DNS)":
-  the sending domain (`sendingDomain`) and reply subdomain (`replyDomain`) are stored in
-  `Setting.resendSettings`, and the page renders the record set computed from them — SPF
-  (`send.<domain>`), DKIM (`resend._domainkey.<domain>`), DMARC (`_dmarc.<domain>`), the
-  feedback MX, and the inbound MX on the reply subdomain. DKIM and the exact MX targets
-  are unique per domain and must be copied from the Resend dashboard (Domains → Records);
-  the guide shows structure + fixed values only. (Forward-looking for multi-tenant: each
-  workspace will set its own domain — see [future/SAAS.md](future/SAAS.md).)
+- **Domains & DNS** are managed in-app in Settings → الإرسال والردود → "نطاقات Resend
+  وسجلات DNS" (`src/lib/services/resend-domains.ts`, via the `resend` SDK's `domains`
+  API). When `RESEND_API_KEY` is set, the page **pulls the real domains from Resend** with
+  their **exact DNS records** (DKIM, SPF, DMARC, MX) and **per-record verification status**,
+  and offers **add-domain** (`domains.create`) and **re-verify** (`domains.verify`) — so the
+  whole domain lifecycle is driven from the platform, not the Resend dashboard. The one
+  manual step is pasting the records at the DNS registrar. Without the key, it falls back
+  to a static guide that computes record names from the stored `sendingDomain` /
+  `replyDomain`. (Forward-looking for multi-tenant: each workspace will manage its own
+  domain — see [future/SAAS.md](future/SAAS.md).)
 - See [EMAIL.md](EMAIL.md) for the full pipeline and compliance.
 
 ## Cloudflare R2 (media storage)

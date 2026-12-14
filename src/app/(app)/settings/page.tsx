@@ -16,7 +16,7 @@ import { saveResendFromAction, saveSignatureAction, saveWritingGuidelinesAction 
 import { ResetData } from "./reset-data";
 import { CopyField } from "@/components/ui/copy-field";
 import { SettingsNav } from "./settings-nav";
-import { ResendDnsGuide } from "./resend-dns";
+import { ResendDomains } from "./resend-domains";
 
 export const dynamic = "force-dynamic";
 
@@ -333,10 +333,10 @@ export default async function SettingsPage() {
             {/* DNS setup guide (sending + receiving) */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />إعداد نطاق Resend (سجلات DNS)</CardTitle>
+                <CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />نطاقات Resend وسجلات DNS</CardTitle>
               </CardHeader>
               <CardContent>
-                <ResendDnsGuide sendingDomain={(rs as any).sendingDomain} replyDomain={(rs as any).replyDomain} />
+                <ResendDomains sendingDomain={(rs as any).sendingDomain} replyDomain={(rs as any).replyDomain} />
               </CardContent>
             </Card>
           </Section>

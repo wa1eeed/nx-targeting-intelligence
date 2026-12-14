@@ -6,6 +6,32 @@ import { getEmailProvider } from "@/lib/email/provider";
 import { getResendFrom, getSettings, updateSettings, saveWritingGuidelines } from "@/lib/services/settings";
 import { logOperation } from "@/lib/services/logger";
 import { getSession } from "@/lib/auth";
+import { createResendDomain, verifyResendDomain } from "@/lib/services/resend-domains";
+import { setFlash } from "@/lib/flash";
+
+/** Register a new domain in Resend (returns its DNS records to add at the registrar). */
+export async function addResendDomainAction(formData: FormData): Promise<void> {
+  const name = String(formData.get("name") ?? "").trim().replace(/^@/, "").toLowerCase();
+  if (!name) return;
+  const r = await createResendDomain(name);
+  if (r.ok) {
+    setFlash(`أُضيف النطاق ${name} — أضِف سجلاته ثم اضغط «تحقّق»`, "success");
+    await logOperation({ tool: "ui.resend_add_domain", source: "ui", summary: `إضافة نطاق Resend: ${name}` }).catch(() => {});
+  } else {
+    setFlash(`تعذّر إضافة النطاق: ${r.error ?? ""}`, "error");
+  }
+  revalidatePath("/settings");
+}
+
+/** Ask Resend to re-check a domain's DNS and update its verification status. */
+export async function verifyResendDomainAction(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) return;
+  const r = await verifyResendDomain(id);
+  setFlash(r.ok ? "بدأ التحقق — قد يستغرق دقائق، ثم حدّث الصفحة" : `تعذّر التحقق: ${r.error ?? ""}`, r.ok ? "info" : "error");
+  await logOperation({ tool: "ui.resend_verify_domain", source: "ui", summary: `تحقّق نطاق Resend` }).catch(() => {});
+  revalidatePath("/settings");
+}
 
 export async function saveWritingGuidelinesAction(formData: FormData): Promise<void> {
   const by = (await getSession())?.email;
