@@ -18,6 +18,11 @@ filters for sector + city (deduplicated from real data), fit, and sort; each row
 its discovery/campaign source; and one-click **archive/restore** to remove low-value
 companies without deleting them. **Bulk actions**: select multiple companies (per-row or
 select-all) and bulk archive/restore or add-to-campaign from a sticky action bar.
+**Add a company** dialog: company + contact channels (email + country-code mobile) +
+source; de-dups by domain/email/mobile and refuses a suppressed email; and when a
+campaign is picked, creates the opportunity and schedules the start (now / after a delay
+/ a specific time), with the first message written by the founder or left as a task for
+Claude.
 
 ### Company profile — `/targeting/[id]`
 A redesigned premium profile: a hero (cover + avatar + quick actions: email, WhatsApp,

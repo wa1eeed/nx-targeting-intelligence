@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { upsertCompany, upsertContact, deleteCompany, setCompanyArchived } from "@/lib/services/companies";
 import { upsertOpportunity } from "@/lib/services/opportunities";
+import { createEmailDraft, checkEligibility } from "@/lib/services/emails";
+import { createTask } from "@/lib/services/tasks";
 import { logOperation } from "@/lib/services/logger";
 import { setFlash } from "@/lib/flash";
 import { prisma } from "@/lib/prisma";
@@ -53,6 +55,92 @@ export async function saveCompanyAction(formData: FormData) {
   revalidatePath("/targeting");
   revalidatePath(`/targeting/${r.company.id}`);
   return { id: r.company.id };
+}
+
+/** Add a company the founder knows, assign it to a campaign, and schedule when
+ *  outreach starts — all from one screen. De-dups by domain/email; refuses a
+ *  suppressed email; creates the opportunity + schedules the first message. */
+export async function addCompanyAndStartAction(formData: FormData): Promise<{ ok: boolean; error?: string; companyId?: string }> {
+  const s = (k: string) => String(formData.get(k) ?? "").trim() || undefined;
+  const nameAr = s("nameAr");
+  const nameEn = s("nameEn");
+  if (!nameAr && !nameEn) return { ok: false, error: "name_required" };
+
+  const email = s("email")?.toLowerCase();
+  const dial = s("dial") || "+966";
+  const mobileRaw = s("mobile");
+  const mobile = mobileRaw ? `${dial}${mobileRaw.replace(/\D/g, "").replace(/^0/, "")}` : undefined;
+
+  // Eligibility: never add a flow for a suppressed address.
+  if (email) {
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: "invalid_email" };
+    const elig = await checkEligibility({ toEmail: email });
+    if (elig.reasons.includes("suppressed")) return { ok: false, error: "suppressed" };
+  }
+
+  // De-dup by email or mobile (domain de-dup is handled inside upsertCompany).
+  if (email || mobile) {
+    const existing = await prisma.company.findFirst({
+      where: { OR: [...(email ? [{ email }, { salesEmail: email }] : []), ...(mobile ? [{ mobile }, { whatsapp: mobile }] : [])] },
+      select: { id: true, nameAr: true, nameEn: true },
+    });
+    if (existing) return { ok: false, error: "duplicate", companyId: existing.id };
+  }
+
+  let companyId: string;
+  let campaignId: string | undefined;
+  try {
+  const r = await upsertCompany({
+    nameAr, nameEn: nameEn || nameAr, // Arabic name is the required one; mirror it if no English name.
+    sector: s("sector"), city: s("city"), country: s("country") ?? "السعودية",
+    website: s("website"), salesEmail: email, email, mobile, whatsapp: mobile,
+    discoverySource: s("source") ?? "إضافة يدوية",
+  });
+  companyId = r.company.id;
+
+  campaignId = s("campaignId");
+  if (campaignId && (email || mobile)) {
+    // Start time: immediately, after a delay, or at a specific Riyadh time.
+    const when = s("when") || "now";
+    let startAt = new Date();
+    if (when === "after") {
+      const n = Math.max(1, Number(s("afterValue") || "1"));
+      startAt = new Date(Date.now() + n * (s("afterUnit") === "hours" ? 3600000 : 86400000));
+    } else if (when === "at") {
+      const dt = s("atDatetime");
+      if (dt) startAt = new Date(dt);
+    }
+    const need = s("need") || "فرصة محتملة (إضافة يدوية)";
+    const opp = await upsertOpportunity({ companyId, campaignId, need, status: "Qualified", followupAt: startAt.toISOString() }, "ui");
+    const opportunityId = opp.opportunity.id;
+
+    if (email) {
+      const firstBody = s("firstBody");
+      if (firstBody) {
+        await createEmailDraft(
+          { toEmail: email, subject: s("firstSubject") || `تواصل من NX Solutions`, body: firstBody, companyId, opportunityId, campaignId, targetingReason: "إضافة يدوية مع رسالة أولى" },
+          "ui",
+        );
+      } else {
+        await createTask({
+          instructions: `اكتب الرسالة الأولى وابدأ التواصل مع «${nameAr || nameEn}» ضمن الحملة. موعد البدء مجدول.`,
+          type: "Marketing", priority: "High", campaignId, opportunityId, createdBy: "ui",
+        });
+      }
+    }
+  }
+  } catch (e: any) {
+    const msg = String(e?.message ?? "");
+    if (msg.includes("opportunity_company_has_no_contact")) return { ok: false, error: "no_contact" };
+    return { ok: false, error: "save_failed" };
+  }
+
+  await logOperation({ tool: "ui.add_company_and_start", source: "ui", summary: `إضافة شركة يدوياً${campaignId ? " وجدولة بدء التواصل" : ""}: ${nameAr || nameEn}` });
+  setFlash(campaignId ? "أُضيفت الشركة وجُدول بدء التواصل" : "أُضيفت الشركة", "success");
+  revalidatePath("/targeting");
+  revalidatePath("/opportunities");
+  revalidatePath("/followups");
+  return { ok: true, companyId };
 }
 
 export async function deleteCompanyAction(formData: FormData) {

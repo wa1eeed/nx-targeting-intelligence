@@ -62,7 +62,7 @@ export default async function TargetingPage({
         icon={<Crosshair className="size-5" />}
         title="الشركات"
         description="دليل الشركات التي اكتشفها Claude وقيّم ملاءمتها. افتح أي شركة لرؤية فرصها ومؤشرات احتياجها وقنوات التواصل معها."
-        action={<AddCompany />}
+        action={<AddCompany campaigns={campaignsList} />}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">

@@ -7,6 +7,12 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
 ### Added
+- **Add a company and start outreach from one screen.** The "add company" dialog now
+  takes contact channels (email + country-code mobile/WhatsApp) and a required source,
+  de-dups by domain/email/mobile (links to the existing record), refuses a suppressed
+  email, and — when a campaign is chosen — creates the opportunity in it and schedules
+  the start (immediately / after a delay / at a specific Riyadh time). The first message
+  is either the founder's own draft or a high-priority task for Claude to write.
 - **Richer scheduled-send countdown + message numbering.** The upcoming automated send
   now shows a fixed-size day/hour/minute/second countdown (seconds dimmed, exact Riyadh
   date/time beneath) that never resizes the card as it ticks, labelled **"الرسالة N من

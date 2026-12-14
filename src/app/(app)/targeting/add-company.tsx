@@ -1,8 +1,9 @@
 "use client";
-import { useState } from "react";
-import { Plus } from "lucide-react";
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import { Plus, Loader2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input, Field } from "@/components/ui/input";
+import { Input, Textarea, Field, Select } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -11,58 +12,138 @@ import {
   DialogDescription,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { saveCompanyAction } from "@/lib/actions/companies";
+import { addCompanyAndStartAction } from "@/lib/actions/companies";
 
-export function AddCompany() {
+const ERRORS: Record<string, string> = {
+  name_required: "أدخل اسم الشركة (عربي أو إنجليزي).",
+  invalid_email: "صيغة البريد غير صحيحة.",
+  suppressed: "هذا البريد في قائمة المنع — لا يُضاف للتواصل.",
+  no_contact: "لبدء التواصل في حملة، أضِف بريداً أو جوالاً للشركة.",
+  save_failed: "تعذّر الحفظ. أعد المحاولة.",
+};
+
+export function AddCompany({ campaigns = [] }: { campaigns?: { id: string; name: string }[] }) {
   const [open, setOpen] = useState(false);
+  const [campaignId, setCampaignId] = useState("");
+  const [when, setWhen] = useState<"now" | "after" | "at">("now");
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<{ code: string; companyId?: string } | null>(null);
+
+  const submit = (fd: FormData) =>
+    start(async () => {
+      setError(null);
+      const res = await addCompanyAndStartAction(fd);
+      if (res.ok) setOpen(false);
+      else setError({ code: res.error || "error", companyId: res.companyId });
+    });
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setError(null); }}>
       <DialogTrigger asChild>
         <Button>
           <Plus className="size-4" />
           إضافة شركة
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>إضافة شركة يدوياً</DialogTitle>
-          <DialogDescription>
-            عادةً يكتشف Claude الشركات تلقائياً. استخدم هذا للإضافة اليدوية. الاسم الإنجليزي مطلوب فقط.
-          </DialogDescription>
+          <DialogTitle>إضافة شركة وبدء التواصل</DialogTitle>
+          <DialogDescription>أضف شركة تعرفها، اربطها بحملة، وحدّد متى يبدأ التواصل — من شاشة واحدة.</DialogDescription>
         </DialogHeader>
-        <form
-          action={async (fd) => {
-            await saveCompanyAction(fd);
-            setOpen(false);
-          }}
-          className="grid grid-cols-2 gap-3"
-        >
-          <Field label="الاسم (إنجليزي)">
-            <Input name="nameEn" required />
+
+        {error ? (
+          <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/[0.06] px-3 py-2.5 text-sm text-destructive">
+            <AlertTriangle className="size-4 mt-0.5 shrink-0" />
+            {error.code === "duplicate" ? (
+              <span>هذه الشركة مسجّلة مسبقاً. {error.companyId ? <Link href={`/targeting/${error.companyId}`} className="underline" onClick={() => setOpen(false)}>افتح صفحتها ←</Link> : null}</span>
+            ) : (
+              <span>{ERRORS[error.code] || "تعذّر الحفظ."}</span>
+            )}
+          </div>
+        ) : null}
+
+        <form action={submit} className="space-y-4">
+          {/* Company */}
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="الاسم (عربي)"><Input name="nameAr" placeholder="مؤسسة …" /></Field>
+            <Field label="الاسم (إنجليزي)"><Input name="nameEn" dir="ltr" /></Field>
+            <Field label="القطاع"><Input name="sector" /></Field>
+            <Field label="المدينة"><Input name="city" /></Field>
+            <Field label="الموقع الإلكتروني"><Input name="website" dir="ltr" placeholder="example.com" /></Field>
+            <Field label="المصدر (كيف عرفناها)"><Input name="source" placeholder="معرفة شخصية / معرض / رابط" /></Field>
+          </div>
+
+          {/* Contact channels */}
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="البريد الإلكتروني"><Input name="email" dir="ltr" type="email" placeholder="info@example.com" /></Field>
+            <Field label="الجوال / واتساب">
+              <div className="flex gap-1.5" dir="ltr">
+                <Select name="dial" defaultValue="+966" className="w-24 shrink-0">
+                  <option value="+966">🇸🇦 +966</option>
+                  <option value="+971">🇦🇪 +971</option>
+                  <option value="+965">🇰🇼 +965</option>
+                  <option value="+973">🇧🇭 +973</option>
+                  <option value="+974">🇶🇦 +974</option>
+                  <option value="+968">🇴🇲 +968</option>
+                </Select>
+                <Input name="mobile" dir="ltr" placeholder="5xxxxxxxx" />
+              </div>
+            </Field>
+          </div>
+
+          {/* Campaign + schedule */}
+          <Field label="أضِف إلى حملة (اختياري)">
+            <Select name="campaignId" value={campaignId} onChange={(e) => setCampaignId(e.target.value)}>
+              <option value="">— بلا حملة (حفظ الشركة فقط) —</option>
+              {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
           </Field>
-          <Field label="الاسم (عربي)">
-            <Input name="nameAr" />
-          </Field>
-          <Field label="القطاع">
-            <Input name="sector" />
-          </Field>
-          <Field label="المدينة">
-            <Input name="city" />
-          </Field>
-          <Field label="الدولة">
-            <Input name="country" defaultValue="السعودية" />
-          </Field>
-          <Field label="الموقع الإلكتروني">
-            <Input name="website" dir="ltr" placeholder="example.com" />
-          </Field>
-          <Field label="بريد المبيعات">
-            <Input name="salesEmail" dir="ltr" type="email" />
-          </Field>
-          <Field label="الهاتف">
-            <Input name="phone" dir="ltr" />
-          </Field>
-          <div className="col-span-2 flex justify-start gap-2 pt-2">
-            <Button type="submit">حفظ الشركة</Button>
+
+          {campaignId ? (
+            <div className="space-y-3 rounded-xl border border-border/70 bg-muted/20 p-3.5">
+              <Field label="سبب الاستهداف / الحاجة"><Input name="need" placeholder="مثال: يحتاج نظام تتبّع أسطول" /></Field>
+              <div>
+                <span className="mb-1.5 block text-xs text-muted-foreground">موعد بدء التواصل</span>
+                <div className="flex flex-wrap gap-2">
+                  {([
+                    { v: "now", label: "فوراً" },
+                    { v: "after", label: "بعد مدة" },
+                    { v: "at", label: "وقت محدد" },
+                  ] as const).map((o) => (
+                    <label key={o.v} className={"inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm cursor-pointer " + (when === o.v ? "border-primary/40 bg-primary/5 text-primary" : "border-border")}>
+                      <input type="radio" name="when" value={o.v} checked={when === o.v} onChange={() => setWhen(o.v)} className="size-3.5 accent-[hsl(var(--primary))]" />
+                      {o.label}
+                    </label>
+                  ))}
+                </div>
+                {when === "after" ? (
+                  <div className="flex items-center gap-1.5 mt-2" dir="rtl">
+                    <span className="text-xs text-muted-foreground">بعد</span>
+                    <Input name="afterValue" type="number" defaultValue={2} min={1} className="w-20" />
+                    <Select name="afterUnit" defaultValue="days" className="w-24"><option value="days">يوم</option><option value="hours">ساعة</option></Select>
+                  </div>
+                ) : null}
+                {when === "at" ? (
+                  <div className="mt-2">
+                    <Input name="atDatetime" type="datetime-local" dir="ltr" className="w-60" />
+                    <p className="text-[11px] text-muted-foreground mt-1">بتوقيت الرياض.</p>
+                  </div>
+                ) : null}
+              </div>
+              <div className="space-y-1">
+                <span className="block text-xs text-muted-foreground">الرسالة الأولى (اختياري — اتركها فارغة ليكتبها Claude في الجولة)</span>
+                <Input name="firstSubject" placeholder="الموضوع" className="mb-1.5" />
+                <Textarea name="firstBody" rows={3} placeholder="نصّ الرسالة — بلا توقيع (تضيفه المنصة)." dir="auto" />
+              </div>
+            </div>
+          ) : null}
+
+          <div className="flex justify-start gap-2 pt-1">
+            <Button type="submit" disabled={pending}>
+              {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+              {campaignId ? "حفظ وبدء التواصل" : "حفظ الشركة"}
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>إلغاء</Button>
           </div>
         </form>
       </DialogContent>
