@@ -7,6 +7,8 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
 ### Added
+- **Monthly revenue trend.** The revenue tab now has an "اتجاه الإيراد الشهري" bar chart
+  of the last 6 months of closed deals (annualized value + deal count per month).
 - **CSV export.** Export buttons on the opportunities list, companies list, and the
   revenue tab download the data as CSV (`/api/export/opportunities|companies|deals`),
   auth-gated, with a UTF-8 BOM so Excel reads the Arabic correctly and proper quoting of

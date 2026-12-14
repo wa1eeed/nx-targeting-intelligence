@@ -402,3 +402,36 @@ export async function getLossBreakdown() {
     .sort((a, b) => b.count - a.count);
   return { total, rows };
 }
+
+/** Monthly realized revenue for the last `months` months (closed won deals, annualized
+ *  value in halalas). Includes empty months so the trend is continuous. */
+export async function getRevenueByMonth(months = 6) {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1);
+  const won = await prisma.opportunity.findMany({
+    where: { status: "Won", dealClosedAt: { gte: start } },
+    select: { dealValue: true, dealContractType: true, estimatedValue: true, dealClosedAt: true },
+  });
+  // Annualized value in halalas (monthly ×12), consistent with getRevenue.
+  const annualized = (o: (typeof won)[number]) =>
+    o.dealValue != null ? (o.dealContractType === "monthly" ? o.dealValue * 12 : o.dealValue) : Math.round((o.estimatedValue ?? 0) * 100);
+
+  const AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  const buckets: { key: string; label: string; value: number; count: number }[] = [];
+  for (let i = 0; i < months; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - (months - 1) + i, 1);
+    buckets.push({ key: `${d.getFullYear()}-${d.getMonth()}`, label: AR_MONTHS[d.getMonth()], value: 0, count: 0 });
+  }
+  const index = new Map(buckets.map((b) => [b.key, b]));
+  for (const o of won) {
+    if (!o.dealClosedAt) continue;
+    const d = new Date(o.dealClosedAt);
+    const b = index.get(`${d.getFullYear()}-${d.getMonth()}`);
+    if (b) {
+      b.value += annualized(o);
+      b.count += 1;
+    }
+  }
+  const max = Math.max(1, ...buckets.map((b) => b.value));
+  return { buckets, max };
+}

@@ -109,8 +109,9 @@ highlighted) and an **"أسباب الخسارة"** breakdown (distribution of l
 Lost opportunities). The funnel now runs the full stage ladder: discovered → opportunities →
 qualified → contacted → replied → **meeting** → **quote** → won. **الإيراد والعائد** tab:
 annual contract value, MRR/ARR, one-time vs recurring composition, average deal size,
-win rate, this-month bookings, revenue-by-campaign attribution, and recent wins — all
-derived from recorded deals (money in halalas, monthly deals annualized ×12).
+win rate, this-month bookings, a **6-month revenue trend** bar chart, revenue-by-campaign
+attribution, and recent wins — all derived from recorded deals (money in halalas, monthly
+deals annualized ×12). A CSV export of deals sits at the top.
 
 ## TikTok / Social — `/social`
 A TikTok-first social workflow: reviewable posts in 9:16 cards with status tabs

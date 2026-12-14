@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Coins, TrendingUp, Trophy, Percent, CalendarCheck, Repeat, Megaphone, ArrowLeft } from "lucide-react";
+import { Coins, TrendingUp, Trophy, Percent, CalendarCheck, Repeat, Megaphone, ArrowLeft, LineChart } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard } from "@/components/stat-card";
-import { getRevenue } from "@/lib/services/stats";
+import { getRevenue, getRevenueByMonth } from "@/lib/services/stats";
 import { formatDate } from "@/lib/utils";
 import { ExportButton } from "@/components/export-button";
 
@@ -11,7 +11,7 @@ const contractLabel = (c: string | null) =>
   c === "monthly" ? "شهري" : c === "yearly" ? "سنوي" : c === "one_time" ? "مرة واحدة" : "—";
 
 export async function RevenueSection() {
-  const r = await getRevenue();
+  const [r, trend] = await Promise.all([getRevenue(), getRevenueByMonth(6)]);
 
   if (r.wonCount === 0) {
     return (
@@ -41,6 +41,31 @@ export async function RevenueSection() {
         <StatCard label="متوسط حجم الصفقة" value={sar(r.avgDeal)} icon={<TrendingUp className="size-4" />} />
         <StatCard label="معدل الفوز" value={`${r.winRate}٪`} icon={<Percent className="size-4" />} hint={`${r.wonCount} مكسوبة · ${r.lostCount} خاسرة`} />
       </div>
+
+      {/* Monthly revenue trend (last 6 months) */}
+      <Card className="mb-6">
+        <CardHeader className="flex-row items-center justify-between border-b border-border/60">
+          <CardTitle className="flex items-center gap-2"><LineChart className="size-4 text-primary" />اتجاه الإيراد الشهري</CardTitle>
+          <span className="text-[11px] text-muted-foreground">آخر 6 أشهر · قيمة سنوية للصفقات المُغلقة</span>
+        </CardHeader>
+        <CardContent className="pt-6">
+          <div className="flex items-end justify-between gap-2 sm:gap-4" style={{ height: "170px" }}>
+            {trend.buckets.map((b) => {
+              const pct = Math.round((b.value / trend.max) * 100);
+              return (
+                <div key={b.key} className="flex flex-1 flex-col items-center justify-end gap-2">
+                  <span className="text-[10px] font-bold tabular-nums text-muted-foreground">{b.value > 0 ? Math.round(b.value / 100000).toLocaleString("en") + "k" : ""}</span>
+                  <div className="flex w-full max-w-[52px] flex-col justify-end overflow-hidden rounded-t-lg bg-muted/40" style={{ height: "120px" }}>
+                    <div className="w-full rounded-t-lg bg-gradient-to-t from-primary to-primary/70 transition-all" style={{ height: `${Math.max(b.value > 0 ? 6 : 0, pct)}%` }} />
+                  </div>
+                  <span className="text-[11px] font-medium text-muted-foreground">{b.label}</span>
+                  {b.count > 0 ? <span className="text-[10px] text-muted-foreground">{b.count} صفقة</span> : <span className="text-[10px] text-transparent">0</span>}
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Revenue composition + this month */}
