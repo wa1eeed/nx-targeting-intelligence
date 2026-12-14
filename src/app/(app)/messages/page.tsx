@@ -33,7 +33,11 @@ export const dynamic = "force-dynamic";
 
 export default async function MessagesPage({ searchParams }: { searchParams: { view?: string; campaignId?: string } }) {
   const campaignId = searchParams.campaignId?.trim() || undefined;
-  const view = searchParams.view === "campaigns" && !campaignId ? "campaigns" : "queue";
+  let view: "queue" | "scheduled" | "campaigns" = "queue";
+  if (!campaignId) {
+    if (searchParams.view === "campaigns") view = "campaigns";
+    else if (searchParams.view === "scheduled") view = "scheduled";
+  }
   const campaignFilter = campaignId === "__none__" ? { campaignId: null } : campaignId ? { campaignId } : {};
 
   const [outbound, inbound, suppressions] = await Promise.all([
@@ -74,14 +78,28 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         </Card>
       ) : null}
 
-      {/* View toggle */}
-      <div className="mb-4 inline-flex items-center gap-1 rounded-xl border border-border/70 bg-card/60 p-1 card-elev">
-        <Link href="/messages" className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${view === "queue" && !campaignId ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent"}`}>
-          <Mail className="size-4" />الطابور
-        </Link>
-        <Link href="/messages?view=campaigns" className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${view === "campaigns" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent"}`}>
-          <Megaphone className="size-4" />حسب الحملة
-        </Link>
+      {/* View tabs */}
+      <div className="mb-4 flex flex-wrap items-center gap-1 rounded-xl border border-border/70 bg-card/60 p-1 card-elev w-fit">
+        {[
+          { key: "scheduled", href: "/messages?view=scheduled", label: "الإرسال الآلي المجدول", icon: <Send className="size-4" />, count: scheduledSends.length, tone: "amber" },
+          { key: "queue", href: "/messages", label: "طابور المراجعة والإرسال", icon: <FileEdit className="size-4" />, count: outbound.length, tone: "primary" },
+          { key: "campaigns", href: "/messages?view=campaigns", label: "حسب الحملة", icon: <Megaphone className="size-4" /> },
+        ].map((t) => {
+          const on = view === t.key && !campaignId;
+          return (
+            <Link
+              key={t.key}
+              href={t.href}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${on ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent"}`}
+            >
+              {t.icon}
+              {t.label}
+              {t.count ? (
+                <span className={`rounded-full px-1.5 text-[10px] font-bold tabular-nums ${on ? "bg-primary/15" : t.tone === "amber" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" : "bg-muted"}`}>{t.count}</span>
+              ) : null}
+            </Link>
+          );
+        })}
       </div>
 
       {campaignId ? (
@@ -145,26 +163,30 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         ) : (
           <EmptyState icon={<Megaphone className="size-6" />} title="لا مراسلات بعد" description="عند إرسال رسائل مرتبطة بحملات تظهر هنا مجمّعة بكرت لكل حملة." />
         )
+      ) : view === "scheduled" ? (
+        <Card className="border-amber-500/25">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Send className="size-4 text-amber-500" />الإرسال الآلي المجدول</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {scheduledSends.length ? (
+              <>
+                <p className="mb-3 text-[12px] leading-relaxed text-muted-foreground">
+                  رسائل المسار الآلي القادمة لكل فرصة — بعدّاد تنازلي، موعد الإرسال، وترقيم الرسالة (N من M). تُرسَل تلقائياً في موعدها وتتوقّف فور ردّ العميل. اضغط «الآن» للإرسال الفوري.
+                </p>
+                <ScheduledSends items={scheduledSends} signature={signature} showCampaign runNow />
+              </>
+            ) : (
+              <EmptyState icon={<Send className="size-6" />} title="لا إرسال آلي مجدول" description="عندما يجدول المسار الآلي رسالة متابعة لفرصة، تظهر هنا بعدّادها التنازلي قبل إرسالها." />
+            )}
+          </CardContent>
+        </Card>
       ) : (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
-          {scheduledSends.length ? (
-            <Card className="border-amber-500/25">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Send className="size-4 text-amber-500" />الإرسال الآلي المجدول
-                  <span className="rounded-full bg-amber-500/12 text-amber-600 dark:text-amber-400 px-2 py-0.5 text-[11px] font-semibold tabular-nums">{scheduledSends.length}</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ScheduledSends items={scheduledSends} signature={signature} showCampaign runNow />
-              </CardContent>
-            </Card>
-          ) : null}
-
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />طابور الإرسال</CardTitle>
+              <CardTitle className="flex items-center gap-2"><FileEdit className="size-4 text-primary" />طابور المراجعة والإرسال</CardTitle>
             </CardHeader>
             <CardContent>
               {outbound.length ? (

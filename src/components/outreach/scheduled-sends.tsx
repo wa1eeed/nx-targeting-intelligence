@@ -10,6 +10,8 @@ import { applyMergeTags } from "@/lib/merge-tags";
 import { triggeredByLabel, type ScheduledSend } from "@/lib/services/outreach-journey";
 import { startJourneyStepAction } from "@/lib/actions/opportunities";
 import type { EmailSignature } from "@/lib/services/settings";
+import { EmailStatusBadge } from "@/lib/labels";
+import { timeAgo } from "@/lib/utils";
 
 /**
  * One timeline of pending automated sends. Each row shows the step that will
@@ -98,6 +100,27 @@ export function ScheduledSends({
                   overdueReason={s.overdue ? "تجاوزت الموعد المحدّد" : null}
                 />
               </div>
+
+              {/* What already went to this customer */}
+              {s.priorSent.length ? (
+                <details className="mt-2.5 max-w-[26rem] rounded-lg border border-border/60 bg-card/40 px-3 py-2">
+                  <summary className="cursor-pointer select-none text-[11px] font-medium text-muted-foreground">
+                    أُرسل سابقاً لهذا العميل: <span className="font-bold text-foreground tabular-nums">{s.priorSent.length}</span> {s.priorSent.length === 1 ? "رسالة" : "رسائل"}
+                  </summary>
+                  <ul className="mt-2 space-y-1.5">
+                    {s.priorSent.map((p, i) => (
+                      <li key={i} className="flex items-center gap-2 text-[11px]">
+                        <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[9px] font-bold text-primary tabular-nums">{i + 1}</span>
+                        <span className="min-w-0 flex-1 truncate">{applyMergeTags(p.subject, ctx)}</span>
+                        <EmailStatusBadge status={p.status} />
+                        {p.sentAt ? <span className="shrink-0 text-muted-foreground">{timeAgo(p.sentAt)}</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : (
+                <div className="mt-2 text-[11px] text-muted-foreground">لم تُرسَل رسائل سابقة لهذا العميل — هذه أولى رسائله.</div>
+              )}
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <MessagePreview

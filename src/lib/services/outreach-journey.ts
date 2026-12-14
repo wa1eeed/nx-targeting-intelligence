@@ -29,6 +29,9 @@ export type ScheduledSend = {
   campaignId: string | null;
   stop: { reason?: string | null; at?: Date | string | null; by?: string | null; scope: "opportunity" | "company" } | null;
   seqLabel: string | null;
+  /** Messages already sent to this opportunity's customer, oldest first — so the
+   *  reviewer sees what went before this scheduled follow-up. */
+  priorSent: { subject: string; status: string; sentAt: Date | string | null }[];
 };
 
 const TRIGGER_AR: Record<string, string> = {
@@ -111,6 +114,7 @@ function resolveScheduledSend(
         ? { reason: opp.outreachStoppedReason, at: opp.outreachStoppedAt, by: opp.outreachStoppedBy, scope: "opportunity" }
         : null,
     seqLabel: null,
+    priorSent: [],
   };
 }
 
@@ -146,6 +150,20 @@ export async function getScheduledSends(
   });
   const oppById = new Map(opps.map((o) => [o.id, o as unknown as OppForSend]));
 
+  // Prior sent messages for each opportunity (what already went to this customer).
+  const priorEmails = await prisma.emailMessage.findMany({
+    where: { opportunityId: { in: oppIds }, direction: "Outbound", status: { in: ["Sent", "Delivered", "Opened", "Clicked", "Bounced", "Complained"] } },
+    orderBy: [{ sentAt: "asc" }, { createdAt: "asc" }],
+    select: { opportunityId: true, subject: true, status: true, sentAt: true, createdAt: true },
+  });
+  const priorByOpp = new Map<string, { subject: string; status: string; sentAt: Date | string | null }[]>();
+  for (const e of priorEmails) {
+    if (!e.opportunityId) continue;
+    const arr = priorByOpp.get(e.opportunityId) ?? [];
+    arr.push({ subject: e.subject, status: e.status, sentAt: e.sentAt ?? e.createdAt });
+    priorByOpp.set(e.opportunityId, arr);
+  }
+
   const stepById = new Map<string, JourneyStep>();
   // Message position in the sequence: the initial outreach is message 1, then each
   // journey step. total = steps + 1. seqByStep maps a step to "N of M".
@@ -166,6 +184,7 @@ export async function getScheduledSends(
     const sent = resolveScheduledSend(a, oppById.get(a.opportunityId), stepById.get(a.stepId), now);
     const info = seqByStep.get(a.stepId);
     sent.seqLabel = info ? `الرسالة ${info.seq} من ${info.total}` : null;
+    sent.priorSent = priorByOpp.get(a.opportunityId) ?? [];
     return sent;
   });
 }

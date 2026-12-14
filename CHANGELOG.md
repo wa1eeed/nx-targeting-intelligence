@@ -32,6 +32,13 @@ semver tags, so entries are grouped by date.
   longer overlaps the cover.
 
 ### Added
+- **Messages split into 3 clear tabs + prior-sent history.** The messages page now has
+  three distinct tabs — **الإرسال الآلي المجدول** (automated journey sends with
+  countdowns), **طابور المراجعة والإرسال** (the manual draft/approval queue), and **حسب
+  الحملة** — each with a count, so the automated vs manual paths are obvious at a glance.
+  Every scheduled automated send now shows an expandable **"أُرسل سابقاً لهذا العميل"** list
+  (prior messages to that customer with their status + time), so you see what already went
+  before the upcoming follow-up. Also fixed a countdown hydration warning.
 - **Resend domains & DNS, managed in-app.** Settings → الإرسال والردود → "نطاقات Resend
   وسجلات DNS" now **pulls the real domains from Resend via its API** (using the existing
   `RESEND_API_KEY`) with their exact DNS records (DKIM/SPF/DMARC/MX) and per-record

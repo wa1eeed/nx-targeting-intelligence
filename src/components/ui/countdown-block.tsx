@@ -18,6 +18,7 @@ function Unit({ value, label, dim }: { value: string; label: string; dim?: boole
   return (
     <span className="inline-flex flex-col items-center">
       <span
+        suppressHydrationWarning
         className={cn(
           "inline-flex h-7 w-9 items-center justify-center rounded-md text-sm font-extrabold tabular-nums",
           dim ? "bg-primary/5 text-primary/60" : "bg-primary/10 text-primary",
