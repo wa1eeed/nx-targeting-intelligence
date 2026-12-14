@@ -86,10 +86,11 @@ export async function saveResendFromAction(formData: FormData): Promise<void> {
   const from = String(formData.get("from") ?? "").trim();
   const replyTo = String(formData.get("replyTo") ?? "").trim();
   const replyDomain = String(formData.get("replyDomain") ?? "").trim().replace(/^@/, "").toLowerCase();
+  const sendingDomain = String(formData.get("sendingDomain") ?? "").trim().replace(/^@/, "").toLowerCase();
   const forwardEmail = String(formData.get("forwardEmail") ?? "").trim();
   const s = await getSettings();
-  const rs = { ...((s.resendSettings as Record<string, unknown>) || {}), from, replyTo, replyDomain, forwardEmail };
+  const rs = { ...((s.resendSettings as Record<string, unknown>) || {}), from, replyTo, replyDomain, sendingDomain, forwardEmail };
   await updateSettings({ resendSettings: rs });
-  await logOperation({ tool: "ui.save_resend", source: "ui", summary: "تحديث إعدادات Resend (المُرسِل/الردّ/الاستقبال)" });
+  await logOperation({ tool: "ui.save_resend", source: "ui", summary: "تحديث إعدادات Resend (المُرسِل/الردّ/النطاق/الاستقبال)" });
   revalidatePath("/settings");
 }

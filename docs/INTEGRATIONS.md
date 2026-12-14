@@ -9,6 +9,14 @@ The platform connects to external channels. In Settings, the **"التكاملا
   sending is disabled.
 - Delivery webhook: `https://isales.nx.sa/api/webhooks/resend` (Svix-signed). For
   inbound mail, enable Resend Inbound and route it to the same webhook.
+- **DNS setup** is guided in Settings → الإرسال والردود → "إعداد نطاق Resend (سجلات DNS)":
+  the sending domain (`sendingDomain`) and reply subdomain (`replyDomain`) are stored in
+  `Setting.resendSettings`, and the page renders the record set computed from them — SPF
+  (`send.<domain>`), DKIM (`resend._domainkey.<domain>`), DMARC (`_dmarc.<domain>`), the
+  feedback MX, and the inbound MX on the reply subdomain. DKIM and the exact MX targets
+  are unique per domain and must be copied from the Resend dashboard (Domains → Records);
+  the guide shows structure + fixed values only. (Forward-looking for multi-tenant: each
+  workspace will set its own domain — see [future/SAAS.md](future/SAAS.md).)
 - See [EMAIL.md](EMAIL.md) for the full pipeline and compliance.
 
 ## Cloudflare R2 (media storage)

@@ -32,6 +32,11 @@ semver tags, so entries are grouped by date.
   longer overlaps the cover.
 
 ### Added
+- **Resend DNS setup guide.** Settings → الإرسال والردود now has an "إعداد نطاق Resend"
+  card: a sending-domain field plus a computed DNS record set for both sending (SPF, DKIM,
+  DMARC, feedback MX on `send.<domain>`) and receiving (MX on the reply subdomain), each
+  with copy fields, and flags for values that must come from the Resend dashboard. Domains
+  are stored per-settings, ready for per-workspace use under future multi-tenancy.
 - **360° customer-journey panel.** The opportunity's email tab now opens with a status
   banner that answers at a glance: did the customer reply (→ green "المتابعات موقوفة، لن
   تصله رسائل أخرى"), is the automated journey active (amber, with the exact next-send

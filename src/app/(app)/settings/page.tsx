@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plug, Mail, ShieldCheck, Settings as SettingsIcon, CheckCircle2, Circle, Stethoscope, Trash2, HardDrive, Music2, MessageCircle, ArrowLeft, PenLine, Building2 } from "lucide-react";
+import { Plug, Mail, ShieldCheck, Settings as SettingsIcon, CheckCircle2, Circle, Stethoscope, Trash2, HardDrive, Music2, MessageCircle, ArrowLeft, PenLine, Building2, Globe } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { saveResendFromAction, saveSignatureAction, saveWritingGuidelinesAction 
 import { ResetData } from "./reset-data";
 import { CopyField } from "@/components/ui/copy-field";
 import { SettingsNav } from "./settings-nav";
+import { ResendDnsGuide } from "./resend-dns";
 
 export const dynamic = "force-dynamic";
 
@@ -276,6 +277,10 @@ export default async function SettingsPage() {
                       {env.resendReplyTo ? <p className="text-[11px] text-muted-foreground">مضبوط من RESEND_REPLY_TO.</p> : null}
                     </div>
                     <div className="space-y-1">
+                      <label className="text-xs text-muted-foreground">نطاق الإرسال — النطاق الموثّق في Resend (للـSPF/DKIM)</label>
+                      <Input name="sendingDomain" defaultValue={(rs as any).sendingDomain ?? ""} dir="ltr" placeholder="nx.sa" className="text-xs" />
+                    </div>
+                    <div className="space-y-1">
                       <label className="text-xs text-muted-foreground">نطاق استقبال الردود — نطاق فرعي بسجلات MX في Resend</label>
                       <Input name="replyDomain" defaultValue={(rs as any).replyDomain ?? ""} dir="ltr" placeholder="reply.nx.sa" className="text-xs" />
                       <p className="text-[11px] text-muted-foreground">عند ضبطه، كل رسالة تحصل على عنوان ردّ فريد <code className="font-mono">r-…@{(rs as any).replyDomain || "reply.nx.sa"}</code> يربط الردّ بالفرصة.</p>
@@ -324,6 +329,16 @@ export default async function SettingsPage() {
                 </CardContent>
               </Card>
             </div>
+
+            {/* DNS setup guide (sending + receiving) */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />إعداد نطاق Resend (سجلات DNS)</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResendDnsGuide sendingDomain={(rs as any).sendingDomain} replyDomain={(rs as any).replyDomain} />
+              </CardContent>
+            </Card>
           </Section>
 
           {/* ── Connect Claude (MCP) ─────────────────────────────── */}
