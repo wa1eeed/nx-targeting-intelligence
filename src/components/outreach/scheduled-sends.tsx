@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { Clock, Zap, FileEdit, MousePointerClick, MailOpen, PlayCircle, Send } from "lucide-react";
+import { Zap, FileEdit, MousePointerClick, MailOpen, PlayCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/page-header";
-import { Countdown } from "@/components/ui/countdown";
-import { Timestamp } from "@/components/ui/timestamp";
+import { CountdownBlock } from "@/components/ui/countdown-block";
 import { MessagePreview } from "@/app/(app)/messages/message-preview";
 import { OutreachControl } from "@/components/outreach/outreach-control";
 import { renderEmailHtml } from "@/lib/services/emails";
@@ -90,20 +89,17 @@ export function ScheduledSends({
                     {trg}
                   </span>
                 ) : null}
-                <span>
-                  · موعد <Timestamp value={s.dueAt} mode="datetime" />
-                </span>
+              </div>
+              <div className="mt-2 max-w-[22rem]">
+                <CountdownBlock
+                  dueAt={s.dueAt}
+                  seqLabel={s.seqLabel}
+                  paused={!!s.stop}
+                  overdueReason={s.overdue ? "تجاوزت الموعد المحدّد" : null}
+                />
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span
-                className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
-                  s.overdue ? "text-amber-600 dark:text-amber-400" : "text-primary"
-                }`}
-              >
-                <Clock className="size-3" />
-                <Countdown dueAt={s.dueAt} precise />
-              </span>
               <MessagePreview
                 subject={subject}
                 html={renderEmailHtml(applyMergeTags(s.body, ctx), s.media, { language: s.language, signature })}

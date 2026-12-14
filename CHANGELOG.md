@@ -7,6 +7,11 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
 ### Added
+- **Richer scheduled-send countdown + message numbering.** The upcoming automated send
+  now shows a fixed-size day/hour/minute/second countdown (seconds dimmed, exact Riyadh
+  date/time beneath) that never resizes the card as it ticks, labelled **"الرسالة N من
+  M"** for its place in the sequence, with paused/overdue states. Shown on the
+  opportunity, campaign, messages auto-send, and follow-ups surfaces.
 - **Inbox section** (`/inbox`, in the nav with a badge): customer replies with filter
   chips by classification, and a context card per reply — the reply body, its class, the
   outbound message it answers, the customer (company/email/phone/contact), and the linked

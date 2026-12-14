@@ -28,6 +28,7 @@ export type ScheduledSend = {
   campaign: string | null;
   campaignId: string | null;
   stop: { reason?: string | null; at?: Date | string | null; by?: string | null; scope: "opportunity" | "company" } | null;
+  seqLabel: string | null;
 };
 
 const TRIGGER_AR: Record<string, string> = {
@@ -109,6 +110,7 @@ function resolveScheduledSend(
       : opp?.outreachStoppedAt
         ? { reason: opp.outreachStoppedReason, at: opp.outreachStoppedAt, by: opp.outreachStoppedBy, scope: "opportunity" }
         : null,
+    seqLabel: null,
   };
 }
 
@@ -145,15 +147,27 @@ export async function getScheduledSends(
   const oppById = new Map(opps.map((o) => [o.id, o as unknown as OppForSend]));
 
   const stepById = new Map<string, JourneyStep>();
+  // Message position in the sequence: the initial outreach is message 1, then each
+  // journey step. total = steps + 1. seqByStep maps a step to "N of M".
+  const seqByStep = new Map<string, { seq: number; total: number }>();
   const seenCampaigns = new Set<string>();
   for (const o of opps) {
     if (!o.campaign || seenCampaigns.has(o.campaign.id)) continue;
     seenCampaigns.add(o.campaign.id);
-    for (const s of parseJourney(o.campaign.journey).steps ?? []) stepById.set(s.id, s);
+    const steps = parseJourney(o.campaign.journey).steps ?? [];
+    steps.forEach((s, i) => {
+      stepById.set(s.id, s);
+      seqByStep.set(s.id, { seq: i + 2, total: steps.length + 1 });
+    });
   }
 
   const now = Date.now();
-  return rows.map((a) => resolveScheduledSend(a, oppById.get(a.opportunityId), stepById.get(a.stepId), now));
+  return rows.map((a) => {
+    const sent = resolveScheduledSend(a, oppById.get(a.opportunityId), stepById.get(a.stepId), now);
+    const info = seqByStep.get(a.stepId);
+    sent.seqLabel = info ? `الرسالة ${info.seq} من ${info.total}` : null;
+    return sent;
+  });
 }
 
 /**
