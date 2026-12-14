@@ -15,11 +15,11 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "صندوق الوارد" };
 
 type Cls = "interested" | "requested_stop" | "auto_reply" | "other";
-const CLASS_BADGE: Record<string, { variant: any; label: string }> = {
-  interested: { variant: "success", label: REPLY_CLASS_LABEL.interested },
-  requested_stop: { variant: "danger", label: REPLY_CLASS_LABEL.requested_stop },
-  auto_reply: { variant: "muted", label: REPLY_CLASS_LABEL.auto_reply },
-  other: { variant: "warning", label: REPLY_CLASS_LABEL.other },
+const CLASS_BADGE: Record<string, { variant: any; label: string; accent: string }> = {
+  interested: { variant: "success", label: REPLY_CLASS_LABEL.interested, accent: "bg-emerald-500" },
+  requested_stop: { variant: "danger", label: REPLY_CLASS_LABEL.requested_stop, accent: "bg-destructive" },
+  auto_reply: { variant: "muted", label: REPLY_CLASS_LABEL.auto_reply, accent: "bg-muted-foreground/40" },
+  other: { variant: "warning", label: REPLY_CLASS_LABEL.other, accent: "bg-amber-500" },
 };
 const FILTERS: { key: string; label: string }[] = [
   { key: "all", label: "الكل" },
@@ -73,7 +73,8 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
             const name = m.company?.nameAr || m.company?.nameEn || m.fromEmail;
             const phone = m.company?.whatsapp || m.company?.mobile || m.company?.phone || null;
             return (
-              <Card key={m.id} className="overflow-hidden">
+              <Card key={m.id} className="relative overflow-hidden">
+                <span className={cn("absolute inset-y-0 start-0 z-10 w-1", badge.accent)} aria-hidden />
                 <CardContent className="p-0">
                   <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px]">
                     {/* The reply */}
