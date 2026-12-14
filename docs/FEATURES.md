@@ -72,12 +72,19 @@ milestones (delivered / opened / clicked / bounced) at their real event times.
 A grid of campaign cards with counts; a guided create/edit wizard covering targeting
 brief, sending policy, default assets, and the marketing journey.
 ### Detail — `/campaigns/[id]`
-Six KPIs, settings, and the run-path, plus a single **"مسار التسويق والتحليلات"** control
-panel with a status header (enabled / step count) and three tabs — **الإعداد** (journey
-editor), **الأداء** (per-step analytics: sent → opened → clicked per step), and
-**الرسائل** (the campaign's email journey). Below: the campaign funnel (full stage
-ladder), run log, a **"صفقات الحملة المكسوبة"** card (won deals with values + annual
-total, using the real recorded deal value), and resulting opportunities/companies.
+A premium hero + action bar and an always-visible six-KPI strip, then the page is
+organised into **three top-level tabs** so performance is easy to follow and separate
+from configuration:
+- **الأداء** — the campaign funnel (full stage ladder) with the email-status breakdown,
+  the run log, per-step journey analytics (sent → opened → clicked per step, shown when
+  the journey has steps), a **"صفقات الحملة المكسوبة"** card (won deals with values +
+  annual total, using the real recorded deal value), and the resulting
+  opportunities/companies.
+- **الرسائل** — the campaign's full email journey (every message: sent / in-flight /
+  scheduled-with-countdown, each with its tracking pipeline).
+- **الإعدادات** — the sending-settings summary + mode notice, the run-path, the automated
+  journey editor (triggers, delays, auto-send vs. review, per-step text), the campaign's
+  default assets, and the targeting brief Claude reads.
 
 ## Inbox — `/inbox`
 A dedicated inbox for customer replies. Filter chips by classification (all / interested

@@ -18,6 +18,12 @@ semver tags, so entries are grouped by date.
   (`NX Solutions <r-…@server.nx.sa>`) so customers see a name, not the raw token.
 
 ### Changed
+- **Campaign detail reorganised into tabs.** The long single-column page is now a premium
+  hero + action bar, an always-visible six-KPI strip, and three top-level tabs —
+  **الأداء** (funnel, run log, per-step journey analytics, won deals, resulting
+  opportunities/companies), **الرسائل** (the campaign's full email journey), and
+  **الإعدادات** (sending config, run-path, journey editor, default assets, Claude brief).
+  Performance and messages are now cleanly separate from configuration and easy to follow.
 - **Settings redesigned.** The settings page is now a professional, sectioned
   experience: a gradient hero with a setup-completion ring, a sticky section index with
   scrollspy (a horizontal chip bar on mobile), and eight clearly-headed sections

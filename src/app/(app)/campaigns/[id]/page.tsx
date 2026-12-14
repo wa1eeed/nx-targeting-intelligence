@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock, PlayCircle, Paperclip, Route, Send, BarChart3, Trophy, Megaphone } from "lucide-react";
+import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock, PlayCircle, Paperclip, Route, Send, BarChart3, Trophy, Megaphone, SlidersHorizontal } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -56,176 +56,13 @@ export default async function CampaignDetail({ params }: { params: { id: string 
   const paused = isCampaignSendingPaused(c);
   const pendingSteps = paused ? await countPendingJourney(c.id) : 0;
 
-  return (
-    <div className="animate-in">
-      <Link href="/campaigns" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4">
-        <ArrowRight className="size-4" />
-        عودة إلى الحملات
-      </Link>
+  const j = (c.journey && typeof c.journey === "object" ? (c.journey as any) : {}) as { enabled?: boolean; steps?: any[] };
+  const steps = Array.isArray(j.steps) ? j.steps : [];
 
-      {/* Premium hero */}
-      <div className="relative mb-5 overflow-hidden rounded-3xl grad-bg sheen p-6 text-white shadow-pop">
-        <span className="pointer-events-none absolute -left-10 -top-16 size-48 rounded-full bg-white/10 blur-3xl" />
-        <div className="relative flex items-start gap-3.5">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
-            <Megaphone className="size-6" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-extrabold leading-tight text-balance">{c.name}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {[campaignStatusLabel[c.status] ?? c.status, priorityLabel[c.priority] ?? c.priority, campaignModeLabel[c.mode]].map((t, i) => (
-                <span key={i} className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-white/20">{t}</span>
-              ))}
-            </div>
-            {c.objective ? <p className="mt-2.5 max-w-2xl text-[13px] leading-relaxed text-white/85 text-pretty">{c.objective}</p> : null}
-          </div>
-        </div>
-      </div>
-
-      {/* Actions */}
-      <div className="mb-6 flex flex-wrap items-center gap-2">
-        <CampaignToggle id={c.id} status={c.status} />
-        <Button asChild variant="outline">
-          <Link href={`/opportunities?campaignId=${c.id}`}><Target className="size-4" />فرص الحملة</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link href={`/campaigns/${c.id}/edit`}><Pencil className="size-4" />تعديل</Link>
-        </Button>
-        <DeleteCampaign id={c.id} />
-      </div>
-
-      {paused ? (
-        <div className="mb-6 flex flex-wrap items-center gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
-          <PauseCircle className="size-5 shrink-0" />
-          <span className="font-semibold">الحملة موقوفة</span>
-          {c.pausedAt ? <span>منذ {formatDateTime(c.pausedAt)}</span> : null}
-          {c.pausedBy ? <span className="text-amber-700/80 dark:text-amber-400/80" dir="ltr">· {c.pausedBy}</span> : null}
-          <span className="font-semibold tabular-nums">· {pendingSteps} خطوة معلّقة</span>
-          <span className="text-amber-700/80 dark:text-amber-400/80">— لا تُرسل أي رسالة حتى الاستئناف، والمعلّقات تُستأنف داخل نافذة الإرسال وبالحد اليومي.</span>
-        </div>
-      ) : null}
-
-      <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border bg-card card-elev p-4 text-sm">
-        <span className="font-semibold flex items-center gap-2"><Clock className="size-4 text-primary" />إعدادات الإرسال</span>
-        <span className="text-muted-foreground">الوضع: <span className="text-foreground font-medium">{campaignModeLabel[c.mode]}</span></span>
-        <span className="text-muted-foreground">نافذة الإرسال: <span className="text-foreground font-medium tabular-nums" dir="ltr">{c.sendWindowStart || "09:00"} – {c.sendWindowEnd || "17:00"}</span></span>
-        <span className="text-muted-foreground">الحد اليومي: <span className="text-foreground font-medium tabular-nums">{c.dailyEmailLimit}</span></span>
-        <span className="text-muted-foreground">الإرسال: <span className={c.sendingPaused ? "text-destructive font-medium" : "text-emerald-600 dark:text-emerald-400 font-medium"}>{c.sendingPaused ? "متوقف مؤقتاً" : "مفعّل"}</span></span>
-        <span className="text-muted-foreground">المتابعة: <span className="text-foreground font-medium">{c.followupEnabled ? "مفعّلة" : "متوقفة"}</span></span>
-        <Link href={`/campaigns/${c.id}/edit`} className="text-xs text-primary hover:underline mr-auto inline-flex items-center gap-1"><Pencil className="size-3.5" />تعديل</Link>
-      </div>
-
-      {c.mode === "ResearchOnly" ? (
-        <div className="mb-6 rounded-lg border border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground leading-relaxed">
-          الوضع «بحث فقط»: Claude يكتشف الشركات ويؤهّل الفرص فقط — لا يكتب مسودّات ولا يرسل.
-        </div>
-      ) : null}
-      {c.mode === "ManualApproval" ? (
-        <div className="mb-6 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-2.5 text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
-          الوضع «اعتماد يدوي»: Claude يكتب المسودّات ولا يرسل — أنت تعتمد وترسل. لإرسال Claude تلقائياً غيّر الوضع إلى «إرسال تلقائي مقيّد».
-        </div>
-      ) : null}
-      {c.mode === "RestrictedAutoSend" ? (
-        <div className="mb-6 rounded-lg border border-primary/25 bg-primary/5 px-4 py-2.5 text-xs text-foreground/80 leading-relaxed">
-          الوضع «إرسال تلقائي مقيّد»: Claude يكتب ويعتمد ويرسل تلقائياً — <span className="font-medium">مقيّداً</span> بالحد اليومي ({c.dailyEmailLimit}) وفحص الأهلية وقائمة المنع ومنع التكرار والبريد المؤكّد فقط.
-          <br />
-          ملاحظة: الإرسال يتم <span className="font-medium">فقط عند تشغيل Claude</span> (محادثة أو مهمة مجدولة في Claude) — لا يوجد مُجدوِل داخلي في المنصة. ونافذة الإرسال أدناه هي الساعات المفضّلة التي يلتزم بها Claude.
-        </div>
-      ) : null}
-
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
-        <StatCard label="الشركات" value={c._count.companies} icon={<Building2 className="size-4" />} />
-        <StatCard label="الفرص" value={c._count.opportunities} icon={<Target className="size-4" />} tone="primary" />
-        <StatCard label="رسائل مُرسلة" value={metrics.sent} icon={<Mail className="size-4" />} />
-        <StatCard label="نسبة الرد" value={`${metrics.replyRate}٪`} icon={<TrendingUp className="size-4" />} tone="success" hint={`${metrics.winRate}٪ فوز`} />
-        <StatCard label="قيمة الـ pipeline" value={`${Math.round(metrics.pipelineValue / 1000)}k`} hint="ر.س" />
-        <StatCard label="قيمة مكسوبة" value={`${Math.round(metrics.wonValue / 1000)}k`} hint="ر.س" tone="success" />
-      </div>
-
-      <Card className="mb-6 border-primary/20">
-        <CardHeader><CardTitle className="flex items-center gap-2"><PlayCircle className="size-4 text-primary" />مسار تشغيل الحملة</CardTitle></CardHeader>
-        <CardContent>
-          <CampaignRunPath
-            campaignId={c.id}
-            campaignName={c.name}
-            minQualification={c.minQualification ?? 60}
-            counts={{ companies: c._count.companies, qualified: c._count.opportunities, drafts: draftsPending, sent: metrics.sent, replied: repliedStage }}
-          />
-        </CardContent>
-      </Card>
-
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Paperclip className="size-4 text-primary" />مرفقات الحملة الافتراضية</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
-            تُرفَق تلقائياً بكل رسالة في هذه الحملة — مثالي للبروشور/الكتالوج مع الإرسال التلقائي، فلا تخرج رسالة ناقصة.
-            كل مسودّة يمكنها إضافة مرفقات خاصة بها فوقها، أو إلغاء الوراثة عند الحاجة.
-          </p>
-          <CampaignAssetsEditor
-            campaignId={c.id}
-            media={Array.isArray(c.defaultMedia) ? (c.defaultMedia as any) : []}
-            attachments={Array.isArray(c.defaultAttachments) ? (c.defaultAttachments as any) : []}
-          />
-        </CardContent>
-      </Card>
-
-      {(() => {
-        const j = (c.journey && typeof c.journey === "object" ? (c.journey as any) : {}) as { enabled?: boolean; steps?: any[] };
-        const steps = Array.isArray(j.steps) ? j.steps : [];
-        return (
-          <Card className="mb-6">
-            <CardHeader>
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />مسار التسويق والتحليلات</CardTitle>
-                <div className="flex items-center gap-1.5">
-                  <Badge variant={j.enabled ? "success" : "muted"}>{j.enabled ? "مفعّل" : "متوقّف"}</Badge>
-                  <Badge variant="muted">{steps.length} خطوة</Badge>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <TabsLite
-                tabs={[
-                  {
-                    key: "setup",
-                    label: "الإعداد",
-                    icon: <Route className="size-4" />,
-                    content: (
-                      <div>
-                        <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
-                          خطوات متابعة تُشغَّل بأحداث الرسالة. لكل خطوة محفّز (فتح/نقر/لم تُفتح/لم يُرد) ومهلة قبل الإرسال (فوراً أو بعد دقائق/ساعات/أيام) وإجراء (إرسال آلي أو مسودة للمراجعة) ونصّ. مجدول داخلي يُرسِل في موعدها بدقّة ٢٤/٧ بمعزل عن تشغيل Claude. ردّ العميل أو الارتداد يوقف المسار تلقائياً.
-                        </p>
-                        <JourneyEditor
-                          campaignId={c.id}
-                          initialEnabled={!!j.enabled}
-                          initialSteps={steps}
-                          isAutoSendCampaign={c.mode === "RestrictedAutoSend"}
-                        />
-                      </div>
-                    ),
-                  },
-                  {
-                    key: "analytics",
-                    label: "الأداء",
-                    icon: <BarChart3 className="size-4" />,
-                    content: <JourneyAnalytics campaignId={c.id} />,
-                  },
-                  {
-                    key: "messages",
-                    label: "الرسائل",
-                    icon: <Send className="size-4" />,
-                    content: <EmailJourneyPanel campaignId={c.id} signature={signature} />,
-                  },
-                ]}
-              />
-            </CardContent>
-          </Card>
-        );
-      })()}
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
+  // ── الأداء: funnel, journey-step analytics, won deals, opportunities, companies, run history
+  const performanceTab = (
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <Card className="lg:col-span-2">
           <CardHeader><CardTitle className="flex items-center gap-2"><TrendingUp className="size-4 text-primary" />قمع الحملة</CardTitle></CardHeader>
           <CardContent>
@@ -286,8 +123,15 @@ export default async function CampaignDetail({ params }: { params: { id: string 
         </Card>
       </div>
 
+      {steps.length ? (
+        <Card>
+          <CardHeader><CardTitle className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" />أداء خطوات المسار</CardTitle></CardHeader>
+          <CardContent><JourneyAnalytics campaignId={c.id} /></CardContent>
+        </Card>
+      ) : null}
+
       {metrics.wonDeals.length ? (
-        <Card className="mb-5">
+        <Card>
           <CardHeader className="flex-row items-center justify-between border-b border-border/60">
             <CardTitle className="flex items-center gap-2"><Trophy className="size-4 text-emerald-500" />صفقات الحملة المكسوبة</CardTitle>
             <span className="text-sm font-bold tabular-nums">{Math.round(metrics.wonValue).toLocaleString("en")} ر.س<span className="text-[11px] font-normal text-muted-foreground"> قيمة سنوية</span></span>
@@ -312,71 +156,236 @@ export default async function CampaignDetail({ params }: { params: { id: string 
         </Card>
       ) : null}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <Card className="lg:col-span-1">
-          <CardHeader><CardTitle>التعليمات التي يقرأها Claude</CardTitle></CardHeader>
-          <CardContent className="divide-y divide-border/60">
-            <Spec label="المنتج/الخدمة" value={c.product} />
-            <Spec label="الشركات المستهدفة" value={c.targetDescription} />
-            <Spec label="السوق الجغرافي" value={c.geoMarket} />
-            <Spec label="معايير الاستهداف" value={c.targetingCriteria} />
-            <Spec label="مؤشرات الاحتياج" value={c.needSignals} />
-            <Spec label="معايير الاستبعاد" value={c.exclusionCriteria} />
-            <Spec label="مصادر البحث المفضلة" value={c.preferredSources} />
-            <Spec label="تعليمات إضافية" value={c.extraInstructions} />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <Card>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />الفرص الناتجة</CardTitle></CardHeader>
+          <CardContent>
+            {c.opportunities.length ? (
+              <div className="divide-y divide-border">
+                {c.opportunities.map((o) => (
+                  <Link key={o.id} href={`/opportunities/${o.id}`} className="flex items-center justify-between gap-3 py-3 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors">
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium truncate">{o.company?.nameAr || o.company?.nameEn}</div>
+                      <div className="text-xs text-muted-foreground truncate">{o.need}</div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-xs text-muted-foreground tabular-nums">{o.qualificationScore}٪</span>
+                      <PriorityBadge priority={o.priority} />
+                      <OpportunityStatusBadge status={o.status} />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                لا توجد فرص بعد. كلّف Claude بمهمة بحث مرتبطة بهذه الحملة لتبدأ النتائج بالظهور.
+              </p>
+            )}
           </CardContent>
         </Card>
 
-        <div className="lg:col-span-2 space-y-5">
-          <Card>
-            <CardHeader><CardTitle>الفرص الناتجة (بيانات فعلية)</CardTitle></CardHeader>
-            <CardContent>
-              {c.opportunities.length ? (
-                <div className="divide-y divide-border">
-                  {c.opportunities.map((o) => (
-                    <Link key={o.id} href={`/targeting/${o.companyId}`} className="flex items-center justify-between gap-3 py-3 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors">
-                      <div className="min-w-0">
-                        <div className="text-sm font-medium truncate">{o.company?.nameAr || o.company?.nameEn}</div>
-                        <div className="text-xs text-muted-foreground truncate">{o.need}</div>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs text-muted-foreground tabular-nums">{o.qualificationScore}٪</span>
-                        <PriorityBadge priority={o.priority} />
-                        <OpportunityStatusBadge status={o.status} />
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  لا توجد فرص بعد. كلّف Claude بمهمة بحث مرتبطة بهذه الحملة لتبدأ النتائج بالظهور.
-                </p>
-              )}
-            </CardContent>
-          </Card>
+        <Card>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Building2 className="size-4 text-primary" />الشركات المرتبطة</CardTitle></CardHeader>
+          <CardContent>
+            {c.companies.length ? (
+              <div className="divide-y divide-border">
+                {c.companies.map((co) => (
+                  <Link key={co.id} href={`/targeting/${co.id}`} className="flex items-center justify-between gap-3 py-3 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors">
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium truncate">{co.nameAr || co.nameEn}</div>
+                      <div className="text-xs text-muted-foreground truncate">{[co.sector, co.city].filter(Boolean).join(" · ")}</div>
+                    </div>
+                    <FitBadge rating={co.fitRating} />
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">لا توجد شركات مرتبطة بعد.</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
 
-          <Card>
-            <CardHeader><CardTitle>الشركات المرتبطة</CardTitle></CardHeader>
-            <CardContent>
-              {c.companies.length ? (
-                <div className="divide-y divide-border">
-                  {c.companies.map((co) => (
-                    <Link key={co.id} href={`/targeting/${co.id}`} className="flex items-center justify-between gap-3 py-3 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors">
-                      <div className="min-w-0">
-                        <div className="text-sm font-medium truncate">{co.nameAr || co.nameEn}</div>
-                        <div className="text-xs text-muted-foreground truncate">{[co.sector, co.city].filter(Boolean).join(" · ")}</div>
-                      </div>
-                      <FitBadge rating={co.fitRating} />
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">لا توجد شركات مرتبطة بعد.</p>
-              )}
-            </CardContent>
-          </Card>
+  // ── الرسائل: every message of this campaign (sent / in-flight / scheduled, with tracking)
+  const messagesTab = (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2"><Send className="size-4 text-primary" />رسائل الحملة</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <EmailJourneyPanel campaignId={c.id} signature={signature} />
+      </CardContent>
+    </Card>
+  );
+
+  // ── الإعدادات: mode + sending config, run path, journey setup, default assets, Claude brief
+  const settingsTab = (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border bg-card card-elev p-4 text-sm">
+        <span className="font-semibold flex items-center gap-2"><Clock className="size-4 text-primary" />إعدادات الإرسال</span>
+        <span className="text-muted-foreground">الوضع: <span className="text-foreground font-medium">{campaignModeLabel[c.mode]}</span></span>
+        <span className="text-muted-foreground">نافذة الإرسال: <span className="text-foreground font-medium tabular-nums" dir="ltr">{c.sendWindowStart || "09:00"} – {c.sendWindowEnd || "17:00"}</span></span>
+        <span className="text-muted-foreground">الحد اليومي: <span className="text-foreground font-medium tabular-nums">{c.dailyEmailLimit}</span></span>
+        <span className="text-muted-foreground">الإرسال: <span className={c.sendingPaused ? "text-destructive font-medium" : "text-emerald-600 dark:text-emerald-400 font-medium"}>{c.sendingPaused ? "متوقف مؤقتاً" : "مفعّل"}</span></span>
+        <span className="text-muted-foreground">المتابعة: <span className="text-foreground font-medium">{c.followupEnabled ? "مفعّلة" : "متوقفة"}</span></span>
+        <Link href={`/campaigns/${c.id}/edit`} className="text-xs text-primary hover:underline mr-auto inline-flex items-center gap-1"><Pencil className="size-3.5" />تعديل الإعدادات</Link>
+      </div>
+
+      {c.mode === "ResearchOnly" ? (
+        <div className="rounded-lg border border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground leading-relaxed">
+          الوضع «بحث فقط»: Claude يكتشف الشركات ويؤهّل الفرص فقط — لا يكتب مسودّات ولا يرسل.
+        </div>
+      ) : null}
+      {c.mode === "ManualApproval" ? (
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-2.5 text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
+          الوضع «اعتماد يدوي»: Claude يكتب المسودّات ولا يرسل — أنت تعتمد وترسل. لإرسال Claude تلقائياً غيّر الوضع إلى «إرسال تلقائي مقيّد».
+        </div>
+      ) : null}
+      {c.mode === "RestrictedAutoSend" ? (
+        <div className="rounded-lg border border-primary/25 bg-primary/5 px-4 py-2.5 text-xs text-foreground/80 leading-relaxed">
+          الوضع «إرسال تلقائي مقيّد»: Claude يكتب ويعتمد ويرسل تلقائياً — <span className="font-medium">مقيّداً</span> بالحد اليومي ({c.dailyEmailLimit}) وفحص الأهلية وقائمة المنع ومنع التكرار والبريد المؤكّد فقط.
+          <br />
+          ملاحظة: الإرسال يتم <span className="font-medium">فقط عند تشغيل Claude</span> (محادثة أو مهمة مجدولة في Claude) — لا يوجد مُجدوِل داخلي في المنصة. ونافذة الإرسال أعلاه هي الساعات المفضّلة التي يلتزم بها Claude.
+        </div>
+      ) : null}
+
+      <Card className="border-primary/20">
+        <CardHeader><CardTitle className="flex items-center gap-2"><PlayCircle className="size-4 text-primary" />مسار تشغيل الحملة</CardTitle></CardHeader>
+        <CardContent>
+          <CampaignRunPath
+            campaignId={c.id}
+            campaignName={c.name}
+            minQualification={c.minQualification ?? 60}
+            counts={{ companies: c._count.companies, qualified: c._count.opportunities, drafts: draftsPending, sent: metrics.sent, replied: repliedStage }}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />المسار الآلي (المتابعات)</CardTitle>
+            <div className="flex items-center gap-1.5">
+              <Badge variant={j.enabled ? "success" : "muted"}>{j.enabled ? "مفعّل" : "متوقّف"}</Badge>
+              <Badge variant="muted">{steps.length} خطوة</Badge>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
+            خطوات متابعة تُشغَّل بأحداث الرسالة. لكل خطوة محفّز (فتح/نقر/لم تُفتح/لم يُرد) ومهلة قبل الإرسال (فوراً أو بعد دقائق/ساعات/أيام) وإجراء (إرسال آلي أو مسودة للمراجعة) ونصّ. مجدول داخلي يُرسِل في موعدها بدقّة ٢٤/٧ بمعزل عن تشغيل Claude. ردّ العميل أو الارتداد يوقف المسار تلقائياً.
+          </p>
+          <JourneyEditor
+            campaignId={c.id}
+            initialEnabled={!!j.enabled}
+            initialSteps={steps}
+            isAutoSendCampaign={c.mode === "RestrictedAutoSend"}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Paperclip className="size-4 text-primary" />مرفقات الحملة الافتراضية</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
+            تُرفَق تلقائياً بكل رسالة في هذه الحملة — مثالي للبروشور/الكتالوج مع الإرسال التلقائي، فلا تخرج رسالة ناقصة.
+            كل مسودّة يمكنها إضافة مرفقات خاصة بها فوقها، أو إلغاء الوراثة عند الحاجة.
+          </p>
+          <CampaignAssetsEditor
+            campaignId={c.id}
+            media={Array.isArray(c.defaultMedia) ? (c.defaultMedia as any) : []}
+            attachments={Array.isArray(c.defaultAttachments) ? (c.defaultAttachments as any) : []}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />التعليمات التي يقرأها Claude</CardTitle></CardHeader>
+        <CardContent className="divide-y divide-border/60">
+          <Spec label="المنتج/الخدمة" value={c.product} />
+          <Spec label="الشركات المستهدفة" value={c.targetDescription} />
+          <Spec label="السوق الجغرافي" value={c.geoMarket} />
+          <Spec label="معايير الاستهداف" value={c.targetingCriteria} />
+          <Spec label="مؤشرات الاحتياج" value={c.needSignals} />
+          <Spec label="معايير الاستبعاد" value={c.exclusionCriteria} />
+          <Spec label="مصادر البحث المفضلة" value={c.preferredSources} />
+          <Spec label="تعليمات إضافية" value={c.extraInstructions} />
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  return (
+    <div className="animate-in">
+      <Link href="/campaigns" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4">
+        <ArrowRight className="size-4" />
+        عودة إلى الحملات
+      </Link>
+
+      {/* Premium hero */}
+      <div className="relative mb-5 overflow-hidden rounded-3xl grad-bg sheen p-6 text-white shadow-pop">
+        <span className="pointer-events-none absolute -left-10 -top-16 size-48 rounded-full bg-white/10 blur-3xl" />
+        <div className="relative flex items-start gap-3.5">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
+            <Megaphone className="size-6" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-extrabold leading-tight text-balance">{c.name}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {[campaignStatusLabel[c.status] ?? c.status, priorityLabel[c.priority] ?? c.priority, campaignModeLabel[c.mode]].map((t, i) => (
+                <span key={i} className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-white/20">{t}</span>
+              ))}
+            </div>
+            {c.objective ? <p className="mt-2.5 max-w-2xl text-[13px] leading-relaxed text-white/85 text-pretty">{c.objective}</p> : null}
+          </div>
         </div>
       </div>
+
+      {/* Actions */}
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        <CampaignToggle id={c.id} status={c.status} />
+        <Button asChild variant="outline">
+          <Link href={`/opportunities?campaignId=${c.id}`}><Target className="size-4" />فرص الحملة</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href={`/campaigns/${c.id}/edit`}><Pencil className="size-4" />تعديل</Link>
+        </Button>
+        <DeleteCampaign id={c.id} />
+      </div>
+
+      {paused ? (
+        <div className="mb-5 flex flex-wrap items-center gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
+          <PauseCircle className="size-5 shrink-0" />
+          <span className="font-semibold">الحملة موقوفة</span>
+          {c.pausedAt ? <span>منذ {formatDateTime(c.pausedAt)}</span> : null}
+          {c.pausedBy ? <span className="text-amber-700/80 dark:text-amber-400/80" dir="ltr">· {c.pausedBy}</span> : null}
+          <span className="font-semibold tabular-nums">· {pendingSteps} خطوة معلّقة</span>
+          <span className="text-amber-700/80 dark:text-amber-400/80">— لا تُرسل أي رسالة حتى الاستئناف، والمعلّقات تُستأنف داخل نافذة الإرسال وبالحد اليومي.</span>
+        </div>
+      ) : null}
+
+      {/* Always-visible KPI strip */}
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
+        <StatCard label="الشركات" value={c._count.companies} icon={<Building2 className="size-4" />} />
+        <StatCard label="الفرص" value={c._count.opportunities} icon={<Target className="size-4" />} tone="primary" />
+        <StatCard label="رسائل مُرسلة" value={metrics.sent} icon={<Mail className="size-4" />} />
+        <StatCard label="نسبة الرد" value={`${metrics.replyRate}٪`} icon={<TrendingUp className="size-4" />} tone="success" hint={`${metrics.winRate}٪ فوز`} />
+        <StatCard label="قيمة الـ pipeline" value={`${Math.round(metrics.pipelineValue / 1000)}k`} hint="ر.س" />
+        <StatCard label="قيمة مكسوبة" value={`${Math.round(metrics.wonValue / 1000)}k`} hint="ر.س" tone="success" />
+      </div>
+
+      {/* Top-level tabs: performance / messages / settings */}
+      <TabsLite
+        tabs={[
+          { key: "performance", label: "الأداء", icon: <BarChart3 className="size-4" />, content: performanceTab },
+          { key: "messages", label: "الرسائل", icon: <Send className="size-4" />, count: metrics.sent, content: messagesTab },
+          { key: "settings", label: "الإعدادات", icon: <SlidersHorizontal className="size-4" />, content: settingsTab },
+        ]}
+      />
     </div>
   );
 }
