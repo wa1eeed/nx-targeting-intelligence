@@ -27,6 +27,11 @@ semver tags, so entries are grouped by date.
   (`NX Solutions <r-…@server.nx.sa>`) so customers see a name, not the raw token.
 
 ### Added
+- **CRM-style confirm dialogs.** Consequential actions now confirm with a plain-language
+  **"ما سيحدث"** box before they fire — removing an address from the do-not-contact list
+  ("سيُسمح بمراسلته مجدداً") and converting an opportunity to Lost ("تتحوّل إلى خاسرة
+  وتتوقف المتابعة — يمكن إعادة فتحها"). Reusable `ConfirmAction`
+  (`src/components/ui/confirm-action.tsx`).
 - **Send-queue filter bar + bulk send.** The review/send queue gains free-text search
   (subject / recipient / company), a campaign picker, and status chips (all / awaiting-send
   / sent), all URL-driven. When filtered to one campaign, a **"اعتماد وإرسال دفعة"** button

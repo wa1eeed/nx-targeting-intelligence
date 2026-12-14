@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { Pencil, Trash2, Plus, MessageCircle, Check, CalendarClock, Snowflake, Archive, XCircle } from "lucide-react";
+import { Pencil, Trash2, Plus, MessageCircle, Check, CalendarClock, Snowflake, Archive, XCircle, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field, Select } from "@/components/ui/input";
 import {
@@ -119,9 +119,13 @@ export function RecordLoss({ opportunityId }: { opportunityId: string }) {
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>تسجيل خسارة الفرصة</DialogTitle>
-          <DialogDescription>يُحوّل الفرصة إلى «خاسرة» ويُسجّل السبب لتحليل أسباب الخسارة لاحقاً.</DialogDescription>
+          <DialogTitle>تحويل الفرصة إلى «خاسرة»</DialogTitle>
+          <DialogDescription>سجّل سبب الخسارة لتحليل الأسباب لاحقاً.</DialogDescription>
         </DialogHeader>
+        <div className="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/[0.06] px-3 py-2.5 text-[13px] leading-relaxed text-destructive">
+          <AlertTriangle className="size-4 shrink-0 mt-0.5" />
+          <span><span className="font-semibold">ما سيحدث: </span>تتحوّل حالة الفرصة إلى «خاسرة» وتتوقف أي متابعة تلقائية. يمكنك إعادة فتحها لاحقاً من سلّم الحالة.</span>
+        </div>
         <form action={async (fd) => { await recordLossAction(fd); setOpen(false); }} className="space-y-3">
           <input type="hidden" name="id" value={opportunityId} />
           <Field label="سبب الخسارة">

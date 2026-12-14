@@ -22,6 +22,7 @@ import { MessagePreview } from "./message-preview";
 import { QueueFilters } from "./queue-filters";
 import { BulkSend } from "./bulk-send";
 import { removeSuppressionAction } from "@/lib/actions/emails";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 
 function Rationale({ icon, label, value }: { icon: React.ReactNode; label: string; value?: string | null }) {
   if (!value) return null;
@@ -407,12 +408,19 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                       <span dir="ltr" className="truncate font-medium">{s.email}</span>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-[10px] font-semibold">{s.reason || "يدوي"}</span>
-                        <form action={removeSuppressionAction}>
-                          <input type="hidden" name="email" value={s.email} />
-                          <button type="submit" title="إزالة من قائمة المنع" className="inline-flex size-5 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground transition-colors">
-                            <X className="size-3.5" />
-                          </button>
-                        </form>
+                        <ConfirmAction
+                          action={removeSuppressionAction}
+                          fields={{ email: s.email }}
+                          title="إزالة من قائمة المنع"
+                          description={s.email}
+                          consequence={`سيُسمح بمراسلة ${s.email} مجدداً في الحملات والمتابعات. لا تُزِله إلا إن كان المنع خاطئاً — فمن اشتكى أو ألغى الاشتراك يجب أن يبقى ممنوعاً.`}
+                          confirmLabel="إزالة"
+                          trigger={
+                            <button type="button" title="إزالة من قائمة المنع" className="inline-flex size-5 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground transition-colors">
+                              <X className="size-3.5" />
+                            </button>
+                          }
+                        />
                       </div>
                     </li>
                   ))}
