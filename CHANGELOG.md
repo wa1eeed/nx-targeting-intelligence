@@ -4,7 +4,7 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
-## 2026-12-14 — Next version, Phase 1 (send safety)
+## 2026-12-14 — Next version: send-safety (Phase 1), inbox, results measurement (Phase 3)
 
 ### Added
 - **Monthly revenue trend.** The revenue tab now has an "اتجاه الإيراد الشهري" bar chart

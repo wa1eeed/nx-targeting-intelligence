@@ -1,8 +1,21 @@
 # Future Idea — Multi-Tenant SaaS
 
-> **Status: deferred, not started.** This is a captured design, not a commitment.
-> Nothing in the codebase has been changed toward it. Read this before starting the
-> work so the decisions we already discussed are not re-litigated.
+> **Status: deferred, not started — but the path is decided.** This is a captured
+> design, not a commitment to build now. Nothing in the codebase has been changed
+> toward it. Read this before starting so the decisions below are not re-litigated.
+>
+> **Decision (2026-12-14): one codebase, NX becomes tenant #1 — do not fork a
+> permanent parallel copy.** This current version keeps running untouched as NX's
+> internal tool. When (and only when) SaaS is a serious, resourced decision, we evolve
+> **this same repository** into multi-tenant on a `feat/multi-tenancy` branch with a
+> staging environment; when that branch is proven, NX's own internal deployment becomes
+> **workspace #1** on the multi-tenant codebase (a clean data migration), and the branch
+> merges. We deliberately reject the alternative of copying the project into a separate,
+> permanently-maintained SaaS repo: that creates two products to patch for every fix,
+> security change, and migration, and they inevitably drift apart. A fork/branch is a
+> temporary sandbox to build and prove the work safely — not a lasting split. The upside
+> of converging: a single source of truth, and NX dogfoods the product as its first
+> customer.
 
 ## 1. The vision
 
@@ -41,11 +54,26 @@ then do it as its own focused initiative is:
 
 ## 3. Architecture decision (already made)
 
+- **Codebase strategy: one repository, evolve in place, NX = tenant #1.** Do not
+  maintain a separate forked SaaS project long-term (see the decision note at the top).
+  Build multi-tenancy on a branch of this repo, prove it on staging, then converge.
 - **Tenancy model: shared database + `workspaceId` foreign key on every tenant-scoped
   table + application-level scoping.** This is the standard choice for early SaaS —
   simpler and cheaper than schema-per-tenant or database-per-tenant, and sufficient
   at this scale. (Revisit DB-per-tenant only if a large enterprise customer demands
   physical isolation.)
+- **Database infrastructure: move off the bundled Postgres to a managed/standalone
+  Postgres for SaaS.** Today the database runs as the `db` service **inside the same
+  Docker Compose stack** on Coolify (data in the `nx_pgdata` volume, port not exposed) —
+  fine for the internal single-tenant tool. For SaaS it should become a **managed or
+  dedicated Postgres separate from the app stack** (managed provider, or a standalone
+  Coolify resource) to get automated backups + point-in-time recovery, high
+  availability/replication, independent scaling, and connection pooling (PgBouncer) for
+  multiple app instances. Migration is just `pg_dump`/`pg_restore` + changing
+  `DATABASE_URL`; Prisma migrations apply unchanged — no app code change. **Do this now,
+  before SaaS, at minimum for backups:** enable automated backups of the current
+  `nx_pgdata` volume in Coolify — the internal pipeline data is already real and worth
+  protecting.
 - **Billing provider: Tap** (Saudi-friendly) is the leading candidate, Stripe the
   fallback. Not needed for the data-isolation foundation; it comes later.
 - **Auth: extend the existing custom JWT-cookie auth** into a real `User` +

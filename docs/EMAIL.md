@@ -99,5 +99,10 @@ Inbound mail (Resend Inbound → the same webhook) is recorded as an `EmailMessa
   `requested_stop` (opt-out — adds the address to suppression as "إيقاف من العميل" and
   closes the opportunity as Lost), `interested`, or `other` (both stop the journey and move
   the opportunity to **Replied** with next action "رد المؤسس").
+- **Stopping the journey cancels pending sends.** Whenever a reply (or an opt-out) stops a
+  journey, `stopJourney` also **cancels every already-scheduled follow-up** (`JourneyAction`
+  rows still `pending`) for that opportunity, and `runJourneyStep` skips any opportunity
+  whose `journeyStatus` is no longer `active`. So once a customer replies, the remaining
+  automated follow-ups never go out — their whole purpose was to chase a reply.
 - **Founder forwarding.** Every reply is forwarded to the founder's configured address
   (Settings → `forwardEmail`) with a link to the opportunity.
