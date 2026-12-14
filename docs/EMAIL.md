@@ -92,8 +92,20 @@ Inbound mail (Resend Inbound → the same webhook) is recorded as an `EmailMessa
 
 - **Resolution.** Each outbound email carries a unique **signed Reply-To** on the inbound
   subdomain — `r-<messageId>-<sig>@<replyDomain>` (`src/lib/reply-token.ts`; `replyDomain`
-  set in Settings). The webhook decodes the address the reply came to and threads to the
-  exact message/opportunity; otherwise it falls back to the latest outbound to that sender.
+  set in Settings). The sender's display name is prepended (`NX Solutions <r-…@…>`) so the
+  customer sees a friendly name, not the raw token. The webhook decodes the address the
+  reply came to and threads to the exact message/opportunity; otherwise it falls back to
+  the latest outbound to that sender.
+- **Content fetch (metadata-only webhook).** Resend's `email.received` webhook carries
+  **only metadata** (from/to/subject/`email_id` + attachment descriptors) — no body or
+  attachment bytes. `recordInbound` fetches the full message from the **Receiving API**
+  (`src/lib/resend-inbound.ts`: `GET /emails/receiving/{id}?html_format=data_uri`), so the
+  reply is stored and shown exactly as the customer wrote it: HTML with **inline images
+  embedded as data URIs** (no external fetch), links, and plain text. Real file
+  attachments are listed with filename/size and downloaded on demand via
+  `/api/inbound/attachment` (re-fetches a fresh signed URL each click, as Resend's expire).
+  The inbox renders the body through the shared allowlist sanitizer, which now also permits
+  `img`/`table` tags and `data:`/`http(s)` image sources.
 - **Classification** (`src/lib/reply-classify.ts`, rules first; Claude can re-review):
   `auto_reply` (out-of-office — does **not** stop the journey or advance the stage),
   `requested_stop` (opt-out — adds the address to suppression as "إيقاف من العميل" and

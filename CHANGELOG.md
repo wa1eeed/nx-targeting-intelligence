@@ -6,6 +6,17 @@ semver tags, so entries are grouped by date.
 
 ## 2026-12-14 — Next version: send-safety (Phase 1), inbox, results measurement (Phase 3)
 
+### Fixed
+- **Inbound reply body now captured in full.** Resend's `email.received` webhook is
+  metadata-only, so replies were recorded with an empty body ("لا محتوى"). `recordInbound`
+  now fetches the message from Resend's Receiving API (`src/lib/resend-inbound.ts`) so a
+  reply is stored and shown **exactly as the customer wrote it**: text, links, inline
+  images (embedded as data URIs — no external fetch), and real file attachments (listed and
+  downloaded via `/api/inbound/attachment` with a fresh signed URL per click). The inbox
+  sanitizer now permits `img`/`table` tags and `data:`/`http(s)` image sources.
+- **Friendly reply address.** The token Reply-To now carries the sender's display name
+  (`NX Solutions <r-…@server.nx.sa>`) so customers see a name, not the raw token.
+
 ### Changed
 - **Settings redesigned.** The settings page is now a professional, sectioned
   experience: a gradient hero with a setup-completion ring, a sticky section index with

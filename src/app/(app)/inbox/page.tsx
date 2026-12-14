@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Inbox as InboxIcon, Mail, Phone, MessageCircle, Building2, Target, Megaphone, Reply, CornerUpLeft, Clock, Sparkles } from "lucide-react";
+import { Inbox as InboxIcon, Mail, Phone, MessageCircle, Building2, Target, Megaphone, Reply, CornerUpLeft, Clock, Sparkles, Paperclip } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,11 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "صندوق الوارد" };
 
 type Cls = "interested" | "requested_stop" | "auto_reply" | "other";
+function fmtSize(bytes?: number): string {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 const CLASS_BADGE: Record<string, { variant: any; label: string; accent: string }> = {
   interested: { variant: "success", label: REPLY_CLASS_LABEL.interested, accent: "bg-emerald-500" },
   requested_stop: { variant: "danger", label: REPLY_CLASS_LABEL.requested_stop, accent: "bg-destructive" },
@@ -101,6 +106,25 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                         dir="auto"
                         dangerouslySetInnerHTML={{ __html: toSafeEmailHtml(m.body || "") || "<span style='color:#999'>لا محتوى</span>" }}
                       />
+                      {Array.isArray((m as any).attachments) && (m as any).attachments.length > 0 ? (
+                        <div className="mt-2.5 flex flex-wrap gap-2">
+                          {((m as any).attachments as any[]).map((a, i) =>
+                            a?.attachmentId && a?.receivingId ? (
+                              <a
+                                key={i}
+                                href={`/api/inbound/attachment?rid=${encodeURIComponent(a.receivingId)}&aid=${encodeURIComponent(a.attachmentId)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-background/60 px-2.5 py-1.5 text-[11px] hover:border-primary/40 hover:text-primary transition-colors"
+                              >
+                                <Paperclip className="size-3.5 shrink-0" />
+                                <span className="truncate max-w-[180px]" dir="auto">{a.filename || "مرفق"}</span>
+                                {a.size ? <span className="text-muted-foreground">({fmtSize(a.size)})</span> : null}
+                              </a>
+                            ) : null,
+                          )}
+                        </div>
+                      ) : null}
                       <div className="flex items-center gap-2 mt-3 flex-wrap">
                         <DraftEditor
                           mode="create"

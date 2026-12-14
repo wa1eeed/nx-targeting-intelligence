@@ -56,9 +56,11 @@ export async function POST(req: NextRequest) {
 
   try {
     if (type === "email.received" || type === "inbound.email") {
-      // Inbound reply (Resend inbound email).
+      // Inbound reply. Resend's webhook is metadata-only — recordInbound fetches the
+      // full body + attachments from the Receiving API using this id.
       const d = event.data ?? {};
       await recordInbound({
+        receivingId: d.email_id ?? d.id ?? "",
         fromEmail: d.from?.address ?? d.from ?? "",
         toEmail: Array.isArray(d.to) ? d.to[0]?.address ?? d.to[0] ?? "" : d.to ?? "",
         subject: d.subject ?? "",

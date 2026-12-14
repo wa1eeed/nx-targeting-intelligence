@@ -5,12 +5,15 @@
 const ALLOWED_TAGS = new Set([
   "p", "br", "div", "span", "a", "strong", "b", "em", "i", "u",
   "ul", "ol", "li", "h1", "h2", "h3", "blockquote",
+  // Inbound replies can carry images (inline, as data: URIs) and table layouts —
+  // keep them so a customer's reply shows as they wrote it.
+  "img", "table", "thead", "tbody", "tr", "td", "th",
 ]);
-const ALLOWED_ATTRS = new Set(["dir", "style", "href", "target", "rel"]);
+const ALLOWED_ATTRS = new Set(["dir", "style", "href", "target", "rel", "src", "alt", "width", "height", "colspan", "rowspan"]);
 
 /** Does this body already contain block/inline HTML (vs. plain text)? */
 export function looksLikeHtml(body: string): boolean {
-  return /<(p|br|div|span|a|strong|b|em|i|u|ul|ol|li|h[1-6]|table|blockquote)\b|<\/(p|div|span|a|ul|ol|li|h[1-6])\s*>/i.test(body || "");
+  return /<(p|br|div|span|a|strong|b|em|i|u|ul|ol|li|h[1-6]|table|tr|td|img|blockquote)\b|<\/(p|div|span|a|ul|ol|li|h[1-6]|table)\s*>/i.test(body || "");
 }
 
 /** Keep only allowlisted tags/attributes; drop scripts, handlers, and unsafe URLs. */
@@ -37,6 +40,8 @@ export function sanitizeEmailHtml(html: string): string {
       if (!ALLOWED_ATTRS.has(name)) continue;
       if (/javascript:/i.test(val)) continue;
       if (name === "href" && !/^(https?:|mailto:|#)/i.test(val)) continue;
+      // Images: only inline data-URI images (no remote fetch) or plain http(s).
+      if (name === "src" && !/^(https?:|data:image\/)/i.test(val)) continue;
       if (name === "style" && /url\s*\(|expression|javascript:/i.test(val)) continue;
       kept.push(`${name}="${val.replace(/"/g, "&quot;")}"`);
     }

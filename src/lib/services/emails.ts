@@ -6,7 +6,7 @@ import { classifyReply, REPLY_CLASS_LABEL, type ReplyClass } from "@/lib/reply-c
 import { logActivity } from "./activity";
 import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import { unsubscribeUrl, unsubscribePostUrl } from "@/lib/unsubscribe";
-import { toSafeEmailHtml, htmlToPlainText } from "@/lib/sanitize-html";
+import { toSafeEmailHtml, htmlToPlainText, plainTextToHtml } from "@/lib/sanitize-html";
 import { env } from "@/lib/env";
 import type { OperationSource, Prisma } from "@prisma/client";
 
@@ -378,7 +378,13 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
   // Per-message Reply-To on the inbound subdomain (reply.nx.sa) when configured, so a
   // reply resolves straight to this message/opportunity; else the global Reply-To.
   const replyDomain = await getReplyDomain();
-  const replyTo = replyDomain ? replyToAddress(email.id, replyDomain) : await getResendReplyTo();
+  let replyTo = replyDomain ? replyToAddress(email.id, replyDomain) : await getResendReplyTo();
+  // Show a friendly display name on the token reply address, so the customer sees
+  // e.g. "NX Solutions" in their reply's To field instead of the raw token.
+  if (replyDomain && replyTo && !/</.test(replyTo)) {
+    const fromName = (/^\s*"?([^"<]+?)"?\s*</.exec(from)?.[1] || "").trim();
+    if (fromName) replyTo = `${fromName} <${replyTo}>`;
+  }
   const signature = await getEmailSignature();
 
   const idempotencyKey = opts.idempotencyKey || `email_${email.id}`;
@@ -570,10 +576,41 @@ export async function recordInbound(input: {
   toEmail: string;
   subject: string;
   body: string;
+  receivingId?: string;
   receivedAt?: Date;
   raw?: unknown;
 }) {
   const from = input.fromEmail.trim().toLowerCase();
+
+  // Resend's inbound webhook is metadata-only. Fetch the real content (HTML with
+  // inline data-URI images, plain text, and attachment descriptors) so the reply
+  // is stored and shown exactly as the customer wrote it — text, links, images,
+  // and attachments.
+  let subject = input.subject || "";
+  let bodyHtml = (input.body || "").trim(); // webhook fallback (flat payloads)
+  let bodyText = "";
+  let inboundAttachments: Array<{ filename: string; size?: number; contentType?: string; attachmentId: string; receivingId: string }> = [];
+  let receivedRaw: unknown = input.raw;
+  if (input.receivingId) {
+    const { fetchReceivedEmail } = await import("@/lib/resend-inbound");
+    const full = await fetchReceivedEmail(input.receivingId);
+    if (full) {
+      const html = (full.html || "").trim();
+      const text = (full.text || "").trim();
+      bodyHtml = html || (text ? plainTextToHtml(text) : bodyHtml);
+      bodyText = text || (html ? htmlToPlainText(html) : "");
+      if (full.subject) subject = full.subject;
+      inboundAttachments = (full.attachments || [])
+        // Inline images are already embedded in the HTML as data URIs; list only
+        // real file attachments the founder may want to download.
+        .filter((a) => (a.content_disposition || "").toLowerCase() !== "inline" && !a.content_id)
+        .map((a) => ({ filename: a.filename, size: a.size, contentType: a.content_type, attachmentId: a.id, receivingId: input.receivingId! }));
+      receivedRaw = { webhook: input.raw, received: full };
+    }
+  }
+  const body = bodyHtml;
+  const textForClass = bodyText || htmlToPlainText(bodyHtml) || "";
+
   const company = await prisma.company.findFirst({
     where: {
       OR: [{ email: from }, { salesEmail: from }, { adminEmail: from }, { procurementEmail: from }],
@@ -593,7 +630,7 @@ export async function recordInbound(input: {
     });
   }
 
-  const replyClass: ReplyClass = classifyReply({ subject: input.subject, body: input.body, raw: input.raw });
+  const replyClass: ReplyClass = classifyReply({ subject, body: textForClass, raw: receivedRaw });
 
   const msg = await prisma.emailMessage.create({
     data: {
@@ -601,10 +638,11 @@ export async function recordInbound(input: {
       status: "Received",
       fromEmail: from,
       toEmail: input.toEmail,
-      subject: input.subject,
-      body: input.body,
+      subject,
+      body,
+      attachments: inboundAttachments as any,
       receivedAt: input.receivedAt ?? new Date(),
-      raw: { ...(input.raw && typeof input.raw === "object" ? (input.raw as object) : {}), _classification: replyClass } as any,
+      raw: { ...(receivedRaw && typeof receivedRaw === "object" ? (receivedRaw as object) : {}), _classification: replyClass } as any,
       companyId: company?.id,
       contactId: contact?.id,
       opportunityId: parent?.opportunityId ?? undefined,
@@ -635,7 +673,7 @@ export async function recordInbound(input: {
     }
     await logActivity({
       type: "email",
-      summary: `ردّ وارد (${REPLY_CLASS_LABEL[replyClass]}): ${input.subject || "(بلا موضوع)"}`,
+      summary: `ردّ وارد (${REPLY_CLASS_LABEL[replyClass]}): ${subject || "(بلا موضوع)"}`,
       opportunityId: parent.opportunityId,
       companyId: company?.id,
       source: "system",
@@ -645,8 +683,8 @@ export async function recordInbound(input: {
   // Forward a copy to the founder so nothing is missed.
   await forwardReplyToFounder({
     from,
-    subject: input.subject,
-    body: input.body,
+    subject,
+    body,
     company: company?.nameAr || company?.nameEn || null,
     opportunityId: parent?.opportunityId ?? null,
     replyClass,
