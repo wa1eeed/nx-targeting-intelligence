@@ -8,7 +8,12 @@ The platform connects to external channels. In Settings, the **"التكاملا
   (`RESEND_WEBHOOK_SECRET` for webhooks). Without them, drafting and approval work but
   sending is disabled.
 - Delivery webhook: `https://isales.nx.sa/api/webhooks/resend` (Svix-signed). For
-  inbound mail, enable Resend Inbound and route it to the same webhook.
+  inbound mail, enable Resend Inbound (add the receiving-MX domain) and subscribe the
+  webhook to the **`email.received`** event. That event is **metadata-only** (no body or
+  attachment bytes), so `recordInbound` fetches the full message — HTML with inline
+  data-URI images, text, and attachment descriptors — from the **Receiving API**
+  (`src/lib/resend-inbound.ts`); attachments download on demand via
+  `/api/inbound/attachment`. See [EMAIL.md](EMAIL.md#inbound-replies).
 - **Domains & DNS** are managed in-app in Settings → الإرسال والردود → "نطاقات Resend
   وسجلات DNS" (`src/lib/services/resend-domains.ts`, via the `resend` SDK's `domains`
   API). When `RESEND_API_KEY` is set, the page **pulls the real domains from Resend** with

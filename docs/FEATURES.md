@@ -89,8 +89,10 @@ from configuration:
 ## Inbox — `/inbox`
 A dedicated inbox for customer replies. Filter chips by classification (all / interested
 / needs-review / requested-stop / auto-reply) with counts, and one card per reply showing
-the reply body (sanitized), its classification badge, **"رداً على"** the outbound message
-it answers, the **reply / open-opportunity** actions, and a **customer context card**
+the reply body exactly as the customer wrote it (sanitized HTML — text, links, and inline
+images), any **file attachments** (download on demand), its classification badge,
+**"رداً على"** the outbound message it answers, the **reply / open-opportunity** actions,
+and a **customer context card**
 (company link, email and phone LTR, contact, and the linked opportunity with its status,
 campaign, and next action). Replies also appear on the opportunity timeline, the company
 profile, and the messages page. A nav badge counts recent replies.
