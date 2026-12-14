@@ -1,10 +1,18 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export function Card({
+  className,
+  interactive,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & { interactive?: boolean }) {
   return (
     <div
-      className={cn("rounded-2xl border border-border/70 bg-card text-card-foreground card-elev", className)}
+      className={cn(
+        "rounded-2xl border border-border/70 bg-card text-card-foreground card-elev",
+        interactive && "card-hover press cursor-pointer",
+        className,
+      )}
       {...props}
     />
   );

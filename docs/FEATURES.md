@@ -4,6 +4,13 @@ The app is a right-to-left Arabic interface. On mobile it uses an app-like botto
 bar (الرئيسية · الشركات · الفرص · المراسلات · المزيد) with a "More" bottom sheet, plus
 notification badges (drafts to review, follow-ups due). On desktop it uses a sidebar.
 
+## Settings — `/settings`
+A sectioned settings workspace: a gradient hero with a setup-completion ring, a sticky
+scrollspy section index (horizontal chips on mobile), and sections for setup & channel
+integrations, business knowledge (the `SettingsForm` Claude reads), the layered writing
+library, sending & replies (Resend + signature), the Claude/MCP connector, R2 storage,
+diagnostics & security, and a danger zone (data reset).
+
 ## Command center — `/`
 Live KPIs, a signature "open pipeline value" hero, a **realized-revenue strip** (annual
 revenue, ARR, won deals + win rate, this-month bookings — shown once a deal is recorded),

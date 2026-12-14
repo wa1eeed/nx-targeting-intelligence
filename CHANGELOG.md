@@ -6,6 +6,16 @@ semver tags, so entries are grouped by date.
 
 ## 2026-12-14 — Next version: send-safety (Phase 1), inbox, results measurement (Phase 3)
 
+### Changed
+- **Settings redesigned.** The settings page is now a professional, sectioned
+  experience: a gradient hero with a setup-completion ring, a sticky section index with
+  scrollspy (a horizontal chip bar on mobile), and eight clearly-headed sections
+  (setup/integrations, business knowledge, writing library, sending & replies, Claude
+  connection, storage, diagnostics & security, danger zone) — same forms, far clearer.
+- **Card system polish.** Cards gain a subtle "lit-from-above" top highlight and a
+  refined hover lift (tinted shadow + primary-tinted border); `Card` now takes an
+  `interactive` prop. Propagates across every page.
+
 ### Fixed / improved
 - **Mobile polish.** The campaign-performance table on the analytics page now renders as
   per-campaign cards on phones (it was cut off in a horizontal scroll), and the company
