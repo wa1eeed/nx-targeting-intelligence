@@ -53,6 +53,29 @@ export async function recordDealAction(formData: FormData): Promise<void> {
   if (opp.companyId) revalidatePath(`/targeting/${opp.companyId}`);
 }
 
+/** Mark an opportunity Lost with a structured reason (for win/loss analysis). */
+export async function recordLossAction(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const reason = String(formData.get("reason") ?? "").trim() || "أخرى";
+  const note = String(formData.get("note") ?? "").trim();
+  const outcomeReason = note ? `${reason} — ${note}` : reason;
+  const by = (await getSession())?.email;
+
+  const opp = await prisma.opportunity.update({
+    where: { id },
+    data: { status: "Lost", outcomeReason, nextAction: null },
+    select: { companyId: true, need: true },
+  });
+  await logActivity({ type: "status_change", summary: `خاسرة — ${reason}`, opportunityId: id, companyId: opp.companyId, source: "ui" }).catch(() => {});
+  await logOperation({ tool: "ui.record_loss", source: "ui", summary: `${by ?? "مستخدم"} سجّل خسارة: ${opp.need} (${reason})` }).catch(() => {});
+  setFlash("سُجّلت الخسارة", "info");
+  revalidatePath(`/opportunities/${id}`);
+  revalidatePath("/opportunities");
+  revalidatePath("/insights");
+  if (opp.companyId) revalidatePath(`/targeting/${opp.companyId}`);
+}
+
 export async function stopOutreachAction(opportunityId: string, reason: StopReason, scope: StopScope) {
   if (!opportunityId) return;
   const by = (await getSession())?.email;

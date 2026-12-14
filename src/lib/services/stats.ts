@@ -380,3 +380,25 @@ export async function getRevenue() {
 
   return { oneTime, mrr, arr, yearly, annualRevenue, wonCount, lostCount, avgDeal, winRate, thisMonthCount: thisMonth.length, thisMonthValue, byCampaign, recentWins };
 }
+
+/** Distribution of loss reasons across Lost opportunities (win/loss analysis).
+ *  outcomeReason is stored as "<reason> — <note>"; we group by the reason part. */
+export async function getLossBreakdown() {
+  const lost = await prisma.opportunity.findMany({
+    where: { status: "Lost" },
+    select: { outcomeReason: true },
+  });
+  const KNOWN = ["السعر مرتفع", "التوقيت غير مناسب", "اختاروا منافساً", "لا حاجة حالياً", "لا ردّ / تجاهل", "تعذّر الوصول", "أخرى"];
+  const map = new Map<string, number>();
+  for (const o of lost) {
+    const raw = (o.outcomeReason ?? "").trim();
+    const reason = raw.split(" — ")[0].trim();
+    const key = KNOWN.includes(reason) ? reason : raw ? "أخرى" : "غير محدد";
+    map.set(key, (map.get(key) ?? 0) + 1);
+  }
+  const total = lost.length;
+  const rows = [...map.entries()]
+    .map(([reason, count]) => ({ reason, count, pct: total ? Math.round((count / total) * 100) : 0 }))
+    .sort((a, b) => b.count - a.count);
+  return { total, rows };
+}

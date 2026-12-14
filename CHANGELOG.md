@@ -7,6 +7,11 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
 ### Added
+- **Loss-reason capture + win/loss analysis (Phase 3).** A "تسجيل خسارة" action on the
+  opportunity marks it Lost with a structured reason (price, timing, competitor, no need,
+  no reply, unreachable, other) plus an optional note. The funnel page gains an "أسباب
+  الخسارة" breakdown showing the distribution across lost deals — so the platform now
+  measures why deals are lost, not only the revenue of the ones won.
 - **Dashboard revenue strip (Phase 3).** The command center now opens with the money:
   a prominent strip shows annual realized revenue, ARR, won-deal count + win rate, and
   this-month bookings, linking through to the revenue tab. Shown only once a deal exists.

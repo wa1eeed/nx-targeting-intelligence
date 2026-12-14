@@ -45,7 +45,8 @@ A pipeline (kanban-style) view by status.
 Context strip + a one-click **status changer** + a **"تسجيل صفقة"** action (product,
 value, contract type, close date — money kept as integer halalas, shown in riyals) that
 marks the opportunity Won and feeds the funnel's won-value, with a deal summary card +
-quick-stats + a
+a **"تسجيل خسارة"** action (marks the opportunity Lost with a structured reason + note,
+feeding the win/loss breakdown) + quick-stats + a
 smart, status-aware action box, with **Email** and **WhatsApp** journey tabs (sent /
 in-flight / scheduled-with-countdown / drafts, each with its tracking pipeline and a
 full preview). The WhatsApp tab offers **tone variants** (from-email / short intro /
@@ -102,7 +103,8 @@ here). **الأداء** tab: 30-day activity trend + a campaign-performance tabl
 opportunities, stage counts, reply rate, pipeline). **القمع** tab: the pipeline value
 stats, the conversion funnel with the weakest-transition bottleneck, overall open-age,
 and a **per-stage dwell-time** panel (how long opportunities sit in each stage, slowest
-highlighted). The funnel now runs the full stage ladder: discovered → opportunities →
+highlighted) and an **"أسباب الخسارة"** breakdown (distribution of loss reasons across
+Lost opportunities). The funnel now runs the full stage ladder: discovered → opportunities →
 qualified → contacted → replied → **meeting** → **quote** → won. **الإيراد والعائد** tab:
 annual contract value, MRR/ARR, one-time vs recurring composition, average deal size,
 win rate, this-month bookings, revenue-by-campaign attribution, and recent wins — all

@@ -1,5 +1,17 @@
 import { Badge } from "@/components/ui/badge";
 
+/** Fixed loss-reason set, shared by the opportunity loss picker and the insights
+ *  win/loss breakdown. */
+export const LOSS_REASONS = [
+  "السعر مرتفع",
+  "التوقيت غير مناسب",
+  "اختاروا منافساً",
+  "لا حاجة حالياً",
+  "لا ردّ / تجاهل",
+  "تعذّر الوصول",
+  "أخرى",
+] as const;
+
 type Variant = "default" | "secondary" | "outline" | "success" | "warning" | "danger" | "muted" | "info";
 
 export const opportunityStatusLabel: Record<string, string> = {

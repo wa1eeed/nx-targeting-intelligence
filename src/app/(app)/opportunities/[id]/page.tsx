@@ -28,7 +28,7 @@ import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { getOpportunity } from "@/lib/services/opportunities";
 import { listCampaigns } from "@/lib/services/campaigns";
 import { getSettings, getEmailSignature } from "@/lib/services/settings";
-import { EditOpportunity, DeleteOpportunity, AddTask, AddNote, LogWhatsappContact, FollowupActions, QuickStatus, RecordDeal } from "./opportunity-actions";
+import { EditOpportunity, DeleteOpportunity, AddTask, AddNote, LogWhatsappContact, FollowupActions, QuickStatus, RecordDeal, RecordLoss } from "./opportunity-actions";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { outreachTiming, followupRecommendation } from "@/lib/outreach";
@@ -150,7 +150,8 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
       <div className="flex items-center gap-2 flex-wrap mb-6">
         <span className="text-[11px] font-semibold text-muted-foreground">الحالة:</span>
         <QuickStatus opportunityId={o.id} current={o.status} />
-        {o.status !== "Won" ? <RecordDeal opportunityId={o.id} defaultProduct={o.product} /> : null}
+        {o.status !== "Won" && o.status !== "Lost" ? <RecordDeal opportunityId={o.id} defaultProduct={o.product} /> : null}
+        {o.status !== "Won" && o.status !== "Lost" ? <RecordLoss opportunityId={o.id} /> : null}
         <span className="ms-auto">
           {(() => {
             const stop: OutreachStop = (o.company as any)?.outreachStoppedAt

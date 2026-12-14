@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { Pencil, Trash2, Plus, MessageCircle, Check, CalendarClock, Snowflake, Archive } from "lucide-react";
+import { Pencil, Trash2, Plus, MessageCircle, Check, CalendarClock, Snowflake, Archive, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field, Select } from "@/components/ui/input";
 import {
@@ -20,7 +20,9 @@ import {
   scheduleFollowupAction,
   moveOpportunityStatusAction,
   recordDealAction,
+  recordLossAction,
 } from "@/lib/actions/opportunities";
+import { LOSS_REASONS } from "@/lib/labels";
 
 const STATUS_FLOW: { value: string; label: string }[] = [
   { value: "New", label: "جديدة" },
@@ -100,6 +102,36 @@ export function RecordDeal({ opportunityId, defaultProduct }: { opportunityId: s
           <Field label="تاريخ الإغلاق"><Input name="closedAt" type="date" dir="ltr" /></Field>
           <div className="flex justify-start gap-2 pt-1">
             <Button type="submit" className="grad-bg text-white"><Check className="size-4" />تسجيل الصفقة</Button>
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>إلغاء</Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function RecordLoss({ opportunityId }: { opportunityId: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive/10"><XCircle className="size-4" />تسجيل خسارة</Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>تسجيل خسارة الفرصة</DialogTitle>
+          <DialogDescription>يُحوّل الفرصة إلى «خاسرة» ويُسجّل السبب لتحليل أسباب الخسارة لاحقاً.</DialogDescription>
+        </DialogHeader>
+        <form action={async (fd) => { await recordLossAction(fd); setOpen(false); }} className="space-y-3">
+          <input type="hidden" name="id" value={opportunityId} />
+          <Field label="سبب الخسارة">
+            <Select name="reason" defaultValue={LOSS_REASONS[0]}>
+              {LOSS_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+            </Select>
+          </Field>
+          <Field label="ملاحظة (اختياري)"><Input name="note" placeholder="تفصيل إضافي عن سبب الخسارة" /></Field>
+          <div className="flex justify-start gap-2 pt-1">
+            <Button type="submit" variant="destructive"><XCircle className="size-4" />تسجيل الخسارة</Button>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>إلغاء</Button>
           </div>
         </form>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Filter, Wallet, Scale, Trophy, Percent, XCircle, TrendingDown, ArrowLeft, Hourglass } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard } from "@/components/stat-card";
-import { getFunnel, getStageAging } from "@/lib/services/stats";
+import { getFunnel, getStageAging, getLossBreakdown } from "@/lib/services/stats";
 
 const money = (n: number) => `${Math.round(n).toLocaleString("en")} ر.س`;
 const stageHref: Record<string, string> = {
@@ -15,7 +15,7 @@ const stageHref: Record<string, string> = {
 };
 
 export async function FunnelSection() {
-  const [f, aging] = await Promise.all([getFunnel(), getStageAging()]);
+  const [f, aging, loss] = await Promise.all([getFunnel(), getStageAging(), getLossBreakdown()]);
   const first = Math.max(1, f.stages[0].count);
   return (
     <div>
@@ -113,6 +113,32 @@ export async function FunnelSection() {
                 <span>الفرص تمكث أطول في مرحلة <b>{aging.slowest.label}</b> (متوسط {aging.slowest.avgDays} يوم) — حرّكها بمتابعة أو إعادة استهداف.</span>
               </div>
             ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {loss.total > 0 ? (
+        <Card className="mt-6">
+          <CardHeader className="flex-row items-center justify-between border-b border-border/60">
+            <CardTitle className="flex items-center gap-2"><XCircle className="size-4 text-destructive" />أسباب الخسارة</CardTitle>
+            <span className="text-[11px] text-muted-foreground">{loss.total} فرصة خاسرة</span>
+          </CardHeader>
+          <CardContent className="pt-5">
+            <div className="space-y-3">
+              {loss.rows.map((r) => (
+                <div key={r.reason} className="flex items-center gap-3">
+                  <span className="w-28 shrink-0 text-xs font-medium">{r.reason}</span>
+                  <div className="relative h-6 flex-1 overflow-hidden rounded-lg bg-muted">
+                    <div className="h-full rounded-lg bg-destructive/55" style={{ width: `${Math.max(6, r.pct)}%` }} />
+                    <span className="absolute inset-y-0 right-2 flex items-center text-[11px] font-bold tabular-nums text-foreground/80">{r.pct}٪</span>
+                  </div>
+                  <span className="w-12 shrink-0 text-[11px] text-muted-foreground tabular-nums text-left">{r.count} فرصة</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground text-pretty">
+              سجّل سبب الخسارة من زر «تسجيل خسارة» في صفحة الفرصة ليظهر هنا — يساعد على تحسين الاستهداف والرسائل والتسعير.
+            </p>
           </CardContent>
         </Card>
       ) : null}
