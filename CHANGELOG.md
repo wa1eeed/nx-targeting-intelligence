@@ -7,6 +7,10 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
 ### Added
+- **CSV export.** Export buttons on the opportunities list, companies list, and the
+  revenue tab download the data as CSV (`/api/export/opportunities|companies|deals`),
+  auth-gated, with a UTF-8 BOM so Excel reads the Arabic correctly and proper quoting of
+  commas/quotes/newlines. Deals export carries the real deal value + annualized value.
 - **Loss-reason capture + win/loss analysis (Phase 3).** A "تسجيل خسارة" action on the
   opportunity marks it Lost with a structured reason (price, timing, competitor, no need,
   no reply, unreachable, other) plus an optional note. The funnel page gains an "أسباب

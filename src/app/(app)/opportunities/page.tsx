@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { ExportButton } from "@/components/export-button";
 import { OpportunityStatusBadge, PriorityBadge, OutreachBadge } from "@/lib/labels";
 import { Timestamp } from "@/components/ui/timestamp";
 import { listOpportunities } from "@/lib/services/opportunities";
@@ -58,9 +59,12 @@ export default async function OpportunitiesPage({
         title="الفرص"
         description="كل الفرص المؤهّلة في مكان واحد — افرز، صفِّ، وافتح أي فرصة لإدارتها بالتفصيل."
         action={
-          <Button asChild variant="outline">
-            <Link href="/opportunities/board"><Columns3 className="size-4" />لوحة Pipeline</Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <ExportButton kind="opportunities" />
+            <Button asChild variant="outline">
+              <Link href="/opportunities/board"><Columns3 className="size-4" />لوحة Pipeline</Link>
+            </Button>
+          </div>
         }
       />
 

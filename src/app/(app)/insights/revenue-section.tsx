@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard } from "@/components/stat-card";
 import { getRevenue } from "@/lib/services/stats";
 import { formatDate } from "@/lib/utils";
+import { ExportButton } from "@/components/export-button";
 
 const sar = (halalas: number) => `${Math.round(halalas / 100).toLocaleString("en")} ر.س`;
 const contractLabel = (c: string | null) =>
@@ -30,6 +31,10 @@ export async function RevenueSection() {
 
   return (
     <div>
+      <div className="mb-4 flex justify-start">
+        <ExportButton kind="deals" label="تصدير الصفقات CSV" />
+      </div>
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         <StatCard label="الإيراد السنوي (قيمة العقود)" value={sar(r.annualRevenue)} icon={<Coins className="size-4" />} tone="primary" hint="شهري×12 + سنوي + مرة واحدة" />
         <StatCard label="الإيراد الشهري المتكرّر (MRR)" value={sar(r.mrr)} icon={<Repeat className="size-4" />} tone="success" hint={`سنوياً ≈ ${sar(r.arr)}`} />

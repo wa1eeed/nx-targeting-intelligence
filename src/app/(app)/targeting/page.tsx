@@ -9,6 +9,7 @@ import { searchCompanies, getCompanyFacets, type CompanyBucket } from "@/lib/ser
 import { getActivityFeed } from "@/lib/services/stats";
 import { listCampaigns } from "@/lib/services/campaigns";
 import { AddCompany } from "./add-company";
+import { ExportButton } from "@/components/export-button";
 import { TargetingList } from "./targeting-list";
 
 export const dynamic = "force-dynamic";
@@ -63,7 +64,12 @@ export default async function TargetingPage({
         icon={<Crosshair className="size-5" />}
         title="الشركات"
         description="دليل الشركات التي اكتشفها Claude وقيّم ملاءمتها. افتح أي شركة لرؤية فرصها ومؤشرات احتياجها وقنوات التواصل معها."
-        action={<AddCompany campaigns={campaignsList} />}
+        action={
+          <div className="flex items-center gap-2">
+            <ExportButton kind="companies" />
+            <AddCompany campaigns={campaignsList} />
+          </div>
+        }
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">

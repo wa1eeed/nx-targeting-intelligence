@@ -38,7 +38,9 @@ chips), and an inbox-style message history. Company data is editable here.
 ## Opportunities
 
 ### List — `/opportunities`
-Opportunities with a stats strip, filters, an outreach-state badge, and company links.
+Opportunities with a stats strip, filters, an outreach-state badge, company links, and a
+**CSV export** button. (Companies and the revenue tab export too; all three go through
+`/api/export/[kind]` — auth-gated, UTF-8 BOM for Excel, RFC-4180 quoting.)
 ### Board — `/opportunities/board`
 A pipeline (kanban-style) view by status.
 ### Detail — `/opportunities/[id]`
