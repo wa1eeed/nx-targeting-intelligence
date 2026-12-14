@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Reply, Paperclip, Send, Megaphone, Layers, ArrowRight, MailOpen, MousePointerClick, FileEdit, Activity } from "lucide-react";
+import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Reply, Paperclip, Send, Megaphone, Layers, ArrowRight, MailOpen, MousePointerClick, FileEdit, Activity, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { DraftEditor } from "./draft-editor";
@@ -21,6 +21,7 @@ import { MessageActions } from "./message-actions";
 import { MessagePreview } from "./message-preview";
 import { QueueFilters } from "./queue-filters";
 import { BulkSend } from "./bulk-send";
+import { removeSuppressionAction } from "@/lib/actions/emails";
 
 function Rationale({ icon, label, value }: { icon: React.ReactNode; label: string; value?: string | null }) {
   if (!value) return null;
@@ -404,7 +405,15 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                   {suppressions.map((s) => (
                     <li key={s.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-2.5 py-1.5 text-sm">
                       <span dir="ltr" className="truncate font-medium">{s.email}</span>
-                      <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-[10px] font-semibold shrink-0">{s.reason || "يدوي"}</span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-[10px] font-semibold">{s.reason || "يدوي"}</span>
+                        <form action={removeSuppressionAction}>
+                          <input type="hidden" name="email" value={s.email} />
+                          <button type="submit" title="إزالة من قائمة المنع" className="inline-flex size-5 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground transition-colors">
+                            <X className="size-3.5" />
+                          </button>
+                        </form>
+                      </div>
                     </li>
                   ))}
                 </ul>

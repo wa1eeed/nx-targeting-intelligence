@@ -6,6 +6,7 @@ import {
   createEmailDraft,
   updateEmailDraft,
   addSuppression,
+  removeSuppression,
   sendTestEmail,
 } from "@/lib/services/emails";
 import { getSession } from "@/lib/auth";
@@ -74,6 +75,18 @@ export async function bulkSendCampaignDraftsAction(
   setFlash(sent ? `أُرسلت ${sent} رسالة` : "لم تُرسل أي رسالة — راجِع الأسباب", sent ? "success" : "error");
   revalidatePath("/messages");
   return { ok: true, sent, remaining, skipped, reasons };
+}
+
+/** Remove an address from the do-not-contact list (undo a false opt-out). */
+export async function removeSuppressionAction(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim();
+  if (!email) return;
+  const session = await getSession();
+  if (!session) return;
+  await removeSuppression(email);
+  await logOperation({ tool: "ui.remove_suppression", source: "ui", summary: `إزالة ${email} من قائمة المنع` });
+  setFlash(`أُزيل ${email} من قائمة المنع`);
+  revalidatePath("/messages");
 }
 
 export async function sendEmailAction(formData: FormData) {

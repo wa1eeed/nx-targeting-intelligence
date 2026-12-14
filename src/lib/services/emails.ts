@@ -570,6 +570,13 @@ export async function addSuppression(email: string, reason?: string) {
   });
 }
 
+/** Remove an address from the do-not-contact list — e.g. to undo a false opt-out. */
+export async function removeSuppression(email: string) {
+  const e = email.trim().toLowerCase();
+  await prisma.suppression.deleteMany({ where: { email: e } });
+  return { ok: true as const };
+}
+
 /** Record an inbound email (a reply). Matches to company/opportunity by sender. */
 export async function recordInbound(input: {
   fromEmail: string;
@@ -654,20 +661,18 @@ export async function recordInbound(input: {
   if (parent?.opportunityId) {
     const { stopJourney } = await import("./journey");
     const opp = await prisma.opportunity.findUnique({ where: { id: parent.opportunityId } });
-    if (replyClass === "requested_stop") {
-      // Opt-out: suppress the address permanently and close the opportunity.
-      await addSuppression(from, "إيقاف من العميل").catch(() => {});
-      if (opp && !["Won", "Lost"].includes(opp.status)) {
-        await prisma.opportunity
-          .update({ where: { id: opp.id }, data: { status: "Lost", outcomeReason: "طلب العميل التوقف", outreachStoppedAt: new Date(), outreachStoppedReason: "requested_stop" } })
-          .catch(() => {});
-      }
-      await stopJourney(parent.opportunityId, "طلب العميل التوقف").catch(() => {});
-    } else if (replyClass === "auto_reply") {
+    if (replyClass === "auto_reply") {
       // Auto-reply (out of office): do NOT stop the journey or advance the stage.
     } else {
+      // Any human reply — including one the classifier flags as a possible opt-out —
+      // stops the automated follow-ups and moves the opportunity to "Replied" for the
+      // founder. We deliberately do NOT auto-suppress or auto-close on a text-classified
+      // opt-out: a real opt-out is an explicit action — the unsubscribe link (One-Click /
+      // /unsubscribe) or a spam complaint — never guessed from reply text (that produced
+      // false positives, e.g. our own "إلغاء الاشتراك" footer quoted back in a reply).
       if (opp && ["New", "Qualified", "Contacted"].includes(opp.status)) {
-        await prisma.opportunity.update({ where: { id: opp.id }, data: { status: "Replied", nextAction: "رد المؤسس" } }).catch(() => {});
+        const nextAction = replyClass === "requested_stop" ? "مراجعة — قد يطلب إيقاف المراسلة" : "رد المؤسس";
+        await prisma.opportunity.update({ where: { id: opp.id }, data: { status: "Replied", nextAction } }).catch(() => {});
       }
       await stopJourney(parent.opportunityId, "ردّ العميل").catch(() => {});
     }

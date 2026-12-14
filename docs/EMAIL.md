@@ -106,11 +106,19 @@ Inbound mail (Resend Inbound → the same webhook) is recorded as an `EmailMessa
   `/api/inbound/attachment` (re-fetches a fresh signed URL each click, as Resend's expire).
   The inbox renders the body through the shared allowlist sanitizer, which now also permits
   `img`/`table` tags and `data:`/`http(s)` image sources.
-- **Classification** (`src/lib/reply-classify.ts`, rules first; Claude can re-review):
-  `auto_reply` (out-of-office — does **not** stop the journey or advance the stage),
-  `requested_stop` (opt-out — adds the address to suppression as "إيقاف من العميل" and
-  closes the opportunity as Lost), `interested`, or `other` (both stop the journey and move
-  the opportunity to **Replied** with next action "رد المؤسس").
+- **Classification** (`src/lib/reply-classify.ts`, rules first; Claude can re-review).
+  The classifier reads only the customer's **new** text — `stripQuotedReply` removes the
+  quoted original first, so our own "إلغاء الاشتراك" footer quoted back in a reply can't
+  trigger a false opt-out. Classes: `auto_reply` (out-of-office — does **not** stop the
+  journey or advance the stage); `requested_stop` (**"طلب إيقاف المراسلة"** — a review flag
+  only); `interested`; `other`.
+- **Replies never auto-suppress.** Every human reply (interested / other / even a
+  `requested_stop` flag) stops the automated follow-ups and moves the opportunity to
+  **Replied** — a `requested_stop` reply gets next action "مراجعة — قد يطلب إيقاف المراسلة"
+  for the founder to judge. **Suppression is an explicit opt-out only** — the unsubscribe
+  link (One-Click / `/unsubscribe`) or a spam complaint / hard bounce — never guessed from
+  reply text. A wrongly-suppressed address can be removed from the do-not-contact list with
+  the **×** button in Messages → قائمة المنع (`removeSuppression`).
 - **Stopping the journey cancels pending sends.** Whenever a reply (or an opt-out) stops a
   journey, `stopJourney` also **cancels every already-scheduled follow-up** (`JourneyAction`
   rows still `pending`) for that opportunity, and `runJourneyStep` skips any opportunity

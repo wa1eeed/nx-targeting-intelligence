@@ -30,7 +30,7 @@ const FILTERS: { key: string; label: string }[] = [
   { key: "all", label: "الكل" },
   { key: "interested", label: "مهتم" },
   { key: "other", label: "يحتاج مراجعة" },
-  { key: "requested_stop", label: "طلب توقف" },
+  { key: "requested_stop", label: "طلب إيقاف المراسلة" },
   { key: "auto_reply", label: "رد آلي" },
 ];
 

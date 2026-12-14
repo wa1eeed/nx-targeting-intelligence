@@ -7,6 +7,15 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version: send-safety (Phase 1), inbox, results measurement (Phase 3)
 
 ### Fixed
+- **Replies no longer auto-suppress (serious false-positive fix).** A friendly reply that
+  quoted our email was mis-classified as an opt-out — because the classifier read our own
+  "إلغاء الاشتراك" footer inside the quoted original — which then **suppressed the address
+  and closed the opportunity as Lost**. Now the classifier strips the quoted text and reads
+  only the customer's new message (`stripQuotedReply`), and **reply text never suppresses
+  or closes** anything: a detected opt-out is a **review flag** ("طلب إيقاف المراسلة") that
+  still just stops the journey and marks the opportunity Replied. Real suppression is an
+  explicit opt-out only (unsubscribe link / complaint / bounce). Added a **×** to remove an
+  address from the do-not-contact list, and reworded the label to **"طلب إيقاف المراسلة"**.
 - **Inbound reply body now captured in full.** Resend's `email.received` webhook is
   metadata-only, so replies were recorded with an empty body ("لا محتوى"). `recordInbound`
   now fetches the message from Resend's Receiving API (`src/lib/resend-inbound.ts`) so a
