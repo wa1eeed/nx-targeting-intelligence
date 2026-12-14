@@ -184,10 +184,18 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             <div className="flex size-20 sm:size-24 shrink-0 items-center justify-center rounded-2xl border-4 border-card bg-primary/10 text-primary shadow-pop">
               <span className="text-3xl font-extrabold">{String(c.nameAr || c.nameEn || "؟").trim().charAt(0) || "؟"}</span>
             </div>
-            <div className="mb-1 w-28 sm:w-44 shrink-0">
+            {/* Desktop: completeness rides beside the avatar. On mobile it moves below
+                the cover (see the identity block) so it never overlaps the gradient. */}
+            <div className="mb-1 hidden w-44 shrink-0 sm:block">
               <div className="text-[11px] text-muted-foreground mb-1 text-left tabular-nums">اكتمال البيانات · {c.dataCompleteness}٪</div>
               <CompletenessBar value={c.dataCompleteness} />
             </div>
+          </div>
+
+          {/* Mobile completeness — full width, clear of the cover */}
+          <div className="mt-3 flex items-center gap-2 sm:hidden">
+            <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">اكتمال البيانات · {c.dataCompleteness}٪</span>
+            <div className="flex-1"><CompletenessBar value={c.dataCompleteness} /></div>
           </div>
 
           {/* Identity */}

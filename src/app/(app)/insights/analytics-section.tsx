@@ -55,7 +55,37 @@ export async function AnalyticsSection() {
         </CardHeader>
         <CardContent className="p-0">
           {campaigns.length ? (
-            <div className="overflow-x-auto">
+            <>
+            {/* Mobile: each campaign as a card with its key metrics */}
+            <div className="md:hidden divide-y divide-border/60">
+              {campaigns.map((c) => (
+                <div key={c.id} className="p-4">
+                  <Link href={`/campaigns/${c.id}`} className="flex items-center justify-between gap-2">
+                    <span className="truncate font-bold">{c.name}</span>
+                    <CampaignStatusBadge status={c.status} />
+                  </Link>
+                  <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+                    {[
+                      { l: "شركات", v: c.companies },
+                      { l: "فرص", v: c.opportunities },
+                      { l: "ردّ", v: c.replied },
+                      { l: "مكسوبة", v: c.won, tone: "text-emerald-600 dark:text-emerald-400" },
+                    ].map((m) => (
+                      <div key={m.l} className="rounded-lg bg-muted/40 py-2">
+                        <div className={`text-base font-extrabold tabular-nums ${m.tone ?? ""}`}>{m.v}</div>
+                        <div className="text-[10px] text-muted-foreground">{m.l}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between text-[11px]">
+                    <span className="text-muted-foreground">نسبة الرد <span className="inline-flex items-center rounded-md bg-primary/10 px-1.5 font-bold text-primary tabular-nums">{c.replyRate}٪</span></span>
+                    <span className="text-muted-foreground">pipeline <b className="text-foreground tabular-nums">{k(c.pipeline)} ر.س</b></span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {/* Desktop: full comparison table */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-[11px] text-muted-foreground bg-muted/40">
@@ -94,6 +124,7 @@ export async function AnalyticsSection() {
                 </tbody>
               </table>
             </div>
+            </>
           ) : (
             <div className="p-6"><EmptyState icon={<Megaphone className="size-6" />} title="لا حملات بعد" description="أنشئ حملة لتبدأ مقارنة الأداء." /></div>
           )}

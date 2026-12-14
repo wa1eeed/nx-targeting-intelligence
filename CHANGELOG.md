@@ -6,6 +6,12 @@ semver tags, so entries are grouped by date.
 
 ## 2026-12-14 — Next version: send-safety (Phase 1), inbox, results measurement (Phase 3)
 
+### Fixed / improved
+- **Mobile polish.** The campaign-performance table on the analytics page now renders as
+  per-campaign cards on phones (it was cut off in a horizontal scroll), and the company
+  profile hero's data-completeness indicator moved to a full-width row on mobile so it no
+  longer overlaps the cover.
+
 ### Added
 - **360° customer-journey panel.** The opportunity's email tab now opens with a status
   banner that answers at a glance: did the customer reply (→ green "المتابعات موقوفة، لن
