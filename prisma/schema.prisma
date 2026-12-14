@@ -48,6 +48,8 @@ enum OpportunityStatus {
   Qualified
   Contacted
   Replied
+  Meeting
+  Quote
   Won
   Lost
   OnHold

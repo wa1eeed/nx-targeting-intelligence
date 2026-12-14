@@ -12,7 +12,7 @@ export async function getNavBadges() {
   const [drafts, dueFollowups, inbound] = await Promise.all([
     prisma.emailMessage.count({ where: { direction: "Outbound", status: "Draft" } }),
     prisma.opportunity.count({
-      where: { status: { in: ["New", "Qualified", "Contacted", "Replied"] }, followupAt: { not: null, lte: new Date() } },
+      where: { status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] }, followupAt: { not: null, lte: new Date() } },
     }),
     prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: new Date(Date.now() - 7 * 86400000) } } }),
   ]);
@@ -33,7 +33,7 @@ export async function getDashboardStats() {
     followupsDue,
   ] = await Promise.all([
     prisma.company.count(),
-    prisma.opportunity.count({ where: { status: { in: ["Qualified", "Contacted", "Replied"] } } }),
+    prisma.opportunity.count({ where: { status: { in: ["Qualified", "Contacted", "Replied", "Meeting", "Quote"] } } }),
     prisma.company.count({ where: { discoveredAt: { gte: today } } }),
     prisma.campaign.count({ where: { status: "Active" } }),
     prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] } } }),
@@ -87,6 +87,8 @@ export async function getStageAging() {
     { status: "Qualified", label: "مؤهّلة" },
     { status: "Contacted", label: "تم التواصل" },
     { status: "Replied", label: "ردّ وارد" },
+    { status: "Meeting", label: "اجتماع" },
+    { status: "Quote", label: "عرض سعر" },
   ];
   const opps = await prisma.opportunity.findMany({
     where: { status: { in: STAGES.map((s) => s.status) as any } },
@@ -125,9 +127,11 @@ export async function getFunnel() {
   ]);
 
   const has = (arr: string[]) => opps.filter((o) => arr.includes(o.status)).length;
-  const qualified = has(["Qualified", "Contacted", "Replied", "Won"]);
-  const contacted = has(["Contacted", "Replied", "Won"]);
-  const replied = has(["Replied", "Won"]);
+  const qualified = has(["Qualified", "Contacted", "Replied", "Meeting", "Quote", "Won"]);
+  const contacted = has(["Contacted", "Replied", "Meeting", "Quote", "Won"]);
+  const replied = has(["Replied", "Meeting", "Quote", "Won"]);
+  const meeting = has(["Meeting", "Quote", "Won"]);
+  const quote = has(["Quote", "Won"]);
   const won = has(["Won"]);
   const lost = has(["Lost"]);
 
@@ -147,6 +151,8 @@ export async function getFunnel() {
     { key: "qualified", label: "مؤهّلة", count: qualified },
     { key: "contacted", label: "تم التواصل", count: contacted },
     { key: "replied", label: "ردّ وارد", count: replied },
+    { key: "meeting", label: "اجتماع", count: meeting },
+    { key: "quote", label: "عرض سعر", count: quote },
     { key: "won", label: "مكسوبة", count: won },
   ];
 

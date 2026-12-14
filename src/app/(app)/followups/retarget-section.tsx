@@ -24,7 +24,7 @@ export async function RetargetSection() {
   const [journeyDue, opps] = await Promise.all([
     getJourneyDue(),
     prisma.opportunity.findMany({
-      where: { status: { in: ["New", "Qualified", "Contacted", "Replied"] } },
+      where: { status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] } },
       include: { company: true, campaign: true, emails: { orderBy: { createdAt: "desc" } } },
       orderBy: { updatedAt: "desc" },
       take: 300,

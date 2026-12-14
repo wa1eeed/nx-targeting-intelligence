@@ -13,7 +13,7 @@ Migrations are versioned under `prisma/migrations/` and applied with
 | `CampaignMode` | `ResearchOnly`, `ManualApproval`, `RestrictedAutoSend` |
 | `Priority` | `Low`, `Medium`, `High`, `Urgent` |
 | `FitRating` | `Unknown`, `Low`, `Medium`, `High` |
-| `OpportunityStatus` | `New`, `Qualified`, `Contacted`, `Replied`, `Won`, `Lost`, `OnHold` |
+| `OpportunityStatus` | `New`, `Qualified`, `Contacted`, `Replied`, `Meeting`, `Quote`, `Won`, `Lost`, `OnHold` |
 | `TaskType` | `Research`, `Marketing`, `Followup`, `Enrichment`, `Custom` |
 | `TaskStatus` | `Pending`, `Running`, `Completed`, `Failed`, `Cancelled` |
 | `EmailDirection` | `Outbound`, `Inbound` |

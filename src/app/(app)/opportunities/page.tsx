@@ -114,6 +114,8 @@ export default async function OpportunitiesPage({
               <option value="Qualified">مؤهلة</option>
               <option value="Contacted">تم التواصل</option>
               <option value="Replied">ردّ وارد</option>
+              <option value="Meeting">اجتماع</option>
+              <option value="Quote">عرض سعر</option>
               <option value="Won">مكسوبة</option>
               <option value="Lost">خاسرة</option>
               <option value="OnHold">معلقة</option>

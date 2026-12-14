@@ -1,12 +1,14 @@
 import { Badge } from "@/components/ui/badge";
 
-type Variant = "default" | "secondary" | "outline" | "success" | "warning" | "danger" | "muted";
+type Variant = "default" | "secondary" | "outline" | "success" | "warning" | "danger" | "muted" | "info";
 
 export const opportunityStatusLabel: Record<string, string> = {
   New: "جديدة",
   Qualified: "مؤهلة",
   Contacted: "تم التواصل",
   Replied: "ردّ وارد",
+  Meeting: "اجتماع",
+  Quote: "عرض سعر",
   Won: "مكسوبة",
   Lost: "خاسرة",
   OnHold: "معلقة",
@@ -17,6 +19,8 @@ const opportunityStatusVariant: Record<string, Variant> = {
   Qualified: "default",
   Contacted: "secondary",
   Replied: "success",
+  Meeting: "info",
+  Quote: "info",
   Won: "success",
   Lost: "danger",
   OnHold: "warning",

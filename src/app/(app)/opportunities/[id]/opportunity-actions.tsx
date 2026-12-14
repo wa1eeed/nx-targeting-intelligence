@@ -27,6 +27,8 @@ const STATUS_FLOW: { value: string; label: string }[] = [
   { value: "Qualified", label: "مؤهّلة" },
   { value: "Contacted", label: "تم التواصل" },
   { value: "Replied", label: "ردّ" },
+  { value: "Meeting", label: "اجتماع" },
+  { value: "Quote", label: "عرض سعر" },
   { value: "Won", label: "مكسوبة" },
   { value: "Lost", label: "خاسرة" },
 ];

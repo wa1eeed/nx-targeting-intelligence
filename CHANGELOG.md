@@ -7,6 +7,11 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
 ### Added
+- **Opportunity stages — Meeting + Quote (Phase 3).** Two stages added between
+  "ردّ وارد" and "مكسوبة": **اجتماع** (Meeting) and **عرض سعر** (Quote). They appear in
+  the one-click status ladder, the status badge, the opportunities filter, and the
+  funnel (cumulative meeting-rate / quote-rate bars) — so the pipeline now measures the
+  full path from reply to a closed deal.
 - **Record a deal (results measurement, Phase 3 start).** A "تسجيل صفقة" action on the
   opportunity captures the product, value, contract type (one-time / monthly / yearly),
   and close date; **money is stored as integer halalas** (per the money standard) and
