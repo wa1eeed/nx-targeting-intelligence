@@ -26,6 +26,13 @@ semver tags, so entries are grouped by date.
 - **Friendly reply address.** The token Reply-To now carries the sender's display name
   (`NX Solutions <r-…@server.nx.sa>`) so customers see a name, not the raw token.
 
+### Changed
+- **360° cross-linking + inbox dedupe.** The message queue no longer duplicates the inbox —
+  the "الردود الواردة" list became a single compact link to `/inbox` (with a count), so
+  replies have one home. Entity names are now consistent deep links: a company's campaigns
+  link to the campaign page, and a message row's campaign links to it too — so Company ↔
+  Opportunity ↔ Campaign ↔ Messages are one click apart from anywhere.
+
 ### Added
 - **Pagination across the long lists.** Companies, opportunities, the message queue, and
   the inbox now paginate (URL-driven `page`, preserving the active filters) instead of

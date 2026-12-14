@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Reply, Paperclip, Send, Megaphone, Layers, ArrowRight, MailOpen, MousePointerClick, FileEdit, Activity, X } from "lucide-react";
+import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Paperclip, Send, Megaphone, Layers, ArrowRight, MailOpen, MousePointerClick, FileEdit, Activity, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { DraftEditor } from "./draft-editor";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { EmailStatusBadge, deliveryEventLabel } from "@/lib/labels";
 import { Timestamp } from "@/components/ui/timestamp";
@@ -61,7 +60,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
   else if (statusFilter === "sent") where.status = { in: ["Sent", "Delivered", "Opened", "Clicked"] };
 
   const QUEUE_PAGE_SIZE = 40;
-  const [outbound, outboundTotal, inbound, suppressions, campaignOptions, pendingCount] = await Promise.all([
+  const [outbound, outboundTotal, inboundCount, suppressions, campaignOptions, pendingCount] = await Promise.all([
     prisma.emailMessage.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -70,12 +69,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       include: { company: true, campaign: true, opportunity: true, contact: true },
     }),
     prisma.emailMessage.count({ where }),
-    prisma.emailMessage.findMany({
-      where: { direction: "Inbound" },
-      orderBy: { receivedAt: "desc" },
-      take: 50,
-      include: { company: true },
-    }),
+    prisma.emailMessage.count({ where: { direction: "Inbound" } }),
     prisma.suppression.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
     prisma.campaign.findMany({ where: { status: { not: "Archived" } }, select: { id: true, name: true }, orderBy: { createdAt: "desc" } }),
     campaignId && campaignId !== "__none__"
@@ -244,7 +238,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                                 ) : e.companyId ? (
                                   <Link href={`/targeting/${e.companyId}`} className="hover:text-primary hover:underline">{e.company.nameAr || e.company.nameEn}</Link>
                                 ) : (e.company.nameAr || e.company.nameEn)}
-                                {e.campaign ? ` · ${e.campaign.name}` : ""}
+                                {e.campaign ? <> · <Link href={`/campaigns/${e.campaignId}`} className="hover:text-primary hover:underline">{e.campaign.name}</Link></> : ""}
                               </div>
                             ) : null}
                           </div>
@@ -330,45 +324,22 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Inbox className="size-4 text-primary" />الردود الواردة</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {inbound.length ? (
-                <div className="space-y-2">
-                  {inbound.map((e) => (
-                    <div key={e.id} className="animate-in rounded-xl border-s-2 border-s-emerald-500/50 border border-border/60 bg-emerald-500/[0.03] p-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="text-sm font-semibold truncate">{e.subject || "(بلا موضوع)"}</div>
-                          <div className="text-[11px] text-muted-foreground truncate flex items-center gap-1" dir="ltr"><span>{e.fromEmail}</span>{e.company ? <span>· {e.company.nameAr || e.company.nameEn}</span> : null}<span>·</span><Timestamp value={e.receivedAt} /></div>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {e.opportunityId ? (
-                            <Link href={`/opportunities/${e.opportunityId}`} className="text-[11px] text-primary hover:underline">الفرصة ←</Link>
-                          ) : null}
-                          {e.fromEmail ? (
-                            <DraftEditor
-                              mode="create"
-                              initial={{ toEmail: e.fromEmail, companyId: e.companyId ?? undefined, opportunityId: e.opportunityId ?? undefined, subject: `Re: ${e.subject ?? ""}`.trim() }}
-                              trigger={<Button size="sm" variant="outline"><Reply className="size-3.5" />ردّ</Button>}
-                            />
-                          ) : null}
-                        </div>
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-1 line-clamp-2 leading-relaxed">{e.body?.replace(/<[^>]+>/g, " ").slice(0, 200)}</p>
-                    </div>
-                  ))}
+          {/* Replies live in the dedicated inbox — link, don't duplicate the list here. */}
+          <Link href="/inbox" className="group flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card p-4 card-elev card-hover press">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"><Inbox className="size-5" /></span>
+              <div className="min-w-0">
+                <div className="text-sm font-bold">الردود الواردة</div>
+                <div className="text-[11px] text-muted-foreground">
+                  {inboundCount ? `${inboundCount} ردّ — افتح صندوق الوارد للقراءة والردّ والتصنيف` : "تظهر ردود العملاء في صندوق الوارد فور وصولها"}
                 </div>
-              ) : (
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  تُسجَّل الردود هنا تلقائياً عند تهيئة البريد الوارد (Resend Inbound) وتوجيه Webhook إلى
-                  <code className="mx-1 font-mono">/api/webhooks/resend</code>.
-                </p>
-              )}
-            </CardContent>
-          </Card>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-primary group-hover:underline shrink-0">
+              {inboundCount ? <span className="rounded-full bg-primary/12 px-2 py-0.5 tabular-nums">{inboundCount}</span> : null}
+              صندوق الوارد <ArrowRight className="size-3.5" />
+            </span>
+          </Link>
         </div>
 
         <div className="space-y-5">

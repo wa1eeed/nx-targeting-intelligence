@@ -209,7 +209,11 @@ export default async function CompanyProfile({ params }: { params: { id: string 
               {c.city || c.country ? <Badge variant="muted"><MapPin className="size-3 ml-1" />{[c.city, c.country].filter(Boolean).join("، ")}</Badge> : null}
               {c.companySize ? <Badge variant="muted"><Users className="size-3 ml-1" />{c.companySize}</Badge> : null}
               {c.campaigns?.length ? (
-                <Badge variant="muted"><Megaphone className="size-3 ml-1" />{c.campaigns.map((cm: any) => cm.name).join("، ")}</Badge>
+                c.campaigns.map((cm: any) => (
+                  <Link key={cm.id} href={`/campaigns/${cm.id}`} className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary">
+                    <Megaphone className="size-3" />{cm.name}
+                  </Link>
+                ))
               ) : c.discoverySource ? (
                 <Badge variant="muted"><Sparkles className="size-3 ml-1" />{c.discoverySource}</Badge>
               ) : null}
