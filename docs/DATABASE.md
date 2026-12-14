@@ -69,6 +69,8 @@ A qualified need derived from a company, optionally tied to a campaign. Fields:
 `need`, `targetingReason`, `evidence` JSON, `qualificationScore`, `confidence`,
 `product`, `outreachStrategy`, `estimatedValue` / `currency` (default `SAR`),
 `status`, `priority`, `nextAction`, `followupAt`, `outcomeReason`,
+a **won-deal record** (`dealValue` in integer halalas, `dealCurrency`,
+`dealContractType` one_time/monthly/yearly, `dealProduct`, `dealClosedAt`),
 `journeyStatus` (`active` / `stopped` / `done`), and a manual outreach stop
 (`outreachStoppedAt` / `outreachStoppedReason` / `outreachStoppedBy`). Relations:
 `emails`, `tasks`,

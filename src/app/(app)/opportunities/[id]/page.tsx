@@ -28,7 +28,7 @@ import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { getOpportunity } from "@/lib/services/opportunities";
 import { listCampaigns } from "@/lib/services/campaigns";
 import { getSettings, getEmailSignature } from "@/lib/services/settings";
-import { EditOpportunity, DeleteOpportunity, AddTask, AddNote, LogWhatsappContact, FollowupActions, QuickStatus } from "./opportunity-actions";
+import { EditOpportunity, DeleteOpportunity, AddTask, AddNote, LogWhatsappContact, FollowupActions, QuickStatus, RecordDeal } from "./opportunity-actions";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { outreachTiming, followupRecommendation } from "@/lib/outreach";
@@ -146,10 +146,11 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         ) : null}
       </div>
 
-      {/* Quick status changer + outreach stop/resume */}
+      {/* Quick status changer + record deal + outreach stop/resume */}
       <div className="flex items-center gap-2 flex-wrap mb-6">
         <span className="text-[11px] font-semibold text-muted-foreground">الحالة:</span>
         <QuickStatus opportunityId={o.id} current={o.status} />
+        {o.status !== "Won" ? <RecordDeal opportunityId={o.id} defaultProduct={o.product} /> : null}
         <span className="ms-auto">
           {(() => {
             const stop: OutreachStop = (o.company as any)?.outreachStoppedAt
@@ -161,6 +162,27 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           })()}
         </span>
       </div>
+
+      {/* Won-deal summary */}
+      {(o as any).dealValue != null || o.status === "Won" ? (
+        (() => {
+          const v = (o as any).dealValue as number | null;
+          const ct = (o as any).dealContractType as string | null;
+          const ctLabel = ct === "monthly" ? "اشتراك شهري" : ct === "yearly" ? "اشتراك سنوي" : ct === "one_time" ? "مرة واحدة" : null;
+          const sar = v != null ? (v / 100).toLocaleString("en") : null;
+          const yearly = v != null && ct === "monthly" ? ((v * 12) / 100).toLocaleString("en") : null;
+          return (
+            <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] px-4 py-3">
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="size-4" />صفقة رابحة</span>
+              {sar ? <span className="text-sm">القيمة: <span className="font-extrabold tabular-nums">{sar}</span> ر.س{ctLabel ? ` · ${ctLabel}` : ""}</span> : null}
+              {yearly ? <span className="text-[11px] text-muted-foreground">القيمة السنوية ≈ {yearly} ر.س</span> : null}
+              {(o as any).dealProduct ? <span className="text-[11px] text-muted-foreground">{(o as any).dealProduct}</span> : null}
+              {(o as any).dealClosedAt ? <span className="text-[11px] text-muted-foreground">أُغلقت {formatDate((o as any).dealClosedAt)}</span> : null}
+              <span className="ms-auto"><RecordDeal opportunityId={o.id} defaultProduct={(o as any).dealProduct || o.product} /></span>
+            </div>
+          );
+        })()
+      ) : null}
 
       {/* Quick stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">

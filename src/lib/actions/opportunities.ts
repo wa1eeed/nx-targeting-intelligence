@@ -17,6 +17,42 @@ function revalidateOutreach(companyId?: string | null) {
   if (companyId) revalidatePath(`/targeting/${companyId}`);
 }
 
+/** Record a won deal on an opportunity. Value comes in as riyals and is stored as
+ *  integer halalas (money standard). Marks the opportunity Won and logs it. */
+export async function recordDealAction(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const valueSar = Number(String(formData.get("valueSar") ?? "0").replace(/,/g, ""));
+  const dealValue = Number.isFinite(valueSar) && valueSar > 0 ? Math.round(valueSar * 100) : null;
+  const contractType = String(formData.get("contractType") ?? "one_time");
+  const product = String(formData.get("product") ?? "").trim() || undefined;
+  const closedStr = String(formData.get("closedAt") ?? "").trim();
+  const dealClosedAt = closedStr ? new Date(closedStr) : new Date();
+  const by = (await getSession())?.email;
+
+  const opp = await prisma.opportunity.update({
+    where: { id },
+    data: {
+      status: "Won",
+      dealValue,
+      dealCurrency: "SAR",
+      dealContractType: contractType,
+      dealProduct: product,
+      dealClosedAt,
+      nextAction: "تنفيذ الصفقة",
+      outcomeReason: "صفقة رابحة",
+    },
+    select: { companyId: true, need: true },
+  });
+  await logActivity({ type: "status_change", summary: `صفقة رابحة${dealValue ? ` بقيمة ${(dealValue / 100).toLocaleString("en")} ر.س` : ""}`, opportunityId: id, companyId: opp.companyId, source: "ui" }).catch(() => {});
+  await logOperation({ tool: "ui.record_deal", source: "ui", summary: `${by ?? "مستخدم"} سجّل صفقة: ${opp.need}${dealValue ? ` (${(dealValue / 100).toLocaleString("en")} ر.س)` : ""}` }).catch(() => {});
+  setFlash("سُجّلت الصفقة", "success");
+  revalidatePath(`/opportunities/${id}`);
+  revalidatePath("/opportunities");
+  revalidatePath("/insights");
+  if (opp.companyId) revalidatePath(`/targeting/${opp.companyId}`);
+}
+
 export async function stopOutreachAction(opportunityId: string, reason: StopReason, scope: StopScope) {
   if (!opportunityId) return;
   const by = (await getSession())?.email;

@@ -37,7 +37,10 @@ Opportunities with a stats strip, filters, an outreach-state badge, and company 
 ### Board — `/opportunities/board`
 A pipeline (kanban-style) view by status.
 ### Detail — `/opportunities/[id]`
-Context strip + a one-click **status changer** along the pipeline + quick-stats + a
+Context strip + a one-click **status changer** + a **"تسجيل صفقة"** action (product,
+value, contract type, close date — money kept as integer halalas, shown in riyals) that
+marks the opportunity Won and feeds the funnel's won-value, with a deal summary card +
+quick-stats + a
 smart, status-aware action box, with **Email** and **WhatsApp** journey tabs (sent /
 in-flight / scheduled-with-countdown / drafts, each with its tracking pipeline and a
 full preview). The WhatsApp tab offers **tone variants** (from-email / short intro /

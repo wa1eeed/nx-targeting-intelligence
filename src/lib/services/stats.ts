@@ -120,7 +120,7 @@ export async function getFunnel() {
   const [companies, opps] = await Promise.all([
     prisma.company.count(),
     prisma.opportunity.findMany({
-      select: { status: true, estimatedValue: true, qualificationScore: true, createdAt: true },
+      select: { status: true, estimatedValue: true, dealValue: true, qualificationScore: true, createdAt: true },
     }),
   ]);
 
@@ -135,7 +135,10 @@ export async function getFunnel() {
   const sumVal = (list: typeof opps) => list.reduce((s, o) => s + (o.estimatedValue ?? 0), 0);
   const pipelineValue = sumVal(open);
   const weightedValue = open.reduce((s, o) => s + (o.estimatedValue ?? 0) * (o.qualificationScore / 100), 0);
-  const wonValue = sumVal(opps.filter((o) => o.status === "Won"));
+  // Won value prefers the recorded deal value (stored in halalas) over the estimate.
+  const wonValue = opps
+    .filter((o) => o.status === "Won")
+    .reduce((s, o) => s + (o.dealValue != null ? o.dealValue / 100 : o.estimatedValue ?? 0), 0);
 
   // The funnel runs on opportunities (same unit, monotonically narrowing).
   // Companies is top-of-funnel context, not a funnel bar.

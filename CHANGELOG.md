@@ -7,6 +7,12 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
 ### Added
+- **Record a deal (results measurement, Phase 3 start).** A "تسجيل صفقة" action on the
+  opportunity captures the product, value, contract type (one-time / monthly / yearly),
+  and close date; **money is stored as integer halalas** (per the money standard) and
+  displayed in riyals (with the yearly figure for a monthly subscription). It marks the
+  opportunity Won, logs to the timeline/audit, and the funnel's won-value now uses the
+  recorded deal value.
 - **Writing-guidelines library.** Layered drafting rules in Settings — a general layer
   plus per-channel layers (email / WhatsApp / call) — written once and versioned. A
   `getWritingGuidelines` service composes them with a campaign's own instructions

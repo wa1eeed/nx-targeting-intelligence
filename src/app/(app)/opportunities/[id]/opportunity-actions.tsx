@@ -19,6 +19,7 @@ import {
   logWhatsappContactAction,
   scheduleFollowupAction,
   moveOpportunityStatusAction,
+  recordDealAction,
 } from "@/lib/actions/opportunities";
 
 const STATUS_FLOW: { value: string; label: string }[] = [
@@ -66,6 +67,42 @@ export function QuickStatus({ opportunityId, current }: { opportunityId: string;
         );
       })}
     </div>
+  );
+}
+
+export function RecordDeal({ opportunityId, defaultProduct }: { opportunityId: string; defaultProduct?: string | null }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" className="grad-bg text-white"><Check className="size-4" />تسجيل صفقة</Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>تسجيل صفقة رابحة</DialogTitle>
+          <DialogDescription>تُحتسب القيمة في لوحة العائد وتُحوّل الفرصة إلى «مكسوبة».</DialogDescription>
+        </DialogHeader>
+        <form action={async (fd) => { await recordDealAction(fd); setOpen(false); }} className="space-y-3">
+          <input type="hidden" name="id" value={opportunityId} />
+          <Field label="المنتج / الخدمة"><Input name="product" defaultValue={defaultProduct ?? ""} /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="قيمة الصفقة (ر.س)"><Input name="valueSar" type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" dir="ltr" /></Field>
+            <Field label="نوع العقد">
+              <Select name="contractType" defaultValue="one_time">
+                <option value="one_time">مرة واحدة</option>
+                <option value="monthly">اشتراك شهري</option>
+                <option value="yearly">اشتراك سنوي</option>
+              </Select>
+            </Field>
+          </div>
+          <Field label="تاريخ الإغلاق"><Input name="closedAt" type="date" dir="ltr" /></Field>
+          <div className="flex justify-start gap-2 pt-1">
+            <Button type="submit" className="grad-bg text-white"><Check className="size-4" />تسجيل الصفقة</Button>
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>إلغاء</Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

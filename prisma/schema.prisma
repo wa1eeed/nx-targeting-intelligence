@@ -343,6 +343,15 @@ model Opportunity {
   estimatedValue     Float?
   currency           String?  @default("SAR")
 
+  // Won-deal record. Money is stored as an integer in the minor unit (halalas) per
+  // the money standard; dealValue/100 is the SAR amount. contractType: one_time /
+  // monthly / yearly (for a subscription dealValue is the recurring amount).
+  dealValue          Int?
+  dealCurrency       String?  @default("SAR")
+  dealContractType   String?
+  dealProduct        String?
+  dealClosedAt       DateTime?
+
   status             OpportunityStatus @default(New)
   priority           Priority @default(Medium)
   nextAction         String?
