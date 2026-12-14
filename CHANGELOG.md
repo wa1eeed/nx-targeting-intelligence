@@ -15,6 +15,9 @@ semver tags, so entries are grouped by date.
 - **Card system polish.** Cards gain a subtle "lit-from-above" top highlight and a
   refined hover lift (tinted shadow + primary-tinted border); `Card` now takes an
   `interactive` prop. Propagates across every page.
+- **Composed empty states + glossy headers.** Empty states now have a soft spotlight and
+  concentric rings around the icon for an intentional "getting-started" feel; page-header
+  gradient icon chips get a subtle sheen. Both propagate app-wide.
 
 ### Fixed / improved
 - **Mobile polish.** The campaign-performance table on the analytics page now renders as
