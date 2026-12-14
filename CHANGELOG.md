@@ -7,6 +7,12 @@ semver tags, so entries are grouped by date.
 ## 2026-12-14 — Next version, Phase 1 (send safety)
 
 ### Added
+- **Revenue & ROI dashboard (Phase 3).** A new "الإيراد والعائد" tab on the analytics
+  page, built on recorded deals: annual contract value, **MRR/ARR** (monthly recurring
+  × 12), one-time vs recurring composition, average deal size, win rate, this-month
+  bookings, **revenue-by-campaign attribution**, and a recent-wins list. Monthly
+  subscriptions are annualized (×12) so recurring and one-off deals compare on one
+  yearly scale; all money is computed in integer halalas.
 - **Opportunity stages — Meeting + Quote (Phase 3).** Two stages added between
   "ردّ وارد" and "مكسوبة": **اجتماع** (Meeting) and **عرض سعر** (Quote). They appear in
   the one-click status ladder, the status badge, the opportunities filter, and the

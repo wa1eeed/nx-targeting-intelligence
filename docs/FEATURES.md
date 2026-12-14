@@ -96,7 +96,11 @@ here). **الأداء** tab: 30-day activity trend + a campaign-performance tabl
 opportunities, stage counts, reply rate, pipeline). **القمع** tab: the pipeline value
 stats, the conversion funnel with the weakest-transition bottleneck, overall open-age,
 and a **per-stage dwell-time** panel (how long opportunities sit in each stage, slowest
-highlighted).
+highlighted). The funnel now runs the full stage ladder: discovered → opportunities →
+qualified → contacted → replied → **meeting** → **quote** → won. **الإيراد والعائد** tab:
+annual contract value, MRR/ARR, one-time vs recurring composition, average deal size,
+win rate, this-month bookings, revenue-by-campaign attribution, and recent wins — all
+derived from recorded deals (money in halalas, monthly deals annualized ×12).
 
 ## TikTok / Social — `/social`
 A TikTok-first social workflow: reviewable posts in 9:16 cards with status tabs

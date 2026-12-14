@@ -314,3 +314,69 @@ export async function getPerformanceSummary() {
     wonCount: recentWins,
   };
 }
+
+/** Revenue & ROI from recorded won deals. All money is returned in integer halalas
+ *  (divide by 100 for riyals). Annualized value = monthly×12, yearly as-is, one-time
+ *  as-is — so recurring and one-off deals compare on one yearly scale. */
+export async function getRevenue() {
+  const [won, lostCount] = await Promise.all([
+    prisma.opportunity.findMany({
+      where: { status: "Won" },
+      select: {
+        dealValue: true,
+        dealContractType: true,
+        dealClosedAt: true,
+        estimatedValue: true,
+        need: true,
+        campaignId: true,
+        company: { select: { nameAr: true } },
+        campaign: { select: { name: true } },
+      },
+    }),
+    prisma.opportunity.count({ where: { status: "Lost" } }),
+  ]);
+
+  type Row = (typeof won)[number];
+  // Per-deal value in halalas; fall back to the estimate (SAR→halalas) if no deal recorded.
+  const dealHalalas = (o: Row) => (o.dealValue != null ? o.dealValue : Math.round((o.estimatedValue ?? 0) * 100));
+  const annualized = (o: Row) => (o.dealContractType === "monthly" ? dealHalalas(o) * 12 : dealHalalas(o));
+
+  let oneTime = 0;
+  let mrr = 0;
+  let yearly = 0;
+  for (const o of won) {
+    const v = dealHalalas(o);
+    if (o.dealContractType === "monthly") mrr += v;
+    else if (o.dealContractType === "yearly") yearly += v;
+    else oneTime += v;
+  }
+  const arr = mrr * 12;
+  const annualRevenue = oneTime + arr + yearly;
+  const wonCount = won.length;
+  const avgDeal = wonCount ? Math.round(won.reduce((s, o) => s + annualized(o), 0) / wonCount) : 0;
+  const winRate = wonCount + lostCount > 0 ? Math.round((wonCount / (wonCount + lostCount)) * 100) : 0;
+
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const thisMonth = won.filter((o) => o.dealClosedAt && new Date(o.dealClosedAt) >= monthStart);
+  const thisMonthValue = thisMonth.reduce((s, o) => s + annualized(o), 0);
+
+  const byCampMap = new Map<string, { name: string; count: number; value: number }>();
+  for (const o of won) {
+    const key = o.campaignId ?? "none";
+    const name = o.campaign?.name ?? "بدون حملة";
+    const cur = byCampMap.get(key) ?? { name, count: 0, value: 0 };
+    cur.count += 1;
+    cur.value += annualized(o);
+    byCampMap.set(key, cur);
+  }
+  const byCampaign = [...byCampMap.values()].sort((a, b) => b.value - a.value);
+
+  const recentWins = won
+    .filter((o) => o.dealClosedAt)
+    .sort((a, b) => new Date(b.dealClosedAt as Date).getTime() - new Date(a.dealClosedAt as Date).getTime())
+    .slice(0, 6)
+    .map((o) => ({ company: o.company?.nameAr ?? "—", need: o.need, value: annualized(o), contract: o.dealContractType, at: o.dealClosedAt }));
+
+  return { oneTime, mrr, arr, yearly, annualRevenue, wonCount, lostCount, avgDeal, winRate, thisMonthCount: thisMonth.length, thisMonthValue, byCampaign, recentWins };
+}
