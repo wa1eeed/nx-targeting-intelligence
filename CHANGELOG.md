@@ -4,6 +4,16 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-15 — Landing pages: branded starter template
+
+### Added
+- New landing pages created without HTML now start from a **professional, NX-branded
+  skeleton** (`defaultLandingHtml`): a navy→teal gradient hero with a WhatsApp CTA, a
+  benefits grid, a CTA band and a footer — responsive and RTL, with truth-only placeholder
+  copy to edit. So a draft is **immediately previewable** instead of blank (the founder can
+  create + preview + publish, or hand it to Claude to refine). Claude-supplied HTML is used
+  as-is.
+
 ## 2026-12-15 — Landing pages: draft preview + URL-safe slugs
 
 ### Added

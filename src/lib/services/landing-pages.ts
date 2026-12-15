@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { logOperation } from "./logger";
+import { defaultLandingHtml } from "@/lib/landing-template";
 
 export function slugify(input: string): string {
   // URL-safe ASCII only: non-Latin titles (e.g. Arabic) fall back to a short random
@@ -67,7 +68,9 @@ export async function createLandingPage(input: {
     data: {
       slug,
       title: input.title,
-      html: input.html ?? "",
+      // Start from a branded, responsive skeleton when no HTML was supplied, so a new
+      // draft is immediately previewable (UI "create draft"); Claude passes its own HTML.
+      html: input.html && input.html.trim() ? input.html : defaultLandingHtml(input.title),
       seoTitle: input.seoTitle ?? null,
       seoDescription: input.seoDescription ?? null,
       campaignId: input.campaignId ?? null,

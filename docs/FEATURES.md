@@ -185,7 +185,9 @@ landing-page design.
 Native landing pages, authored by Claude over MCP against the **Landing Design Guide**
 (read-gated) and reviewed + published from the platform. The **admin section**
 ("صفحات الهبوط") lists pages with status, views, linked campaign and guide version; you
-create a draft, open its public link, publish/unpublish, or delete. The **public page**
+create a draft (which starts from a **branded, responsive NX skeleton** — hero + benefits
++ CTA + footer — so it is previewable at once), open its public link, publish/unpublish, or
+delete. The **public page**
 at `/landing/<slug>` renders without authentication — the stored HTML is sanitised
 (`sanitizeLandingHtml`: safe structural/text/media tags + `<style>` CSS; scripts, event
 handlers and `javascript:` URLs stripped), carries per-page SEO title/description, and
