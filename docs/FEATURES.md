@@ -159,8 +159,13 @@ direct post with privacy/interaction options), scheduling, and an account-perfor
 Claude's assignment queue and operation log (claim → complete/fail), with detail pages.
 
 ## Settings — `/settings`
-Business knowledge Claude reads (company profile, offerings, policies, limits,
-signature, templates), the **Message Writing Guide** ("دليل صياغة الرسائل" — a structured,
+A **master-detail shell** (NX Admin Hub style): a horizontal pill nav that shows one
+section at a time (not one long scroll), over the navy identity. Sections: **Business
+knowledge** Claude reads — organised as tabs **الشركة (identity) · ما نقدّمه (offerings,
+with a one-line note that they feed Claude's context and auto-suggest an opportunity's
+product) · السياسات (qualitative work policies) · الحدود (operational guardrails)**; the
+standalone "templates" tab was retired (redundant with the writing guide; stored data is
+preserved). Plus the **Message Writing Guide** ("دليل صياغة الرسائل" — a structured,
 versioned, MCP-enforced rules engine modelled on NX Admin Hub's landing design guide:
 sections of rules each typed **mandatory / recommended / forbidden** with an enabled toggle
 and a channel scope (all/email/WhatsApp); a version card with per-type counts, a "preview

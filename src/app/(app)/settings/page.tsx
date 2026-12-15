@@ -17,20 +17,20 @@ import { Diagnostics } from "./diagnostics";
 import { saveResendFromAction, saveSignatureAction } from "@/lib/actions/diagnostics";
 import { ResetData } from "./reset-data";
 import { CopyField } from "@/components/ui/copy-field";
-import { SettingsNav } from "./settings-nav";
+import { SettingsShell } from "./settings-shell";
 import { ResendDomains } from "./resend-domains";
 
 export const dynamic = "force-dynamic";
 
 const SECTIONS = [
-  { id: "setup", label: "الإعداد والتكاملات" },
-  { id: "business", label: "المعرفة التجارية" },
-  { id: "writing", label: "دليل الرسائل" },
-  { id: "sending", label: "الإرسال والردود" },
-  { id: "connect", label: "ربط Claude" },
-  { id: "storage", label: "التخزين" },
-  { id: "tools", label: "الاختبار والأمان" },
-  { id: "danger", label: "منطقة الخطر" },
+  { id: "setup", label: "الإعداد والتكاملات", icon: <SettingsIcon /> },
+  { id: "business", label: "المعرفة التجارية", icon: <Building2 /> },
+  { id: "writing", label: "دليل الرسائل", icon: <PenLine /> },
+  { id: "sending", label: "الإرسال والردود", icon: <Mail /> },
+  { id: "connect", label: "ربط Claude", icon: <Plug /> },
+  { id: "storage", label: "التخزين", icon: <HardDrive /> },
+  { id: "tools", label: "الاختبار والأمان", icon: <Stethoscope /> },
+  { id: "danger", label: "منطقة الخطر", icon: <Trash2 /> },
 ];
 
 /** A titled settings section with an icon chip, heading, and one-line description. */
@@ -125,13 +125,8 @@ export default async function SettingsPage() {
         </div>
       </div>
 
-      {/* Nav + content */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <aside className="min-w-0 lg:pt-1">
-          <SettingsNav sections={SECTIONS} />
-        </aside>
-
-        <div className="min-w-0 space-y-10">
+      {/* Settings shell: NX Admin Hub-style pill nav, one section at a time */}
+      <SettingsShell sections={SECTIONS} initialId="setup">
           {/* ── Setup & integrations ─────────────────────────────── */}
           <Section id="setup" icon={<Plug className="size-5" />} title="الإعداد والتكاملات" desc="حالة القنوات التي تربطها بحسابك، وخطوات الإعداد الأولي.">
             {doneCount < checklist.length ? (
@@ -389,8 +384,7 @@ export default async function SettingsPage() {
               <CardContent className="pt-5"><ResetData /></CardContent>
             </Card>
           </Section>
-        </div>
-      </div>
+      </SettingsShell>
     </div>
   );
 }

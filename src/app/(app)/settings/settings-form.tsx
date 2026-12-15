@@ -1,14 +1,13 @@
 "use client";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
-import { Building2, Package, ScrollText, SlidersHorizontal, Mails } from "lucide-react";
+import { Building2, Package, ScrollText, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field, Select } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { saveSettingsAction } from "@/lib/actions/settings";
 import { OfferingsEditor } from "./offerings-editor";
-import { TemplatesEditor } from "./templates-editor";
 
 function Save() {
   const { pending } = useFormStatus();
@@ -17,8 +16,7 @@ function Save() {
 
 const TABS = [
   { key: "company", label: "الشركة", icon: Building2 },
-  { key: "offerings", label: "العروض", icon: Package },
-  { key: "templates", label: "القوالب", icon: Mails },
+  { key: "offerings", label: "ما نقدّمه", icon: Package },
   { key: "policies", label: "السياسات", icon: ScrollText },
   { key: "limits", label: "الحدود", icon: SlidersHorizontal },
 ] as const;
@@ -29,7 +27,6 @@ export function SettingsForm({ settings }: { settings: any }) {
   const cp = (settings.companyProfile ?? {}) as Record<string, string>;
   const lim = (settings.operationLimits ?? {}) as Record<string, any>;
   const offerings = Array.isArray(settings.offerings) ? settings.offerings : [];
-  const templates = Array.isArray(settings.emailTemplates) ? settings.emailTemplates : [];
 
   return (
     <form
@@ -67,35 +64,40 @@ export function SettingsForm({ settings }: { settings: any }) {
             </div>
           </div>
 
-          {/* Offerings */}
-          <div className={cn(tab === "offerings" ? "" : "hidden")}>
+          {/* Offerings — what NX sells */}
+          <div className={cn(tab === "offerings" ? "space-y-3" : "hidden")}>
+            <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground ring-1 ring-primary/10">
+              <b className="text-foreground">ما تقدّمه NX من منتجات وخدمات.</b> يراها Claude ضمن سياق العمل فيبني عليها الاستهداف والرسائل، وتُقترَح تلقائياً عند تحديد
+              «المنتج/الخدمة» لأي فرصة. أبقِها محدّثة ومختصرة.
+            </p>
             <OfferingsEditor initial={offerings} />
           </div>
 
-          {/* Templates */}
-          <div className={cn(tab === "templates" ? "" : "hidden")}>
-            <TemplatesEditor initial={templates as any} />
-          </div>
-
-          {/* Policies */}
+          {/* Policies — how Claude should act */}
           <div className={cn(tab === "policies" ? "space-y-4" : "hidden")}>
-            <Field label="التعليمات العامة لـ Claude"><Textarea name="claudeGeneralInstructions" defaultValue={settings.claudeGeneralInstructions} rows={3} /></Field>
-            <Field label="سياسة البحث والاستهداف"><Textarea name="researchPolicy" defaultValue={settings.researchPolicy} rows={3} /></Field>
-            <Field label="سياسة التسويق والتواصل"><Textarea name="marketingPolicy" defaultValue={settings.marketingPolicy} rows={3} /></Field>
-            <Field label="سياسة المتابعة وتحليل الأداء"><Textarea name="followupPolicy" defaultValue={settings.followupPolicy} rows={3} /></Field>
+            <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground ring-1 ring-primary/10">
+              <b className="text-foreground">سياسات العمل التي يلتزم بها Claude</b> في كل جولة — توجيه نوعي عام. (قواعد صياغة الرسائل مكانها «دليل الرسائل»، والأرقام التشغيلية في «الحدود».)
+            </p>
+            <Field label="التعليمات العامة لـ Claude" hint="مبادئ شاملة تُطبَّق على كل عمله."><Textarea name="claudeGeneralInstructions" defaultValue={settings.claudeGeneralInstructions} rows={3} dir="auto" /></Field>
+            <Field label="سياسة البحث والاستهداف" hint="كيف يكتشف الشركات ويقيّم ملاءمتها."><Textarea name="researchPolicy" defaultValue={settings.researchPolicy} rows={3} dir="auto" /></Field>
+            <Field label="سياسة التسويق والتواصل" hint="متى وكيف يبادر بالتواصل، وما يتجنّبه."><Textarea name="marketingPolicy" defaultValue={settings.marketingPolicy} rows={3} dir="auto" /></Field>
+            <Field label="سياسة المتابعة وتحليل الأداء" hint="إيقاع المتابعة وكيفية قراءة النتائج."><Textarea name="followupPolicy" defaultValue={settings.followupPolicy} rows={3} dir="auto" /></Field>
           </div>
 
-          {/* Limits */}
+          {/* Limits — operational guardrails */}
           <div className={cn(tab === "limits" ? "space-y-4" : "hidden")}>
+            <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground ring-1 ring-primary/10">
+              <b className="text-foreground">حدود تشغيلية تحكم وتيرة عمل Claude</b> واستهلاك الاشتراك — تُفرَض فعلياً في طبقة الخدمة، لا مجرد توصية.
+            </p>
             <div className="grid sm:grid-cols-2 gap-4">
               <Field label="عدد الشركات في كل جولة" hint="قلّله لتوفير استهلاك اشتراك Max.">
                 <Input name="limit_maxCompaniesPerRun" type="number" min={1} max={100} defaultValue={lim.maxCompaniesPerRun ?? 15} />
               </Field>
-              <Field label="الحد اليومي للرسائل">
+              <Field label="الحد اليومي للرسائل" hint="سقف الإرسال في اليوم — حماية لسمعة النطاق.">
                 <Input name="limit_maxEmailsPerDay" type="number" min={0} max={500} defaultValue={lim.maxEmailsPerDay ?? 20} />
               </Field>
             </div>
-            <Field label="عمق البحث">
+            <Field label="عمق البحث" hint="كلما زاد العمق زادت الدقّة والاستهلاك.">
               <Select name="limit_researchDepth" defaultValue={lim.researchDepth ?? "standard"}>
                 <option value="light">خفيف (أسرع، أوفر)</option>
                 <option value="standard">قياسي</option>

@@ -4,6 +4,20 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-15 — Settings redesign + business-knowledge cleanup
+
+### Changed
+- **Settings redesigned to a master-detail shell** (NX Admin Hub style): a horizontal
+  pill nav that shows **one section at a time** instead of one long scroll; deep links
+  (`#section`) still work. Replaces the old scrollspy rail.
+- **Business knowledge reorganised:** tabs are now **الشركة · ما نقدّمه · السياسات · الحدود**.
+  - "العروض" renamed **"ما نقدّمه"** with a note explaining its purpose (it feeds Claude's
+    workspace context and auto-suggests an opportunity's product) — answering "what is this for".
+  - **Policies** and **Limits** panels gained inline descriptions + per-field hints.
+  - The standalone **"القوالب" (templates) tab was removed** — redundant now that the Message
+    Writing Guide governs drafting; stored `emailTemplates` data is preserved untouched.
+- Removed the now-dead `settings-nav.tsx` and `templates-editor.tsx`.
+
 ## 2026-12-15 — Message Writing Guide (MCP-enforced rules engine)
 
 ### Added
