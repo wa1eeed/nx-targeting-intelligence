@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ReplyClass } from "@/lib/reply-classify";
 import { logOperation } from "@/lib/services/logger";
 import { getSettings, appendLearning, getOperationLimits, updateSettings, getWritingGuidelines } from "@/lib/services/settings";
 import { getActiveCampaigns, getCampaignDetails, upsertCampaign } from "@/lib/services/campaigns";
@@ -30,6 +31,7 @@ import {
   getEmailHistory,
   checkEligibility,
   getInboundEmails,
+  setReplyClassification,
 } from "@/lib/services/emails";
 import { publishBriefing } from "@/lib/services/briefings";
 import { getPerformanceSummary } from "@/lib/services/stats";
@@ -429,9 +431,22 @@ export const tools: McpTool[] = [
   },
   {
     name: "get_inbound_emails",
-    description: "الردود الواردة المسجلة.",
+    description: "الردود الواردة المسجلة — مع نصّ ردّ العميل (بلا اقتباس)، تصنيفها الحالي ومصدره، وعلامة needsReview للتي تحتاج مراجعتك الذكية.",
     schema: z.object({ take: z.number().int().min(1).max(100).optional() }),
     handler: async (a) => getInboundEmails(a.take ?? 50),
+  },
+  {
+    name: "classify_inbound_reply",
+    description:
+      "صنّف ردّاً وارداً بذكاء بعد قراءته، واقترح الإجراء التالي ومسودة ردّ. يحدّث التصنيف وملاحظتك فقط لمساعدة المؤسس — لا يرسل ولا يمنع ولا يغيّر حالة الفرصة. استعمله لمراجعة الردود ذات needsReview=true (خصوصاً «يحتاج مراجعة»). التصنيفات: interested (مهتم)، requested_stop (يطلب إيقاف المراسلة)، auto_reply (رد آلي)، other (يحتاج مراجعة). ملاحظة: التصنيف requested_stop لا يمنع البريد تلقائياً — المنع يبقى عبر رابط إلغاء الاشتراك أو الشكوى؛ اذكر في note إن كنت توصي بالمنع.",
+    schema: z.object({
+      emailId: z.string(),
+      classification: z.enum(["interested", "requested_stop", "auto_reply", "other"]),
+      note: z.string().optional(),
+      suggestedReply: z.string().optional(),
+    }),
+    handler: async (a) =>
+      setReplyClassification(a.emailId, a.classification as ReplyClass, { note: a.note, suggestedReply: a.suggestedReply, source: "claude" }),
   },
   {
     name: "get_pending_followups",

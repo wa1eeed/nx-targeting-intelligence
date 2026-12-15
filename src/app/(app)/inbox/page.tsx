@@ -94,6 +94,9 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                             <CornerUpLeft className="size-4 text-emerald-500 shrink-0" />{m.subject || "(بلا موضوع)"}
                           </span>
                           <Badge variant={badge.variant}>{badge.label}</Badge>
+                          {(m as any).classificationSource === "claude" ? (
+                            <Badge variant="muted"><Sparkles className="size-3 ml-1" />راجعه Claude</Badge>
+                          ) : null}
                         </div>
                         <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1 shrink-0" title={new Date(m.receivedAt ?? m.createdAt).toISOString()}>
                           <Clock className="size-3" />{timeAgo(m.receivedAt ?? m.createdAt)}
@@ -110,6 +113,12 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                         dir="auto"
                         dangerouslySetInnerHTML={{ __html: toSafeEmailHtml(m.body || "") || "<span style='color:#999'>لا محتوى</span>" }}
                       />
+                      {(m as any).claudeNote ? (
+                        <div className="mt-2 flex items-start gap-2 rounded-xl border border-primary/25 bg-primary/[0.05] px-3 py-2 text-[12px] leading-relaxed">
+                          <Sparkles className="size-3.5 shrink-0 mt-0.5 text-primary" />
+                          <span><span className="font-semibold text-primary">اقتراح Claude: </span>{(m as any).claudeNote}</span>
+                        </div>
+                      ) : null}
                       {Array.isArray((m as any).attachments) && (m as any).attachments.length > 0 ? (
                         <div className="mt-2.5 flex flex-wrap gap-2">
                           {((m as any).attachments as any[]).map((a, i) =>
@@ -132,8 +141,8 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                       <div className="flex items-center gap-2 mt-3 flex-wrap">
                         <DraftEditor
                           mode="create"
-                          initial={{ toEmail: m.fromEmail ?? undefined, companyId: m.companyId ?? undefined, opportunityId: m.opportunityId ?? undefined, subject: `Re: ${m.subject ?? ""}`.trim() }}
-                          trigger={<Button size="sm"><Reply className="size-4" />ردّ</Button>}
+                          initial={{ toEmail: m.fromEmail ?? undefined, companyId: m.companyId ?? undefined, opportunityId: m.opportunityId ?? undefined, subject: `Re: ${m.subject ?? ""}`.trim(), body: (m as any).suggestedReply ?? undefined }}
+                          trigger={<Button size="sm"><Reply className="size-4" />{(m as any).suggestedReply ? "ردّ (باقتراح Claude)" : "ردّ"}</Button>}
                         />
                         {m.opportunityId ? (
                           <Button asChild size="sm" variant="outline">

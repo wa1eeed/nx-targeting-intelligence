@@ -40,6 +40,13 @@ semver tags, so entries are grouped by date.
   Opportunity ↔ Campaign ↔ Messages are one click apart from anywhere.
 
 ### Added
+- **Smart reply classification by Claude.** The keyword rules are now just a first pass —
+  Claude reads replies over MCP (`get_inbound_emails` returns the quote-stripped text + a
+  `needsReview` flag) and sets an accurate class via a new `classify_inbound_reply` tool,
+  with an optional note (reasoning + suggested next action) and a suggested reply draft.
+  The inbox shows a **"✨ راجعه Claude"** badge, the note, and a **"ردّ (باقتراح Claude)"**
+  button that pre-fills the draft. Label + guidance only — never sends, suppresses, or
+  changes opportunity status.
 - **Notification center.** A bell in the top bar with a live count opens a detailed,
   actionable panel grouping everything that needs attention — new customer replies, drafts
   awaiting approval, follow-ups due now, imminent automated sends (within 2h), and

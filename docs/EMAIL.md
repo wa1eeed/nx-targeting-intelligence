@@ -119,6 +119,13 @@ Inbound mail (Resend Inbound → the same webhook) is recorded as an `EmailMessa
   link (One-Click / `/unsubscribe`) or a spam complaint / hard bounce — never guessed from
   reply text. A wrongly-suppressed address can be removed from the do-not-contact list with
   the **×** button in Messages → قائمة المنع (`removeSuppression`).
+- **Smart re-classification by Claude.** The keyword rules are only a first pass. Claude
+  reads replies over MCP (`get_inbound_emails` returns the stripped text + a `needsReview`
+  flag) and sets an accurate class via `classify_inbound_reply`, optionally with a note
+  (reasoning + suggested next action) and a suggested reply draft (`setReplyClassification`,
+  source `claude`). The inbox then shows a **"✨ راجعه Claude"** badge, the note, and a
+  **"ردّ (باقتراح Claude)"** button that pre-fills the draft. This updates the label and
+  guidance only — it never sends, suppresses, or changes the opportunity's status.
 - **Stopping the journey cancels pending sends.** Whenever a reply (or an opt-out) stops a
   journey, `stopJourney` also **cancels every already-scheduled follow-up** (`JourneyAction`
   rows still `pending`) for that opportunity, and `runJourneyStep` skips any opportunity

@@ -35,7 +35,7 @@ runs time-based journey steps).
 
 ## Tools
 
-All 35 tools share the UI's business logic and are written to `OperationLog`.
+All 36 tools share the UI's business logic and are written to `OperationLog`.
 
 ### Context & performance
 - `get_workspace_context` — business profile, offerings, policies, limits, and current state.
@@ -72,7 +72,12 @@ All 35 tools share the UI's business logic and are written to `OperationLog`.
 - `approve_email` — approve a draft (only permitted over MCP in `RestrictedAutoSend` mode).
 - `send_approved_email` — dispatch an approved, eligible email within limits.
 - `get_email_history` — outbound/inbound history with filters.
-- `get_inbound_emails` — recorded inbound replies.
+- `get_inbound_emails` — recorded inbound replies, each with the customer's **new** text
+  (quote stripped), its current classification + source, and a `needsReview` flag.
+- `classify_inbound_reply` — Claude's **smart reply classification**: after reading a reply,
+  set an accurate class (`interested` / `requested_stop` / `auto_reply` / `other`) plus an
+  optional `note` (reasoning + suggested next action) and `suggestedReply` draft. Updates
+  the label + guidance only — never sends, suppresses, or changes the opportunity's status.
 
 ### Social (TikTok-first)
 - `upsert_social_post` — create/update a reviewable social post (caption, hashtags, media).

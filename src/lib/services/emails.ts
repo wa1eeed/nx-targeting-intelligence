@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getEmailProvider } from "@/lib/email/provider";
 import { getOperationLimits, getResendFrom, getResendReplyTo, getReplyDomain, getFounderForwardEmail, getEmailSignature, type EmailSignature } from "./settings";
 import { replyToAddress, parseReplyAddress } from "@/lib/reply-token";
-import { classifyReply, REPLY_CLASS_LABEL, type ReplyClass } from "@/lib/reply-classify";
+import { classifyReply, stripQuotedReply, REPLY_CLASS_LABEL, type ReplyClass } from "@/lib/reply-classify";
 import { logActivity } from "./activity";
 import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import { unsubscribeUrl, unsubscribePostUrl } from "@/lib/unsubscribe";
@@ -737,12 +737,62 @@ async function forwardReplyToFounder(opts: {
 }
 
 export async function getInboundEmails(take = 50) {
-  return prisma.emailMessage.findMany({
+  const rows = await prisma.emailMessage.findMany({
     where: { direction: "Inbound" },
     orderBy: { receivedAt: "desc" },
     take: Math.min(take, 100),
     include: { company: true, contact: true },
   });
+  // A clean projection for Claude to re-classify: the customer's NEW text (quote stripped),
+  // the current label, and whether it still needs a smart review.
+  return rows.map((m) => {
+    const raw = (m.raw && typeof m.raw === "object" ? (m.raw as any) : {});
+    const cls = (raw._classification ?? null) as string | null;
+    const source = (raw._classificationSource ?? "rule") as string;
+    return {
+      id: m.id,
+      subject: m.subject,
+      fromEmail: m.fromEmail,
+      receivedAt: m.receivedAt,
+      opportunityId: m.opportunityId,
+      campaignId: m.campaignId,
+      company: m.company?.nameAr || m.company?.nameEn || null,
+      classification: cls,
+      classificationSource: source,
+      needsReview: source !== "claude" && (cls === "other" || cls === "requested_stop" || !cls),
+      bodyPreview: stripQuotedReply(htmlToPlainText(m.body || "")).slice(0, 1200),
+    };
+  });
+}
+
+/** Claude (via MCP) sets an accurate classification after reading a reply, plus an
+ *  optional note (reasoning / suggested next action) and a suggested reply draft. This
+ *  updates the label + guidance only — it never sends, suppresses, or changes the
+ *  opportunity's status (those stay the founder's call / explicit flows). */
+export async function setReplyClassification(
+  emailId: string,
+  classification: ReplyClass,
+  opts?: { note?: string; suggestedReply?: string; source?: "rule" | "claude" },
+) {
+  const m = await prisma.emailMessage.findUnique({ where: { id: emailId } });
+  if (!m || m.direction !== "Inbound") return { ok: false as const, error: "not_found" };
+  const raw = m.raw && typeof m.raw === "object" ? (m.raw as any) : {};
+  const nextRaw = {
+    ...raw,
+    _classification: classification,
+    _classificationSource: opts?.source ?? "claude",
+    _claudeNote: opts?.note ?? raw._claudeNote,
+    _suggestedReply: opts?.suggestedReply ?? raw._suggestedReply,
+  };
+  await prisma.emailMessage.update({ where: { id: emailId }, data: { raw: nextRaw as any } });
+  await logActivity({
+    type: "email",
+    summary: `تصنيف ذكي للردّ (${REPLY_CLASS_LABEL[classification]})${opts?.note ? `: ${opts.note.slice(0, 80)}` : ""}`,
+    opportunityId: m.opportunityId ?? undefined,
+    companyId: m.companyId ?? undefined,
+    source: "mcp",
+  }).catch(() => {});
+  return { ok: true as const, id: emailId, classification };
 }
 
 /** The inbox: inbound replies with full context — the customer (company + contact),
@@ -806,7 +856,19 @@ export async function getInboxPage(opts: { take: number; skip: number; classific
     }),
     prisma.emailMessage.count({ where }),
   ]);
-  return { items: rows.map((m) => ({ ...m, classification: ((m.raw as any)?._classification ?? null) as string | null })), total };
+  return {
+    items: rows.map((m) => {
+      const raw = (m.raw as any) || {};
+      return {
+        ...m,
+        classification: (raw._classification ?? null) as string | null,
+        classificationSource: (raw._classificationSource ?? "rule") as string,
+        claudeNote: (raw._claudeNote ?? null) as string | null,
+        suggestedReply: (raw._suggestedReply ?? null) as string | null,
+      };
+    }),
+    total,
+  };
 }
 
 /** Apply a Resend delivery webhook event to the matching message. */
