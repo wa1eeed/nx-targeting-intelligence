@@ -3,6 +3,8 @@ import type { ReplyClass } from "@/lib/reply-classify";
 import { logOperation } from "@/lib/services/logger";
 import { getSettings, appendLearning, getOperationLimits, updateSettings, getWritingGuidelines } from "@/lib/services/settings";
 import { recordGuideRead, checkGuideRead } from "@/lib/services/message-guide";
+import { getLandingGuidelines, recordLandingGuideRead, checkLandingGuideRead } from "@/lib/services/landing-guide";
+import { createLandingPage, updateLandingPage, setLandingStatus, listLandingPages } from "@/lib/services/landing-pages";
 import { getActiveCampaigns, getCampaignDetails, upsertCampaign } from "@/lib/services/campaigns";
 import {
   upsertCompany,
@@ -397,6 +399,85 @@ export const tools: McpTool[] = [
       const { emailId, ...rest } = a;
       const e = await updateEmailDraft(emailId, rest);
       return { id: e.id, status: e.status };
+    },
+  },
+  // ── Landing pages (native, hosted at /landing/<slug>) ──────────────────────
+  {
+    name: "get_landing_guide",
+    description:
+      "دليل تصميم صفحات هبوط NX المُلزِم (قواعد إلزامية/موصى بها/ممنوعة: البنية، المصداقية، الهوية، SEO، الأداء). اقرأه قبل إنشاء أو نشر أي صفحة هبوط؛ create/update/publish مرفوضة قبل قراءته (صلاحية القراءة بالساعات).",
+    schema: z.object({}),
+    handler: async () => {
+      const g = await getLandingGuidelines();
+      await recordLandingGuideRead(g.version);
+      return g;
+    },
+  },
+  {
+    name: "create_landing_page",
+    description:
+      "أنشئ صفحة هبوط جديدة (مسودة، لا تُنشر). مرّر عنواناً وHTML للمحتوى (بنية الصفحة: hero + فوائد + دعوة للفعل، مع <style> للتنسيق؛ لا سكربتات). اكتب نصّاً صادقاً فقط وفق دليل الهبوط، بهوية NX الكحلية، متجاوباً على الجوال. يمكن ربطها بحملة (campaignId) وإضافة seoTitle/seoDescription. الإنشاء يحتاج قراءة get_landing_guide أولاً؛ والنشر لاحقاً عبر publish_landing_page بعد مراجعتك.",
+    schema: z.object({
+      title: z.string(),
+      html: z.string().optional(),
+      slug: z.string().optional(),
+      seoTitle: z.string().optional(),
+      seoDescription: z.string().optional(),
+      campaignId: z.string().optional(),
+    }),
+    handler: async (a) => {
+      const gate = await checkLandingGuideRead();
+      if (!gate.ok) return { error: gate.error, message: gate.message };
+      const { version } = await getLandingGuidelines();
+      const p = await createLandingPage({ ...a, guideVersion: version }, "mcp");
+      return { id: p.id, slug: p.slug, status: p.status, url: `/landing/${p.slug}` };
+    },
+  },
+  {
+    name: "update_landing_page",
+    description: "عدّل صفحة هبوط (العنوان/المحتوى HTML/الـSEO/الحملة). التعديل يحتاج قراءة get_landing_guide أولاً.",
+    schema: z.object({
+      id: z.string(),
+      title: z.string().optional(),
+      html: z.string().optional(),
+      slug: z.string().optional(),
+      seoTitle: z.string().optional(),
+      seoDescription: z.string().optional(),
+      campaignId: z.string().optional(),
+    }),
+    handler: async (a) => {
+      const gate = await checkLandingGuideRead();
+      if (!gate.ok) return { error: gate.error, message: gate.message };
+      const { id, ...rest } = a;
+      const p = await updateLandingPage(id, rest, "mcp");
+      return { id: p.id, slug: p.slug, status: p.status, url: `/landing/${p.slug}` };
+    },
+  },
+  {
+    name: "publish_landing_page",
+    description: "انشر صفحة هبوط (تصبح متاحة على /landing/<slug>). استخدمها بعد اعتماد المحتوى.",
+    schema: z.object({ id: z.string() }),
+    handler: async (a) => {
+      const p = await setLandingStatus(a.id, "published", "mcp");
+      return { id: p.id, slug: p.slug, status: p.status, url: `/landing/${p.slug}` };
+    },
+  },
+  {
+    name: "unpublish_landing_page",
+    description: "ألغِ نشر صفحة هبوط (تعود مسودة ولا تظهر للعامة).",
+    schema: z.object({ id: z.string() }),
+    handler: async (a) => {
+      const p = await setLandingStatus(a.id, "draft", "mcp");
+      return { id: p.id, slug: p.slug, status: p.status };
+    },
+  },
+  {
+    name: "list_landing_pages",
+    description: "اسرد صفحات الهبوط (العنوان، الرابط، الحالة، المشاهدات، الحملة المرتبطة).",
+    schema: z.object({}),
+    handler: async () => {
+      const pages = await listLandingPages();
+      return pages.map((p) => ({ id: p.id, title: p.title, slug: p.slug, url: `/landing/${p.slug}`, status: p.status, views: p.views, campaign: p.campaign?.name ?? null }));
     },
   },
   {

@@ -145,3 +145,16 @@ The platform is being built so this transition is easier when it comes:
 | Migration on live data | Additive nullable column + backfill; reversible; run on staging first |
 | Per-tenant secrets (Resend/TikTok keys) | Store encrypted per workspace; never in env for tenant keys |
 | MCP token model | One token per workspace, resolving to that workspace's scope |
+
+## Landing pages — per-tenant isolation (future)
+
+Native landing pages now exist (model `LandingPage`, public `/landing/<slug>`, the
+Landing Design Guide, and MCP create/publish tools). For multi-tenant SaaS they need the
+same isolation as the rest of the platform:
+
+- Scope `LandingPage` by `workspaceId`; slugs unique **per tenant** (or per-tenant
+  subdomain / path prefix, e.g. `<tenant>.nx.sa/landing/<slug>` or `/l/<tenant>/<slug>`).
+- Each tenant edits its own Landing Design Guide (today it is a single shared guide in
+  `Setting`, which becomes per-workspace with the rest of settings).
+- Per-tenant view/attribution analytics; custom domains per tenant.
+- The public render already sanitises HTML, which matters more in a shared-hosting model.

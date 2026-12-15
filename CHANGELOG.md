@@ -4,6 +4,36 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-15 — Native landing pages + Landing Design Guide
+
+### Added
+- **Landing Design Guide** ("دليل تصميم صفحات الهبوط") — a second MCP-enforced rules
+  engine (same shape as the Message Writing Guide, single-scope): sections of
+  mandatory/recommended/forbidden rules covering structure, truth-only copy, NX identity,
+  SEO/AEO, and performance; versioned with history/restore; read-gated. Lives in
+  Settings → "دليل الهبوط". The guide editor is now a shared `GuideEditor` component used
+  by both guides (the message-specific editor was removed).
+- **Native landing pages** hosted at **`/landing/<slug>`**:
+  - New `LandingPage` model (slug, title, status, html, SEO, campaign link, views,
+    guideVersion) + migration.
+  - **Public, unauthenticated render** at `/landing/[slug]` (added to middleware
+    PUBLIC_PATHS) — Claude/founder-authored HTML is **sanitised** before it reaches the
+    browser (`sanitizeLandingHtml`: structural + text + media tags, `class`/`id`/`style`
+    and a `<style>` CSS block allowed; `<script>`, event handlers and `javascript:` URLs
+    stripped). SEO title/description via Next metadata; a view counter; drafts 404.
+  - **MCP tools** (gated by reading the guide): `get_landing_guide`, `create_landing_page`,
+    `update_landing_page`, `publish_landing_page`, `unpublish_landing_page`,
+    `list_landing_pages`.
+  - **Admin section** `/landing-pages` (sidebar: "صفحات الهبوط"): create a draft, see
+    status/views/campaign/guide version, open the public link, publish/unpublish, delete.
+- Verified end-to-end: creation refused before reading the guide → guide read → draft
+  created → published → public page renders the styled HTML with the injected `<script>`
+  stripped; drafts/unknown slugs 404.
+
+### Note
+- Per-tenant isolation of landing pages (when iSales becomes multi-tenant SaaS) is a
+  future phase — see [docs/future/SAAS.md](docs/future/SAAS.md).
+
 ## 2026-12-15 — Settings redesign + business-knowledge cleanup
 
 ### Changed

@@ -199,12 +199,36 @@ model Campaign {
   opportunities     Opportunity[]
   emails            EmailMessage[]
   tasks             Task[]
+  landingPages      LandingPage[]
 
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
   @@index([status])
   @@index([priority])
+}
+
+// Native landing pages, hosted at /landing/<slug>. Authored by Claude over MCP
+// against the Landing Design Guide (gated), reviewed + published from the platform.
+// `html` is the page body (sanitized on render — see sanitizeLandingHtml).
+model LandingPage {
+  id             String    @id @default(cuid())
+  slug           String    @unique
+  title          String
+  status         String    @default("draft") // draft | published
+  html           String    @default("")
+  seoTitle       String?
+  seoDescription String?
+  guideVersion   Int?
+  views          Int       @default(0)
+  campaignId     String?
+  campaign       Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([status])
+  @@index([campaignId])
 }
 
 // =========================================================================

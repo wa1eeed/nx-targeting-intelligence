@@ -121,6 +121,13 @@ Reviewable social content (TikTok first). `platform`, `kind`
 `externalUrl`, soft links (`companyId` / `opportunityId` / `campaignId`, no FK),
 `createdBy`. Indexed on `status`, `platform`, `createdAt`.
 
+### `LandingPage`
+Native landing pages hosted at `/landing/<slug>`. `slug` (unique), `title`,
+`status` (`draft`/`published`), `html` (page body — Claude/founder-authored, sanitised
+on public render), `seoTitle`, `seoDescription`, `guideVersion` (Landing Design Guide
+version it was built against), `views`, `campaignId` (FK → Campaign, `onDelete: SetNull`),
+`publishedAt`. Indexed on `status`, `campaignId`.
+
 ## Migrations
 
 Ordered (see `prisma/migrations/`): `init` → offerings → opportunities/tasks/activity →

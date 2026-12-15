@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { getSettings, getEmailSignature } from "@/lib/services/settings";
 import { getMessageGuide } from "@/lib/services/message-guide";
-import { MessageGuideEditor } from "./message-guide-editor";
+import { getLandingGuide } from "@/lib/services/landing-guide";
+import { GuideEditor } from "./guide-editor";
+import { saveMessageGuideAction, restoreMessageGuideVersionAction } from "@/lib/actions/message-guide";
+import { saveLandingGuideAction, restoreLandingGuideVersionAction } from "@/lib/actions/landing-guide";
 import { getTiktokStatus } from "@/lib/services/tiktok";
 import { getEmailProvider } from "@/lib/email/provider";
 import { r2Configured, r2MissingKeys } from "@/lib/storage/r2";
@@ -26,6 +29,7 @@ const SECTIONS = [
   { id: "setup", label: "الإعداد والتكاملات", icon: <SettingsIcon /> },
   { id: "business", label: "المعرفة التجارية", icon: <Building2 /> },
   { id: "writing", label: "دليل الرسائل", icon: <PenLine /> },
+  { id: "landing", label: "دليل الهبوط", icon: <Globe /> },
   { id: "sending", label: "الإرسال والردود", icon: <Mail /> },
   { id: "connect", label: "ربط Claude", icon: <Plug /> },
   { id: "storage", label: "التخزين", icon: <HardDrive /> },
@@ -73,7 +77,7 @@ function Section({
 }
 
 export default async function SettingsPage() {
-  const [settings, campaignCount, signature, tiktok, guide] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature(), getTiktokStatus(), getMessageGuide()]);
+  const [settings, campaignCount, signature, tiktok, guide, landingGuide] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature(), getTiktokStatus(), getMessageGuide(), getLandingGuide()]);
   const providerReady = getEmailProvider().configured;
   const r2Ready = r2Configured();
   const r2Missing = r2MissingKeys();
@@ -201,7 +205,26 @@ export default async function SettingsPage() {
 
           {/* ── Message writing guide (MCP-enforced rules engine) ──────── */}
           <Section id="writing" icon={<PenLine className="size-5" />} title="دليل صياغة الرسائل" desc="القواعد المُلزِمة لكل رسالة بريد وواتساب يكتبها Claude — إلزامي / موصى به / ممنوع، مُصدَّرة، يقرؤها قبل كل مسودة.">
-            <MessageGuideEditor initial={guide} />
+            <GuideEditor
+              initial={guide}
+              save={saveMessageGuideAction}
+              restore={restoreMessageGuideVersionAction}
+              channels={[{ value: "all", label: "كل القنوات" }, { value: "email", label: "البريد" }, { value: "whatsapp", label: "الواتساب" }]}
+              previewTabs={[{ key: "email", label: "البريد", channel: "email" }, { key: "whatsapp", label: "الواتساب", channel: "whatsapp" }]}
+              noun="صياغة رسائل"
+              toolName="get_writing_guidelines"
+            />
+          </Section>
+
+          {/* ── Landing page design guide (MCP-enforced rules engine) ───── */}
+          <Section id="landing" icon={<Globe className="size-5" />} title="دليل تصميم صفحات الهبوط" desc="القواعد المُلزِمة لكل صفحة هبوط يصمّمها Claude — بنية، مصداقية، هوية، SEO، أداء. يقرؤها قبل إنشاء أو نشر أي صفحة.">
+            <GuideEditor
+              initial={landingGuide}
+              save={saveLandingGuideAction}
+              restore={restoreLandingGuideVersionAction}
+              noun="تصميم صفحات هبوط"
+              toolName="get_landing_guide"
+            />
           </Section>
 
           {/* ── Sending & replies ────────────────────────────────── */}

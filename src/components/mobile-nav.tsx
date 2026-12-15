@@ -19,6 +19,7 @@ import {
   CalendarClock,
   BarChart3,
   RotateCcw,
+  Globe,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ const primaryNav = [
   { href: "/campaigns", label: "الحملات", icon: Megaphone },
   { href: "/messages", label: "المراسلات", icon: Mail },
   { href: "/social", label: "TikTok", icon: Share2 },
+  { href: "/landing-pages", label: "صفحات الهبوط", icon: Globe },
   { href: "/settings", label: "الإعدادات والمعرفة", icon: Settings },
 ];
 const secondaryNav = [

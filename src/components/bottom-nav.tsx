@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   LayoutDashboard, Crosshair, Target, Mail, MoreHorizontal, Megaphone, Music2,
-  CalendarClock, BarChart3, ListChecks, Settings, X, Inbox,
+  CalendarClock, BarChart3, ListChecks, Settings, X, Inbox, Globe,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +20,7 @@ const MORE = [
   { href: "/inbox", label: "صندوق الوارد", icon: Inbox },
   { href: "/campaigns", label: "الحملات", icon: Megaphone },
   { href: "/social", label: "TikTok", icon: Music2 },
+  { href: "/landing-pages", label: "صفحات الهبوط", icon: Globe },
   { href: "/followups", label: "المتابعات والجدولة", icon: CalendarClock },
   { href: "/insights", label: "التحليلات والقمع", icon: BarChart3 },
   { href: "/tasks", label: "سجلّ Claude والمهام", icon: ListChecks },

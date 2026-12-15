@@ -25,6 +25,7 @@ export async function updateSettings(data: Record<string, unknown>) {
     "resendSettings",
     "tiktokSettings",
     "writingGuidelines",
+    "landingGuidelines",
   ];
   const patch: Record<string, unknown> = {};
   for (const k of allowed) if (k in data) patch[k] = data[k];

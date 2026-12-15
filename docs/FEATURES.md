@@ -174,7 +174,20 @@ history with restore. Composed with each campaign's instructions and read by Cla
 `get_writing_guidelines`; drafting is refused until the current version is read — see
 [EMAIL.md](EMAIL.md)), the **Integrations hub** ("التكاملات والقنوات": Resend, TikTok,
 WhatsApp, Claude MCP, R2 — each with status), the MCP connector URL + connect steps,
-Resend configuration, diagnostics, and a guarded data-reset.
+Resend configuration, diagnostics, and a guarded data-reset. Settings also hosts the
+**Landing Design Guide** ("دليل الهبوط") — a second rules engine (same editor) governing
+landing-page design.
+
+## Landing pages — `/landing-pages` (admin) and public `/landing/<slug>`
+Native landing pages, authored by Claude over MCP against the **Landing Design Guide**
+(read-gated) and reviewed + published from the platform. The **admin section**
+("صفحات الهبوط") lists pages with status, views, linked campaign and guide version; you
+create a draft, open its public link, publish/unpublish, or delete. The **public page**
+at `/landing/<slug>` renders without authentication — the stored HTML is sanitised
+(`sanitizeLandingHtml`: safe structural/text/media tags + `<style>` CSS; scripts, event
+handlers and `javascript:` URLs stripped), carries per-page SEO title/description, and
+counts views; drafts and unknown slugs return 404. Per-tenant isolation is a future
+(SaaS) phase — see [docs/future/SAAS.md](future/SAAS.md).
 
 ## Search — `/search` and the ⌘K command palette
 Global fuzzy navigation plus live server-side search across **companies, opportunities,

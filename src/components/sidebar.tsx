@@ -16,6 +16,7 @@ import {
   BarChart3,
   RotateCcw,
   Inbox,
+  Globe,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +28,7 @@ const primaryNav = [
   { href: "/messages", label: "المراسلات", icon: Mail },
   { href: "/inbox", label: "صندوق الوارد", icon: Inbox },
   { href: "/social", label: "TikTok", icon: Share2 },
+  { href: "/landing-pages", label: "صفحات الهبوط", icon: Globe },
   { href: "/settings", label: "الإعدادات والمعرفة", icon: Settings },
 ];
 const secondaryNav = [

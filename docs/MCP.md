@@ -99,6 +99,18 @@ All 36 tools share the UI's business logic and are written to `OperationLog`.
   Claude reads before drafting; optional `campaignId` and `channel`. Returns the text and
   a version to store with the draft.
 
+### Landing pages
+- `get_landing_guide` — the composed **Landing Design Guide** (enabled mandatory/
+  recommended/forbidden rules). Claude must read it before creating/updating/publishing a
+  landing page; reading records a read-receipt. Returns the text + version.
+- `create_landing_page` — create a draft page (`title`, `html`, optional `slug`, `seoTitle`,
+  `seoDescription`, `campaignId`). **Refused** (`read_landing_guide_first`) until the guide
+  is read. The stored HTML is sanitised on public render.
+- `update_landing_page` — edit a page (same gating).
+- `publish_landing_page` / `unpublish_landing_page` — toggle public availability at
+  `/landing/<slug>`.
+- `list_landing_pages` — title, URL, status, views, linked campaign.
+
 ### Journey
 - `get_journey_actions` — scheduled/pending marketing-journey actions.
 - `run_journey_step` — execute a specific journey step.
