@@ -68,7 +68,12 @@ export default async function LandingPagesPage() {
                       {p.guideVersion != null ? <span>دليل v{p.guideVersion}</span> : null}
                     </div>
                   </div>
-                  <LandingRowActions id={p.id} status={p.status} title={p.title} />
+                  <div className="flex items-center gap-1.5">
+                    <Link href={`/landing/${p.slug}`} target="_blank" className="inline-flex items-center gap-1.5 rounded-lg border px-3 h-9 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                      <Eye className="size-4" />معاينة
+                    </Link>
+                    <LandingRowActions id={p.id} status={p.status} title={p.title} />
+                  </div>
                 </CardContent>
               </Card>
             );

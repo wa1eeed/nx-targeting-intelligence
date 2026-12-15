@@ -189,7 +189,11 @@ create a draft, open its public link, publish/unpublish, or delete. The **public
 at `/landing/<slug>` renders without authentication — the stored HTML is sanitised
 (`sanitizeLandingHtml`: safe structural/text/media tags + `<style>` CSS; scripts, event
 handlers and `javascript:` URLs stripped), carries per-page SEO title/description, and
-counts views; drafts and unknown slugs return 404. Each **campaign** can **link** landing
+counts views. A **draft** is visible at its URL only to an **authenticated admin**
+(a "معاينة مسودة" banner, `noindex`) and 404s for the public — so you can preview a page
+before publishing (a "معاينة" button is on each admin row); unknown slugs 404. Slugs are
+ASCII-safe (a non-Latin title falls back to a short random slug; a custom English slug can
+be set). Each **campaign** can **link** landing
 pages (Campaign → Settings → "صفحات الهبوط": attach/detach existing pages, see their public
 link and views), so outreach can point at a campaign's page and track its visits. Per-tenant
 isolation is a future (SaaS) phase — see [docs/future/SAAS.md](future/SAAS.md).

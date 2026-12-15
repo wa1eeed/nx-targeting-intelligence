@@ -2,10 +2,13 @@ import { prisma } from "@/lib/prisma";
 import { logOperation } from "./logger";
 
 export function slugify(input: string): string {
+  // URL-safe ASCII only: non-Latin titles (e.g. Arabic) fall back to a short random
+  // slug, so a published page's URL always resolves without encoding/normalisation
+  // issues. A meaningful English slug can be passed explicitly on create.
   const base = (input || "")
     .toLowerCase()
     .trim()
-    .replace(/[^\p{L}\p{N}]+/gu, "-") // keep Arabic/Latin letters + digits
+    .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
   return base || `page-${Math.random().toString(36).slice(2, 7)}`;

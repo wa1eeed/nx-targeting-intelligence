@@ -416,7 +416,7 @@ export const tools: McpTool[] = [
   {
     name: "create_landing_page",
     description:
-      "أنشئ صفحة هبوط جديدة (مسودة، لا تُنشر). مرّر عنواناً وHTML للمحتوى (بنية الصفحة: hero + فوائد + دعوة للفعل، مع <style> للتنسيق؛ لا سكربتات). اكتب نصّاً صادقاً فقط وفق دليل الهبوط، بهوية NX الكحلية، متجاوباً على الجوال. يمكن ربطها بحملة (campaignId) وإضافة seoTitle/seoDescription. الإنشاء يحتاج قراءة get_landing_guide أولاً؛ والنشر لاحقاً عبر publish_landing_page بعد مراجعتك.",
+      "أنشئ صفحة هبوط جديدة (مسودة، لا تُنشر). مرّر عنواناً وHTML للمحتوى (بنية الصفحة: hero + فوائد + دعوة للفعل، مع <style> للتنسيق؛ لا سكربتات). اكتب نصّاً صادقاً فقط وفق دليل الهبوط، بهوية NX الكحلية، متجاوباً على الجوال. مرّر slug إنجليزياً قصيراً للرابط العام (/landing/<slug>)؛ إن تُرك والعنوان عربي يُولَّد رابط عشوائي. يمكن ربطها بحملة (campaignId) وإضافة seoTitle/seoDescription. الإنشاء يحتاج قراءة get_landing_guide أولاً؛ والنشر لاحقاً عبر publish_landing_page بعد مراجعتك.",
     schema: z.object({
       title: z.string(),
       html: z.string().optional(),

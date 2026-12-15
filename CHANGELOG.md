@@ -4,6 +4,20 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-15 — Landing pages: draft preview + URL-safe slugs
+
+### Added
+- **Draft preview:** a draft landing page is now visible at its `/landing/<slug>` URL to an
+  **authenticated admin** (with a clear "معاينة مسودة" banner), while staying **404 for the
+  public** and `noindex`. A **"معاينة"** button was added to each row in the admin list, so
+  you can review a Claude-designed page before publishing. (Published pages are unchanged.)
+
+### Fixed
+- **URL-safe slugs:** `slugify` now produces ASCII-only slugs; a non-Latin (e.g. Arabic)
+  title falls back to a short random slug (`page-xxxxx`) instead of an Arabic slug that
+  failed to resolve on the public route. A meaningful English slug can be passed explicitly
+  on create (the MCP tool hint was updated).
+
 ## 2026-12-15 — Link landing pages to campaigns (campaign UI)
 
 ### Added
