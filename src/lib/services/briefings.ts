@@ -26,3 +26,56 @@ export async function getLatestBriefing() {
 export async function listBriefings(take = 20) {
   return prisma.briefing.findMany({ orderBy: { createdAt: "desc" }, take });
 }
+
+// ── Rounds breakdown ─────────────────────────────────────────────────────────
+// A "round" = the work between two executive briefings (Claude publishes one per
+// round, e.g. "إحاطة الجولة 11"). We derive each round's funnel from the time window
+// between consecutive briefings — no schema change. Optionally scoped to a campaign.
+
+export type RoundStat = {
+  index: number;
+  label: string;
+  from: Date | null;
+  to: Date | null;
+  current: boolean;
+  opps: number;
+  qualified: number;
+  sent: number;
+  opened: number;
+  replied: number;
+};
+export type RoundsSummary = { roundsCount: number; current: RoundStat; rounds: RoundStat[] };
+
+const QUALIFIED_STATUSES = new Set(["Qualified", "Contacted", "Replied", "Meeting", "Quote", "Won"]);
+const OPENED_STATUSES = new Set(["Opened", "Clicked"]);
+
+export async function getRoundsSummary(opts?: { campaignId?: string; take?: number }): Promise<RoundsSummary> {
+  const take = opts?.take ?? 6;
+  const scope = opts?.campaignId ? { campaignId: opts.campaignId } : {};
+
+  const [briefings, opps, outbound, inbound] = await Promise.all([
+    prisma.briefing.findMany({ orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
+    prisma.opportunity.findMany({ where: scope, select: { createdAt: true, status: true } }),
+    prisma.emailMessage.findMany({ where: { ...scope, direction: "Outbound", sentAt: { not: null } }, select: { sentAt: true, status: true } }),
+    prisma.emailMessage.findMany({ where: { ...scope, direction: "Inbound" }, select: { receivedAt: true } }),
+  ]);
+
+  const bounds = briefings.map((b) => b.createdAt);
+
+  const statFor = (from: Date | null, to: Date | null, index: number, label: string, current: boolean): RoundStat => {
+    const inWin = (d: Date | null | undefined) => d != null && (from == null || d > from) && (to == null || d <= to);
+    let o = 0, q = 0, s = 0, op = 0, r = 0;
+    for (const x of opps) if (inWin(x.createdAt)) { o++; if (QUALIFIED_STATUSES.has(x.status as string)) q++; }
+    for (const e of outbound) if (inWin(e.sentAt)) { s++; if (OPENED_STATUSES.has(e.status as string)) op++; }
+    for (const e of inbound) if (inWin(e.receivedAt)) r++;
+    return { index, label, from, to, current, opps: o, qualified: q, sent: s, opened: op, replied: r };
+  };
+
+  const rounds: RoundStat[] = [];
+  for (let i = 0; i < bounds.length; i++) {
+    rounds.push(statFor(i === 0 ? null : bounds[i - 1], bounds[i], i + 1, `الجولة ${i + 1}`, false));
+  }
+  const current = statFor(bounds.length ? bounds[bounds.length - 1] : null, null, bounds.length + 1, "الجولة الحالية", true);
+
+  return { roundsCount: briefings.length, current, rounds: rounds.reverse().slice(0, take) };
+}

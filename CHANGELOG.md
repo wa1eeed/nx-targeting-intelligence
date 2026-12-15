@@ -4,6 +4,17 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-15 — Executive briefing: rounds counter + per-round breakdown
+
+### Added
+- The **Executive Briefing** card now leads with a **rounds counter** (number of
+  briefings = completed rounds) and a **per-round funnel breakdown** — small counters for
+  **مؤهلة / مُرسل / مفتوح / ردّ** for the current round and each recent round. A "round" is
+  derived from the time window between consecutive briefings (no schema change) via the new
+  `getRoundsSummary({ campaignId? })` service and shared `RoundsBreakdown` component.
+- The **executive briefing + a campaign-scoped rounds breakdown** now also appear **inside
+  each campaign** (Performance tab), so the funnel counts are specific to that campaign.
+
 ## 2026-12-15 — Native landing pages + Landing Design Guide
 
 ### Added

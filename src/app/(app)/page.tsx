@@ -31,7 +31,8 @@ import {
   getActivitySeries,
   getRevenue,
 } from "@/lib/services/stats";
-import { getLatestBriefing } from "@/lib/services/briefings";
+import { getLatestBriefing, getRoundsSummary } from "@/lib/services/briefings";
+import { RoundsBreakdown } from "@/components/rounds-breakdown";
 import { getActiveCampaigns } from "@/lib/services/campaigns";
 import { OnboardingCard } from "@/components/onboarding-card";
 import { AlertTriangle, Filter, ArrowLeft, Coins, Trophy, Repeat, CalendarCheck } from "lucide-react";
@@ -39,7 +40,7 @@ import { AlertTriangle, Filter, ArrowLeft, Coins, Trophy, Repeat, CalendarCheck 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const [stats, briefing, priority, ops, campaigns, funnel, series, revenue] = await Promise.all([
+  const [stats, briefing, priority, ops, campaigns, funnel, series, revenue, rounds] = await Promise.all([
     getDashboardStats(),
     getLatestBriefing(),
     getPriorityOpportunities(6),
@@ -48,6 +49,7 @@ export default async function DashboardPage() {
     getFunnel(),
     getActivitySeries(14),
     getRevenue(),
+    getRoundsSummary(),
   ]);
   const sar = (halalas: number) => `${Math.round(halalas / 100).toLocaleString("en")} ر.س`;
 
@@ -243,6 +245,9 @@ export default async function DashboardPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
+              <div className="mb-3">
+                <RoundsBreakdown summary={rounds} />
+              </div>
               {briefing ? (
                 <div className="rounded-xl border border-primary/15 bg-primary/5 p-4">
                   <div className="flex items-center justify-between gap-2 mb-2">

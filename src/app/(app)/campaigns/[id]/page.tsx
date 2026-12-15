@@ -26,6 +26,8 @@ import { EmailJourneyPanel } from "@/components/outreach/email-journey-panel";
 import { JourneyAnalytics } from "@/components/outreach/journey-analytics";
 import { TabsLite } from "@/components/ui/tabs-lite";
 import { isCampaignSendingPaused, countPendingJourney } from "@/lib/services/journey";
+import { getLatestBriefing, getRoundsSummary } from "@/lib/services/briefings";
+import { RoundsBreakdown } from "@/components/rounds-breakdown";
 import { formatDateTime } from "@/lib/utils";
 import { PauseCircle } from "lucide-react";
 
@@ -42,10 +44,12 @@ function Spec({ label, value }: { label: string; value?: string | null }) {
 }
 
 export default async function CampaignDetail({ params }: { params: { id: string } }) {
-  const [c, metrics, signature] = await Promise.all([
+  const [c, metrics, signature, briefing, rounds] = await Promise.all([
     getCampaignDetails(params.id),
     getCampaignMetrics(params.id),
     getEmailSignature(),
+    getLatestBriefing(),
+    getRoundsSummary({ campaignId: params.id }),
   ]);
   if (!c) notFound();
 
@@ -62,6 +66,22 @@ export default async function CampaignDetail({ params }: { params: { id: string 
   // ── الأداء: funnel, journey-step analytics, won deals, opportunities, companies, run history
   const performanceTab = (
     <div className="space-y-5">
+      {/* Executive briefing + this campaign's rounds breakdown */}
+      <Card>
+        <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-4 text-primary" />الإحاطة التنفيذية وجولات هذه الحملة</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <RoundsBreakdown summary={rounds} />
+          {briefing ? (
+            <div className="rounded-xl border border-primary/15 bg-primary/5 p-3">
+              <h3 className="mb-1 text-sm font-semibold">{briefing.title}</h3>
+              <p className="whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground line-clamp-4">{briefing.content}</p>
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">لم يكتب Claude إحاطة بعد. البريك‑داون أعلاه يخصّ جولات هذه الحملة.</p>
+          )}
+        </CardContent>
+      </Card>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <Card className="lg:col-span-2">
           <CardHeader><CardTitle className="flex items-center gap-2"><TrendingUp className="size-4 text-primary" />قمع الحملة</CardTitle></CardHeader>
