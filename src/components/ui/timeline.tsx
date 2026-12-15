@@ -10,11 +10,11 @@ type Activity = {
 };
 
 const META: Record<string, { icon: any; ring: string; dot: string }> = {
-  created: { icon: Sparkles, ring: "ring-indigo-500/30", dot: "bg-indigo-500" },
+  created: { icon: Sparkles, ring: "ring-blue-700/30", dot: "bg-blue-700" },
   status_change: { icon: ArrowRightLeft, ring: "ring-sky-500/30", dot: "bg-sky-500" },
   note: { icon: StickyNote, ring: "ring-amber-500/30", dot: "bg-amber-500" },
   email: { icon: Mail, ring: "ring-primary/30", dot: "bg-primary" },
-  task: { icon: ListChecks, ring: "ring-violet-500/30", dot: "bg-violet-500" },
+  task: { icon: ListChecks, ring: "ring-teal-600/30", dot: "bg-teal-600" },
   followup: { icon: Clock, ring: "ring-emerald-500/30", dot: "bg-emerald-500" },
   update: { icon: Pencil, ring: "ring-muted-foreground/30", dot: "bg-muted-foreground" },
   // Email engagement milestones (from delivery events) and inbound replies.

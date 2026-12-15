@@ -4,69 +4,69 @@
 
 @layer base {
   :root {
-    /* Neutral base, faintly cool — not pure white, not blue-screaming */
-    --background: 222 24% 97%;
-    --foreground: 224 32% 12%;
+    /* Cool corporate base — matches NX Admin Hub's light background */
+    --background: 214 22% 96.5%;
+    --foreground: 216 40% 13%;
     --card: 0 0% 100%;
-    --card-foreground: 224 32% 12%;
-    /* One considered accent: a refined indigo (used sparingly) */
-    --primary: 233 64% 55%;
+    --card-foreground: 216 40% 13%;
+    /* Primary: NX navy (solid buttons + accents) — the NX Admin Hub identity */
+    --primary: 213 52% 27%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 222 18% 95%;
-    --secondary-foreground: 224 25% 22%;
-    --muted: 222 18% 94.5%;
-    --muted-foreground: 223 11% 46%;
-    --accent: 233 55% 95.5%;
-    --accent-foreground: 233 64% 44%;
+    --secondary: 214 18% 95%;
+    --secondary-foreground: 216 30% 22%;
+    --muted: 214 18% 94.5%;
+    --muted-foreground: 215 12% 44%;
+    --accent: 211 42% 93%;
+    --accent-foreground: 213 52% 30%;
     --destructive: 2 72% 52%;
     --destructive-foreground: 0 0% 100%;
     --success: 158 64% 40%;
     --warning: 35 92% 48%;
-    --info: 199 89% 48%;
-    --border: 222 16% 89%;
-    --input: 222 16% 88%;
-    --ring: 233 64% 55%;
+    --info: 199 89% 42%;
+    --border: 214 16% 88%;
+    --input: 214 16% 87%;
+    --ring: 213 54% 36%;
     --radius: 0.9rem;
 
-    --accent-2: 255 70% 62%;
-    /* Signature gradient — reserved for ~1 moment per screen */
-    --grad: linear-gradient(135deg, hsl(233 64% 56%), hsl(252 62% 60%) 55%, hsl(268 64% 60%));
-    --glow-a: hsl(233 64% 56% / 0.08);
-    --glow-b: hsl(255 70% 62% / 0.06);
-    /* Shadows tinted with the accent hue, not flat black */
-    --shadow-xs: 0 1px 2px hsl(233 40% 20% / 0.05);
-    --shadow-sm: 0 1px 2px hsl(233 40% 20% / 0.06), 0 1px 3px hsl(233 40% 20% / 0.05);
-    --shadow-md: 0 6px 16px -4px hsl(233 40% 22% / 0.10), 0 2px 6px -2px hsl(233 40% 22% / 0.06);
-    --shadow-lg: 0 24px 48px -16px hsl(233 45% 24% / 0.22);
-    --grain: 0.025;
+    /* Teal accent (the NX logo mark) — the far end of the signature gradient */
+    --accent-2: 187 52% 38%;
+    --grad: linear-gradient(135deg, hsl(214 56% 23%), hsl(203 48% 28%) 55%, hsl(190 46% 33%));
+    --glow-a: hsl(213 50% 24% / 0.09);
+    --glow-b: hsl(190 50% 36% / 0.06);
+    /* Shadows tinted with the navy hue, not flat black */
+    --shadow-xs: 0 1px 2px hsl(214 40% 20% / 0.05);
+    --shadow-sm: 0 1px 2px hsl(214 40% 20% / 0.06), 0 1px 3px hsl(214 40% 20% / 0.05);
+    --shadow-md: 0 6px 16px -4px hsl(214 40% 22% / 0.10), 0 2px 6px -2px hsl(214 40% 22% / 0.06);
+    --shadow-lg: 0 24px 48px -16px hsl(214 45% 22% / 0.22);
+    --grain: 0.022;
   }
 
   .dark {
-    --background: 228 28% 6.5%;
-    --foreground: 220 20% 93%;
-    --card: 227 24% 10%;
-    --card-foreground: 220 20% 93%;
-    --primary: 232 86% 70%;
-    --primary-foreground: 228 40% 8%;
-    --secondary: 226 20% 16%;
-    --secondary-foreground: 220 16% 90%;
-    --muted: 226 20% 15%;
-    --muted-foreground: 222 13% 64%;
-    --accent: 226 26% 18%;
-    --accent-foreground: 232 86% 80%;
+    --background: 215 30% 7%;
+    --foreground: 214 22% 93%;
+    --card: 216 26% 10.5%;
+    --card-foreground: 214 22% 93%;
+    --primary: 210 68% 60%;
+    --primary-foreground: 214 40% 9%;
+    --secondary: 215 20% 16%;
+    --secondary-foreground: 214 16% 90%;
+    --muted: 215 20% 15%;
+    --muted-foreground: 214 13% 62%;
+    --accent: 214 26% 18%;
+    --accent-foreground: 210 68% 74%;
     --destructive: 2 66% 58%;
     --destructive-foreground: 0 0% 100%;
     --success: 158 60% 48%;
     --warning: 35 90% 56%;
     --info: 199 85% 58%;
-    --border: 226 18% 20%;
-    --input: 226 18% 22%;
-    --ring: 232 86% 70%;
+    --border: 215 18% 20%;
+    --input: 215 18% 22%;
+    --ring: 210 68% 60%;
 
-    --accent-2: 256 80% 72%;
-    --grad: linear-gradient(135deg, hsl(232 86% 68%), hsl(252 78% 70%) 55%, hsl(268 78% 70%));
-    --glow-a: hsl(232 86% 62% / 0.14);
-    --glow-b: hsl(256 80% 66% / 0.10);
+    --accent-2: 186 58% 50%;
+    --grad: linear-gradient(135deg, hsl(211 58% 38%), hsl(200 54% 42%) 55%, hsl(188 54% 45%));
+    --glow-a: hsl(210 62% 56% / 0.14);
+    --glow-b: hsl(188 60% 52% / 0.10);
     --shadow-xs: 0 1px 2px hsl(0 0% 0% / 0.3);
     --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.32);
     --shadow-md: 0 8px 22px -6px hsl(0 0% 0% / 0.5);

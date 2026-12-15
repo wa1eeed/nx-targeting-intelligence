@@ -21,7 +21,7 @@ type Card = {
 const COLUMNS: { key: string; label: string; accent: string }[] = [
   { key: "New", label: "جديدة", accent: "bg-slate-400" },
   { key: "Qualified", label: "مؤهلة", accent: "bg-primary" },
-  { key: "Contacted", label: "تم التواصل", accent: "bg-violet-500" },
+  { key: "Contacted", label: "تم التواصل", accent: "bg-blue-600" },
   { key: "Replied", label: "ردّ وارد", accent: "bg-emerald-500" },
   { key: "Won", label: "مكسوبة", accent: "bg-emerald-600" },
   { key: "Lost", label: "خاسرة", accent: "bg-rose-500" },

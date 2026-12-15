@@ -27,6 +27,13 @@ semver tags, so entries are grouped by date.
   (`NX Solutions <r-…@server.nx.sa>`) so customers see a name, not the raw token.
 
 ### Changed
+- **Brand identity aligned to NX Admin Hub (navy + teal).** Re-skinned the whole app from
+  the indigo→purple "AI" palette to **NX's corporate navy** primary with a **teal** accent,
+  matching NX Admin Hub — via the CSS design tokens (light + dark), so every surface shifts
+  at once: solid navy buttons, navy gradient heroes, navy-tinted shadows, cool-gray
+  background. Also retuned the few hardcoded accents (funnel bars, timeline dots, board
+  column) off purple. Component shapes (rounded cards, soft-tinted icon squares, pill
+  badges) already matched the Hub.
 - **Design polish: accessible focus + staggered motion.** Added an elegant keyboard
   `:focus-visible` ring across the whole app (mouse clicks stay clean), and a `.stagger`
   utility so list/grid items cascade in on load instead of mounting at once — applied to
