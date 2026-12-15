@@ -4,6 +4,25 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-15 — Message Writing Guide (MCP-enforced rules engine)
+
+### Added
+- **Message Writing Guide** ("دليل صياغة الرسائل") in Settings — a structured, versioned,
+  MCP-enforced rules engine for how Claude writes campaign **email & WhatsApp** messages,
+  modelled on NX Admin Hub's landing design guide (same function and design):
+  - Rules organised in **sections**, each rule typed **إلزامي / موصى به / ممنوع** with an
+    enabled toggle and a **channel scope** (all / email / WhatsApp); reorder, add, delete.
+  - A **version card** with per-type counts, a **"معاينة ما يقرؤه Claude"** dialog (compiled
+    text per channel), an **enforcement toggle** + **read-validity hours**, and full
+    **version history with restore** (no version is ever deleted).
+  - **Read-gating:** Claude must call `get_writing_guidelines` before drafting;
+    `create_email_draft` / `update_email_draft` are refused (`read_guidelines_first`) until
+    the current version has been read within the validity window. Ships with a built-in
+    default guide (NX's conventions) so it works out of the box.
+  - `get_writing_guidelines` now compiles the enabled rules (grouped by type) + campaign
+    instructions and returns the current version; the legacy free-text layers are migrated
+    into the guide's intro on first load.
+
 ## 2026-12-14 — Next version: send-safety (Phase 1), inbox, results measurement (Phase 3)
 
 ### Fixed

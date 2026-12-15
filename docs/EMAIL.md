@@ -78,6 +78,21 @@ Drafts and journey steps may use `{{company}}`, `{{contact}}`, `{{need}}`, `{{ci
 `{{sector}}`. They are stored literally and **resolved at send time** (and in previews),
 so a draft reads e.g. "مرحباً مؤسسة نماء للنقل في الرياض…" when sent.
 
+## Message Writing Guide (MCP-enforced)
+
+- A structured, versioned guide (`Setting.writingGuidelines`) governs how Claude writes
+  email & WhatsApp messages: **sections** of rules, each typed **mandatory / recommended /
+  forbidden**, with an enabled toggle and a channel scope (all/email/WhatsApp). Edited in
+  Settings → "دليل صياغة الرسائل"; every save bumps the version and is kept in history.
+- `getWritingGuidelines({channel, campaignId})` compiles the enabled rules (grouped by
+  type) + the campaign's own instructions into the text Claude reads via the
+  `get_writing_guidelines` MCP tool, returning the current version.
+- **Read-gating:** when enforcement is on, calling `get_writing_guidelines` records a
+  read-receipt (`Setting.mcpSettings.guideReadVersion/At`). `create_email_draft` /
+  `update_email_draft` refuse with `read_guidelines_first` until the **current** version has
+  been read within the configured validity window (default 24h). This guarantees every
+  Claude-written draft is produced against the latest rules.
+
 ## Signature & templates
 
 - A **platform-managed signature** (`Setting.emailSignature`) is appended to every

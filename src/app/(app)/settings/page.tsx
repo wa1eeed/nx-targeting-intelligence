@@ -4,7 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
-import { getSettings, getEmailSignature, getWritingGuidelinesRaw } from "@/lib/services/settings";
+import { getSettings, getEmailSignature } from "@/lib/services/settings";
+import { getMessageGuide } from "@/lib/services/message-guide";
+import { MessageGuideEditor } from "./message-guide-editor";
 import { getTiktokStatus } from "@/lib/services/tiktok";
 import { getEmailProvider } from "@/lib/email/provider";
 import { r2Configured, r2MissingKeys } from "@/lib/storage/r2";
@@ -12,7 +14,7 @@ import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
 import { SettingsForm } from "./settings-form";
 import { Diagnostics } from "./diagnostics";
-import { saveResendFromAction, saveSignatureAction, saveWritingGuidelinesAction } from "@/lib/actions/diagnostics";
+import { saveResendFromAction, saveSignatureAction } from "@/lib/actions/diagnostics";
 import { ResetData } from "./reset-data";
 import { CopyField } from "@/components/ui/copy-field";
 import { SettingsNav } from "./settings-nav";
@@ -23,7 +25,7 @@ export const dynamic = "force-dynamic";
 const SECTIONS = [
   { id: "setup", label: "الإعداد والتكاملات" },
   { id: "business", label: "المعرفة التجارية" },
-  { id: "writing", label: "مكتبة الصياغة" },
+  { id: "writing", label: "دليل الرسائل" },
   { id: "sending", label: "الإرسال والردود" },
   { id: "connect", label: "ربط Claude" },
   { id: "storage", label: "التخزين" },
@@ -71,7 +73,7 @@ function Section({
 }
 
 export default async function SettingsPage() {
-  const [settings, campaignCount, signature, tiktok, guidelines] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature(), getTiktokStatus(), getWritingGuidelinesRaw()]);
+  const [settings, campaignCount, signature, tiktok, guide] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature(), getTiktokStatus(), getMessageGuide()]);
   const providerReady = getEmailProvider().configured;
   const r2Ready = r2Configured();
   const r2Missing = r2MissingKeys();
@@ -202,45 +204,9 @@ export default async function SettingsPage() {
             <SettingsForm settings={settings} />
           </Section>
 
-          {/* ── Writing guidelines ───────────────────────────────── */}
-          <Section id="writing" icon={<PenLine className="size-5" />} title="مكتبة تعليمات الصياغة" desc="قواعد تُكتب مرة ويقرؤها Claude قبل كل رسالة. الأولوية عند التعارض: الحملة ثم القناة ثم العامة.">
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <CardTitle className="flex items-center gap-2"><PenLine className="size-4 text-primary" />الطبقات</CardTitle>
-                  <div className="flex items-center gap-1.5">
-                    <Badge variant="muted">إصدار {guidelines.version}</Badge>
-                    {guidelines.updatedBy ? <span className="text-[11px] text-muted-foreground" dir="ltr">{guidelines.updatedBy}</span> : null}
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <form action={saveWritingGuidelinesAction} className="space-y-3">
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold">قواعد عامة لكل رسائل NX</span>
-                    <Textarea name="general" defaultValue={guidelines.general} rows={4} dir="auto" placeholder="مثال: لا يُذكر اسم المؤسس، مخاطبة بصيغة الجمع، بلا شرطات طويلة، التوقيع تضيفه المنصة…" className="text-xs" />
-                  </label>
-                  <div className="grid sm:grid-cols-3 gap-3">
-                    <label className="block">
-                      <span className="mb-1 block text-xs font-semibold">قناة البريد</span>
-                      <Textarea name="g_email" defaultValue={guidelines.email} rows={5} dir="auto" placeholder="البنية والطول والعنوان…" className="text-xs" />
-                    </label>
-                    <label className="block">
-                      <span className="mb-1 block text-xs font-semibold">قناة الواتساب</span>
-                      <Textarea name="g_whatsapp" defaultValue={guidelines.whatsapp} rows={5} dir="auto" placeholder="٣–٥ أسطر، نبرة ودّية…" className="text-xs" />
-                    </label>
-                    <label className="block">
-                      <span className="mb-1 block text-xs font-semibold">قناة الاتصال</span>
-                      <Textarea name="g_call" defaultValue={guidelines.call} rows={5} dir="auto" placeholder="افتتاحية، سؤال اكتشاف، طلب موعد…" className="text-xs" />
-                    </label>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button type="submit" size="sm" variant="secondary">حفظ التعليمات</Button>
-                    <span className="text-[11px] text-muted-foreground">يقرؤها Claude عبر أداة <code className="font-mono">get_writing_guidelines</code> قبل كل مسودة.</span>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
+          {/* ── Message writing guide (MCP-enforced rules engine) ──────── */}
+          <Section id="writing" icon={<PenLine className="size-5" />} title="دليل صياغة الرسائل" desc="القواعد المُلزِمة لكل رسالة بريد وواتساب يكتبها Claude — إلزامي / موصى به / ممنوع، مُصدَّرة، يقرؤها قبل كل مسودة.">
+            <MessageGuideEditor initial={guide} />
           </Section>
 
           {/* ── Sending & replies ────────────────────────────────── */}

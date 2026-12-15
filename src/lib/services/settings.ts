@@ -104,11 +104,10 @@ export async function getWritingGuidelines(opts?: {
   campaignId?: string;
   channel?: "email" | "whatsapp" | "call";
 }): Promise<{ text: string; version: number }> {
-  const w = await getWritingGuidelinesRaw();
-  const parts: string[] = [];
-  if (w.general.trim()) parts.push(`## قواعد عامة لكل رسائل NX\n${w.general.trim()}`);
-  const ch = opts?.channel;
-  if (ch && (w as any)[ch]?.trim()) parts.push(`## قناة ${CHANNEL_LABEL[ch]}\n${(w as any)[ch].trim()}`);
+  // Compile from the structured Message Guide (dynamic import breaks the cycle).
+  const { getMessageGuide, compileGuide } = await import("./message-guide");
+  const guide = await getMessageGuide();
+  const parts: string[] = [compileGuide(guide, opts?.channel)];
   if (opts?.campaignId) {
     const { prisma } = await import("@/lib/prisma");
     const c = await prisma.campaign.findUnique({
@@ -125,12 +124,11 @@ export async function getWritingGuidelines(opts?: {
       ]
         .filter(Boolean)
         .join("\n");
-      if (bits.trim()) parts.push(`## الحملة: ${c.name}\n${bits.trim()}`);
+      if (bits.trim()) parts.push(`## تعليمات الحملة: ${c.name} (لها الأولوية عند التعارض)\n${bits.trim()}`);
     }
   }
-  const header = "# تعليمات صياغة NX (الأولوية عند التعارض: الحملة ثم القناة ثم العامة)";
-  const text = parts.length ? `${header}\n\n${parts.join("\n\n")}` : "";
-  return { text, version: w.version };
+  const text = parts.filter((p) => p.trim()).join("\n\n");
+  return { text, version: guide.version };
 }
 
 export async function saveWritingGuidelines(input: Partial<WritingGuidelines>, by?: string): Promise<WritingGuidelines> {

@@ -160,9 +160,14 @@ Claude's assignment queue and operation log (claim → complete/fail), with deta
 
 ## Settings — `/settings`
 Business knowledge Claude reads (company profile, offerings, policies, limits,
-signature, templates), a **writing-guidelines library** (a general layer + per-channel
-layers for email/WhatsApp/call, versioned; composed with each campaign's own instructions
-and read by Claude via `get_writing_guidelines`), the **Integrations hub** ("التكاملات والقنوات": Resend, TikTok,
+signature, templates), the **Message Writing Guide** ("دليل صياغة الرسائل" — a structured,
+versioned, MCP-enforced rules engine modelled on NX Admin Hub's landing design guide:
+sections of rules each typed **mandatory / recommended / forbidden** with an enabled toggle
+and a channel scope (all/email/WhatsApp); a version card with per-type counts, a "preview
+what Claude reads" dialog, an enforcement toggle + read-validity hours, and full version
+history with restore. Composed with each campaign's instructions and read by Claude via
+`get_writing_guidelines`; drafting is refused until the current version is read — see
+[EMAIL.md](EMAIL.md)), the **Integrations hub** ("التكاملات والقنوات": Resend, TikTok,
 WhatsApp, Claude MCP, R2 — each with status), the MCP connector URL + connect steps,
 Resend configuration, diagnostics, and a guarded data-reset.
 

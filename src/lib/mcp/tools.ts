@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { ReplyClass } from "@/lib/reply-classify";
 import { logOperation } from "@/lib/services/logger";
 import { getSettings, appendLearning, getOperationLimits, updateSettings, getWritingGuidelines } from "@/lib/services/settings";
+import { recordGuideRead, checkGuideRead } from "@/lib/services/message-guide";
 import { getActiveCampaigns, getCampaignDetails, upsertCampaign } from "@/lib/services/campaigns";
 import {
   upsertCompany,
@@ -145,12 +146,16 @@ export const tools: McpTool[] = [
   },
   {
     name: "get_writing_guidelines",
-    description: "تعليمات صياغة NX المدمجة (عامة + القناة + الحملة) لتقرأها قبل كتابة أي رسالة. مرّر channel والحملة اختيارياً. احفظ رقم الإصدار مع كل مسودة.",
+    description: "دليل صياغة رسائل NX المُلزِم (قواعد إلزامية/موصى بها/ممنوعة + تعليمات الحملة). اقرأه قبل كتابة أي مسودة؛ إنشاء/تعديل المسودة مرفوض قبل قراءته (صلاحية القراءة محدودة بالساعات). مرّر channel والحملة اختيارياً.",
     schema: z.object({
       campaignId: z.string().optional(),
       channel: z.enum(["email", "whatsapp", "call"]).optional(),
     }),
-    handler: async (a) => getWritingGuidelines({ campaignId: a.campaignId, channel: a.channel }),
+    handler: async (a) => {
+      const g = await getWritingGuidelines({ campaignId: a.campaignId, channel: a.channel });
+      await recordGuideRead(g.version); // records that Claude read the current guide (read-gating)
+      return g;
+    },
   },
   {
     name: "search_companies",
@@ -360,6 +365,8 @@ export const tools: McpTool[] = [
       inheritCampaignAssets: z.boolean().optional(),
     }),
     handler: async (a) => {
+      const gate = await checkGuideRead();
+      if (!gate.ok) return { error: gate.error, message: gate.message };
       const e = await createEmailDraft(a, "mcp");
       return { id: e.id, status: e.status };
     },
@@ -385,6 +392,8 @@ export const tools: McpTool[] = [
       inheritCampaignAssets: z.boolean().optional(),
     }),
     handler: async (a) => {
+      const gate = await checkGuideRead();
+      if (!gate.ok) return { error: gate.error, message: gate.message };
       const { emailId, ...rest } = a;
       const e = await updateEmailDraft(emailId, rest);
       return { id: e.id, status: e.status };

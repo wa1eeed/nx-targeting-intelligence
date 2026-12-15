@@ -1,0 +1,211 @@
+import { getSettings, updateSettings } from "./settings";
+
+// ── Message Writing Guide ────────────────────────────────────────────────────
+// A structured, versioned, MCP-enforced rules engine that guides Claude on how to
+// write campaign email & WhatsApp messages — modelled on NX Admin Hub's landing
+// design guide. Stored in Setting.writingGuidelines (JSON). The read-receipt (which
+// version Claude last read, and when) lives in Setting.mcpSettings.
+
+export type RuleType = "mandatory" | "recommended" | "forbidden";
+export type GuideChannel = "all" | "email" | "whatsapp";
+
+export type GuideRule = { id: string; text: string; type: RuleType; enabled: boolean };
+export type GuideSection = { id: string; title: string; intro?: string; channel: GuideChannel; rules: GuideRule[] };
+export type GuideVersion = { version: number; savedAt: string; savedBy?: string; snapshot: { intro: string; sections: GuideSection[] } };
+
+export type MessageGuide = {
+  version: number;
+  intro: string;
+  sections: GuideSection[];
+  enforceRead: boolean;
+  readValidityHours: number;
+  history: GuideVersion[];
+  updatedAt?: string;
+  updatedBy?: string;
+};
+
+export const RULE_TYPE_LABEL: Record<RuleType, string> = {
+  mandatory: "إلزامي",
+  recommended: "موصى به",
+  forbidden: "ممنوع",
+};
+export const CHANNEL_LABEL: Record<GuideChannel, string> = {
+  all: "كل القنوات",
+  email: "البريد",
+  whatsapp: "الواتساب",
+};
+
+const rid = () => Math.random().toString(36).slice(2, 9);
+
+/** The built-in starting guide (NX's known message conventions), used until the
+ *  founder edits it — mirrors NX Admin Hub's "النسخة الأصلية المدمجة". */
+export function defaultMessageGuide(): MessageGuide {
+  const S = (title: string, intro: string, channel: GuideChannel, rules: [string, RuleType][]): GuideSection => ({
+    id: rid(),
+    title,
+    intro,
+    channel,
+    rules: rules.map(([text, type]) => ({ id: rid(), text, type, enabled: true })),
+  });
+  return {
+    version: 0,
+    intro: "هذا الدليل هو المرجع الوحيد لصياغة رسائل حملات NX. تقرؤه قبل كتابة أي مسودة، وتلتزم بالإلزامي، وتطبّق الموصى به إلا لسبب تذكره، ولا تفعل الممنوع أبداً.",
+    enforceRead: true,
+    readValidityHours: 24,
+    history: [],
+    sections: [
+      S("الهوية والنبرة", "من نحن وكيف نخاطب العميل.", "all", [
+        ["اكتب بصيغة الجمع الرسمية (شركتكم/لديكم)، لا بضمير المفرد (شركتك).", "mandatory"],
+        ["نبرة مهنية واثقة وموجزة — بلا مبالغة ولا كلمات تسويقية مستهلكة.", "mandatory"],
+        ["ابدأ بتحيّة مناسبة، واختم بدعوة واضحة لخطوة واحدة.", "mandatory"],
+        ["لا تذكر اسم المؤسس في أي رسالة.", "forbidden"],
+        ["لا تستخدم الشرطة الطويلة (—) في النص العربي.", "forbidden"],
+      ]),
+      S("البنية والتنسيق", "كيف تُرتَّب الرسالة.", "all", [
+        ["فقرات قصيرة يفصل بينها سطر فارغ؛ المنصة تحوّل الأسطر إلى فقرات تلقائياً.", "mandatory"],
+        ["لا تكتب توقيعاً أو خاتمة (اسم/هاتف/بريد/شعار) في نص الرسالة — المنصة تضيف توقيعاً موحّداً.", "forbidden"],
+        ["اجعل الرسالة قابلة للمسح في ثوانٍ: جملة افتتاحية واضحة ثم القيمة ثم الدعوة.", "recommended"],
+      ]),
+      S("التخصيص والمصداقية", "اربط الرسالة بوضع الشركة الفعلي.", "all", [
+        ["خصّص سطراً واحداً على الأقل بإشارة محددة وموثّقة عن نشاط الشركة.", "mandatory"],
+        ["لا تذكر أرقاماً أو ادعاءات غير مؤكّدة عن العميل.", "forbidden"],
+      ]),
+      S("صيغة البريد", "قواعد خاصة برسائل البريد.", "email", [
+        ["عنوان (subject) واضح ومحدّد يعكس القيمة، بلا تهويل.", "mandatory"],
+        ["إن احتجت رابطاً فاجعله واضحاً ومبرّراً (تتبّع النقر يعتمد عليه).", "recommended"],
+        ["لا تذكر أسعاراً صريحة إلا إن سمحت تعليمات الحملة بذلك.", "forbidden"],
+      ]),
+      S("صيغة الواتساب", "قواعد خاصة برسائل الواتساب (للإرسال اليدوي).", "whatsapp", [
+        ["رسالة أقصر وأكثر مباشرةً من البريد: ٣ إلى ٥ أسطر.", "mandatory"],
+        ["نبرة ودّية مهنية، وسؤال مباشر عن موعد أو اهتمام في النهاية.", "recommended"],
+        ["اختم بـ \"NX Solutions | www.nx.sa\" دون شعارات أو أسعار.", "recommended"],
+      ]),
+    ],
+  };
+}
+
+/** Is this stored object already the structured guide (has sections)? */
+function isStructured(w: any): boolean {
+  return w && typeof w === "object" && Array.isArray(w.sections);
+}
+
+/** The full structured guide for the editor. Seeds the built-in default the first
+ *  time (or when only the legacy {general,email,…} text shape is present). */
+export async function getMessageGuide(): Promise<MessageGuide> {
+  const s = await getSettings();
+  const w = (s as any).writingGuidelines;
+  if (!isStructured(w)) {
+    const def = defaultMessageGuide();
+    // Carry any legacy free-text into the intro so nothing is lost.
+    if (w && typeof w === "object") {
+      const legacy = [w.general, w.email, w.whatsapp, w.call].filter((x: any) => typeof x === "string" && x.trim());
+      if (legacy.length) def.intro = `${def.intro}\n\nملاحظات سابقة:\n${legacy.join("\n")}`.trim();
+    }
+    return def;
+  }
+  const def = defaultMessageGuide();
+  return {
+    version: Number(w.version || 0),
+    intro: String(w.intro ?? def.intro),
+    sections: (w.sections as GuideSection[]) ?? def.sections,
+    enforceRead: w.enforceRead !== false,
+    readValidityHours: Number(w.readValidityHours || 24),
+    history: Array.isArray(w.history) ? (w.history as GuideVersion[]) : [],
+    updatedAt: w.updatedAt,
+    updatedBy: w.updatedBy,
+  };
+}
+
+/** Save the guide: bump the version and push the previous one to history. */
+export async function saveMessageGuide(
+  input: { intro: string; sections: GuideSection[]; enforceRead: boolean; readValidityHours: number },
+  by?: string,
+): Promise<MessageGuide> {
+  const cur = await getMessageGuide();
+  const history: GuideVersion[] = [
+    { version: cur.version, savedAt: cur.updatedAt ?? new Date().toISOString(), savedBy: cur.updatedBy, snapshot: { intro: cur.intro, sections: cur.sections } },
+    ...cur.history,
+  ].slice(0, 50);
+  const next: MessageGuide = {
+    version: (cur.version || 0) + 1,
+    intro: input.intro,
+    sections: input.sections,
+    enforceRead: input.enforceRead,
+    readValidityHours: Math.min(168, Math.max(1, Math.round(input.readValidityHours) || 24)),
+    history,
+    updatedAt: new Date().toISOString(),
+    updatedBy: by,
+  };
+  await updateSettings({ writingGuidelines: next as any });
+  return next;
+}
+
+/** Restore a prior version's content as a NEW version (never deletes history). */
+export async function restoreMessageGuideVersion(version: number, by?: string): Promise<MessageGuide> {
+  const cur = await getMessageGuide();
+  const target = cur.history.find((h) => h.version === version);
+  if (!target) return cur;
+  return saveMessageGuide({ intro: target.snapshot.intro, sections: target.snapshot.sections, enforceRead: cur.enforceRead, readValidityHours: cur.readValidityHours }, by);
+}
+
+/** Compile the enabled rules for a channel into the text Claude reads, grouped by
+ *  type (mandatory → recommended → forbidden). */
+export function compileGuide(guide: MessageGuide, channel?: "email" | "whatsapp" | "call"): string {
+  const ch: GuideChannel = channel === "whatsapp" ? "whatsapp" : "email"; // "call" falls back to email formatting rules
+  const applies = (s: GuideSection) => s.channel === "all" || s.channel === ch;
+  const byType = { mandatory: [] as string[], recommended: [] as string[], forbidden: [] as string[] };
+  for (const sec of guide.sections) {
+    if (!applies(sec)) continue;
+    for (const r of sec.rules) {
+      if (!r.enabled || !r.text.trim()) continue;
+      byType[r.type].push(`- ${r.text.trim()}  (${sec.title})`);
+    }
+  }
+  const parts: string[] = [`# دليل صياغة رسائل NX — الإصدار ${guide.version} (اقرأه كاملاً قبل أي مسودة)`];
+  if (guide.intro.trim()) parts.push(guide.intro.trim());
+  if (byType.mandatory.length) parts.push(`## إلزامي (طبّقه في كل رسالة)\n${byType.mandatory.join("\n")}`);
+  if (byType.recommended.length) parts.push(`## موصى به (طبّقه إلا لسبب تذكره في formatRationale)\n${byType.recommended.join("\n")}`);
+  if (byType.forbidden.length) parts.push(`## ممنوع (لا تفعله أبداً)\n${byType.forbidden.join("\n")}`);
+  return parts.join("\n\n");
+}
+
+/** Counts for the version card tiles. */
+export function guideCounts(guide: MessageGuide): Record<RuleType, number> {
+  const out: Record<RuleType, number> = { mandatory: 0, recommended: 0, forbidden: 0 };
+  for (const s of guide.sections) for (const r of s.rules) if (r.enabled) out[r.type]++;
+  return out;
+}
+
+// ── MCP read-gating ──────────────────────────────────────────────────────────
+type ReadReceipt = { guideReadVersion?: number; guideReadAt?: string };
+
+async function getReadReceipt(): Promise<ReadReceipt> {
+  const s = await getSettings();
+  const m = ((s as any).mcpSettings as Record<string, unknown>) || {};
+  return { guideReadVersion: m.guideReadVersion as number | undefined, guideReadAt: m.guideReadAt as string | undefined };
+}
+
+/** Record that Claude has read the guide (called by get_writing_guidelines). */
+export async function recordGuideRead(version: number): Promise<void> {
+  const s = await getSettings();
+  const m = ((s as any).mcpSettings as Record<string, unknown>) || {};
+  await updateSettings({ mcpSettings: { ...m, guideReadVersion: version, guideReadAt: new Date().toISOString() } as any });
+}
+
+/** Whether Claude may write a message now, per the enforcement rule. Returns a
+ *  refusal reason + message when it must read the guide first. */
+export async function checkGuideRead(): Promise<{ ok: true } | { ok: false; error: string; message: string }> {
+  const guide = await getMessageGuide();
+  if (!guide.enforceRead) return { ok: true };
+  const r = await getReadReceipt();
+  const fresh =
+    r.guideReadVersion === guide.version &&
+    r.guideReadAt != null &&
+    Date.now() - new Date(r.guideReadAt).getTime() < guide.readValidityHours * 3600 * 1000;
+  if (fresh) return { ok: true };
+  return {
+    ok: false,
+    error: "read_guidelines_first",
+    message: `اقرأ get_writing_guidelines (الإصدار ${guide.version}) أولاً — دليل صياغة الرسائل مُلزِم قبل إنشاء أي مسودة.`,
+  };
+}

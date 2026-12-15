@@ -1,0 +1,313 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import { Plus, Trash2, ChevronUp, ChevronDown, Check, Eye, History, Save, ShieldCheck, Sparkles, RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input, Textarea, Select } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
+import { TabsLite } from "@/components/ui/tabs-lite";
+import { cn } from "@/lib/utils";
+import type { MessageGuide, GuideSection, GuideRule, RuleType, GuideChannel } from "@/lib/services/message-guide";
+import { saveMessageGuideAction, restoreMessageGuideVersionAction } from "@/lib/actions/message-guide";
+
+const rid = () => Math.random().toString(36).slice(2, 9);
+
+const TYPE_META: Record<RuleType, { label: string; accent: string; tile: string; pill: string }> = {
+  mandatory: { label: "إلزامي", accent: "border-r-primary", tile: "bg-primary/10 text-primary ring-primary/15", pill: "bg-primary text-primary-foreground" },
+  forbidden: { label: "ممنوع", accent: "border-r-red-500", tile: "bg-red-50 text-red-600 ring-red-200 dark:bg-red-950/40 dark:text-red-300 dark:ring-red-900", pill: "bg-red-500 text-white" },
+  recommended: { label: "موصى به", accent: "border-r-sky-500", tile: "bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:ring-sky-900", pill: "bg-sky-500 text-white" },
+};
+const CHANNELS: { value: GuideChannel; label: string }[] = [
+  { value: "all", label: "كل القنوات" },
+  { value: "email", label: "البريد" },
+  { value: "whatsapp", label: "الواتساب" },
+];
+
+/** Client mirror of the server compileGuide — for the live preview. */
+function compilePreview(g: MessageGuide, channel: "email" | "whatsapp"): string {
+  const applies = (s: GuideSection) => s.channel === "all" || s.channel === channel;
+  const byType: Record<RuleType, string[]> = { mandatory: [], recommended: [], forbidden: [] };
+  for (const sec of g.sections) {
+    if (!applies(sec)) continue;
+    for (const r of sec.rules) if (r.enabled && r.text.trim()) byType[r.type].push(`- ${r.text.trim()}  (${sec.title})`);
+  }
+  const parts = [`# دليل صياغة رسائل NX — الإصدار ${g.version}`];
+  if (g.intro.trim()) parts.push(g.intro.trim());
+  if (byType.mandatory.length) parts.push(`## إلزامي\n${byType.mandatory.join("\n")}`);
+  if (byType.recommended.length) parts.push(`## موصى به\n${byType.recommended.join("\n")}`);
+  if (byType.forbidden.length) parts.push(`## ممنوع\n${byType.forbidden.join("\n")}`);
+  return parts.join("\n\n");
+}
+
+export function MessageGuideEditor({ initial }: { initial: MessageGuide }) {
+  const [intro, setIntro] = useState(initial.intro);
+  const [sections, setSections] = useState<GuideSection[]>(initial.sections);
+  const [enforceRead, setEnforceRead] = useState(initial.enforceRead);
+  const [readHours, setReadHours] = useState(initial.readValidityHours);
+  const [pending, start] = useTransition();
+  const [dirty, setDirty] = useState(false);
+
+  const touch = () => setDirty(true);
+
+  const counts = useMemo(() => {
+    const c: Record<RuleType, number> = { mandatory: 0, recommended: 0, forbidden: 0 };
+    for (const s of sections) for (const r of s.rules) if (r.enabled) c[r.type]++;
+    return c;
+  }, [sections]);
+
+  const previewGuide: MessageGuide = { ...initial, intro, sections, enforceRead, readValidityHours: readHours };
+
+  // ── section + rule mutators (immutable) ───────────────────────────────────
+  const setSection = (i: number, patch: Partial<GuideSection>) => {
+    setSections((prev) => prev.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
+    touch();
+  };
+  const moveSection = (i: number, dir: -1 | 1) => {
+    setSections((prev) => {
+      const j = i + dir;
+      if (j < 0 || j >= prev.length) return prev;
+      const next = [...prev];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+    touch();
+  };
+  const removeSection = (i: number) => {
+    setSections((prev) => prev.filter((_, idx) => idx !== i));
+    touch();
+  };
+  const addSection = () => {
+    setSections((prev) => [...prev, { id: rid(), title: "قسم جديد", intro: "", channel: "all", rules: [] }]);
+    touch();
+  };
+  const setRule = (si: number, ri: number, patch: Partial<GuideRule>) => {
+    setSections((prev) => prev.map((s, idx) => (idx === si ? { ...s, rules: s.rules.map((r, j) => (j === ri ? { ...r, ...patch } : r)) } : s)));
+    touch();
+  };
+  const moveRule = (si: number, ri: number, dir: -1 | 1) => {
+    setSections((prev) =>
+      prev.map((s, idx) => {
+        if (idx !== si) return s;
+        const j = ri + dir;
+        if (j < 0 || j >= s.rules.length) return s;
+        const rules = [...s.rules];
+        [rules[ri], rules[j]] = [rules[j], rules[ri]];
+        return { ...s, rules };
+      }),
+    );
+    touch();
+  };
+  const removeRule = (si: number, ri: number) => {
+    setSections((prev) => prev.map((s, idx) => (idx === si ? { ...s, rules: s.rules.filter((_, j) => j !== ri) } : s)));
+    touch();
+  };
+  const addRule = (si: number) => {
+    setSections((prev) => prev.map((s, idx) => (idx === si ? { ...s, rules: [...s.rules, { id: rid(), text: "", type: "mandatory", enabled: true }] } : s)));
+    touch();
+  };
+
+  const save = () => {
+    start(async () => {
+      await saveMessageGuideAction(JSON.stringify({ intro, sections, enforceRead, readValidityHours: readHours }));
+      setDirty(false);
+    });
+  };
+  const restore = (v: number) => start(() => restoreMessageGuideVersionAction(v));
+
+  return (
+    <div className="space-y-4">
+      {/* ── Version / counts card ─────────────────────────────────────────── */}
+      <div className="rounded-2xl border bg-card p-5 sheen">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="text-xs text-muted-foreground">الإصدار المعتمد الآن</div>
+            <div className="text-3xl font-extrabold tracking-tight tabular-nums">الإصدار {initial.version}</div>
+            <div className="text-xs text-muted-foreground mt-0.5">
+              {initial.updatedBy ? <>آخر حفظ: <span dir="ltr">{initial.updatedBy}</span></> : "النسخة المدمجة في المنصة"}
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-2.5">
+            {(["mandatory", "forbidden", "recommended"] as RuleType[]).map((t) => (
+              <div key={t} className={cn("rounded-xl px-4 py-3 text-center ring-1", TYPE_META[t].tile)}>
+                <div className="text-2xl font-extrabold tabular-nums leading-none">{counts[t]}</div>
+                <div className="mt-1 text-[11px] font-semibold">{TYPE_META[t].label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+          هذا الدليل هو المرجع الوحيد لصياغة رسائل الحملات. أي محادثة Claude متصلة بالمنصة تقرؤه قبل إنشاء أي مسودة؛ وإنشاء/تعديل المسودة
+          مرفوض قبل قراءته. أي تعديل تحفظه يصل لـ Claude فوراً مع رقم إصدار جديد.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary"><span className="size-2 rounded-full bg-primary" />إلزامي: يُطبَّق دائماً</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 font-semibold text-sky-600 dark:text-sky-300"><span className="size-2 rounded-full bg-sky-500" />موصى به: إلا لسبب يُذكر</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 font-semibold text-red-600 dark:text-red-300"><span className="size-2 rounded-full bg-red-500" />ممنوع: لا يحدث أبداً</span>
+        </div>
+      </div>
+
+      {/* ── Intro ─────────────────────────────────────────────────────────── */}
+      <div className="rounded-2xl border bg-card p-4">
+        <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-primary" />المقدمة — ما يجب أن يعرفه Claude أولاً</div>
+        <Textarea value={intro} onChange={(e) => { setIntro(e.target.value); touch(); }} rows={3} dir="auto" className="text-xs" placeholder="تظهر في أعلى الدليل قبل القواعد." />
+      </div>
+
+      {/* ── Sections ──────────────────────────────────────────────────────── */}
+      {sections.map((sec, si) => (
+        <div key={sec.id} className="rounded-2xl border bg-card p-4">
+          <div className="flex items-start gap-2">
+            <span className="mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-sm font-bold text-primary tabular-nums">{si + 1}</span>
+            <div className="flex-1 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Input value={sec.title} onChange={(e) => setSection(si, { title: e.target.value })} className="h-9 flex-1 min-w-[12rem] font-semibold" placeholder="عنوان القسم" />
+                <Select value={sec.channel} onChange={(e) => setSection(si, { channel: e.target.value as GuideChannel })} className="h-9 w-32 text-xs">
+                  {CHANNELS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                </Select>
+                <div className="flex items-center gap-1">
+                  <IconBtn title="أعلى" onClick={() => moveSection(si, -1)} disabled={si === 0}><ChevronUp className="size-4" /></IconBtn>
+                  <IconBtn title="أسفل" onClick={() => moveSection(si, 1)} disabled={si === sections.length - 1}><ChevronDown className="size-4" /></IconBtn>
+                  <IconBtn title="حذف القسم" danger onClick={() => removeSection(si)}><Trash2 className="size-4" /></IconBtn>
+                </div>
+              </div>
+              <Input value={sec.intro ?? ""} onChange={(e) => setSection(si, { intro: e.target.value })} className="h-8 text-xs text-muted-foreground" placeholder="وصف قصير للقسم (اختياري)" />
+            </div>
+          </div>
+
+          <div className="mt-3 space-y-2 pr-9">
+            {sec.rules.map((rule, ri) => (
+              <div key={rule.id} className={cn("rounded-xl border border-r-4 bg-background/60 p-3", TYPE_META[rule.type].accent)}>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    {(["mandatory", "recommended", "forbidden"] as RuleType[]).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setRule(si, ri, { type: t })}
+                        className={cn(
+                          "rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all",
+                          rule.type === t ? TYPE_META[t].pill : "bg-muted text-muted-foreground hover:bg-muted/70",
+                        )}
+                      >
+                        {TYPE_META[t].label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setRule(si, ri, { enabled: !rule.enabled })}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-semibold transition-all",
+                        rule.enabled ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" : "bg-muted text-muted-foreground",
+                      )}
+                    >
+                      <span className={cn("inline-flex size-4 items-center justify-center rounded-full", rule.enabled ? "bg-emerald-500 text-white" : "border border-muted-foreground/40")}>
+                        {rule.enabled ? <Check className="size-3" /> : null}
+                      </span>
+                      {rule.enabled ? "مفعّلة" : "متوقّفة"}
+                    </button>
+                    <IconBtn title="أعلى" onClick={() => moveRule(si, ri, -1)} disabled={ri === 0}><ChevronUp className="size-4" /></IconBtn>
+                    <IconBtn title="أسفل" onClick={() => moveRule(si, ri, 1)} disabled={ri === sec.rules.length - 1}><ChevronDown className="size-4" /></IconBtn>
+                    <IconBtn title="حذف القاعدة" danger onClick={() => removeRule(si, ri)}><Trash2 className="size-4" /></IconBtn>
+                  </div>
+                </div>
+                <Textarea value={rule.text} onChange={(e) => setRule(si, ri, { text: e.target.value })} rows={2} dir="auto" className={cn("text-xs", !rule.enabled && "opacity-60")} placeholder="نصّ القاعدة…" />
+              </div>
+            ))}
+            <Button type="button" variant="ghost" size="sm" onClick={() => addRule(si)} className="text-primary"><Plus className="size-4" />إضافة قاعدة</Button>
+          </div>
+        </div>
+      ))}
+
+      <Button type="button" variant="secondary" onClick={addSection} className="w-full"><Plus className="size-4" />إضافة قسم جديد</Button>
+
+      {/* ── Enforcement ───────────────────────────────────────────────────── */}
+      <div className="rounded-2xl border bg-card p-4">
+        <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="size-4 text-primary" />الإلزام</div>
+        <label className="flex items-start gap-2.5 rounded-xl border bg-background/60 p-3 cursor-pointer">
+          <input type="checkbox" checked={enforceRead} onChange={(e) => { setEnforceRead(e.target.checked); touch(); }} className="mt-0.5 size-4 accent-[hsl(var(--primary))]" />
+          <span className="text-xs leading-relaxed">
+            <b>منع إنشاء أو تعديل أي مسودة عبر MCP قبل قراءة الإصدار الحالي من الدليل.</b>
+            <br />إن حاول Claude الإنشاء دون قراءته يُرفض الطلب برسالة تطلب قراءته أولاً. يُنصح بإبقائه مفعّلاً.
+          </span>
+        </label>
+        <label className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-semibold">صلاحية القراءة (بالساعات)</span>
+          <Input type="number" min={1} max={168} value={readHours} onChange={(e) => { setReadHours(Number(e.target.value) || 24); touch(); }} className="h-8 w-20" />
+          <span className="text-muted-foreground">بعدها يقرأ Claude الدليل من جديد. الافتراضي ٢٤، من ١ إلى ١٦٨.</span>
+        </label>
+      </div>
+
+      {/* ── Actions ───────────────────────────────────────────────────────── */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" onClick={save} disabled={pending || !dirty}><Save className="size-4" />{pending ? "جارٍ الحفظ…" : "حفظ وإصدار جديد"}</Button>
+
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button type="button" variant="secondary"><Eye className="size-4" />معاينة ما يقرؤه Claude</Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>معاينة ما يقرؤه Claude</DialogTitle>
+              <DialogDescription>النصّ المُجمّع من القواعد المفعّلة، كما تصل إلى Claude عبر <code className="font-mono">get_writing_guidelines</code>.</DialogDescription>
+            </DialogHeader>
+            <TabsLite
+              tabs={[
+                { key: "email", label: "البريد", content: <PreviewText text={compilePreview(previewGuide, "email")} /> },
+                { key: "whatsapp", label: "الواتساب", content: <PreviewText text={compilePreview(previewGuide, "whatsapp")} /> },
+              ]}
+            />
+          </DialogContent>
+        </Dialog>
+
+        {dirty ? <span className="text-[11px] text-amber-600 dark:text-amber-400">تغييرات غير محفوظة — المعاينة تعكسها، لكن Claude لا يراها حتى تحفظ.</span> : null}
+      </div>
+
+      {/* ── Version history ───────────────────────────────────────────────── */}
+      {initial.history.length ? (
+        <div className="rounded-2xl border bg-card p-4">
+          <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><History className="size-4 text-primary" />سجل الإصدارات</div>
+          <ul className="divide-y text-xs">
+            {initial.history.map((h) => (
+              <li key={h.version} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex size-6 items-center justify-center rounded-md bg-muted font-bold tabular-nums">{h.version}</span>
+                  <span className="text-muted-foreground">{new Date(h.savedAt).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" })}</span>
+                  {h.savedBy ? <span className="text-muted-foreground" dir="ltr">· {h.savedBy}</span> : null}
+                </div>
+                <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => restore(h.version)} className="text-primary"><RotateCcw className="size-3.5" />استرجاع</Button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[11px] text-muted-foreground">لا يُحذف أي إصدار. الاسترجاع يحفظ نسخة جديدة من محتوى الإصدار المختار.</p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function IconBtn({ children, title, onClick, disabled, danger }: { children: React.ReactNode; title: string; onClick: () => void; disabled?: boolean; danger?: boolean }) {
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      onClick={onClick}
+      disabled={disabled}
+      className={cn(
+        "inline-flex size-8 items-center justify-center rounded-lg border transition-all disabled:opacity-30 disabled:pointer-events-none",
+        danger ? "text-red-500 hover:bg-red-50 hover:border-red-300 dark:hover:bg-red-950/40" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function PreviewText({ text }: { text: string }) {
+  return (
+    <pre dir="auto" className="mt-2 max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-xl bg-muted/50 p-3 text-xs leading-relaxed">
+      {text || "لا توجد قواعد مفعّلة لهذه القناة بعد."}
+    </pre>
+  );
+}
