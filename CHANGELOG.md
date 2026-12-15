@@ -4,6 +4,16 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-15 — Link landing pages to campaigns (campaign UI)
+
+### Added
+- A **"صفحات الهبوط" card on the campaign** (Settings tab): lists landing pages linked to
+  that campaign with their public `/landing/<slug>` link, status and view count, an **attach**
+  picker (link an existing unlinked page) and **فكّ الربط** (detach), plus a shortcut to
+  create a new page. Backed by `listLandingByCampaign` / `listLinkableLandingPages` and
+  `setLandingCampaignAction`. Closes the loop so a campaign's outreach can point at its
+  landing page and track visits.
+
 ## 2026-12-15 — Executive briefing: rounds counter + per-round breakdown
 
 ### Added

@@ -32,6 +32,16 @@ export function getLandingPage(id: string) {
   return prisma.landingPage.findUnique({ where: { id }, include: { campaign: { select: { id: true, name: true } } } });
 }
 
+/** Landing pages attached to a campaign. */
+export function listLandingByCampaign(campaignId: string) {
+  return prisma.landingPage.findMany({ where: { campaignId }, orderBy: { updatedAt: "desc" } });
+}
+
+/** Landing pages not yet attached to any campaign (candidates to link). */
+export function listLinkableLandingPages() {
+  return prisma.landingPage.findMany({ where: { campaignId: null }, orderBy: { updatedAt: "desc" }, select: { id: true, title: true, slug: true, status: true } });
+}
+
 export function getPublishedBySlug(slug: string) {
   return prisma.landingPage.findFirst({ where: { slug, status: "published" } });
 }

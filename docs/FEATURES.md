@@ -189,8 +189,10 @@ create a draft, open its public link, publish/unpublish, or delete. The **public
 at `/landing/<slug>` renders without authentication — the stored HTML is sanitised
 (`sanitizeLandingHtml`: safe structural/text/media tags + `<style>` CSS; scripts, event
 handlers and `javascript:` URLs stripped), carries per-page SEO title/description, and
-counts views; drafts and unknown slugs return 404. Per-tenant isolation is a future
-(SaaS) phase — see [docs/future/SAAS.md](future/SAAS.md).
+counts views; drafts and unknown slugs return 404. Each **campaign** can **link** landing
+pages (Campaign → Settings → "صفحات الهبوط": attach/detach existing pages, see their public
+link and views), so outreach can point at a campaign's page and track its visits. Per-tenant
+isolation is a future (SaaS) phase — see [docs/future/SAAS.md](future/SAAS.md).
 
 ## Search — `/search` and the ⌘K command palette
 Global fuzzy navigation plus live server-side search across **companies, opportunities,

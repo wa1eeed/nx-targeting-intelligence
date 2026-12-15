@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock, PlayCircle, Paperclip, Route, Send, BarChart3, Trophy, Megaphone, SlidersHorizontal } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/stat-card";
@@ -28,6 +28,9 @@ import { TabsLite } from "@/components/ui/tabs-lite";
 import { isCampaignSendingPaused, countPendingJourney } from "@/lib/services/journey";
 import { getLatestBriefing, getRoundsSummary } from "@/lib/services/briefings";
 import { RoundsBreakdown } from "@/components/rounds-breakdown";
+import { listLandingByCampaign, listLinkableLandingPages } from "@/lib/services/landing-pages";
+import { CampaignLandingPages } from "./campaign-landing";
+import { Globe } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 import { PauseCircle } from "lucide-react";
 
@@ -44,12 +47,14 @@ function Spec({ label, value }: { label: string; value?: string | null }) {
 }
 
 export default async function CampaignDetail({ params }: { params: { id: string } }) {
-  const [c, metrics, signature, briefing, rounds] = await Promise.all([
+  const [c, metrics, signature, briefing, rounds, landingLinked, landingLinkable] = await Promise.all([
     getCampaignDetails(params.id),
     getCampaignMetrics(params.id),
     getEmailSignature(),
     getLatestBriefing(),
     getRoundsSummary({ campaignId: params.id }),
+    listLandingByCampaign(params.id),
+    listLinkableLandingPages(),
   ]);
   if (!c) notFound();
 
@@ -252,6 +257,16 @@ export default async function CampaignDetail({ params }: { params: { id: string 
         <span className="text-muted-foreground">المتابعة: <span className="text-foreground font-medium">{c.followupEnabled ? "مفعّلة" : "متوقفة"}</span></span>
         <Link href={`/campaigns/${c.id}/edit`} className="text-xs text-primary hover:underline mr-auto inline-flex items-center gap-1"><Pencil className="size-3.5" />تعديل الإعدادات</Link>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />صفحات الهبوط</CardTitle>
+          <CardDescription>اربط صفحة هبوط بهذه الحملة لإرفاق رابطها في المراسلات ورصد زياراتها.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <CampaignLandingPages campaignId={c.id} linked={landingLinked.map((p) => ({ id: p.id, title: p.title, slug: p.slug, status: p.status, views: p.views }))} linkable={landingLinkable} />
+        </CardContent>
+      </Card>
 
       {c.mode === "ResearchOnly" ? (
         <div className="rounded-lg border border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground leading-relaxed">

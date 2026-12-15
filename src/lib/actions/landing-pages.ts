@@ -25,3 +25,10 @@ export async function linkLandingCampaignAction(id: string, campaignId: string |
   await updateLandingPage(id, { campaignId }, "ui");
   revalidatePath("/landing-pages");
 }
+
+/** Attach/detach a landing page from the campaign side (revalidates that campaign). */
+export async function setLandingCampaignAction(pageId: string, campaignId: string | null, revalidateCampaignId?: string): Promise<void> {
+  await updateLandingPage(pageId, { campaignId }, "ui");
+  revalidatePath("/landing-pages");
+  if (revalidateCampaignId) revalidatePath(`/campaigns/${revalidateCampaignId}`);
+}
