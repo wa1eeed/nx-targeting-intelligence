@@ -4,6 +4,18 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-16 — Campaign "mission control" table (جهات الحملة)
+
+### Added
+- A unified **"جهات الحملة" table** at the top of the campaign Performance tab: one row per
+  company/opportunity showing **the company (→ profile), status, round, and the funnel —
+  مُرسل / فُتح / ردّ — plus the next scheduled send** (sequence label + time, or "موقوف" /
+  "مستحقّ الآن"). It answers "who was contacted, who's next, and the result" on one screen,
+  so you stop opening several pages to understand a campaign. Scrollable; counts in header.
+- Architecture decision (kept): **Companies = the accounts/data+contacts layer, Opportunities
+  = the CRM pipeline** — both kept, no separate CRM section; the fix for scattered context is
+  this campaign hub, not restructuring the entities.
+
 ## 2026-12-16 — Campaign fixes: round opens, scrollers, per-opportunity counters
 
 ### Fixed

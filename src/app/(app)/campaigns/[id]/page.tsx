@@ -31,7 +31,9 @@ import { RoundsBreakdown } from "@/components/rounds-breakdown";
 import { OpportunityContext } from "@/components/opportunity-context";
 import { listLandingByCampaign, listLinkableLandingPages } from "@/lib/services/landing-pages";
 import { CampaignLandingPages } from "./campaign-landing";
-import { Globe } from "lucide-react";
+import { getScheduledSends } from "@/lib/services/outreach-journey";
+import { CampaignContactsTable, type ContactRow } from "./contacts-table";
+import { Globe, Users } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 import { PauseCircle } from "lucide-react";
 
@@ -48,7 +50,7 @@ function Spec({ label, value }: { label: string; value?: string | null }) {
 }
 
 export default async function CampaignDetail({ params }: { params: { id: string } }) {
-  const [c, metrics, signature, briefing, rounds, landingLinked, landingLinkable, briefingBounds] = await Promise.all([
+  const [c, metrics, signature, briefing, rounds, landingLinked, landingLinkable, briefingBounds, scheduled] = await Promise.all([
     getCampaignDetails(params.id),
     getCampaignMetrics(params.id),
     getEmailSignature(),
@@ -57,8 +59,33 @@ export default async function CampaignDetail({ params }: { params: { id: string 
     listLandingByCampaign(params.id),
     listLinkableLandingPages(),
     getBriefingBounds(),
+    getScheduledSends({ campaignId: params.id }),
   ]);
   if (!c) notFound();
+
+  // Build the unified "campaign contacts" rows: one per opportunity — status, round and
+  // the funnel (sent/opened/replied) + the next scheduled send.
+  const nextByOpp = new Map<string, (typeof scheduled)[number]>();
+  for (const s of scheduled) {
+    const cur = nextByOpp.get(s.opportunityId);
+    if (!cur || new Date(s.dueAt).getTime() < new Date(cur.dueAt).getTime()) nextByOpp.set(s.opportunityId, s);
+  }
+  const contactRows: ContactRow[] = c.opportunities.map((o) => {
+    const em = ((o as any).emails as { status: string; direction: string }[] | undefined) ?? [];
+    const out = em.filter((e) => e.direction === "Outbound");
+    const nx = nextByOpp.get(o.id);
+    return {
+      opportunityId: o.id,
+      companyId: o.companyId ?? null,
+      companyName: o.company?.nameAr || o.company?.nameEn || "—",
+      status: o.status,
+      round: roundForDate(o.createdAt, briefingBounds),
+      sent: out.filter((e) => ["Sent", "Delivered", "Opened", "Clicked"].includes(e.status)).length,
+      opened: out.filter((e) => ["Opened", "Clicked"].includes(e.status)).length,
+      replied: em.filter((e) => e.direction === "Inbound").length,
+      next: nx ? { dueAt: nx.dueAt, seqLabel: nx.seqLabel, overdue: nx.overdue, paused: !!nx.stop } : null,
+    };
+  });
 
   const draftsPending = metrics.emailsByStatus
     .filter((e) => ["Draft", "Approved"].includes(e.status))
@@ -86,6 +113,19 @@ export default async function CampaignDetail({ params }: { params: { id: string 
           ) : (
             <p className="text-xs text-muted-foreground">لم يكتب Claude إحاطة بعد. البريك‑داون أعلاه يخصّ جولات هذه الحملة.</p>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Mission control: one row per company — status, funnel, next send */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Users className="size-4 text-primary" />جهات الحملة<span className="rounded-full bg-primary/10 px-2 text-xs font-bold text-primary tabular-nums">{c._count.opportunities}</span></CardTitle>
+          <CardDescription>مَن أُرسل له ومَن سيُرسل له ونتيجته — في شاشة واحدة.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="max-h-[32rem] overflow-y-auto pe-1">
+            <CampaignContactsTable rows={contactRows} />
+          </div>
         </CardContent>
       </Card>
 
