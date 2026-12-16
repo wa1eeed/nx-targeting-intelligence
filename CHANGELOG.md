@@ -4,6 +4,14 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-16 — Campaign contacts: mobile card view
+
+### Changed
+- The campaign "جهات الحملة" mission-control view is now **responsive**: a table on desktop,
+  and a **stack of clean cards on mobile** (company + status + round + a 3-up funnel
+  مُرسل/فُتح/ردّ + the next send) instead of a horizontal-scroll table — reads like an app
+  on a phone.
+
 ## 2026-12-16 — Campaign "mission control" table (جهات الحملة)
 
 ### Added

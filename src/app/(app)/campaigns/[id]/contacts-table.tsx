@@ -18,77 +18,97 @@ export type ContactRow = {
 /**
  * Campaign "mission control": one row per company/opportunity — status, round, and the
  * outreach funnel (sent / opened / replied) plus the next scheduled send — so the whole
- * campaign's "who was contacted, who's next, and the result" reads on one screen.
+ * campaign's "who was contacted, who's next, and the result" reads on one screen. A table
+ * on desktop, a stack of cards on mobile.
  */
 export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
   if (!rows.length) {
     return <p className="text-sm text-muted-foreground">لا جهات في هذه الحملة بعد.</p>;
   }
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[680px] border-collapse text-sm">
-        <thead>
-          <tr className="border-b text-[11px] font-medium text-muted-foreground">
-            <th className="py-2 pe-3 text-start">الشركة</th>
-            <th className="px-2 text-center">الحالة</th>
-            <th className="px-2 text-center">الجولة</th>
-            <th className="px-2 text-center"><span className="inline-flex items-center gap-1"><Send className="size-3" />مُرسل</span></th>
-            <th className="px-2 text-center"><span className="inline-flex items-center gap-1"><MailOpen className="size-3" />فُتح</span></th>
-            <th className="px-2 text-center"><span className="inline-flex items-center gap-1"><Reply className="size-3" />ردّ</span></th>
-            <th className="ps-2 text-start">الإرسال القادم</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y">
-          {rows.map((r) => (
-            <tr key={r.opportunityId} className="group transition-colors hover:bg-accent/40">
-              <td className="py-2.5 pe-3">
-                <div className="flex items-center gap-1.5">
-                  <Link
-                    href={r.companyId ? `/targeting/${r.companyId}` : `/opportunities/${r.opportunityId}`}
-                    className="truncate font-bold hover:text-primary hover:underline"
-                  >
-                    {r.companyName}
-                  </Link>
-                  <Link href={`/opportunities/${r.opportunityId}`} aria-label="الفرصة" className="text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-primary">
-                    <ArrowUpLeft className="size-3.5" />
-                  </Link>
-                </div>
-              </td>
-              <td className="px-2 text-center"><OpportunityStatusBadge status={r.status as any} /></td>
-              <td className="px-2 text-center text-xs tabular-nums text-muted-foreground">{r.round}</td>
-              <td className="px-2 text-center font-semibold tabular-nums">{r.sent}</td>
-              <td className={cn("px-2 text-center font-semibold tabular-nums", r.opened ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>{r.opened}</td>
-              <td className={cn("px-2 text-center font-semibold tabular-nums", r.replied ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>{r.replied}</td>
-              <td className="py-2 ps-2">
-                {r.next ? (
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium",
-                      r.next.paused
-                        ? "bg-muted text-muted-foreground"
-                        : r.next.overdue
-                          ? "bg-amber-500/12 text-amber-600 dark:text-amber-400"
-                          : "bg-primary/8 text-primary",
-                    )}
-                  >
-                    {r.next.paused ? <PauseCircle className="size-3" /> : <Clock className="size-3" />}
-                    {r.next.paused ? (
-                      "موقوف"
-                    ) : (
-                      <>
-                        {r.next.seqLabel ? `${r.next.seqLabel} · ` : ""}
-                        {r.next.overdue ? "مستحقّ الآن" : formatDateTime(r.next.dueAt)}
-                      </>
-                    )}
-                  </span>
-                ) : (
-                  <span className="text-xs text-muted-foreground">—</span>
-                )}
-              </td>
+    <>
+      {/* Desktop: table */}
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full min-w-[680px] border-collapse text-sm">
+          <thead>
+            <tr className="border-b text-[11px] font-medium text-muted-foreground">
+              <th className="py-2 pe-3 text-start">الشركة</th>
+              <th className="px-2 text-center">الحالة</th>
+              <th className="px-2 text-center">الجولة</th>
+              <th className="px-2 text-center"><span className="inline-flex items-center gap-1"><Send className="size-3" />مُرسل</span></th>
+              <th className="px-2 text-center"><span className="inline-flex items-center gap-1"><MailOpen className="size-3" />فُتح</span></th>
+              <th className="px-2 text-center"><span className="inline-flex items-center gap-1"><Reply className="size-3" />ردّ</span></th>
+              <th className="ps-2 text-start">الإرسال القادم</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y">
+            {rows.map((r) => (
+              <tr key={r.opportunityId} className="group transition-colors hover:bg-accent/40">
+                <td className="py-2.5 pe-3">
+                  <div className="flex items-center gap-1.5">
+                    <Link href={r.companyId ? `/targeting/${r.companyId}` : `/opportunities/${r.opportunityId}`} className="truncate font-bold hover:text-primary hover:underline">{r.companyName}</Link>
+                    <Link href={`/opportunities/${r.opportunityId}`} aria-label="الفرصة" className="text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-primary"><ArrowUpLeft className="size-3.5" /></Link>
+                  </div>
+                </td>
+                <td className="px-2 text-center"><OpportunityStatusBadge status={r.status as any} /></td>
+                <td className="px-2 text-center text-xs tabular-nums text-muted-foreground">{r.round}</td>
+                <td className="px-2 text-center font-semibold tabular-nums">{r.sent}</td>
+                <td className={cn("px-2 text-center font-semibold tabular-nums", r.opened ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>{r.opened}</td>
+                <td className={cn("px-2 text-center font-semibold tabular-nums", r.replied ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>{r.replied}</td>
+                <td className="py-2 ps-2"><NextSend next={r.next} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Mobile: cards */}
+      <div className="space-y-2.5 md:hidden">
+        {rows.map((r) => (
+          <div key={r.opportunityId} className="rounded-xl border bg-card/60 p-3">
+            <div className="flex items-start justify-between gap-2">
+              <Link href={r.companyId ? `/targeting/${r.companyId}` : `/opportunities/${r.opportunityId}`} className="truncate font-bold hover:text-primary hover:underline">{r.companyName}</Link>
+              <OpportunityStatusBadge status={r.status as any} />
+            </div>
+            <div className="mt-1 text-[11px] text-muted-foreground">الجولة {r.round}</div>
+            <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
+              <Metric icon={<Send className="size-3.5" />} label="مُرسل" value={r.sent} />
+              <Metric icon={<MailOpen className="size-3.5" />} label="فُتح" value={r.opened} tone={r.opened ? "amber" : undefined} />
+              <Metric icon={<Reply className="size-3.5" />} label="ردّ" value={r.replied} tone={r.replied ? "emerald" : undefined} />
+            </div>
+            <div className="mt-2.5 flex items-center justify-between gap-2 border-t pt-2.5">
+              <span className="text-[11px] text-muted-foreground">الإرسال القادم</span>
+              <NextSend next={r.next} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function Metric({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: number; tone?: "amber" | "emerald" }) {
+  return (
+    <div className="rounded-lg bg-muted/50 py-1.5">
+      <div className={cn("flex items-center justify-center gap-1 text-sm font-bold tabular-nums", tone === "amber" ? "text-amber-600 dark:text-amber-400" : tone === "emerald" ? "text-emerald-600 dark:text-emerald-400" : "")}>
+        <span className="text-muted-foreground">{icon}</span>{value}
+      </div>
+      <div className="text-[10px] text-muted-foreground">{label}</div>
     </div>
+  );
+}
+
+function NextSend({ next }: { next: ContactRow["next"] }) {
+  if (!next) return <span className="text-xs text-muted-foreground">—</span>;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium",
+        next.paused ? "bg-muted text-muted-foreground" : next.overdue ? "bg-amber-500/12 text-amber-600 dark:text-amber-400" : "bg-primary/8 text-primary",
+      )}
+    >
+      {next.paused ? <PauseCircle className="size-3" /> : <Clock className="size-3" />}
+      {next.paused ? "موقوف" : <>{next.seqLabel ? `${next.seqLabel} · ` : ""}{next.overdue ? "مستحقّ الآن" : formatDateTime(next.dueAt)}</>}
+    </span>
   );
 }
