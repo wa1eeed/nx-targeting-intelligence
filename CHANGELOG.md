@@ -4,6 +4,14 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-16 — Customer replies on the opportunity page
+
+### Added
+- A prominent **"ردود العميل" card** on the opportunity page: the customer's inbound
+  replies with their **content (sanitised), classification badge (مهتم / طلب إيقاف / رد آلي
+  / يحتاج مراجعة) and a one-click ردّ** — so you read and act on a reply where you manage the
+  opportunity, without opening the inbox. Completes the opportunity 360°.
+
 ## 2026-12-16 — Rounds breakdown shows only rounds with activity
 
 ### Fixed

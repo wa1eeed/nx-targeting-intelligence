@@ -28,6 +28,7 @@ import { formatDate, formatDateTime, timeAgo, formatMoney } from "@/lib/utils";
 import { getOpportunity } from "@/lib/services/opportunities";
 import { getBriefingBounds, roundForDate } from "@/lib/services/briefings";
 import { OpportunityContext } from "@/components/opportunity-context";
+import { OpportunityReplies } from "./replies";
 import { listCampaigns } from "@/lib/services/campaigns";
 import { getSettings, getEmailSignature } from "@/lib/services/settings";
 import { EditOpportunity, DeleteOpportunity, AddTask, AddNote, LogWhatsappContact, FollowupActions, QuickStatus, RecordDeal, RecordLoss } from "./opportunity-actions";
@@ -300,6 +301,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
+          <OpportunityReplies emails={o.emails as any} companyId={o.companyId} opportunityId={o.id} />
           {(() => {
             const outEmails = o.emails.filter((m) => m.direction === "Outbound").length;
             const waNum = o.company?.whatsapp || o.company?.mobile || o.company?.phone || "";
