@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { OpportunityStatusBadge } from "@/lib/labels";
 import { formatDateTime, timeAgo, cn } from "@/lib/utils";
 import { getInboxPage, getInboxClassCounts } from "@/lib/services/emails";
+import { getBriefingBounds, roundForDate } from "@/lib/services/briefings";
+import { OpportunityContext } from "@/components/opportunity-context";
 import { Pagination, parsePage } from "@/components/ui/pagination";
 import { REPLY_CLASS_LABEL } from "@/lib/reply-classify";
 import { toSafeEmailHtml } from "@/lib/sanitize-html";
@@ -40,9 +42,10 @@ const PAGE_SIZE = 25;
 export default async function InboxPage({ searchParams }: { searchParams: { class?: string; page?: string } }) {
   const active = FILTERS.some((f) => f.key === searchParams.class) ? searchParams.class! : "all";
   const page = parsePage(searchParams.page);
-  const [{ items: rows, total }, counts] = await Promise.all([
+  const [{ items: rows, total }, counts, briefingBounds] = await Promise.all([
     getInboxPage({ take: PAGE_SIZE, skip: (page - 1) * PAGE_SIZE, classification: active }),
     getInboxClassCounts(),
+    getBriefingBounds(),
   ]);
 
   return (
@@ -181,6 +184,14 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           {m.opportunity.campaign ? (
                             <div className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1"><Megaphone className="size-3" />{m.opportunity.campaign.name}</div>
                           ) : null}
+                          <div className="mt-1.5">
+                            <OpportunityContext
+                              compact
+                              createdAt={(m.opportunity as any).createdAt}
+                              round={roundForDate((m.opportunity as any).createdAt, briefingBounds)}
+                              source={(m.company as any)?.discoverySource || null}
+                            />
+                          </div>
                           {m.opportunity.nextAction ? (
                             <div className="text-[11px] text-primary mt-1 flex items-center gap-1"><Sparkles className="size-3" />{m.opportunity.nextAction}</div>
                           ) : null}

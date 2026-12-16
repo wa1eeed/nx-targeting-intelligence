@@ -4,6 +4,14 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-16 — Inbox: reply cards show the opportunity's 360° context
+
+### Changed
+- Each inbox reply now shows the **opportunity's context** (أُضيفت + الجولة + المصدر) in its
+  opportunity panel, next to the company, opportunity, campaign and the reply itself. When a
+  customer replies, you see at a glance which company it is, from which round it was added
+  and why — the smart-CRM view: reply + full context in one place.
+
 ## 2026-12-16 — Opportunities list: company-first unified cards
 
 ### Changed
