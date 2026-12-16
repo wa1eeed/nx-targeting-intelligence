@@ -4,6 +4,16 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-16 — Opportunities list: company-first unified cards
+
+### Changed
+- The opportunities list rows were **unified to lead with the company**, not the need:
+  a **bold company name linked straight to its profile**, the need + campaign as a
+  secondary line, and the **compact 360° context** (أُضيفت + الجولة + المصدر) on every row —
+  consistent with the message cards and the campaign's opportunity rows. Keeps the score
+  ring, outreach/follow-up badges, status/priority and value. Scanning the list now reads
+  "which company, from which round, why" at a glance.
+
 ## 2026-12-16 — Opportunity 360° context (added when / round / source / why)
 
 ### Added

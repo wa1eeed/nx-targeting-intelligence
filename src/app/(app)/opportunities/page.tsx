@@ -14,6 +14,8 @@ import { Pagination, parsePage } from "@/components/ui/pagination";
 const PAGE_SIZE = 50;
 import { listCampaigns } from "@/lib/services/campaigns";
 import { getCompany } from "@/lib/services/companies";
+import { getBriefingBounds, roundForDate } from "@/lib/services/briefings";
+import { OpportunityContext } from "@/components/opportunity-context";
 import { outreachTiming, followupRecommendation } from "@/lib/outreach";
 import { DeleteOpportunity } from "./[id]/opportunity-actions";
 
@@ -32,7 +34,7 @@ export default async function OpportunitiesPage({
   searchParams: { q?: string; status?: string; priority?: string; campaignId?: string; companyId?: string; followupDue?: string; sort?: string; page?: string };
 }) {
   const page = parsePage(searchParams.page);
-  const [{ items, total }, campaigns, company] = await Promise.all([
+  const [{ items, total }, campaigns, company, briefingBounds] = await Promise.all([
     listOpportunities({
       query: searchParams.q,
       status: searchParams.status,
@@ -46,6 +48,7 @@ export default async function OpportunitiesPage({
     }),
     listCampaigns(),
     searchParams.companyId ? getCompany(searchParams.companyId) : Promise.resolve(null),
+    getBriefingBounds(),
   ]);
 
   // Derived summary from the loaded rows.
@@ -173,32 +176,31 @@ export default async function OpportunitiesPage({
               </Link>
 
               <div className="min-w-0 flex-1">
-                <Link href={`/opportunities/${o.id}`} className="block">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{o.need}</span>
-                    <OutreachBadge company={o.company} emails={(o as any).emails} />
-                    {timing.awaitingReply ? (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/12 text-amber-600 dark:text-amber-400 px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ring-amber-500/20">
-                        بانتظار الرد · {timing.daysSince}ي
-                      </span>
-                    ) : null}
-                    {rec ? (
-                      <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${rec.tone === "cold" ? "bg-destructive/12 text-destructive ring-destructive/20" : rec.tone === "due" ? "bg-primary/10 text-primary ring-primary/15" : "bg-amber-500/12 text-amber-600 dark:text-amber-400 ring-amber-500/20"}`}>
-                        {rec.label}
-                      </span>
-                    ) : null}
-                  </div>
-                </Link>
-                <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
-                  <Building2 className="size-3 shrink-0 text-muted-foreground/70" />
+                <div className="flex items-center gap-2 flex-wrap">
                   {o.companyId ? (
-                    <Link href={`/targeting/${o.companyId}`} className="hover:text-primary hover:underline truncate">{o.company?.nameAr || o.company?.nameEn || "—"}</Link>
+                    <Link href={`/targeting/${o.companyId}`} className="text-sm font-bold truncate hover:text-primary hover:underline">{o.company?.nameAr || o.company?.nameEn || "—"}</Link>
                   ) : (
-                    <span className="truncate">{o.company?.nameAr || o.company?.nameEn || "—"}</span>
+                    <span className="text-sm font-bold truncate">{o.company?.nameAr || o.company?.nameEn || "—"}</span>
                   )}
-                  {o.campaign ? (
-                    <span className="inline-flex items-center gap-0.5 text-muted-foreground/70 truncate"><Megaphone className="size-3" />{o.campaign.name}</span>
+                  <OutreachBadge company={o.company} emails={(o as any).emails} />
+                  {timing.awaitingReply ? (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/12 text-amber-600 dark:text-amber-400 px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ring-amber-500/20">
+                      بانتظار الرد · {timing.daysSince}ي
+                    </span>
                   ) : null}
+                  {rec ? (
+                    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${rec.tone === "cold" ? "bg-destructive/12 text-destructive ring-destructive/20" : rec.tone === "due" ? "bg-primary/10 text-primary ring-primary/15" : "bg-amber-500/12 text-amber-600 dark:text-amber-400 ring-amber-500/20"}`}>
+                      {rec.label}
+                    </span>
+                  ) : null}
+                </div>
+                <Link href={`/opportunities/${o.id}`} className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground min-w-0 hover:text-foreground transition-colors">
+                  <Target className="size-3 shrink-0 text-muted-foreground/70" />
+                  <span className="truncate">{o.need}</span>
+                  {o.campaign ? <span className="inline-flex items-center gap-0.5 text-muted-foreground/70 truncate">· <Megaphone className="size-3" />{o.campaign.name}</span> : null}
+                </Link>
+                <div className="mt-1.5">
+                  <OpportunityContext compact createdAt={o.createdAt} round={roundForDate(o.createdAt, briefingBounds)} source={(o.company as any)?.discoverySource || null} />
                 </div>
                 {/* Mobile meta: the status + value the desktop cluster shows, so phone rows are complete */}
                 <div className="mt-2 flex items-center gap-2 sm:hidden">
