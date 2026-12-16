@@ -124,9 +124,7 @@ export default async function CampaignDetail({ params }: { params: { id: string 
           <CardDescription>مَن أُرسل له ومَن سيُرسل له ونتيجته — في شاشة واحدة.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="max-h-[32rem] overflow-y-auto pe-1">
-            <CampaignContactsTable rows={contactRows} />
-          </div>
+          <CampaignContactsTable rows={contactRows} />
         </CardContent>
       </Card>
 

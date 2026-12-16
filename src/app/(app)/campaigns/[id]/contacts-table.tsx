@@ -1,5 +1,8 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Send, MailOpen, Reply, ArrowUpLeft, Clock, PauseCircle, MailWarning } from "lucide-react";
+import { Send, MailOpen, Reply, ArrowUpLeft, Clock, PauseCircle, MailWarning, Search } from "lucide-react";
 import { OpportunityStatusBadge } from "@/lib/labels";
 import { formatDateTime, cn } from "@/lib/utils";
 
@@ -22,12 +25,78 @@ export type ContactRow = {
  * campaign's "who was contacted, who's next, and the result" reads on one screen. A table
  * on desktop, a stack of cards on mobile.
  */
+const FILTERS = [
+  { key: "all", label: "الكل" },
+  { key: "replied", label: "ردّوا" },
+  { key: "waiting", label: "بانتظار الرد" },
+  { key: "noemail", label: "بلا بريد" },
+] as const;
+
 export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
+  const [filter, setFilter] = useState<string>("all");
+  const [q, setQ] = useState("");
+
+  const counts = useMemo(
+    () => ({
+      all: rows.length,
+      replied: rows.filter((r) => r.replied > 0).length,
+      waiting: rows.filter((r) => r.sent > 0 && r.replied === 0).length,
+      noemail: rows.filter((r) => !r.hasEmail).length,
+    }),
+    [rows],
+  );
+  const filtered = useMemo(() => {
+    let out = rows;
+    if (filter === "replied") out = out.filter((r) => r.replied > 0);
+    else if (filter === "waiting") out = out.filter((r) => r.sent > 0 && r.replied === 0);
+    else if (filter === "noemail") out = out.filter((r) => !r.hasEmail);
+    const term = q.trim();
+    if (term) out = out.filter((r) => r.companyName.includes(term));
+    return out;
+  }, [rows, filter, q]);
+
   if (!rows.length) {
     return <p className="text-sm text-muted-foreground">لا جهات في هذه الحملة بعد.</p>;
   }
+
   return (
-    <>
+    <div>
+      {/* Filters + search */}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        {FILTERS.map((f) => {
+          const on = filter === f.key;
+          const n = (counts as Record<string, number>)[f.key];
+          return (
+            <button
+              key={f.key}
+              type="button"
+              onClick={() => setFilter(f.key)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors",
+                on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+              )}
+            >
+              {f.label}
+              <span className={cn("rounded-full px-1.5 text-[10px] tabular-nums", on ? "bg-white/20" : "bg-background")}>{n}</span>
+            </button>
+          );
+        })}
+        <div className="relative ms-auto">
+          <Search className="pointer-events-none absolute inset-y-0 end-2.5 my-auto size-3.5 text-muted-foreground" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="بحث باسم الشركة…"
+            className="h-8 w-44 rounded-lg border bg-background pe-7 ps-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        </div>
+      </div>
+
+      {!filtered.length ? (
+        <p className="py-4 text-center text-sm text-muted-foreground">لا نتائج لهذا الفلتر.</p>
+      ) : null}
+
+      <div className="max-h-[28rem] overflow-y-auto pe-1">
       {/* Desktop: table */}
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-[680px] border-collapse text-sm">
@@ -43,7 +112,7 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
             </tr>
           </thead>
           <tbody className="divide-y">
-            {rows.map((r) => (
+            {filtered.map((r) => (
               <tr key={r.opportunityId} className="group transition-colors hover:bg-accent/40">
                 <td className="py-2.5 pe-3">
                   <div className="flex items-center gap-1.5">
@@ -65,7 +134,7 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
 
       {/* Mobile: cards */}
       <div className="space-y-2.5 md:hidden">
-        {rows.map((r) => (
+        {filtered.map((r) => (
           <div key={r.opportunityId} className="rounded-xl border bg-card/60 p-3">
             <div className="flex items-start justify-between gap-2">
               <Link href={r.companyId ? `/targeting/${r.companyId}` : `/opportunities/${r.opportunityId}`} className="truncate font-bold hover:text-primary hover:underline">{r.companyName}</Link>
@@ -84,7 +153,8 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
           </div>
         ))}
       </div>
-    </>
+      </div>
+    </div>
   );
 }
 

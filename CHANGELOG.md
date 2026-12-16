@@ -4,6 +4,14 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-16 — Filters + search on the campaign contacts table
+
+### Added
+- The "جهات الحملة" mission-control table/cards now has quick **filter chips** (الكل · ردّوا ·
+  بانتظار الرد · بلا بريد) with live counts, plus a **search by company name** — so a campaign
+  with many contacts (e.g. 72) is instantly focusable on who replied, who's awaiting a reply,
+  or who's blocked with no email. The list area scrolls under a sticky filter bar.
+
 ## 2026-12-16 — "بلا بريد" flag on the campaign contacts table
 
 ### Added
