@@ -4,6 +4,22 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-16 — Campaign fixes: round opens, scrollers, per-opportunity counters
+
+### Fixed
+- **Rounds breakdown "opened" (and sent) now match the campaign funnel.** The per-round
+  counts required `sentAt` inside the round window, so any actually-sent/opened email with
+  a null `sentAt` (or one outside the windows) was dropped — showing 0 opens while the
+  funnel showed e.g. 12. Now "sent" is defined by status (Sent/Delivered/Opened/Clicked,
+  matching the funnel) and windowed by `sentAt` **or `createdAt`** as a fallback, so no
+  email is lost and the totals reconcile with the funnel.
+
+### Changed
+- The campaign's **"الفرص الناتجة" and "الشركات المرتبطة" lists now scroll** (max-height +
+  overflow) instead of running the page long, each with a **count badge** in its header.
+- Each opportunity row in a campaign shows **stacked message counters — مُرسل / قيد الإرسال**
+  (sent vs drafts+queued) — for a quick sense of outreach progress per opportunity.
+
 ## 2026-12-16 — Inbox: reply cards show the opportunity's 360° context
 
 ### Changed

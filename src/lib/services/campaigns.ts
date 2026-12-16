@@ -22,7 +22,7 @@ export async function getCampaignDetails(id: string) {
     include: {
       opportunities: {
         orderBy: [{ priority: "desc" }, { qualificationScore: "desc" }],
-        include: { company: true },
+        include: { company: true, emails: { select: { status: true, direction: true } } },
         take: 100,
       },
       companies: { take: 100, orderBy: { fitScore: "desc" } },

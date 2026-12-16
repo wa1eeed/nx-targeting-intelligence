@@ -48,6 +48,8 @@ export type RoundsSummary = { roundsCount: number; current: RoundStat; rounds: R
 
 const QUALIFIED_STATUSES = new Set(["Qualified", "Contacted", "Replied", "Meeting", "Quote", "Won"]);
 const OPENED_STATUSES = new Set(["Opened", "Clicked"]);
+// Email statuses that count as "actually sent" (matches the campaign funnel's sent cohort).
+const SENT_STATUSES = ["Sent", "Delivered", "Opened", "Clicked"];
 
 /** Sorted briefing timestamps — the boundaries between rounds. */
 export async function getBriefingBounds(): Promise<Date[]> {
@@ -72,8 +74,13 @@ export async function getRoundsSummary(opts?: { campaignId?: string; take?: numb
   const [briefings, opps, outbound, inbound] = await Promise.all([
     prisma.briefing.findMany({ orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
     prisma.opportunity.findMany({ where: scope, select: { createdAt: true, status: true } }),
-    prisma.emailMessage.findMany({ where: { ...scope, direction: "Outbound", sentAt: { not: null } }, select: { sentAt: true, status: true } }),
-    prisma.emailMessage.findMany({ where: { ...scope, direction: "Inbound" }, select: { receivedAt: true } }),
+    // "Sent" is defined by status (matches the campaign funnel), windowed by sentAt — or
+    // createdAt when a sent email has no sentAt — so no actually-sent/opened email is lost.
+    prisma.emailMessage.findMany({
+      where: { ...scope, direction: "Outbound", status: { in: SENT_STATUSES as any } },
+      select: { sentAt: true, createdAt: true, status: true },
+    }),
+    prisma.emailMessage.findMany({ where: { ...scope, direction: "Inbound" }, select: { receivedAt: true, createdAt: true } }),
   ]);
 
   const bounds = briefings.map((b) => b.createdAt);
@@ -82,8 +89,8 @@ export async function getRoundsSummary(opts?: { campaignId?: string; take?: numb
     const inWin = (d: Date | null | undefined) => d != null && (from == null || d > from) && (to == null || d <= to);
     let o = 0, q = 0, s = 0, op = 0, r = 0;
     for (const x of opps) if (inWin(x.createdAt)) { o++; if (QUALIFIED_STATUSES.has(x.status as string)) q++; }
-    for (const e of outbound) if (inWin(e.sentAt)) { s++; if (OPENED_STATUSES.has(e.status as string)) op++; }
-    for (const e of inbound) if (inWin(e.receivedAt)) r++;
+    for (const e of outbound) if (inWin(e.sentAt ?? e.createdAt)) { s++; if (OPENED_STATUSES.has(e.status as string)) op++; }
+    for (const e of inbound) if (inWin(e.receivedAt ?? e.createdAt)) r++;
     return { index, label, from, to, current, opps: o, qualified: q, sent: s, opened: op, replied: r };
   };
 

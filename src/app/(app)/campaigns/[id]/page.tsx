@@ -185,11 +185,15 @@ export default async function CampaignDetail({ params }: { params: { id: string 
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />الفرص الناتجة</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />الفرص الناتجة<span className="rounded-full bg-primary/10 px-2 text-xs font-bold text-primary tabular-nums">{c._count.opportunities}</span></CardTitle></CardHeader>
           <CardContent>
             {c.opportunities.length ? (
-              <div className="divide-y divide-border">
-                {c.opportunities.map((o) => (
+              <div className="max-h-[30rem] divide-y divide-border overflow-y-auto pe-1">
+                {c.opportunities.map((o) => {
+                  const oEmails = ((o as any).emails as { status: string; direction: string }[] | undefined) ?? [];
+                  const sentN = oEmails.filter((e) => e.direction === "Outbound" && ["Sent", "Delivered", "Opened", "Clicked"].includes(e.status)).length;
+                  const inflightN = oEmails.filter((e) => e.direction === "Outbound" && ["Draft", "Approved", "Queued"].includes(e.status)).length;
+                  return (
                   <Link key={o.id} href={`/opportunities/${o.id}`} className="flex items-center justify-between gap-3 py-3 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors">
                     <div className="min-w-0">
                       <div className="text-sm font-bold truncate">{o.company?.nameAr || o.company?.nameEn}</div>
@@ -203,13 +207,18 @@ export default async function CampaignDetail({ params }: { params: { id: string 
                         />
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <div className="hidden sm:flex flex-col items-end gap-0.5 text-[11px] leading-none">
+                        <span className="inline-flex items-center gap-1"><Send className="size-3 text-primary" /><b className="tabular-nums">{sentN}</b><span className="text-muted-foreground">مُرسل</span></span>
+                        <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400"><Clock className="size-3" /><b className="tabular-nums">{inflightN}</b><span className="text-muted-foreground">قيد الإرسال</span></span>
+                      </div>
                       <span className="text-xs text-muted-foreground tabular-nums">{o.qualificationScore}٪</span>
                       <PriorityBadge priority={o.priority} />
                       <OpportunityStatusBadge status={o.status} />
                     </div>
                   </Link>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <p className="text-sm text-muted-foreground leading-relaxed">
@@ -220,10 +229,10 @@ export default async function CampaignDetail({ params }: { params: { id: string 
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Building2 className="size-4 text-primary" />الشركات المرتبطة</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Building2 className="size-4 text-primary" />الشركات المرتبطة<span className="rounded-full bg-primary/10 px-2 text-xs font-bold text-primary tabular-nums">{c._count.companies}</span></CardTitle></CardHeader>
           <CardContent>
             {c.companies.length ? (
-              <div className="divide-y divide-border">
+              <div className="max-h-[30rem] divide-y divide-border overflow-y-auto pe-1">
                 {c.companies.map((co) => (
                   <Link key={co.id} href={`/targeting/${co.id}`} className="flex items-center justify-between gap-3 py-3 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors">
                     <div className="min-w-0">
