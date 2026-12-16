@@ -4,6 +4,17 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-16 — Opportunity 360° context (added when / round / source / why)
+
+### Added
+- A **"why this opportunity exists" context strip** on the opportunity page and a **compact
+  version on each opportunity row inside its campaign**: **when the company was added**
+  (date + relative), **which round** it came from (derived from briefing windows via new
+  `getBriefingBounds` / `roundForDate`), **the discovery source** (`company.discoverySource`
+  or first data source), the **evidence count**, and the **targeting rationale**
+  (`targetingReason`). Answers at a glance where a targeted company came from and why it was
+  selected — the holistic view the campaign/opportunity screens were missing.
+
 ## 2026-12-16 — Message cards lead with the company (+ profile link)
 
 ### Changed

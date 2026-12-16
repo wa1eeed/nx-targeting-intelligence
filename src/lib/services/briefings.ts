@@ -49,6 +49,22 @@ export type RoundsSummary = { roundsCount: number; current: RoundStat; rounds: R
 const QUALIFIED_STATUSES = new Set(["Qualified", "Contacted", "Replied", "Meeting", "Quote", "Won"]);
 const OPENED_STATUSES = new Set(["Opened", "Clicked"]);
 
+/** Sorted briefing timestamps — the boundaries between rounds. */
+export async function getBriefingBounds(): Promise<Date[]> {
+  const b = await prisma.briefing.findMany({ orderBy: { createdAt: "asc" }, select: { createdAt: true } });
+  return b.map((x) => x.createdAt);
+}
+
+/** The round number a date falls in: round N ends at bounds[N-1]; a date after the last
+ *  briefing is the current (open) round (bounds.length + 1). */
+export function roundForDate(date: Date | string, bounds: Date[]): number {
+  const t = new Date(date).getTime();
+  for (let i = 0; i < bounds.length; i++) {
+    if (t <= new Date(bounds[i]).getTime()) return i + 1;
+  }
+  return bounds.length + 1;
+}
+
 export async function getRoundsSummary(opts?: { campaignId?: string; take?: number }): Promise<RoundsSummary> {
   const take = opts?.take ?? 6;
   const scope = opts?.campaignId ? { campaignId: opts.campaignId } : {};

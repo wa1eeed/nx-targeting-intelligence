@@ -26,6 +26,8 @@ import { OpportunityStatusBadge, PriorityBadge, TaskStatusBadge, EmailStatusBadg
 import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime, timeAgo, formatMoney } from "@/lib/utils";
 import { getOpportunity } from "@/lib/services/opportunities";
+import { getBriefingBounds, roundForDate } from "@/lib/services/briefings";
+import { OpportunityContext } from "@/components/opportunity-context";
 import { listCampaigns } from "@/lib/services/campaigns";
 import { getSettings, getEmailSignature } from "@/lib/services/settings";
 import { EditOpportunity, DeleteOpportunity, AddTask, AddNote, LogWhatsappContact, FollowupActions, QuickStatus, RecordDeal, RecordLoss } from "./opportunity-actions";
@@ -65,16 +67,22 @@ function Detail({ label, value }: { label: string; value?: string | null }) {
 }
 
 export default async function OpportunityDetail({ params }: { params: { id: string } }) {
-  const [o, campaigns, settings, signature] = await Promise.all([
+  const [o, campaigns, settings, signature, briefingBounds] = await Promise.all([
     getOpportunity(params.id),
     listCampaigns(),
     getSettings(),
     getEmailSignature(),
+    getBriefingBounds(),
   ]);
   if (!o) notFound();
   const offerings = (Array.isArray(settings.offerings) ? (settings.offerings as any[]) : []).map((x) => x?.name).filter(Boolean) as string[];
 
   const evidence = Array.isArray(o.evidence) ? (o.evidence as any[]) : [];
+  const addedRound = roundForDate(o.createdAt, briefingBounds);
+  const discoverySource =
+    (o.company as any)?.discoverySource ||
+    (Array.isArray((o.company as any)?.dataSources) ? (o.company as any).dataSources[0]?.label : null) ||
+    null;
 
   // Build a richer merged timeline: activities + correspondence + per-email
   // engagement milestones (delivered / opened / clicked / bounced / complained),
@@ -145,6 +153,15 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           </Link>
         ) : null}
       </div>
+
+      {/* Why this opportunity exists — added when / round / source / rationale */}
+      <OpportunityContext
+        createdAt={o.createdAt}
+        round={addedRound}
+        source={discoverySource}
+        targetingReason={o.targetingReason}
+        evidenceCount={evidence.length}
+      />
 
       {/* Quick status changer + record deal + outreach stop/resume */}
       <div className="flex items-center gap-2 flex-wrap mb-6">

@@ -26,8 +26,9 @@ import { EmailJourneyPanel } from "@/components/outreach/email-journey-panel";
 import { JourneyAnalytics } from "@/components/outreach/journey-analytics";
 import { TabsLite } from "@/components/ui/tabs-lite";
 import { isCampaignSendingPaused, countPendingJourney } from "@/lib/services/journey";
-import { getLatestBriefing, getRoundsSummary } from "@/lib/services/briefings";
+import { getLatestBriefing, getRoundsSummary, getBriefingBounds, roundForDate } from "@/lib/services/briefings";
 import { RoundsBreakdown } from "@/components/rounds-breakdown";
+import { OpportunityContext } from "@/components/opportunity-context";
 import { listLandingByCampaign, listLinkableLandingPages } from "@/lib/services/landing-pages";
 import { CampaignLandingPages } from "./campaign-landing";
 import { Globe } from "lucide-react";
@@ -47,7 +48,7 @@ function Spec({ label, value }: { label: string; value?: string | null }) {
 }
 
 export default async function CampaignDetail({ params }: { params: { id: string } }) {
-  const [c, metrics, signature, briefing, rounds, landingLinked, landingLinkable] = await Promise.all([
+  const [c, metrics, signature, briefing, rounds, landingLinked, landingLinkable, briefingBounds] = await Promise.all([
     getCampaignDetails(params.id),
     getCampaignMetrics(params.id),
     getEmailSignature(),
@@ -55,6 +56,7 @@ export default async function CampaignDetail({ params }: { params: { id: string 
     getRoundsSummary({ campaignId: params.id }),
     listLandingByCampaign(params.id),
     listLinkableLandingPages(),
+    getBriefingBounds(),
   ]);
   if (!c) notFound();
 
@@ -190,8 +192,16 @@ export default async function CampaignDetail({ params }: { params: { id: string 
                 {c.opportunities.map((o) => (
                   <Link key={o.id} href={`/opportunities/${o.id}`} className="flex items-center justify-between gap-3 py-3 -mx-2 px-2 rounded-lg hover:bg-accent transition-colors">
                     <div className="min-w-0">
-                      <div className="text-sm font-medium truncate">{o.company?.nameAr || o.company?.nameEn}</div>
+                      <div className="text-sm font-bold truncate">{o.company?.nameAr || o.company?.nameEn}</div>
                       <div className="text-xs text-muted-foreground truncate">{o.need}</div>
+                      <div className="mt-1">
+                        <OpportunityContext
+                          compact
+                          createdAt={o.createdAt}
+                          round={roundForDate(o.createdAt, briefingBounds)}
+                          source={(o.company as any)?.discoverySource || null}
+                        />
+                      </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="text-xs text-muted-foreground tabular-nums">{o.qualificationScore}٪</span>
