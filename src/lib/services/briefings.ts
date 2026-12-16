@@ -100,5 +100,10 @@ export async function getRoundsSummary(opts?: { campaignId?: string; take?: numb
   }
   const current = statFor(bounds.length ? bounds[bounds.length - 1] : null, null, bounds.length + 1, "الجولة الحالية", true);
 
-  return { roundsCount: briefings.length, current, rounds: rounds.reverse().slice(0, take) };
+  // Show only rounds that actually had activity for this scope. Briefings are global, so a
+  // campaign may have run in a few older rounds while the most recent (global) rounds are
+  // empty for it — showing those as all-zeros reads as a bug and hides the real numbers. The
+  // round labels keep their true numbers; roundsCount reflects rounds-with-activity.
+  const active = rounds.filter((r) => r.opps || r.sent || r.opened || r.replied);
+  return { roundsCount: active.length, current, rounds: active.reverse().slice(0, take) };
 }

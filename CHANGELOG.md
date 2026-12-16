@@ -4,6 +4,16 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-16 — Rounds breakdown shows only rounds with activity
+
+### Fixed
+- **Campaign rounds breakdown no longer reads as all-zeros.** Briefings (= rounds) are
+  global, so a campaign that ran in older rounds would show 0s in the most recent rounds
+  while the funnel showed the real totals (the live IBP campaign ran in round 13 of 27).
+  The breakdown now lists only **rounds that actually had activity** for the scope (labels
+  keep their true round numbers), and the "جولة مكتملة" counter reflects rounds-with-activity
+  — so the numbers reconcile with the funnel and the mission-control table.
+
 ## 2026-12-16 — Campaign contacts: mobile card view
 
 ### Changed
