@@ -4,6 +4,14 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-16 — "بلا بريد" flag on the campaign contacts table
+
+### Added
+- The "جهات الحملة" table/cards now flag opportunities whose company has **no email** with a
+  **"بلا بريد"** badge in the next-send column — so you immediately see which contacts are
+  stuck pending data enrichment before any automated email can go out (addressing the
+  incomplete-profiles pain).
+
 ## 2026-12-16 — Customer replies on the opportunity page
 
 ### Added

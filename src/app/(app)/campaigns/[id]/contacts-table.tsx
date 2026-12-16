@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Send, MailOpen, Reply, ArrowUpLeft, Clock, PauseCircle } from "lucide-react";
+import { Send, MailOpen, Reply, ArrowUpLeft, Clock, PauseCircle, MailWarning } from "lucide-react";
 import { OpportunityStatusBadge } from "@/lib/labels";
 import { formatDateTime, cn } from "@/lib/utils";
 
@@ -12,6 +12,7 @@ export type ContactRow = {
   sent: number;
   opened: number;
   replied: number;
+  hasEmail: boolean;
   next: { dueAt: Date | string; seqLabel: string | null; overdue: boolean; paused: boolean } | null;
 };
 
@@ -55,7 +56,7 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
                 <td className="px-2 text-center font-semibold tabular-nums">{r.sent}</td>
                 <td className={cn("px-2 text-center font-semibold tabular-nums", r.opened ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>{r.opened}</td>
                 <td className={cn("px-2 text-center font-semibold tabular-nums", r.replied ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>{r.replied}</td>
-                <td className="py-2 ps-2"><NextSend next={r.next} /></td>
+                <td className="py-2 ps-2"><NextSend next={r.next} hasEmail={r.hasEmail} /></td>
               </tr>
             ))}
           </tbody>
@@ -78,7 +79,7 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
             </div>
             <div className="mt-2.5 flex items-center justify-between gap-2 border-t pt-2.5">
               <span className="text-[11px] text-muted-foreground">الإرسال القادم</span>
-              <NextSend next={r.next} />
+              <NextSend next={r.next} hasEmail={r.hasEmail} />
             </div>
           </div>
         ))}
@@ -98,7 +99,14 @@ function Metric({ icon, label, value, tone }: { icon: React.ReactNode; label: st
   );
 }
 
-function NextSend({ next }: { next: ContactRow["next"] }) {
+function NextSend({ next, hasEmail }: { next: ContactRow["next"]; hasEmail: boolean }) {
+  if (!next && !hasEmail) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/12 px-2 py-1 text-[11px] font-medium text-amber-600 dark:text-amber-400" title="لا بريد لهذه الشركة — يحتاج إثراء قبل الإرسال الآلي">
+        <MailWarning className="size-3" />بلا بريد
+      </span>
+    );
+  }
   if (!next) return <span className="text-xs text-muted-foreground">—</span>;
   return (
     <span

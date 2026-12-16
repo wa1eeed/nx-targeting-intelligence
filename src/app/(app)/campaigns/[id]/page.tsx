@@ -83,6 +83,7 @@ export default async function CampaignDetail({ params }: { params: { id: string 
       sent: out.filter((e) => ["Sent", "Delivered", "Opened", "Clicked"].includes(e.status)).length,
       opened: out.filter((e) => ["Opened", "Clicked"].includes(e.status)).length,
       replied: em.filter((e) => e.direction === "Inbound").length,
+      hasEmail: !!((o.company as any)?.email || (o.company as any)?.salesEmail || (o.company as any)?.procurementEmail || (o.company as any)?.adminEmail),
       next: nx ? { dueAt: nx.dueAt, seqLabel: nx.seqLabel, overdue: nx.overdue, paused: !!nx.stop } : null,
     };
   });
