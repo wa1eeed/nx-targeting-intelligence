@@ -4,6 +4,17 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-16 — Message cards lead with the company (+ profile link)
+
+### Changed
+- Message cards (review queue + scheduled automated sends) were **redesigned to lead with
+  the company**, not the subject: a company avatar + the **bold company name linked straight
+  to its profile** (`/targeting/<id>`), the subject as a secondary line, and clear quick
+  links — **«بروفايل الشركة» · «الفرصة» · «الحملة»** — via a shared `CompanyCardHead`. Opening
+  the company profile from a message card is now a first-class, obvious action. Scheduled
+  cards keep their countdown + "الرسالة N من M" + "أُرسل سابقاً لهذا العميل". (`ScheduledSend`
+  now carries `companyId`.)
+
 ## 2026-12-15 — Landing pages: branded starter template
 
 ### Added

@@ -23,6 +23,7 @@ export type ScheduledSend = {
   media: MediaItem[];
   attachments: AttachmentItem[];
   company: string | null;
+  companyId: string | null;
   opportunityId: string;
   need: string;
   campaign: string | null;
@@ -104,6 +105,7 @@ function resolveScheduledSend(
     media: assets.media,
     attachments: assets.attachments,
     company: companyName,
+    companyId: opp?.companyId ?? null,
     opportunityId: a.opportunityId,
     need: opp?.need || "—",
     campaign: opp?.campaign?.name ?? null,

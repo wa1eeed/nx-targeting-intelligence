@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Zap, FileEdit, MousePointerClick, MailOpen, PlayCircle, Send } from "lucide-react";
+import { CompanyCardHead } from "@/components/ui/company-card-head";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/page-header";
 import { CountdownBlock } from "@/components/ui/countdown-block";
@@ -50,8 +50,6 @@ export function ScheduledSends({
         const trg = triggeredByLabel(s.triggeredBy);
         const ctx = { company: s.company, need: s.need };
         const subject = applyMergeTags(s.subject, ctx);
-        const Title = showLink ? Link : "div";
-        const titleProps = showLink ? ({ href: `/opportunities/${s.opportunityId}` } as any) : {};
         return (
           <div
             key={s.id}
@@ -65,34 +63,33 @@ export function ScheduledSends({
             />
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <Title
-                  {...titleProps}
-                  className={`text-sm font-semibold truncate ${showLink ? "hover:text-primary transition-colors" : ""}`}
-                >
-                  {subject}
-                </Title>
+              <div className="flex items-start justify-between gap-2">
+                <CompanyCardHead
+                  companyId={s.companyId}
+                  name={s.company || s.need}
+                  subtitle={subject}
+                  opportunityId={showLink ? s.opportunityId : null}
+                  campaignId={showCampaign ? s.campaignId : null}
+                  campaignName={s.campaign}
+                  accent={s.overdue ? "amber" : "primary"}
+                />
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                    s.action === "auto_send"
-                      ? "bg-primary/12 text-primary"
-                      : "bg-amber-500/12 text-amber-600 dark:text-amber-400"
+                  className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    s.action === "auto_send" ? "bg-primary/12 text-primary" : "bg-amber-500/12 text-amber-600 dark:text-amber-400"
                   }`}
                 >
                   {s.action === "auto_send" ? <Zap className="size-3" /> : <FileEdit className="size-3" />}
                   {s.action === "auto_send" ? "إرسال آلي" : "للمراجعة"}
                 </span>
               </div>
-              <div className="mt-1 flex items-center gap-2 flex-wrap text-[11px] text-muted-foreground">
-                <span className="truncate">{s.company || s.need}</span>
-                {showCampaign && s.campaign ? <span>· {s.campaign}</span> : null}
-                {trg ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5">
+              {trg ? (
+                <div className="mt-1.5">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
                     <Trigger className="size-3" />
                     {trg}
                   </span>
-                ) : null}
-              </div>
+                </div>
+              ) : null}
               <div className="mt-2 max-w-[22rem]">
                 <CountdownBlock
                   dueAt={s.dueAt}

@@ -6,6 +6,7 @@ import { PageHeader, EmptyState } from "@/components/page-header";
 import { EmailStatusBadge, deliveryEventLabel } from "@/lib/labels";
 import { Timestamp } from "@/components/ui/timestamp";
 import { EmailPipeline } from "@/components/ui/email-pipeline";
+import { CompanyCardHead } from "@/components/ui/company-card-head";
 import { formatDateTime, timeAgo } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
 import { renderEmailHtml, effectiveEmailAssets, getSendingHealth } from "@/lib/services/emails";
@@ -228,19 +229,16 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                     return (
                       <div key={e.id} className="animate-in rounded-xl border border-border/60 bg-card/40 p-3 hover:border-border transition-colors">
                         <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="text-sm font-semibold">{subject}</div>
-                            <div className="text-[11px] text-muted-foreground flex items-center gap-1" dir="ltr"><span>{e.toEmail}</span><span>·</span><Timestamp value={e.createdAt} /><span>·</span><span>{e.language === "en" ? "EN" : "عربي"}</span></div>
-                            {e.company ? (
-                              <div className="text-[11px] text-muted-foreground">
-                                {e.opportunityId ? (
-                                  <Link href={`/opportunities/${e.opportunityId}`} className="hover:text-primary hover:underline">{e.company.nameAr || e.company.nameEn}</Link>
-                                ) : e.companyId ? (
-                                  <Link href={`/targeting/${e.companyId}`} className="hover:text-primary hover:underline">{e.company.nameAr || e.company.nameEn}</Link>
-                                ) : (e.company.nameAr || e.company.nameEn)}
-                                {e.campaign ? <> · <Link href={`/campaigns/${e.campaignId}`} className="hover:text-primary hover:underline">{e.campaign.name}</Link></> : ""}
-                              </div>
-                            ) : null}
+                          <div className="min-w-0 flex-1">
+                            <CompanyCardHead
+                              companyId={e.companyId}
+                              name={e.company ? e.company.nameAr || e.company.nameEn : e.toEmail}
+                              subtitle={subject}
+                              opportunityId={e.opportunityId}
+                              campaignId={e.campaignId}
+                              campaignName={e.campaign?.name}
+                            />
+                            <div className="mt-1.5 flex items-center gap-1 text-[11px] text-muted-foreground" dir="ltr"><span className="truncate">{e.toEmail}</span><span>·</span><Timestamp value={e.createdAt} /><span>·</span><span>{e.language === "en" ? "EN" : "عربي"}</span></div>
                           </div>
                           <div className="flex flex-col items-end gap-2 shrink-0">
                             <EmailStatusBadge status={e.status} />
