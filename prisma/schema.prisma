@@ -468,6 +468,14 @@ model EmailMessage {
   journeyStepId   String?
 
   status         EmailStatus @default(Draft)
+  // Send gate (campaign-gates): false = template placeholder whose real content
+  // was never generated. Such a message can never be approved or sent, even
+  // after the campaign resumes. Set at write time (placeholder detection /
+  // explicit flag); read at send time — never re-derived from body text there.
+  contentGenerated Boolean   @default(true)
+  // Why the last send attempt was held by a gate (content_not_generated,
+  // suppressed, campaign_paused, …). Null once sent / never attempted.
+  sendHoldReason String?
   providerMessageId String?  @unique
   idempotencyKey String?   @unique
   approvedAt     DateTime?

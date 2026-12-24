@@ -207,6 +207,10 @@ export async function evaluateEventTrigger(opts: {
     include: { company: true, campaign: true },
   });
   if (!opp || opp.journeyStatus !== "active" || !opp.campaign) return;
+  // Stop gate: an open/click on a stopped campaign schedules and sends
+  // nothing. (Previously this path executed steps without the pause check
+  // that runJourneyStep already had.)
+  if (isCampaignSendingPaused(opp.campaign)) return;
   if (["Won", "Lost"].includes(opp.status)) return;
   const journey = parseJourney(opp.campaign.journey);
   if (!journey.enabled || !journey.steps?.length) return;
@@ -307,6 +311,8 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
   const now = Date.now();
   const out: JourneyDueItem[] = [];
   for (const opp of opps) {
+    // Stopped campaigns surface no due follow-up work.
+    if (isCampaignSendingPaused((opp as any).campaign)) continue;
     const journey = parseJourney((opp as any).campaign?.journey);
     if (!journey.enabled || !journey.steps?.length) continue;
 
@@ -344,11 +350,21 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
 
 /** Pending scheduled (delayed) journey actions, for display / MCP. */
 export async function getScheduledJourneyActions() {
-  return prisma.journeyAction.findMany({
+  const actions = await prisma.journeyAction.findMany({
     where: { status: "pending" },
     orderBy: { dueAt: "asc" },
     take: 200,
   });
+  // "What the engine sends next" must not list stopped campaigns: their
+  // actions stay pending in the DB but the engine skips them until resume.
+  const campaignIds = [...new Set(actions.map((a: { campaignId: string | null }) => a.campaignId).filter(Boolean))] as string[];
+  if (!campaignIds.length) return actions;
+  const campaigns = await prisma.campaign.findMany({
+    where: { id: { in: campaignIds } },
+    select: { id: true, status: true, sendingPaused: true },
+  });
+  const paused = new Set(campaigns.filter((c: { status: string; sendingPaused: boolean }) => isCampaignSendingPaused(c)).map((c: { id: string }) => c.id));
+  return actions.filter((a: { campaignId: string | null }) => !a.campaignId || !paused.has(a.campaignId));
 }
 
 /** Execute a specific due step now (used by the re-target UI / MCP). */

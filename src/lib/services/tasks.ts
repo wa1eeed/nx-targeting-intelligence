@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { randomUUID } from "crypto";
 import type { OperationSource, Prisma, TaskType } from "@prisma/client";
+import { assertCampaignNotStopped } from "./campaign-gates";
 
 const CLAIM_TTL_MS = 15 * 60 * 1000; // 15 min lease
 
@@ -12,6 +13,12 @@ export async function createTask(input: {
   opportunityId?: string | null;
   createdBy?: OperationSource;
 }) {
+  // Stop gate: no research/follow-up work queued for a stopped campaign
+  // (system journey tasks included — the engine skips stopped campaigns).
+  if (input.campaignId) {
+    const campaign = await prisma.campaign.findUnique({ where: { id: input.campaignId }, select: { status: true } });
+    assertCampaignNotStopped(campaign?.status);
+  }
   return prisma.task.create({
     data: {
       instructions: input.instructions,

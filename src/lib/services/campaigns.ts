@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
+import { logOperation } from "./logger";
 
 export async function getActiveCampaigns() {
   return prisma.campaign.findMany({
@@ -146,6 +147,7 @@ export async function upsertCampaign(input: Record<string, unknown> & { id?: str
 }
 
 export async function setCampaignStatus(id: string, status: string, by?: string) {
+  const before = await prisma.campaign.findUnique({ where: { id }, select: { status: true, name: true } });
   const data: Record<string, unknown> = { status: status as any };
   if (status === "Paused" || status === "Archived") {
     data.pausedAt = new Date();
@@ -156,7 +158,25 @@ export async function setCampaignStatus(id: string, status: string, by?: string)
     data.pausedAt = null;
     data.pausedBy = null;
   }
-  return prisma.campaign.update({ where: { id }, data });
+  const campaign = await prisma.campaign.update({ where: { id }, data });
+  // Audit every stop/resume; on resume record the queue composition so it is
+  // provable that templates/suppressed were held, not burst-sent (gate C).
+  let queue: Record<string, number> | undefined;
+  if (status === "Active" && before && before.status !== "Active") {
+    const [generatedApproved, templates, drafts] = await Promise.all([
+      prisma.emailMessage.count({ where: { campaignId: id, direction: "Outbound", status: "Approved", contentGenerated: true } }),
+      prisma.emailMessage.count({ where: { campaignId: id, direction: "Outbound", status: { in: ["Draft", "Approved"] }, contentGenerated: false } }),
+      prisma.emailMessage.count({ where: { campaignId: id, direction: "Outbound", status: "Draft", contentGenerated: true } }),
+    ]);
+    queue = { generatedApproved, templatesHeld: templates, draftsAwaitingApproval: drafts };
+  }
+  await logOperation({
+    tool: "campaign.status",
+    source: "system",
+    summary: `حملة «${before?.name ?? id}»: ${before?.status ?? "?"} ← ${status}${by ? ` بواسطة ${by}` : ""}`,
+    detail: { campaignId: id, from: before?.status, to: status, by: by ?? null, ...(queue ? { resumeQueue: queue } : {}) },
+  });
+  return campaign;
 }
 
 /** Set the campaign's default media/attachments (inherited by its drafts). */
