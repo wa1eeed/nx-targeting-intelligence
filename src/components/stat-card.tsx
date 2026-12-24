@@ -47,7 +47,7 @@ export function StatCard({
         ) : null}
       </div>
       <div className={cn("relative mt-3 text-3xl font-extrabold tabular-nums tracking-tight", t.num)}>{value}</div>
-      {hint ? <div className="relative mt-1 text-[11px] text-muted-foreground">{hint}</div> : null}
+      {hint ? <div className="relative mt-1 text-xs text-muted-foreground">{hint}</div> : null}
     </div>
   );
   return href ? (

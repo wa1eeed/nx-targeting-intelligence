@@ -134,7 +134,7 @@ export default async function SettingsPage() {
                 <circle cx="18" cy="18" r="15.5" fill="none" stroke="hsl(0 0% 100% / 0.25)" strokeWidth="4" />
                 <circle cx="18" cy="18" r="15.5" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${(pct / 100) * 97.4} 97.4`} />
               </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-[11px] font-extrabold tabular-nums">{pct}%</span>
+              <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold tabular-nums">{pct}%</span>
             </div>
             <div className="text-[12px] leading-tight">
               <div className="font-bold">اكتمال الإعداد</div>
@@ -164,7 +164,7 @@ export default async function SettingsPage() {
                     {checklist.map((i, idx) => {
                       const content = (
                         <div className="flex items-center gap-2.5 text-sm">
-                          {i.done ? <CheckCircle2 className="size-4 text-emerald-500 shrink-0" /> : <Circle className="size-4 text-muted-foreground/50 shrink-0" />}
+                          {i.done ? <CheckCircle2 className="size-4 text-emerald-500 shrink-0" /> : <Circle className="size-4 text-muted-foreground shrink-0" />}
                           <span className={i.done ? "text-muted-foreground line-through" : ""}>{i.label}</span>
                           {!i.done && i.href ? <span className="text-xs text-primary mr-auto">إعداد ←</span> : null}
                         </div>
@@ -199,16 +199,16 @@ export default async function SettingsPage() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-semibold truncate">{it.name}</div>
-                          <div className="text-[11px] text-muted-foreground truncate">{it.detail}</div>
+                          <div className="text-xs text-muted-foreground truncate">{it.detail}</div>
                         </div>
                         <Badge variant={it.badge.v}>{it.badge.t}</Badge>
-                        {it.href ? <ArrowLeft className="size-4 text-muted-foreground/40 shrink-0" /> : null}
+                        {it.href ? <ArrowLeft className="size-4 text-muted-foreground shrink-0" /> : null}
                       </div>
                     );
                     return it.href ? <Link key={it.name} href={it.href} className="block">{body}</Link> : <div key={it.name}>{body}</div>;
                   })}
                 </div>
-                <p className="mt-3 text-[11px] text-muted-foreground leading-relaxed border-t border-border/60 pt-3">
+                <p className="mt-3 text-xs text-muted-foreground leading-relaxed border-t border-border/60 pt-3">
                   كل قناة تربطها هنا تخصّ حسابك. عند تحويل المنصة إلى خدمة متعددة المستخدمين، سيربط كل مشترِك قنواته بشكل مستقل ومعزول.
                 </p>
               </CardContent>
@@ -278,12 +278,12 @@ export default async function SettingsPage() {
                     <div className="space-y-1">
                       <label className="text-xs text-muted-foreground">عنوان المُرسِل (From)</label>
                       <Input name="from" defaultValue={rs.from ?? ""} dir="ltr" placeholder="NX <sales@nx.sa>" disabled={!!env.resendFrom} className="text-xs" />
-                      {env.resendFrom ? <p className="text-[11px] text-muted-foreground">مضبوط من RESEND_FROM.</p> : null}
+                      {env.resendFrom ? <p className="text-xs text-muted-foreground">مضبوط من RESEND_FROM.</p> : null}
                     </div>
                     <div className="space-y-1">
                       <label className="text-xs text-muted-foreground">عنوان الردّ (Reply-To) — إليه تصل ردود العملاء</label>
                       <Input name="replyTo" defaultValue={rs.replyTo ?? ""} dir="ltr" placeholder="sales@nx.sa" disabled={!!env.resendReplyTo} className="text-xs" />
-                      {env.resendReplyTo ? <p className="text-[11px] text-muted-foreground">مضبوط من RESEND_REPLY_TO.</p> : null}
+                      {env.resendReplyTo ? <p className="text-xs text-muted-foreground">مضبوط من RESEND_REPLY_TO.</p> : null}
                     </div>
                     <div className="space-y-1">
                       <label className="text-xs text-muted-foreground">نطاق الإرسال — النطاق الموثّق في Resend (للـSPF/DKIM)</label>
@@ -292,7 +292,7 @@ export default async function SettingsPage() {
                     <div className="space-y-1">
                       <label className="text-xs text-muted-foreground">نطاق استقبال الردود — نطاق فرعي بسجلات MX في Resend</label>
                       <Input name="replyDomain" defaultValue={(rs as any).replyDomain ?? ""} dir="ltr" placeholder="reply.nx.sa" className="text-xs" />
-                      <p className="text-[11px] text-muted-foreground">عند ضبطه، كل رسالة تحصل على عنوان ردّ فريد <code className="font-mono">r-…@{(rs as any).replyDomain || "reply.nx.sa"}</code> يربط الردّ بالفرصة.</p>
+                      <p className="text-xs text-muted-foreground">عند ضبطه، كل رسالة تحصل على عنوان ردّ فريد <code className="font-mono">r-…@{(rs as any).replyDomain || "reply.nx.sa"}</code> يربط الردّ بالفرصة.</p>
                     </div>
                     <div className="space-y-1">
                       <label className="text-xs text-muted-foreground">توجيه نسخة من كل ردّ إلى (بريد المؤسس)</label>
@@ -312,7 +312,7 @@ export default async function SettingsPage() {
                   <CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />توقيع الرسائل</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
-                  <p className="text-[11px] text-muted-foreground leading-relaxed">تضيفه المنصة تلقائياً في نهاية كل رسالة — موحّد واحترافي بدل أن يكتب Claude توقيعاً مختلفاً في كل مسودّة.</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">تضيفه المنصة تلقائياً في نهاية كل رسالة — موحّد واحترافي بدل أن يكتب Claude توقيعاً مختلفاً في كل مسودّة.</p>
                   <form action={saveSignatureAction} className="space-y-2.5">
                     <label className="flex items-center gap-2 text-xs cursor-pointer">
                       <input type="checkbox" name="enabled" defaultChecked={signature.enabled} className="size-4 accent-[hsl(var(--primary))]" />
@@ -331,7 +331,7 @@ export default async function SettingsPage() {
                     </div>
                     <Button type="submit" size="sm" variant="secondary">حفظ التوقيع</Button>
                   </form>
-                  <div className="rounded-lg border border-border bg-muted/40 p-2.5 text-[11px] leading-relaxed">
+                  <div className="rounded-lg border border-border bg-muted/40 p-2.5 text-xs leading-relaxed">
                     <span className="text-muted-foreground">ردود العملاء تصل إلى: </span>
                     <span dir="ltr" className="font-medium">{effectiveReplyTo || "— لم يُحدَّد Reply-To (اضبطه في بطاقة Resend أعلاه)"}</span>
                   </div>
@@ -399,7 +399,7 @@ export default async function SettingsPage() {
                   {mcpActivity.guardLog.length ? (
                     <div className="rounded-xl bg-muted/40 p-3">
                       <div className="mb-1.5 text-xs font-bold">سجل الحارس (آخر {mcpActivity.guardLog.length})</div>
-                      <ul className="space-y-1 text-[11px] text-muted-foreground">
+                      <ul className="space-y-1 text-xs text-muted-foreground">
                         {mcpActivity.guardLog.map((g: any, i: number) => (
                           <li key={i}>{formatDateTime(g.createdAt)} — {g.summary}</li>
                         ))}
@@ -407,7 +407,7 @@ export default async function SettingsPage() {
                     </div>
                   ) : null}
                 </form>
-                <p className="text-[11px] text-muted-foreground leading-relaxed border-t border-border pt-3">
+                <p className="text-xs text-muted-foreground leading-relaxed border-t border-border pt-3">
                   الرمز مضمّن في الرابط، فعامله كسرّ. لمختبِر MCP أو curl يمكن استخدام
                   <code className="font-mono mx-1">{base}/api/mcp</code> مع ترويسة
                   <code className="font-mono mx-1" dir="ltr">Authorization: Bearer &lt;token&gt;</code>.
@@ -430,7 +430,7 @@ export default async function SettingsPage() {
                     <span dir="ltr" className="text-xs truncate">{env.r2PublicUrl}</span>
                   </div>
                 ) : (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     ينقصه: <span dir="ltr" className="font-mono">{r2Missing.join("، ")}</span>
                   </p>
                 )}

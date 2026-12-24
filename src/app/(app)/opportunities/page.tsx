@@ -89,19 +89,19 @@ export default async function OpportunitiesPage({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
         <div className="rounded-2xl border border-border/70 bg-card p-3.5 card-elev">
           <div className="text-2xl font-extrabold tabular-nums">{total}</div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">إجمالي الفرص</div>
+          <div className="text-xs text-muted-foreground mt-0.5">إجمالي الفرص</div>
         </div>
         <Link href="/opportunities?awaiting=1" className="rounded-2xl border border-border/70 bg-card p-3.5 card-elev card-hover press" title="أُرسل لها بريد ولم يصل رد وارد">
-          <div className="text-2xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">{awaiting}</div>
-          <div className="text-[11px] text-muted-foreground mt-0.5 inline-flex items-center gap-1"><Clock className="size-3" />بانتظار الرد (كل الفرص)</div>
+          <div className="text-2xl font-extrabold tabular-nums text-amber-800 dark:text-amber-300">{awaiting}</div>
+          <div className="text-xs text-muted-foreground mt-0.5 inline-flex items-center gap-1"><Clock className="size-3" />بانتظار الرد (كل الفرص)</div>
         </Link>
         <Link href="/opportunities?followupDue=1" className="rounded-2xl border border-border/70 bg-card p-3.5 card-elev card-hover press">
           <div className="text-2xl font-extrabold tabular-nums text-primary">{dueCount}</div>
-          <div className="text-[11px] text-muted-foreground mt-0.5 inline-flex items-center gap-1"><CalendarClock className="size-3" />متابعات مستحقة (كل الفرص)</div>
+          <div className="text-xs text-muted-foreground mt-0.5 inline-flex items-center gap-1"><CalendarClock className="size-3" />متابعات مستحقة (كل الفرص)</div>
         </Link>
         <Link href="/opportunities?stage=open" className="rounded-2xl border border-border/70 bg-card p-3.5 card-elev card-hover press" title="مجموع القيم التقديرية للفرص غير المحسومة">
           <div className="text-2xl font-extrabold tabular-nums">{Math.round(pipelineValue).toLocaleString("en")}<span className="text-sm font-bold text-muted-foreground"> ر.س</span></div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">pipeline مفتوح تقديري ({cardCounts.openCount} فرصة)</div>
+          <div className="text-xs text-muted-foreground mt-0.5">pipeline مفتوح تقديري ({cardCounts.openCount} فرصة)</div>
         </Link>
       </div>
 
@@ -196,20 +196,20 @@ export default async function OpportunitiesPage({
                   )}
                   <OutreachBadge company={o.company} emails={(o as any).emails} />
                   {timing.awaitingReply ? (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/12 text-amber-600 dark:text-amber-400 px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ring-amber-500/20">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/12 text-amber-800 dark:text-amber-300 px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ring-amber-500/20">
                       بانتظار الرد · {timing.daysSince}ي
                     </span>
                   ) : null}
                   {rec ? (
-                    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${rec.tone === "cold" ? "bg-destructive/12 text-destructive ring-destructive/20" : rec.tone === "due" ? "bg-primary/10 text-primary ring-primary/15" : "bg-amber-500/12 text-amber-600 dark:text-amber-400 ring-amber-500/20"}`}>
+                    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${rec.tone === "cold" ? "bg-destructive/12 text-destructive ring-destructive/20" : rec.tone === "due" ? "bg-primary/10 text-primary ring-primary/15" : "bg-amber-500/12 text-amber-800 dark:text-amber-300 ring-amber-500/20"}`}>
                       {rec.label}
                     </span>
                   ) : null}
                 </div>
                 <Link href={`/opportunities/${o.id}`} className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground min-w-0 hover:text-foreground transition-colors">
-                  <Target className="size-3 shrink-0 text-muted-foreground/70" />
+                  <Target className="size-3 shrink-0 text-muted-foreground" />
                   <span className="truncate">{o.need}</span>
-                  {o.campaign ? <span className="inline-flex items-center gap-0.5 text-muted-foreground/70 truncate">· <Megaphone className="size-3" />{o.campaign.name}</span> : null}
+                  {o.campaign ? <span className="inline-flex items-center gap-0.5 text-muted-foreground truncate">· <Megaphone className="size-3" />{o.campaign.name}</span> : null}
                 </Link>
                 <div className="mt-1.5">
                   <OpportunityContext compact createdAt={o.createdAt} round={roundForDate(o.createdAt, briefingBounds)} source={(o.company as any)?.discoverySource || null} />
@@ -218,7 +218,7 @@ export default async function OpportunitiesPage({
                 <div className="mt-2 flex items-center gap-2 sm:hidden">
                   <OpportunityStatusBadge status={o.status} />
                   <PriorityBadge priority={o.priority} />
-                  {o.estimatedValue ? <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">{formatMoney(o.estimatedValue, o.currency)}</span> : null}
+                  {o.estimatedValue ? <span className="text-xs font-semibold tabular-nums text-muted-foreground">{formatMoney(o.estimatedValue, o.currency)}</span> : null}
                 </div>
               </div>
 
@@ -229,7 +229,7 @@ export default async function OpportunitiesPage({
                 <span className="w-24 text-left text-xs tabular-nums text-muted-foreground">
                   {o.estimatedValue ? formatMoney(o.estimatedValue, o.currency) : "—"}
                 </span>
-                <Timestamp value={o.updatedAt} className="w-20 text-left text-[11px] text-muted-foreground" />
+                <Timestamp value={o.updatedAt} className="w-20 text-left text-xs text-muted-foreground" />
               </Link>
 
               <ArrowLeft className="hidden lg:block size-4 text-muted-foreground/30 group-hover:text-primary group-hover:-translate-x-0.5 transition-all shrink-0" />

@@ -12,7 +12,7 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
   const pathname = usePathname();
   const Badge = ({ href }: { href: string }) =>
     badges[href] ? (
-      <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-white tabular-nums">
+      <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-white tabular-nums">
         {badges[href] > 99 ? "99+" : badges[href]}
       </span>
     ) : null;
@@ -22,7 +22,7 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
         <NxLogo className="h-10 w-auto" />
         <div className="leading-tight">
           <div className="text-sm font-extrabold tracking-tight">NX Targeting</div>
-          <div className="text-[11px] text-primary font-bold">Intelligence</div>
+          <div className="text-xs text-primary font-bold">Intelligence</div>
         </div>
       </div>
       <nav className="flex-1 p-3 space-y-1">
@@ -49,7 +49,7 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
         })}
 
         <div className="pt-3 mt-2 border-t border-border/70">
-          <div className="px-3 pb-1.5 text-[11px] font-medium text-muted-foreground">أدوات</div>
+          <div className="px-3 pb-1.5 text-xs font-medium text-muted-foreground">أدوات</div>
           {secondaryNav.map((item) => {
             const active = isNavActive(pathname, item.href);
             const Icon = item.icon;
@@ -70,7 +70,7 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
           })}
         </div>
       </nav>
-      <div className="p-4 text-[11px] text-muted-foreground border-t border-border leading-relaxed">
+      <div className="p-4 text-xs text-muted-foreground border-t border-border leading-relaxed">
         العقل: Claude Cowork · الذاكرة ومركز القيادة: هذه المنصة
       </div>
     </aside>

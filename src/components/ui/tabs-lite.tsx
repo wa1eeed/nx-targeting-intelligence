@@ -12,18 +12,30 @@ export function TabsLite({
   initial?: string;
 }) {
   const [active, setActive] = useState(initial ?? tabs[0]?.key);
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const idx = tabs.findIndex((t) => t.key === active);
+    const dir = e.key === "ArrowLeft" ? 1 : -1; // RTL: left = next
+    const next = tabs[(idx + dir + tabs.length) % tabs.length];
+    if (next) setActive(next.key);
+  };
   return (
     <div>
-      <div className="inline-flex items-center gap-1 rounded-xl bg-muted/60 p-1 mb-4 max-w-full overflow-x-auto no-scrollbar">
+      <div role="tablist" aria-label="تبويبات" onKeyDown={onKeyDown} className="inline-flex items-center gap-1 rounded-xl bg-muted/60 p-1 mb-4 max-w-full overflow-x-auto no-scrollbar">
         {tabs.map((t) => {
           const on = active === t.key;
           return (
             <button
               key={t.key}
               type="button"
+              role="tab"
+              id={`tab-${t.key}`}
+              aria-selected={on}
+              aria-controls={`panel-${t.key}`}
+              tabIndex={on ? 0 : -1}
               onClick={() => setActive(t.key)}
               className={cn(
-                "shrink-0 inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all",
+                "shrink-0 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 text-sm font-medium transition-all",
                 on
                   ? "bg-background text-foreground shadow-sm ring-1 ring-border"
                   : "text-muted-foreground hover:text-foreground",
@@ -32,7 +44,7 @@ export function TabsLite({
               {t.icon ? <span className={cn("transition-colors", on && "text-primary")}>{t.icon}</span> : null}
               {t.label}
               {typeof t.count === "number" ? (
-                <span className={cn("rounded-full px-1.5 text-[11px] tabular-nums", on ? "bg-primary/15 text-primary" : "bg-muted-foreground/15")}>
+                <span className={cn("rounded-full px-1.5 text-xs tabular-nums", on ? "bg-primary/15 text-primary" : "bg-muted-foreground/15")}>
                   {t.count}
                 </span>
               ) : null}
@@ -40,8 +52,8 @@ export function TabsLite({
           );
         })}
       </div>
-      {tabs.map((t) => (
-        <div key={t.key} className={active === t.key ? "" : "hidden"}>
+      {tabs.filter((t) => t.key === active).map((t) => (
+        <div key={t.key} role="tabpanel" id={`panel-${t.key}`} aria-labelledby={`tab-${t.key}`}>
           {t.content}
         </div>
       ))}

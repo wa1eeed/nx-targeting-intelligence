@@ -127,8 +127,8 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
             {readiness.map((i) => (
               <li key={i.key} className="flex min-h-11 items-center gap-2 text-sm">
                 {i.done
-                  ? <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  : <Circle className={`size-4 shrink-0 ${i.required ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`} />}
+                  ? <CheckCircle2 className="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
+                  : <Circle className={`size-4 shrink-0 ${i.required ? "text-amber-800 dark:text-amber-300" : "text-muted-foreground"}`} />}
                 <span className={i.done ? "" : "text-muted-foreground"}>{i.label}{i.required ? " (إلزامي للتفعيل)" : " (يُفضّل)"}</span>
               </li>
             ))}

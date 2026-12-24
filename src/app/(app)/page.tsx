@@ -133,7 +133,7 @@ export default async function DashboardPage() {
                       <span className="text-lg font-bold tabular-nums">{a.count}</span>{" "}
                       <span className="text-sm text-muted-foreground">{a.label}</span>
                     </span>
-                    <ArrowLeft className="size-4 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    <ArrowLeft className="size-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
                   </Link>
                 );
               })}
@@ -150,9 +150,9 @@ export default async function DashboardPage() {
         <Link href="/insights?tab=revenue" className="group mb-6 block overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-l from-emerald-500/[0.08] to-primary/[0.06] p-5 card-elev transition-all duration-300 hover:scale-[1.005] press">
           <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
             <div className="flex items-center gap-3">
-              <span className="flex size-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"><Coins className="size-5" /></span>
+              <span className="flex size-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"><Coins className="size-5" /></span>
               <div>
-                <div className="text-[11px] font-medium text-muted-foreground">الإيراد السنوي (قيمة عقود، ليست محصّلاً)</div>
+                <div className="text-xs font-medium text-muted-foreground">الإيراد السنوي (قيمة عقود، ليست محصّلاً)</div>
                 <div className="text-2xl font-extrabold tabular-nums leading-tight">{sar(revenue.annualRevenue)}</div>
               </div>
             </div>
@@ -160,21 +160,21 @@ export default async function DashboardPage() {
             <div className="flex items-center gap-2">
               <Repeat className="size-4 text-muted-foreground" />
               <div>
-                <div className="text-[11px] text-muted-foreground">متكرّر سنوي (ARR)</div>
+                <div className="text-xs text-muted-foreground">متكرّر سنوي (ARR)</div>
                 <div className="text-base font-bold tabular-nums">{sar(revenue.arr)}</div>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Trophy className="size-4 text-muted-foreground" />
               <div>
-                <div className="text-[11px] text-muted-foreground">صفقات مكسوبة</div>
+                <div className="text-xs text-muted-foreground">صفقات مكسوبة</div>
                 <div className="text-base font-bold tabular-nums">{revenue.wonCount} · فوز {revenue.winRate}٪ من المحسومة</div>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <CalendarCheck className="size-4 text-muted-foreground" />
               <div>
-                <div className="text-[11px] text-muted-foreground">هذا الشهر</div>
+                <div className="text-xs text-muted-foreground">هذا الشهر</div>
                 <div className="text-base font-bold tabular-nums">{revenue.thisMonthCount} صفقة · {sar(revenue.thisMonthValue)}</div>
               </div>
             </div>
@@ -209,7 +209,7 @@ export default async function DashboardPage() {
                 <span className="flex size-7 items-center justify-center rounded-lg grad-bg text-white shadow-card"><Sparkles className="size-4" /></span>
                 <span className="grad-text">تكليف سريع لـ Claude</span>
               </CardTitle>
-              <p className="text-[11px] text-muted-foreground mt-1">اكتب بلغتك الطبيعية ما تريده من Claude — يقرأه ويبدأ تنفيذه في جولته القادمة.</p>
+              <p className="text-xs text-muted-foreground mt-1">اكتب بلغتك الطبيعية ما تريده من Claude — يقرأه ويبدأ تنفيذه في جولته القادمة.</p>
             </CardHeader>
             <CardContent>
               <QuickTask campaigns={campaigns.map((c) => ({ id: c.id, name: c.name }))} />
@@ -238,7 +238,7 @@ export default async function DashboardPage() {
                 {conv.map((c) => (
                   <div key={c.label} className="text-center">
                     <div className="text-lg font-bold tabular-nums text-primary">{c.value}٪</div>
-                    <div className="text-[10px] text-muted-foreground leading-tight mt-0.5">{c.label}</div>
+                    <div className="text-xs text-muted-foreground leading-tight mt-0.5">{c.label}</div>
                   </div>
                 ))}
               </div>
@@ -274,7 +274,7 @@ export default async function DashboardPage() {
                 </div>
               ) : (
                 <div className="rounded-xl border border-dashed border-border p-5 text-center">
-                  <FileText className="size-6 text-muted-foreground/40 mx-auto mb-2" />
+                  <FileText className="size-6 text-muted-foreground mx-auto mb-2" />
                   <p className="text-sm text-muted-foreground leading-relaxed">لم يكتب Claude إحاطة بعد. ستظهر هنا أحدث إحاطة تنفيذية ينشرها بعد كل جولة عمل.</p>
                 </div>
               )}
@@ -339,7 +339,7 @@ export default async function DashboardPage() {
                   const first = Math.max(1, funnel.stages[0].count);
                   return (
                     <Link key={s.key} href={s.href} className="flex min-h-11 items-center gap-2.5 rounded-lg px-1 hover:bg-accent/50" title="افتح قائمة هذه المرحلة — نفس الرقم">
-                      <span className="w-24 text-[11px] text-muted-foreground shrink-0">{s.label}</span>
+                      <span className="w-24 text-xs text-muted-foreground shrink-0">{s.label}</span>
                       <div className="flex-1 h-4 rounded bg-muted overflow-hidden">
                         <div className="h-full rounded bg-primary" style={{ width: `${s.count === 0 ? 0 : Math.max(2, (s.count / first) * 100)}%`, opacity: 1 - i * 0.12 }} />
                       </div>
@@ -374,7 +374,7 @@ export default async function DashboardPage() {
                       )}
                       <div className="min-w-0">
                         <div className="text-sm truncate">{op.summary}</div>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-xs text-muted-foreground">
                           <span className="font-mono">{op.tool}</span> · {op.source} · {formatDateTime(op.createdAt)}
                         </div>
                       </div>

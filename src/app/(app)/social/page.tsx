@@ -61,27 +61,27 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
           </div>
         )}
         <div className="absolute top-2 right-2 flex items-center gap-1">
-          <span className="inline-flex items-center gap-1 rounded-full bg-black/60 text-white px-2 py-0.5 text-[10px] font-semibold backdrop-blur">
+          <span className="inline-flex items-center gap-1 rounded-full bg-black/60 text-white px-2 py-0.5 text-xs font-semibold backdrop-blur">
             <PIcon className="size-3" />{plat.label}
           </span>
         </div>
         <div className="absolute top-2 left-2"><Badge variant={sm.variant}>{sm.label}</Badge></div>
         {media.length > 1 ? (
-          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/60 text-white px-2 py-0.5 text-[10px] backdrop-blur">
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/60 text-white px-2 py-0.5 text-xs backdrop-blur">
             <Layers className="size-3" />{media.length}
           </span>
         ) : null}
-        <span className="absolute bottom-2 right-2 rounded-full bg-black/60 text-white px-2 py-0.5 text-[10px] backdrop-blur">{KIND_LABEL[p.kind] ?? p.kind}</span>
+        <span className="absolute bottom-2 right-2 rounded-full bg-black/60 text-white px-2 py-0.5 text-xs backdrop-blur">{KIND_LABEL[p.kind] ?? p.kind}</span>
       </div>
 
       {/* Body */}
       <div className="p-3 flex flex-col gap-2 flex-1">
-        {p.title ? <div className="text-[11px] text-muted-foreground truncate">{p.title}</div> : null}
+        {p.title ? <div className="text-xs text-muted-foreground truncate">{p.title}</div> : null}
         <p className="text-sm leading-relaxed line-clamp-4 whitespace-pre-wrap">{p.caption || "—"}</p>
         {hashtags.length ? (
           <div className="flex flex-wrap gap-1">
             {hashtags.slice(0, 8).map((h, i) => (
-              <span key={i} className="inline-flex items-center gap-0.5 text-[11px] text-primary" dir="ltr"><Hash className="size-2.5" />{h.replace(/^#/, "")}</span>
+              <span key={i} className="inline-flex items-center gap-0.5 text-xs text-primary" dir="ltr"><Hash className="size-2.5" />{h.replace(/^#/, "")}</span>
             ))}
           </div>
         ) : null}
@@ -96,7 +96,7 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
           </p>
         ) : null}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-          <span className="text-[10px] text-muted-foreground"><Timestamp value={p.updatedAt} /></span>
+          <span className="text-xs text-muted-foreground"><Timestamp value={p.updatedAt} /></span>
           <div className="flex items-center gap-0.5">
             {state === "draft" ? (
               <form action={setSocialStatusAction}>
@@ -200,7 +200,7 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
 
       <TiktokConnection status={tiktok} creator={creator} />
 
-      <div className="mb-5 flex items-start gap-2 rounded-xl border border-border/70 bg-muted/30 px-3.5 py-2.5 text-[11px] text-muted-foreground leading-relaxed">
+      <div className="mb-5 flex items-start gap-2 rounded-xl border border-border/70 bg-muted/30 px-3.5 py-2.5 text-xs text-muted-foreground leading-relaxed">
         <Info className="size-3.5 mt-0.5 shrink-0 text-primary" />
         يولّد Claude المحتوى عبر MCP كمسودات هنا. «مسودة في تيك توك» تُرسل للنشر بنقرة من التطبيق (بلا مراجعة)؛ «النشر المباشر» على الحساب يتطلب صلاحية video.publish واجتياز مراجعة تيك توك (قبلها يُقيَّد المحتوى «خاص»).
       </div>
@@ -235,7 +235,7 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
               )}
             >
               {t.label}
-              <span className={cn("rounded-full px-1.5 text-[11px] tabular-nums", active ? "bg-primary/15" : "bg-muted")}>{count}</span>
+              <span className={cn("rounded-full px-1.5 text-xs tabular-nums", active ? "bg-primary/15" : "bg-muted")}>{count}</span>
             </Link>
           );
         })}

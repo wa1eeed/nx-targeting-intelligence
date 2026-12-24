@@ -69,7 +69,7 @@ export function CampaignRunPath({
                 className={cn(
                   "relative z-10 flex size-9 shrink-0 items-center justify-center rounded-xl ring-4 ring-card transition-all",
                   s.done
-                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                     : active
                       ? "grad-bg text-white shadow-card"
                       : "bg-muted text-muted-foreground",
@@ -99,18 +99,18 @@ export function CampaignRunPath({
                 {s.prompt ? (
                   <div className="mt-2.5 overflow-hidden rounded-xl border border-border/70 bg-background/60">
                     <div className="flex items-center justify-between gap-2 border-b border-border/60 bg-muted/40 px-3 py-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                         <Sparkles className="size-3 text-primary" />برومبت جاهز — الصقه في محادثة Claude
                       </span>
                       <button
                         onClick={copy}
-                        className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground hover:bg-primary/90 transition-colors shrink-0 press"
+                        className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors shrink-0 press"
                       >
                         {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
                         {copied ? "نُسخ" : "نسخ"}
                       </button>
                     </div>
-                    <pre className="whitespace-pre-wrap px-3 py-2.5 text-[11px] leading-relaxed text-foreground/75 font-sans">{prompt}</pre>
+                    <pre className="whitespace-pre-wrap px-3 py-2.5 text-xs leading-relaxed text-foreground/75 font-sans">{prompt}</pre>
                   </div>
                 ) : null}
               </div>

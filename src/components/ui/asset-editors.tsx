@@ -45,7 +45,7 @@ export function MediaEditor({
         <Button type="button" variant="outline" size="sm" onClick={add}><Plus className="size-4" />إضافة رابط</Button>
         <UploadButton folder="media" accept="image/*,video/*" label="رفع صورة/فيديو" onUploaded={onUploaded} />
       </div>
-      <p className="text-[11px] text-muted-foreground">{hint ?? "ارفع من جهازك ويُخزَّن على R2 برابط عام، أو ألصق رابطاً. الصور تظهر داخل الرسالة والفيديو كرابط."}</p>
+      <p className="text-xs text-muted-foreground">{hint ?? "ارفع من جهازك ويُخزَّن على R2 برابط عام، أو ألصق رابطاً. الصور تظهر داخل الرسالة والفيديو كرابط."}</p>
     </div>
   );
 }
@@ -82,7 +82,7 @@ export function AttachmentsEditor({
         <Button type="button" variant="outline" size="sm" onClick={add}><Plus className="size-4" />إضافة رابط</Button>
         <UploadButton folder="email" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" label="رفع ملف" onUploaded={onUploaded} />
       </div>
-      <p className="text-[11px] text-muted-foreground">{hint ?? "ارفع من جهازك ويُخزَّن على R2، أو ألصق رابطاً عاماً. يُرفَق عند الإرسال عبر Resend."}</p>
+      <p className="text-xs text-muted-foreground">{hint ?? "ارفع من جهازك ويُخزَّن على R2، أو ألصق رابطاً عاماً. يُرفَق عند الإرسال عبر Resend."}</p>
     </div>
   );
 }

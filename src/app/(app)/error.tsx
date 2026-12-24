@@ -16,7 +16,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
       <div>
         <h1 className="text-lg font-bold">تعذّر تحميل هذه الصفحة</h1>
         <p className="mt-1.5 text-sm text-muted-foreground max-w-sm">حدث خطأ غير متوقّع. أعد المحاولة، وإن تكرّر فأبلغ المطوّر.</p>
-        {error?.digest ? <p className="mt-1 text-[11px] text-muted-foreground/70 font-mono">#{error.digest}</p> : null}
+        {error?.digest ? <p className="mt-1 text-xs text-muted-foreground font-mono">#{error.digest}</p> : null}
       </div>
       <Button onClick={reset}><RotateCcw className="size-4" />إعادة المحاولة</Button>
     </div>

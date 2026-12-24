@@ -134,7 +134,7 @@ export function DraftEditor({
           <Field label="المحتوى (HTML)" htmlFor="draft-body"><Textarea id="draft-body" ref={bodyRef} name="body" value={body} onChange={(ev) => setBody(ev.target.value)} onFocus={() => setFocusTarget("body")} rows={6} dir="auto" /></Field>
 
           <div className="rounded-lg border border-dashed border-border/70 bg-muted/20 p-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground mb-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mb-1.5">
               <Braces className="size-3.5 text-primary" />حقول الدمج — تُدرَج في {focusTarget === "subject" ? "الموضوع" : "المحتوى"} وتُستبدل بقيمها عند الإرسال
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -144,7 +144,7 @@ export function DraftEditor({
                   type="button"
                   onClick={() => insertTag(t.key)}
                   title={`مثال: ${t.example}`}
-                  className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-medium hover:border-primary/40 hover:bg-accent transition-colors"
+                  className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium hover:border-primary/40 hover:bg-accent transition-colors"
                 >
                   <span className="font-mono text-primary">{`{{${t.key}}}`}</span>
                   <span className="text-muted-foreground">{t.label}</span>
@@ -194,7 +194,7 @@ export function DraftEditor({
             ) : null}
           </div>
           {mode === "edit" && e.id ? (
-            <p className="text-[11px] text-muted-foreground -mt-1">«اختبار» يرسل نسخة بالشكل النهائي (مع مرفقات الحملة) إلى بريدك دون المساس بالمسودة. احفظ تعديلاتك أولاً لتظهر في الاختبار.</p>
+            <p className="text-xs text-muted-foreground -mt-1">«اختبار» يرسل نسخة بالشكل النهائي (مع مرفقات الحملة) إلى بريدك دون المساس بالمسودة. احفظ تعديلاتك أولاً لتظهر في الاختبار.</p>
           ) : null}
         </form>
       </DialogContent>

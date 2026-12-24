@@ -135,7 +135,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
 
       {!providerReady ? (
         <Card className="mb-5 border-amber-500/40">
-          <CardContent className="pt-5 text-sm text-amber-600 dark:text-amber-400">
+          <CardContent className="pt-5 text-sm text-amber-800 dark:text-amber-300">
             مزوّد البريد (Resend) غير مهيأ. يمكن إنشاء المسودات واعتمادها، لكن الإرسال معطّل حتى تضيف
             <code className="mx-1 font-mono">RESEND_API_KEY</code> في الإعدادات.
           </CardContent>
@@ -159,7 +159,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
               {t.icon}
               {t.label}
               {t.count ? (
-                <span className={`rounded-full px-1.5 text-[10px] font-bold tabular-nums ${on ? "bg-primary/15" : t.tone === "amber" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" : "bg-muted"}`}>{t.count}</span>
+                <span className={`rounded-full px-1.5 text-xs font-bold tabular-nums ${on ? "bg-primary/15" : t.tone === "amber" ? "bg-amber-500/15 text-amber-800 dark:text-amber-300" : "bg-muted"}`}>{t.count}</span>
               ) : null}
             </Link>
           );
@@ -171,7 +171,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           <div className="flex items-center gap-2 min-w-0">
             <Megaphone className="size-4 text-primary shrink-0" />
             <span className="text-sm font-semibold truncate">مراسلات حملة: {activeCampaignName || "—"}</span>
-            <span className="rounded-full bg-primary/12 text-primary px-2 py-0.5 text-[11px] font-semibold tabular-nums">{outboundTotal}</span>
+            <span className="rounded-full bg-primary/12 text-primary px-2 py-0.5 text-xs font-semibold tabular-nums">{outboundTotal}</span>
           </div>
           <Link href="/messages?view=campaigns" className="inline-flex items-center gap-1 text-xs text-primary hover:underline shrink-0">
             كل الحملات <ArrowRight className="size-3.5" />
@@ -190,21 +190,21 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                       <Megaphone className="size-4 text-primary shrink-0" />
                       <span className="text-sm font-semibold truncate">{g.name}</span>
                     </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">{g.total} رسالة · {g.sent} مُرسلة</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">{g.total} رسالة · {g.sent} مُرسلة</div>
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="rounded-lg bg-muted/40 py-1.5">
-                    <div className="text-sm font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1"><MailOpen className="size-3" />{g.opened}</div>
-                    <div className="text-[10px] text-muted-foreground">فُتحت</div>
+                    <div className="text-sm font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1"><MailOpen className="size-3" />{g.opened}</div>
+                    <div className="text-xs text-muted-foreground">فُتحت</div>
                   </div>
                   <div className="rounded-lg bg-muted/40 py-1.5">
                     <div className="text-sm font-extrabold tabular-nums text-primary flex items-center justify-center gap-1"><MousePointerClick className="size-3" />{g.clicked}</div>
-                    <div className="text-[10px] text-muted-foreground">نُقر</div>
+                    <div className="text-xs text-muted-foreground">نُقر</div>
                   </div>
                   <div className="rounded-lg bg-muted/40 py-1.5">
-                    <div className="text-sm font-extrabold tabular-nums text-amber-600 dark:text-amber-400 flex items-center justify-center gap-1"><FileEdit className="size-3" />{g.drafts}</div>
-                    <div className="text-[10px] text-muted-foreground">مسودات</div>
+                    <div className="text-sm font-extrabold tabular-nums text-amber-800 dark:text-amber-300 flex items-center justify-center gap-1"><FileEdit className="size-3" />{g.drafts}</div>
+                    <div className="text-xs text-muted-foreground">مسودات</div>
                   </div>
                 </div>
                 {g.campaignId ? (
@@ -300,11 +300,11 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                             {/* Hold wins over every other badge: a held approved
                                 message must never read «جاهزة للإرسال». */}
                             {isHeld(e) && ["Draft","Approved"].includes(e.status) ? (
-                              <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-[11px] font-bold">محجوبة: {holdReasonAr(e.sendHoldReason)}{e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · حتى ${formatDateTime(e.holdUntil)}` : ""}</span>
+                              <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-xs font-bold">محجوبة: {holdReasonAr(e.sendHoldReason)}{e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · حتى ${formatDateTime(e.holdUntil)}` : ""}</span>
                             ) : !e.contentGenerated && ["Draft","Approved"].includes(e.status) ? (
-                              <span className="rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-400 px-2 py-0.5 text-[11px] font-bold">بانتظار توليد المحتوى</span>
+                              <span className="rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-400 px-2 py-0.5 text-xs font-bold">بانتظار توليد المحتوى</span>
                             ) : e.status === "Approved" && e.contentGenerated ? (
-                              <span className="rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 text-[11px] font-bold">جاهزة للإرسال</span>
+                              <span className="rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 text-xs font-bold">جاهزة للإرسال</span>
                             ) : null}
                             {canReleaseHold(e) ? (
                               <ConfirmAction
@@ -375,7 +375,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                         {events.length ? (
                           <div className="flex flex-wrap items-center gap-1.5 mt-2">
                             {events.map((ev, i) => (
-                              <span key={i} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground" title={ev.at ? formatDateTime(ev.at) : ""}>
+                              <span key={i} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground" title={ev.at ? formatDateTime(ev.at) : ""}>
                                 <span className="size-1.5 rounded-full bg-emerald-500" />
                                 {deliveryEventLabel[ev.type] ?? ev.type}
                                 {ev.at ? <span className="opacity-70">· {timeAgo(ev.at)}</span> : null}
@@ -395,7 +395,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                             </div>
                           </details>
                         ) : (
-                          <p className="text-[11px] text-muted-foreground mt-1.5">لا تحليل مرفق — عدّل الرسالة لإضافة سبب اللغة وتحليل الشركة ونصائح الاستهداف.</p>
+                          <p className="text-xs text-muted-foreground mt-1.5">لا تحليل مرفق — عدّل الرسالة لإضافة سبب اللغة وتحليل الشركة ونصائح الاستهداف.</p>
                         )}
                       </div>
                     );
@@ -421,10 +421,10 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           {/* Replies live in the dedicated inbox — link, don't duplicate the list here. */}
           <Link href="/inbox" className="group flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card p-4 card-elev card-hover press">
             <div className="flex items-center gap-3 min-w-0">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"><Inbox className="size-5" /></span>
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"><Inbox className="size-5" /></span>
               <div className="min-w-0">
                 <div className="text-sm font-bold">الردود الواردة</div>
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   {inboundCount ? `${inboundCount} ردّ — افتح صندوق الوارد للقراءة والردّ والتصنيف` : "تظهر ردود العملاء في صندوق الوارد فور وصولها"}
                 </div>
               </div>
@@ -444,21 +444,21 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="grid grid-cols-3 gap-2 text-center">
-                <div><div className="text-lg font-extrabold tabular-nums">{health.sent}</div><div className="text-[10px] text-muted-foreground">مُرسلة</div></div>
-                <div><div className="text-lg font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">{health.deliveryRate}٪</div><div className="text-[10px] text-muted-foreground">تسليم</div></div>
-                <div><div className="text-lg font-extrabold tabular-nums text-primary">{health.openRate}٪</div><div className="text-[10px] text-muted-foreground">فتح</div></div>
+                <div><div className="text-lg font-extrabold tabular-nums">{health.sent}</div><div className="text-xs text-muted-foreground">مُرسلة</div></div>
+                <div><div className="text-lg font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">{health.deliveryRate}٪</div><div className="text-xs text-muted-foreground">تسليم</div></div>
+                <div><div className="text-lg font-extrabold tabular-nums text-primary">{health.openRate}٪</div><div className="text-xs text-muted-foreground">فتح</div></div>
               </div>
               <div className="space-y-1.5 pt-1">
                 {[
                   { label: "معدّل الارتداد", value: health.bounceRate, level: health.bounceLevel, count: health.bounced },
                   { label: "معدّل الشكاوى", value: health.complaintRate, level: health.complaintLevel, count: health.complained },
                 ].map((r) => {
-                  const cls = r.level === "critical" ? "text-destructive" : r.level === "warn" ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400";
+                  const cls = r.level === "critical" ? "text-destructive" : r.level === "warn" ? "text-amber-800 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-300";
                   const dot = r.level === "critical" ? "bg-destructive" : r.level === "warn" ? "bg-amber-500" : "bg-emerald-500";
                   return (
                     <div key={r.label} className="flex items-center justify-between gap-2 text-sm">
                       <span className="inline-flex items-center gap-1.5 text-muted-foreground"><span className={`size-1.5 rounded-full ${dot}`} />{r.label}</span>
-                      <span className={`font-bold tabular-nums ${cls}`}>{r.value}٪ <span className="text-[11px] font-normal text-muted-foreground">({r.count})</span></span>
+                      <span className={`font-bold tabular-nums ${cls}`}>{r.value}٪ <span className="text-xs font-normal text-muted-foreground">({r.count})</span></span>
                     </div>
                   );
                 })}
@@ -468,7 +468,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                 </div>
               </div>
               {(health.bounceLevel !== "ok" || health.complaintLevel !== "ok") ? (
-                <p className="text-[11px] text-amber-600 dark:text-amber-400 leading-relaxed">ارتفاع الارتداد أو الشكاوى يضرّ سمعة الإرسال — راجِع جودة القوائم والمحتوى.</p>
+                <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">ارتفاع الارتداد أو الشكاوى يضرّ سمعة الإرسال — راجِع جودة القوائم والمحتوى.</p>
               ) : null}
             </CardContent>
           </Card>
@@ -484,7 +484,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                     <li key={s.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-2.5 py-1.5 text-sm">
                       <span dir="ltr" className="truncate font-medium">{s.email}</span>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-[10px] font-semibold">{s.reason || "يدوي"}</span>
+                        <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-xs font-semibold">{s.reason || "يدوي"}</span>
                         <ConfirmAction
                           action={removeSuppressionAction}
                           fields={{ email: s.email }}

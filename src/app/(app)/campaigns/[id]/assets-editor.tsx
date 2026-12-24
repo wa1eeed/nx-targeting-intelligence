@@ -48,7 +48,7 @@ export function CampaignAssetsEditor({
           حفظ المرفقات الافتراضية
         </Button>
         {saved ? (
-          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
+          <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300">
             <Check className="size-3" />تم الحفظ
           </span>
         ) : null}

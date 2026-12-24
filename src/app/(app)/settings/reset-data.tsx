@@ -52,12 +52,12 @@ export function ResetData() {
         </Button>
       </div>
       {result ? (
-        <p className="flex items-start gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400">
+        <p className="flex items-start gap-1.5 text-xs text-emerald-700 dark:text-emerald-300">
           <CheckCircle2 className="size-3.5 mt-px shrink-0" />{result}
         </p>
       ) : null}
       {err ? (
-        <p className="flex items-start gap-1.5 text-[11px] text-destructive">
+        <p className="flex items-start gap-1.5 text-xs text-destructive">
           <AlertTriangle className="size-3.5 mt-px shrink-0" />{err}
         </p>
       ) : null}

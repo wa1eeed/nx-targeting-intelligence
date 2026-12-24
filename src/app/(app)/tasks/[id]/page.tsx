@@ -123,7 +123,7 @@ export default async function TaskDetail({ params }: { params: { id: string } })
                       )}
                       <div className="min-w-0">
                         <div className="text-sm leading-snug">{op.summary}</div>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-xs text-muted-foreground">
                           <span className="font-mono">{op.tool}</span> · {op.source} · <Timestamp value={op.createdAt} />
                         </div>
                       </div>

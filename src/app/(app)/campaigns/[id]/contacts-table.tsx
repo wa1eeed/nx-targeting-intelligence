@@ -77,7 +77,7 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
               )}
             >
               {f.label}
-              <span className={cn("rounded-full px-1.5 text-[10px] tabular-nums", on ? "bg-white/20" : "bg-background")}>{n}</span>
+              <span className={cn("rounded-full px-1.5 text-xs tabular-nums", on ? "bg-white/20" : "bg-background")}>{n}</span>
             </button>
           );
         })}
@@ -87,7 +87,7 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="بحث باسم الشركة…"
-            className="h-8 w-44 rounded-lg border bg-background pe-7 ps-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-h-11 w-44 rounded-lg border bg-background pe-7 ps-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
       </div>
@@ -101,7 +101,7 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-[680px] border-collapse text-sm">
           <thead>
-            <tr className="border-b text-[11px] font-medium text-muted-foreground">
+            <tr className="border-b text-xs font-medium text-muted-foreground">
               <th className="py-2 pe-3 text-start">الشركة</th>
               <th className="px-2 text-center">الحالة</th>
               <th className="px-2 text-center">الجولة</th>
@@ -123,8 +123,8 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
                 <td className="px-2 text-center"><OpportunityStatusBadge status={r.status as any} /></td>
                 <td className="px-2 text-center text-xs tabular-nums text-muted-foreground">{r.round}</td>
                 <td className="px-2 text-center font-semibold tabular-nums">{r.sent}</td>
-                <td className={cn("px-2 text-center font-semibold tabular-nums", r.opened ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>{r.opened}</td>
-                <td className={cn("px-2 text-center font-semibold tabular-nums", r.replied ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>{r.replied}</td>
+                <td className={cn("px-2 text-center font-semibold tabular-nums", r.opened ? "text-amber-800 dark:text-amber-300" : "text-muted-foreground")}>{r.opened}</td>
+                <td className={cn("px-2 text-center font-semibold tabular-nums", r.replied ? "text-emerald-700 dark:text-emerald-300" : "text-muted-foreground")}>{r.replied}</td>
                 <td className="py-2 ps-2"><NextSend next={r.next} hasEmail={r.hasEmail} /></td>
               </tr>
             ))}
@@ -140,14 +140,14 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
               <Link href={r.companyId ? `/targeting/${r.companyId}` : `/opportunities/${r.opportunityId}`} className="truncate font-bold hover:text-primary hover:underline">{r.companyName}</Link>
               <OpportunityStatusBadge status={r.status as any} />
             </div>
-            <div className="mt-1 text-[11px] text-muted-foreground">الجولة {r.round}</div>
+            <div className="mt-1 text-xs text-muted-foreground">الجولة {r.round}</div>
             <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
               <Metric icon={<Send className="size-3.5" />} label="مُرسل" value={r.sent} />
               <Metric icon={<MailOpen className="size-3.5" />} label="فُتح" value={r.opened} tone={r.opened ? "amber" : undefined} />
               <Metric icon={<Reply className="size-3.5" />} label="ردّ" value={r.replied} tone={r.replied ? "emerald" : undefined} />
             </div>
             <div className="mt-2.5 flex items-center justify-between gap-2 border-t pt-2.5">
-              <span className="text-[11px] text-muted-foreground">الإرسال القادم</span>
+              <span className="text-xs text-muted-foreground">الإرسال القادم</span>
               <NextSend next={r.next} hasEmail={r.hasEmail} />
             </div>
           </div>
@@ -161,10 +161,10 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
 function Metric({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: number; tone?: "amber" | "emerald" }) {
   return (
     <div className="rounded-lg bg-muted/50 py-1.5">
-      <div className={cn("flex items-center justify-center gap-1 text-sm font-bold tabular-nums", tone === "amber" ? "text-amber-600 dark:text-amber-400" : tone === "emerald" ? "text-emerald-600 dark:text-emerald-400" : "")}>
+      <div className={cn("flex items-center justify-center gap-1 text-sm font-bold tabular-nums", tone === "amber" ? "text-amber-800 dark:text-amber-300" : tone === "emerald" ? "text-emerald-700 dark:text-emerald-300" : "")}>
         <span className="text-muted-foreground">{icon}</span>{value}
       </div>
-      <div className="text-[10px] text-muted-foreground">{label}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
     </div>
   );
 }
@@ -172,7 +172,7 @@ function Metric({ icon, label, value, tone }: { icon: React.ReactNode; label: st
 function NextSend({ next, hasEmail }: { next: ContactRow["next"]; hasEmail: boolean }) {
   if (!next && !hasEmail) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/12 px-2 py-1 text-[11px] font-medium text-amber-600 dark:text-amber-400" title="لا بريد لهذه الشركة — يحتاج إثراء قبل الإرسال الآلي">
+      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/12 px-2 py-1 text-xs font-medium text-amber-800 dark:text-amber-300" title="لا بريد لهذه الشركة — يحتاج إثراء قبل الإرسال الآلي">
         <MailWarning className="size-3" />بلا بريد
       </span>
     );
@@ -181,8 +181,8 @@ function NextSend({ next, hasEmail }: { next: ContactRow["next"]; hasEmail: bool
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium",
-        next.paused ? "bg-muted text-muted-foreground" : next.overdue ? "bg-amber-500/12 text-amber-600 dark:text-amber-400" : "bg-primary/8 text-primary",
+        "inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium",
+        next.paused ? "bg-muted text-muted-foreground" : next.overdue ? "bg-amber-500/12 text-amber-800 dark:text-amber-300" : "bg-primary/8 text-primary",
       )}
     >
       {next.paused ? <PauseCircle className="size-3" /> : <Clock className="size-3" />}

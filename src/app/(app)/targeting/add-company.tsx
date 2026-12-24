@@ -126,7 +126,7 @@ export function AddCompany({ campaigns = [] }: { campaigns?: { id: string; name:
                 {when === "at" ? (
                   <div className="mt-2">
                     <Input name="atDatetime" type="datetime-local" dir="ltr" className="w-60" />
-                    <p className="text-[11px] text-muted-foreground mt-1">بتوقيت الرياض.</p>
+                    <p className="text-xs text-muted-foreground mt-1">بتوقيت الرياض.</p>
                   </div>
                 ) : null}
               </div>

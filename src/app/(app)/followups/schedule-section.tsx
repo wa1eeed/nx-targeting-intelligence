@@ -16,7 +16,7 @@ function OppRow({ o, accent }: { o: any; accent: string }) {
       <span className={`absolute inset-y-2 right-0 w-1 rounded-full ${accent}`} />
       <div className="min-w-0 ps-2">
         <div className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{o.need}</div>
-        <div className="text-[11px] text-muted-foreground truncate">{companyName(o.company)}</div>
+        <div className="text-xs text-muted-foreground truncate">{companyName(o.company)}</div>
       </div>
       <div className="flex flex-col items-end gap-1 shrink-0">
         <OpportunityStatusBadge status={o.status} />
@@ -32,13 +32,13 @@ export async function ScheduleSection() {
     <div>
       <div className="grid grid-cols-3 gap-3 mb-5">
         {[
-          { label: "مستحقّة الآن (الكل)", value: dueTotal, cls: "text-amber-600 dark:text-amber-400" },
+          { label: "مستحقّة الآن (الكل)", value: dueTotal, cls: "text-amber-800 dark:text-amber-300" },
           { label: "قادمة (الكل)", value: upcomingTotal, cls: "text-primary" },
-          { label: `أُرسلت (${latestLabel(30, sentTotal)} في القائمة)`, value: sentTotal, cls: "text-emerald-600 dark:text-emerald-400" },
+          { label: `أُرسلت (${latestLabel(30, sentTotal)} في القائمة)`, value: sentTotal, cls: "text-emerald-700 dark:text-emerald-300" },
         ].map((k) => (
           <div key={k.label} className="rounded-2xl border border-border/70 bg-card px-4 py-3 card-elev">
             <div className={`text-2xl font-extrabold tabular-nums ${k.cls}`}>{k.value}</div>
-            <div className="text-[11px] text-muted-foreground mt-0.5">{k.label}</div>
+            <div className="text-xs text-muted-foreground mt-0.5">{k.label}</div>
           </div>
         ))}
       </div>
@@ -84,17 +84,17 @@ export async function ScheduleSection() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="text-sm font-semibold truncate">{e.subject}</div>
-                        <div className="text-[11px] text-muted-foreground truncate flex items-center gap-1.5" dir="ltr">
+                        <div className="text-xs text-muted-foreground truncate flex items-center gap-1.5" dir="ltr">
                           <span>{e.toEmail}</span>{e.company ? <span dir="rtl" className="opacity-80">· {companyName(e.company)}</span> : null}
                         </div>
                       </div>
                       <div className="flex flex-col items-end gap-1 shrink-0">
                         <EmailStatusBadge status={e.status} />
-                        <Timestamp value={e.sentAt} className="text-[11px] text-muted-foreground" />
+                        <Timestamp value={e.sentAt} className="text-xs text-muted-foreground" />
                       </div>
                     </div>
                     {e.opportunityId ? (
-                      <Link href={`/opportunities/${e.opportunityId}`} className="mt-1 inline-flex items-center gap-1 text-[11px] text-primary hover:gap-1.5 transition-all">
+                      <Link href={`/opportunities/${e.opportunityId}`} className="mt-1 inline-flex items-center gap-1 text-xs text-primary hover:gap-1.5 transition-all">
                         عرض الفرصة <ArrowLeft className="size-3" />
                       </Link>
                     ) : null}

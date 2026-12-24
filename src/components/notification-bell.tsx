@@ -7,10 +7,10 @@ import type { NotifGroup } from "@/lib/services/notifications";
 
 const ICONS = { inbox: Inbox, draft: FileEdit, clock: Clock, send: Send, alert: AlertTriangle } as const;
 const TONE: Record<string, { text: string; bg: string }> = {
-  emerald: { text: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-500/12" },
+  emerald: { text: "text-emerald-700 dark:text-emerald-300", bg: "bg-emerald-500/12" },
   primary: { text: "text-primary", bg: "bg-primary/12" },
-  amber: { text: "text-amber-600 dark:text-amber-400", bg: "bg-amber-500/12" },
-  sky: { text: "text-sky-600 dark:text-sky-400", bg: "bg-sky-500/12" },
+  amber: { text: "text-amber-800 dark:text-amber-300", bg: "bg-amber-500/12" },
+  sky: { text: "text-sky-700 dark:text-sky-300", bg: "bg-sky-500/12" },
   destructive: { text: "text-destructive", bg: "bg-destructive/10" },
 };
 
@@ -38,7 +38,7 @@ export function NotificationBell({ groups, total }: { groups: NotifGroup[]; tota
       >
         <Bell className="size-[18px]" />
         {total > 0 ? (
-          <span className="absolute -top-1 -end-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground tabular-nums ring-2 ring-background">
+          <span className="absolute -top-1 -end-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground tabular-nums ring-2 ring-background">
             {total > 99 ? "99+" : total}
           </span>
         ) : null}
@@ -48,7 +48,7 @@ export function NotificationBell({ groups, total }: { groups: NotifGroup[]; tota
         <div className="absolute end-0 mt-2 w-[min(92vw,360px)] overflow-hidden rounded-2xl border border-border bg-card shadow-pop z-50 animate-in">
           <div className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
             <span className="text-sm font-bold">الإشعارات</span>
-            {total > 0 ? <span className="rounded-full bg-primary/12 px-2 py-0.5 text-[11px] font-semibold text-primary tabular-nums">{total} بانتظارك</span> : null}
+            {total > 0 ? <span className="rounded-full bg-primary/12 px-2 py-0.5 text-xs font-semibold text-primary tabular-nums">{total} بانتظارك</span> : null}
           </div>
 
           <div className="max-h-[70vh] overflow-y-auto">
@@ -67,7 +67,7 @@ export function NotificationBell({ groups, total }: { groups: NotifGroup[]; tota
                         <Icon className="size-4" />
                       </span>
                       <span className="flex-1 min-w-0 text-sm font-semibold">{g.label}</span>
-                      <span className={cn("rounded-full px-1.5 text-[11px] font-bold tabular-nums", tone.bg, tone.text)}>{g.count}</span>
+                      <span className={cn("rounded-full px-1.5 text-xs font-bold tabular-nums", tone.bg, tone.text)}>{g.count}</span>
                       <ChevronLeft className="size-4 text-muted-foreground" />
                     </Link>
                     {g.items.length ? (
@@ -81,9 +81,9 @@ export function NotificationBell({ groups, total }: { groups: NotifGroup[]; tota
                             >
                               <div className="min-w-0 flex-1">
                                 <div className="truncate text-[12px] font-medium">{it.title}</div>
-                                {it.subtitle ? <div className="truncate text-[11px] text-muted-foreground">{it.subtitle}</div> : null}
+                                {it.subtitle ? <div className="truncate text-xs text-muted-foreground">{it.subtitle}</div> : null}
                               </div>
-                              {it.ago ? <span className="shrink-0 text-[10px] text-muted-foreground">{it.ago}</span> : null}
+                              {it.ago ? <span className="shrink-0 text-xs text-muted-foreground">{it.ago}</span> : null}
                             </Link>
                           </li>
                         ))}
@@ -94,11 +94,11 @@ export function NotificationBell({ groups, total }: { groups: NotifGroup[]; tota
               })
             ) : (
               <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-                <span className="flex size-11 items-center justify-center rounded-2xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
+                <span className="flex size-11 items-center justify-center rounded-2xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">
                   <Check className="size-5" />
                 </span>
                 <div className="text-sm font-semibold">كل شيء على ما يرام</div>
-                <div className="text-[11px] text-muted-foreground">لا مسودات معلّقة ولا متابعات مستحقّة ولا تنبيهات.</div>
+                <div className="text-xs text-muted-foreground">لا مسودات معلّقة ولا متابعات مستحقّة ولا تنبيهات.</div>
               </div>
             )}
           </div>

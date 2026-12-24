@@ -6,8 +6,8 @@ import { getReadiness, type HealthState } from "@/lib/services/health";
 import { formatDateTime } from "@/lib/utils";
 
 const STATE: Record<HealthState, { label: string; variant: "success" | "warning" | "danger"; icon: any; cls: string }> = {
-  ok: { label: "سليم", variant: "success", icon: CheckCircle2, cls: "text-emerald-600 dark:text-emerald-400" },
-  missing: { label: "ناقص", variant: "warning", icon: CircleAlert, cls: "text-amber-600 dark:text-amber-400" },
+  ok: { label: "سليم", variant: "success", icon: CheckCircle2, cls: "text-emerald-700 dark:text-emerald-300" },
+  missing: { label: "ناقص", variant: "warning", icon: CircleAlert, cls: "text-amber-800 dark:text-amber-300" },
   failed: { label: "فشل", variant: "danger", icon: CircleX, cls: "text-destructive" },
 };
 
@@ -54,7 +54,7 @@ export async function HealthPanel() {
             );
           })}
         </ul>
-        <p className="border-t border-border/60 pt-3 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="border-t border-border/60 pt-3 text-xs leading-relaxed text-muted-foreground">
           الفحوص حقيقية (استعلام قاعدة، استدعاء Resend، فحص حاوية R2، نبضة مجدول، آخر حدث) — ليست مجرد وجود متغيرات بيئة. حدّث الصفحة لإعادة الفحص.
         </p>
       </CardContent>

@@ -47,7 +47,7 @@ export function EmailPipeline({
     const m = map[status];
     const Icon = m.icon;
     return (
-      <span className={cn("inline-flex items-center gap-1.5 text-[11px] font-medium", m.cls, className)}>
+      <span className={cn("inline-flex items-center gap-1.5 text-xs font-medium", m.cls, className)}>
         <Icon className="size-3.5" />{m.label}
       </span>
     );
@@ -55,7 +55,7 @@ export function EmailPipeline({
   if (["Bounced", "Complained", "Failed"].includes(status)) {
     const label = status === "Bounced" ? "ارتدّت" : status === "Complained" ? "شكوى" : "فشل الإرسال";
     return (
-      <span className={cn("inline-flex items-center gap-1.5 text-[11px] font-semibold text-destructive", className)}>
+      <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold text-destructive", className)}>
         <AlertTriangle className="size-3.5" />{label}
       </span>
     );
@@ -82,14 +82,14 @@ export function EmailPipeline({
               <span
                 className={cn(
                   "flex size-7 items-center justify-center rounded-full ring-1 transition-colors",
-                  on ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 ring-emerald-500/25" : "bg-muted text-muted-foreground/40 ring-border",
+                  on ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 ring-emerald-500/25" : "bg-muted text-muted-foreground ring-border",
                 )}
               >
                 <Icon className="size-3.5" />
               </span>
-              <span className={cn("text-[11px] font-semibold leading-none", on ? "text-foreground" : "text-muted-foreground/50")}>{st.label}</span>
+              <span className={cn("text-xs font-semibold leading-none", on ? "text-foreground" : "text-muted-foreground")}>{st.label}</span>
               <span
-                className="text-[10px] leading-tight text-muted-foreground tabular-nums"
+                className="text-xs leading-tight text-muted-foreground tabular-nums"
                 dir="ltr"
                 title={t ? full(t) : undefined}
               >

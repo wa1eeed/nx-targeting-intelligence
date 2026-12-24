@@ -15,7 +15,7 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: str
   return (
     <div className="rounded-xl border border-border/70 bg-card px-3.5 py-2.5">
       <div className={`text-xl font-extrabold tabular-nums ${tone ?? ""}`}>{value}</div>
-      <div className="text-[11px] text-muted-foreground mt-0.5">{label}</div>
+      <div className="text-xs text-muted-foreground mt-0.5">{label}</div>
     </div>
   );
 }
@@ -75,13 +75,13 @@ function JourneySummary({ j }: { j: any }) {
           <div className="text-sm font-bold">{title}</div>
           {note ? <div className="mt-0.5 text-[12px] leading-relaxed opacity-90">{note}</div> : null}
           {!jr.replied && nextDue ? (
-            <div className="mt-1 text-[11px] opacity-90">الرسالة القادمة: <span className="font-semibold">{formatDateTime(nextDue)}</span></div>
+            <div className="mt-1 text-xs opacity-90">الرسالة القادمة: <span className="font-semibold">{formatDateTime(nextDue)}</span></div>
           ) : null}
         </div>
       </div>
       {/* Progress: sent of total plan */}
       <div className="mt-3">
-        <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-foreground/80">
+        <div className="mb-1 flex items-center justify-between text-xs font-medium text-foreground/80">
           <span>تقدّم المسار</span>
           <span className="tabular-nums">أُرسلت {c.sent} من {total} · فُتح {c.opened} · نُقر {c.clicked}{c.scheduled ? ` · ${c.scheduled} مجدولة` : ""}</span>
         </div>
@@ -102,16 +102,16 @@ function EmailRow({ e, signature, showCompany, seq, total }: { e: any; signature
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
           {seq ? (
-            <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary/12 text-[10px] font-bold text-primary tabular-nums shrink-0" title={total ? `الرسالة ${seq} من ${total}` : `الرسالة ${seq}`}>{seq}</span>
+            <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary/12 text-xs font-bold text-primary tabular-nums shrink-0" title={total ? `الرسالة ${seq} من ${total}` : `الرسالة ${seq}`}>{seq}</span>
           ) : null}
           <span className="text-sm font-medium truncate">{subject}</span>
           {e.journeyStepName ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-semibold">
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-xs font-semibold">
               <Route className="size-3" />مسار: {e.journeyStepName}
             </span>
           ) : null}
         </div>
-        <div className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap" dir="ltr">
+        <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap" dir="ltr">
           <span>{e.toEmail}</span><span>·</span><Timestamp value={e.sentAt || e.createdAt} />
           {showCompany && e.company ? <span dir="rtl" className="opacity-80">· {e.company.nameAr || e.company.nameEn}</span> : null}
         </div>
@@ -163,9 +163,9 @@ export async function EmailJourneyPanel({
       {/* Summary counters */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <Stat label="مُرسلة" value={c.sent} />
-        <Stat label="فُتحت" value={c.opened} tone="text-emerald-600 dark:text-emerald-400" />
+        <Stat label="فُتحت" value={c.opened} tone="text-emerald-700 dark:text-emerald-300" />
         <Stat label="نُقر عليها" value={c.clicked} tone="text-primary" />
-        <Stat label="مجدولة قادمة" value={c.scheduled} tone="text-amber-600 dark:text-amber-400" />
+        <Stat label="مجدولة قادمة" value={c.scheduled} tone="text-amber-800 dark:text-amber-300" />
       </div>
 
       {/* Upcoming scheduled — the headline feature: live countdown + real preview */}
@@ -180,7 +180,7 @@ export async function EmailJourneyPanel({
             showCampaign={showCompany}
             showLink={showCompany}
           />
-          <p className="mt-2 flex items-start gap-1.5 text-[11px] text-muted-foreground">
+          <p className="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
             <OctagonMinus className="size-3.5 mt-px shrink-0 text-amber-500" />
             يتوقّف المسار الآلي تلقائياً لهذه الفرصة عند: ردّ العميل، أو ارتداد/شكوى، أو تحويل الفرصة إلى «مكسوبة» أو «خاسرة».
           </p>

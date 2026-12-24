@@ -31,7 +31,7 @@ export async function AnalyticsSection() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
             {legend.map((l) => (
               <div key={l.label} className="rounded-xl border border-border/70 bg-card px-3.5 py-2.5">
-                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="size-2 rounded-full" style={{ background: l.color }} />{l.label}
                 </div>
                 <div className="mt-1 text-2xl font-extrabold tabular-nums" style={{ color: l.color }}>{l.value}</div>
@@ -69,15 +69,15 @@ export async function AnalyticsSection() {
                       { l: "شركات", v: c.companies },
                       { l: "فرص", v: c.opportunities },
                       { l: "ردّ", v: c.replied },
-                      { l: "مكسوبة", v: c.won, tone: "text-emerald-600 dark:text-emerald-400" },
+                      { l: "مكسوبة", v: c.won, tone: "text-emerald-700 dark:text-emerald-300" },
                     ].map((m) => (
                       <div key={m.l} className="rounded-lg bg-muted/40 py-2">
                         <div className={`text-base font-extrabold tabular-nums ${m.tone ?? ""}`}>{m.v}</div>
-                        <div className="text-[10px] text-muted-foreground">{m.l}</div>
+                        <div className="text-xs text-muted-foreground">{m.l}</div>
                       </div>
                     ))}
                   </div>
-                  <div className="mt-2.5 flex items-center justify-between text-[11px]">
+                  <div className="mt-2.5 flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">نسبة الرد <span className="inline-flex items-center rounded-md bg-primary/10 px-1.5 font-bold text-primary tabular-nums">{c.replyRate}٪</span></span>
                     <span className="text-muted-foreground">pipeline <b className="text-foreground tabular-nums">{k(c.pipeline)} ر.س</b></span>
                   </div>
@@ -88,7 +88,7 @@ export async function AnalyticsSection() {
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-[11px] text-muted-foreground bg-muted/40">
+                  <tr className="text-xs text-muted-foreground bg-muted/40">
                     <th className="text-right font-semibold px-4 py-3">الحملة</th>
                     <th className="text-center font-semibold px-3 py-3">شركات</th>
                     <th className="text-center font-semibold px-3 py-3">فرص</th>
@@ -114,7 +114,7 @@ export async function AnalyticsSection() {
                       <td className="px-3 py-3 text-center tabular-nums">{c.qualified}</td>
                       <td className="px-3 py-3 text-center tabular-nums">{c.contacted}</td>
                       <td className="px-3 py-3 text-center tabular-nums">{c.replied}</td>
-                      <td className="px-3 py-3 text-center tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">{c.won}</td>
+                      <td className="px-3 py-3 text-center tabular-nums font-semibold text-emerald-700 dark:text-emerald-300">{c.won}</td>
                       <td className="px-3 py-3 text-center tabular-nums">
                         <span className="inline-flex items-center rounded-md bg-primary/10 px-1.5 text-primary font-semibold">{c.replyRate}٪</span>
                       </td>

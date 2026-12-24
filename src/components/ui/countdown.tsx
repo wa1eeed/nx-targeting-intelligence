@@ -30,9 +30,9 @@ export function Countdown({ dueAt, className, precise }: { dueAt: Date | string;
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold tabular-nums ring-1 ring-inset",
+        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ring-1 ring-inset",
         overdue
-          ? "bg-amber-500/12 text-amber-600 dark:text-amber-400 ring-amber-500/20"
+          ? "bg-amber-500/12 text-amber-800 dark:text-amber-300 ring-amber-500/20"
           : "bg-primary/10 text-primary ring-primary/15",
         className,
       )}

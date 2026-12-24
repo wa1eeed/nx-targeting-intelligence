@@ -148,7 +148,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
                 const first = Math.max(1, metrics.oppStages[0].count);
                 return (
                   <Link key={s.key} href={s.href} className="flex min-h-11 items-center gap-2.5 rounded-lg px-1 hover:bg-accent/50" title="افتح قائمة هذه المرحلة في الحملة — نفس الرقم">
-                    <span className="w-24 text-[11px] text-muted-foreground shrink-0">{s.label}</span>
+                    <span className="w-24 text-xs text-muted-foreground shrink-0">{s.label}</span>
                     <div className="flex-1 h-4 rounded bg-muted overflow-hidden">
                       <div className="h-full rounded bg-primary" style={{ width: `${s.count === 0 ? 0 : Math.max(2, (s.count / first) * 100)}%`, opacity: 1 - i * 0.14 }} />
                     </div>
@@ -185,8 +185,8 @@ export default async function CampaignDetail({ params, searchParams }: { params:
                         <div className="text-xs leading-snug line-clamp-2">{t.instructions}</div>
                         <div className="flex items-center gap-2 mt-1">
                           <TaskStatusBadge status={t.status} />
-                          <span className="text-[11px] text-muted-foreground">{timeAgo(t.createdAt)}</span>
-                          {t._count.logs ? <span className="text-[11px] text-muted-foreground">· {t._count.logs} عملية</span> : null}
+                          <span className="text-xs text-muted-foreground">{timeAgo(t.createdAt)}</span>
+                          {t._count.logs ? <span className="text-xs text-muted-foreground">· {t._count.logs} عملية</span> : null}
                         </div>
                       </div>
                     </Link>
@@ -211,20 +211,20 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         <Card>
           <CardHeader className="flex-row items-center justify-between border-b border-border/60">
             <CardTitle className="flex items-center gap-2"><Trophy className="size-4 text-emerald-500" />صفقات الحملة المكسوبة</CardTitle>
-            <span className="text-sm font-bold tabular-nums">{Math.round(metrics.wonValue).toLocaleString("en")} ر.س<span className="text-[11px] font-normal text-muted-foreground"> قيمة سنوية</span></span>
+            <span className="text-sm font-bold tabular-nums">{Math.round(metrics.wonValue).toLocaleString("en")} ر.س<span className="text-xs font-normal text-muted-foreground"> قيمة سنوية</span></span>
           </CardHeader>
           <CardContent className="pt-4">
             <ul className="divide-y divide-border/60">
               {metrics.wonDeals.map((d, i) => (
                 <li key={i} className="flex items-center gap-3 py-2.5">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"><Trophy className="size-4" /></span>
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"><Trophy className="size-4" /></span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">{d.company}</div>
-                    <div className="truncate text-[11px] text-muted-foreground">{d.need}{d.contract === "monthly" ? " · شهري" : d.contract === "yearly" ? " · سنوي" : d.contract === "one_time" ? " · مرة واحدة" : ""}</div>
+                    <div className="truncate text-xs text-muted-foreground">{d.need}{d.contract === "monthly" ? " · شهري" : d.contract === "yearly" ? " · سنوي" : d.contract === "one_time" ? " · مرة واحدة" : ""}</div>
                   </div>
                   <div className="shrink-0 text-left">
                     <div className="text-sm font-extrabold tabular-nums">{Math.round(d.valueSar).toLocaleString("en")} ر.س</div>
-                    {d.at ? <div className="text-[10px] text-muted-foreground">{formatDate(d.at)}</div> : null}
+                    {d.at ? <div className="text-xs text-muted-foreground">{formatDate(d.at)}</div> : null}
                   </div>
                 </li>
               ))}
@@ -258,9 +258,9 @@ export default async function CampaignDetail({ params, searchParams }: { params:
                       </div>
                     </div>
                     <div className="flex items-center gap-2.5 shrink-0">
-                      <div className="hidden sm:flex flex-col items-end gap-0.5 text-[11px] leading-none">
+                      <div className="hidden sm:flex flex-col items-end gap-0.5 text-xs leading-none">
                         <span className="inline-flex items-center gap-1"><Send className="size-3 text-primary" /><b className="tabular-nums">{sentN}</b><span className="text-muted-foreground">مُرسل</span></span>
-                        <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400"><Clock className="size-3" /><b className="tabular-nums">{inflightN}</b><span className="text-muted-foreground">قيد الإرسال</span></span>
+                        <span className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-300"><Clock className="size-3" /><b className="tabular-nums">{inflightN}</b><span className="text-muted-foreground">قيد الإرسال</span></span>
                       </div>
                       <span className="text-xs text-muted-foreground tabular-nums">{o.qualificationScore}٪</span>
                       <PriorityBadge priority={o.priority} />
@@ -326,7 +326,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         <span className="text-muted-foreground">الحد الساعي: <span className="text-foreground font-medium tabular-nums">{eff.campaignHourlyLimit || "بدون"}</span> ({srcLabel("campaignHourlyLimit")})</span>
         <span className="text-muted-foreground">التهدئة: <span className="text-foreground font-medium tabular-nums">{eff.cooldownHours} ساعة</span> ({srcLabel("cooldownHours")})</span>
         <span className="text-muted-foreground">التباعد الآلي: <span className="text-foreground font-medium tabular-nums">{eff.spacingMinutes} دقائق</span> ({srcLabel("spacingMinutes")})</span>
-        <span className="text-muted-foreground">الإرسال: <span className={c.sendingPaused ? "text-destructive font-medium" : "text-emerald-600 dark:text-emerald-400 font-medium"}>{c.sendingPaused ? "متوقف مؤقتاً" : "مفعّل"}</span></span>
+        <span className="text-muted-foreground">الإرسال: <span className={c.sendingPaused ? "text-destructive font-medium" : "text-emerald-700 dark:text-emerald-300 font-medium"}>{c.sendingPaused ? "متوقف مؤقتاً" : "مفعّل"}</span></span>
         <span className="text-muted-foreground">المتابعة: <span className="text-foreground font-medium">{c.followupEnabled ? "مفعّلة" : "متوقفة"}</span></span>
         <Link href={`/campaigns/${c.id}/edit`} className="text-xs text-primary hover:underline mr-auto inline-flex items-center gap-1"><Pencil className="size-3.5" />تعديل الإعدادات</Link>
       </div>
@@ -386,7 +386,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
           </div>
         </CardHeader>
         <CardContent>
-          <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
+          <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
             خطوات متابعة تُشغَّل بأحداث الرسالة. لكل خطوة محفّز (فتح/نقر/لم تُفتح/لم يُرد) ومهلة قبل الإرسال (فوراً أو بعد دقائق/ساعات/أيام) وإجراء (إرسال آلي أو مسودة للمراجعة) ونصّ. مجدول داخلي ينفّذها كل دقيقة على مدار الساعة بمعزل عن تشغيل Claude، والإرسال نفسه محكوم بنافذة الإرسال والحد اليومي وفترة التهدئة. وإطفاء «المتابعة» في إعدادات الحملة يوقف هذه الخطوات فعلياً. ردّ العميل أو الارتداد يوقف المسار تلقائياً.
           </p>
           <JourneyEditor
@@ -403,7 +403,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
           <CardTitle className="flex items-center gap-2"><Paperclip className="size-4 text-primary" />مرفقات الحملة الافتراضية</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
+          <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
             تُرفَق تلقائياً بكل رسالة في هذه الحملة — مثالي للبروشور/الكتالوج مع الإرسال التلقائي، فلا تخرج رسالة ناقصة.
             كل مسودّة يمكنها إضافة مرفقات خاصة بها فوقها، أو إلغاء الوراثة عند الحاجة.
           </p>
@@ -449,7 +449,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
             <h1 className="text-2xl font-extrabold leading-tight text-balance">{c.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {[campaignStatusLabel[c.status] ?? c.status, priorityLabel[c.priority] ?? c.priority, campaignModeLabel[c.mode]].map((t, i) => (
-                <span key={i} className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-white/20">{t}</span>
+                <span key={i} className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/20">{t}</span>
               ))}
             </div>
             {c.objective ? <p className="mt-2.5 max-w-2xl text-[13px] leading-relaxed text-white/85 text-pretty">{c.objective}</p> : null}

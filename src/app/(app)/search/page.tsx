@@ -43,7 +43,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
           autoFocus={!q}
           defaultValue={q}
           placeholder="ابحث بالاسم أو النطاق أو البريد أو الجوال أو الاحتياج…"
-          className="h-14 w-full rounded-2xl border border-border/70 bg-card pr-11 pl-4 text-base shadow-sm transition-all placeholder:text-muted-foreground/70 focus:outline-none focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
+          className="h-14 w-full rounded-2xl border border-border/70 bg-card pr-11 pl-4 text-base shadow-sm transition-all placeholder:text-muted-foreground focus:outline-none focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
         />
       </div>
       <p className="mt-2 text-center text-xs leading-relaxed text-muted-foreground">{SEARCH_SCOPE_LABEL}</p>
@@ -90,7 +90,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold group-hover:text-primary transition-colors">{it.title}</span>
-                          {it.subtitle ? <span className="block truncate text-[11px] text-muted-foreground">{it.subtitle}</span> : null}
+                          {it.subtitle ? <span className="block truncate text-xs text-muted-foreground">{it.subtitle}</span> : null}
                         </span>
                         <ArrowLeft className="size-4 shrink-0 text-muted-foreground/30 transition-all group-hover:-translate-x-0.5 group-hover:text-primary" />
                       </Link>

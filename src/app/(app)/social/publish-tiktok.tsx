@@ -61,11 +61,11 @@ export function PublishToTiktok({
             </Select>
           </Field>
 
-          <div className={`rounded-lg border px-3 py-2 text-[11px] ${mode === "inbox" ? "border-primary/25 bg-primary/[0.04]" : "border-amber-500/30 bg-amber-500/[0.05]"}`}>
+          <div className={`rounded-lg border px-3 py-2 text-xs ${mode === "inbox" ? "border-primary/25 bg-primary/[0.04]" : "border-amber-500/30 bg-amber-500/[0.05]"}`}>
             {mode === "inbox" ? (
               <span className="inline-flex items-center gap-1.5 text-muted-foreground"><Inbox className="size-3.5 text-primary" />يُرسَل كمسودة لصندوق تيك توك — تراجعه وتنشره بنقرة من التطبيق. لا يتطلب مراجعة.</span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400"><Globe2 className="size-3.5" />نشر مباشر. قبل اجتياز مراجعة تيك توك يُقيَّد المحتوى «خاص».</span>
+              <span className="inline-flex items-center gap-1.5 text-amber-800 dark:text-amber-300"><Globe2 className="size-3.5" />نشر مباشر. قبل اجتياز مراجعة تيك توك يُقيَّد المحتوى «خاص».</span>
             )}
           </div>
 
@@ -82,7 +82,7 @@ export function PublishToTiktok({
                 <Toggle name="disableStitch" label="إيقاف Stitch" disabled={stitchDisabled} defaultChecked={stitchDisabled} />
               </div>
               <div className="rounded-lg border border-border/70 p-2.5 space-y-1.5">
-                <div className="text-[11px] font-medium text-muted-foreground">الإفصاح التجاري (إن لزم)</div>
+                <div className="text-xs font-medium text-muted-foreground">الإفصاح التجاري (إن لزم)</div>
                 <Toggle name="yourBrand" label="يروّج لعلامتي التجارية" />
                 <Toggle name="brandedContent" label="شراكة مدفوعة" />
               </div>
@@ -97,7 +97,7 @@ export function PublishToTiktok({
             <Button type="submit" style={{ background: "#010101" }} className="text-white hover:brightness-125"><Send className="size-4" />إرسال إلى تيك توك</Button>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>إلغاء</Button>
           </div>
-          <p className="text-[11px] text-muted-foreground">إن حدّدت موعداً، ينشر المجدول الداخلي المنشور تلقائياً في وقته.</p>
+          <p className="text-xs text-muted-foreground">إن حدّدت موعداً، ينشر المجدول الداخلي المنشور تلقائياً في وقته.</p>
         </form>
       </DialogContent>
     </Dialog>

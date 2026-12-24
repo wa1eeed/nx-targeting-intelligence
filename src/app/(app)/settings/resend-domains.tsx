@@ -19,18 +19,18 @@ function RecordRow({ r }: { r: ResendRecord }) {
   return (
     <div className="rounded-xl border border-border/70 bg-muted/20 p-3">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary">{r.record || r.type}</span>
-        <span className="text-[11px] text-muted-foreground">{r.type}</span>
-        {r.priority != null ? <span className="text-[11px] text-muted-foreground">الأولوية: <b className="tabular-nums">{r.priority}</b></span> : null}
+        <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">{r.record || r.type}</span>
+        <span className="text-xs text-muted-foreground">{r.type}</span>
+        {r.priority != null ? <span className="text-xs text-muted-foreground">الأولوية: <b className="tabular-nums">{r.priority}</b></span> : null}
         <Badge variant={st.v} className="ms-auto"><st.Icon className="size-3" />{st.t}</Badge>
       </div>
       <div className="space-y-1.5">
         <div>
-          <div className="mb-1 text-[11px] text-muted-foreground">الاسم / المضيف (Name)</div>
+          <div className="mb-1 text-xs text-muted-foreground">الاسم / المضيف (Name)</div>
           <CopyField value={r.name} />
         </div>
         <div>
-          <div className="mb-1 text-[11px] text-muted-foreground">القيمة (Value)</div>
+          <div className="mb-1 text-xs text-muted-foreground">القيمة (Value)</div>
           <CopyField value={r.value} />
         </div>
       </div>
@@ -66,7 +66,7 @@ export async function ResendDomains({ sendingDomain, replyDomain }: { sendingDom
       {/* Add a domain */}
       <form action={addResendDomainAction} className="flex flex-wrap items-end gap-2 rounded-xl border border-border/70 p-3">
         <div className="min-w-0 flex-1 space-y-1">
-          <label className="text-[11px] text-muted-foreground">إضافة نطاق جديد إلى Resend</label>
+          <label className="text-xs text-muted-foreground">إضافة نطاق جديد إلى Resend</label>
           <Input name="name" dir="ltr" placeholder="nx.sa أو reply.nx.sa" className="text-xs" />
         </div>
         <Button type="submit" size="sm"><Plus className="size-4" />إضافة نطاق</Button>
@@ -89,7 +89,7 @@ export async function ResendDomains({ sendingDomain, replyDomain }: { sendingDom
                   <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Globe className="size-4" /></span>
                   <span className="font-bold" dir="ltr">{d.name}</span>
                   <Badge variant={st.v}><st.Icon className="size-3" />{st.t}</Badge>
-                  {d.region ? <span className="text-[11px] text-muted-foreground" dir="ltr">{d.region}</span> : null}
+                  {d.region ? <span className="text-xs text-muted-foreground" dir="ltr">{d.region}</span> : null}
                   <form action={verifyResendDomainAction} className="ms-auto">
                     <input type="hidden" name="id" value={d.id} />
                     <Button type="submit" size="sm" variant="outline"><RefreshCw className="size-3.5" />تحقّق</Button>
@@ -108,7 +108,7 @@ export async function ResendDomains({ sendingDomain, replyDomain }: { sendingDom
         </div>
       )}
 
-      <p className="flex items-start gap-2 rounded-xl border border-border/70 bg-muted/20 px-3.5 py-3 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="flex items-start gap-2 rounded-xl border border-border/70 bg-muted/20 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
         <RefreshCw className="mt-0.5 size-4 shrink-0" />
         أضِف السجلات عند مزوّد نطاقك (DNS)، ثم «تحقّق» (غالباً خلال ١٥ دقيقة). للاستقبال، فعّل Inbound في Resend ووجّهه إلى <code className="mx-1 font-mono" dir="ltr">/api/webhooks/resend</code>. الإدارة كلها من هنا — لا حاجة لفتح لوحة Resend. وعند التحويل لخدمة متعددة المستخدمين سيدير كل مشترِك نطاقه بشكل مستقل ومعزول.
       </p>
