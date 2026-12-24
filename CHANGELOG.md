@@ -4,6 +4,24 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-24 — UX Wave 3: unified queue, resume preview, URL tabs
+
+### Added
+- **Unified queue** at `/followups?tab=queue`: scheduled steps, due time
+  steps, approved messages, and temporary-failure retries in one ordered
+  list (held decision steps first), planned times + Arabic defer reasons,
+  run-now/defer/cancel/release/send-now row actions.
+- **Resume preview** before confirming any resume (list toggle, campaign
+  page, paused banner): rescheduled span + first assignments, overdue to
+  human review, approved/draft/template fate.
+- **URL tabs with counts** in Followups, Insights, and campaign detail;
+  only the active panel renders and deep links land on the right tab.
+
+### Changed
+- Messages' duplicate scheduled list removed — `?view=scheduled` redirects
+  to the unified queue, the one home for scheduled work. Legacy
+  `/schedule`, `/retarget`, `/funnel`, `/analytics` redirect to their tabs.
+
 ## 2026-12-24 — UX Wave 2: «وش يصير الآن؟» + scheduling settings & inheritance
 
 ### Added

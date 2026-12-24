@@ -462,3 +462,45 @@ export function buildStatusSentence(i: SentenceInput): { sentence: string; tone:
 
 
 export { riyadhMinutesOfDay };
+
+// ── Unified queue ordering (Wave 3) ────────────────────────────────────────
+
+export type UnifiedQueueKind = "held_step" | "scheduled_step" | "time_step" | "approved" | "retry";
+
+export const UNIFIED_KIND_LABEL: Record<UnifiedQueueKind, string> = {
+  held_step: "محجوبة — قرارك",
+  scheduled_step: "خطوة مجدولة",
+  time_step: "خطوة مستحقة",
+  approved: "معتمدة",
+  retry: "إعادة محاولة",
+};
+
+/** One queue, one order: items needing an owner decision first (held steps),
+ *  then everything else by planned send time. Stable for equal times. */
+export function sortUnifiedQueue<T extends { kind: UnifiedQueueKind; plannedAt: Date | string }>(items: T[]): T[] {
+  return items
+    .map((item, idx) => ({ item, idx }))
+    .sort((a, b) => {
+      const da = a.item.kind === "held_step" ? 0 : 1;
+      const db = b.item.kind === "held_step" ? 0 : 1;
+      if (da !== db) return da - db;
+      const t = new Date(a.item.plannedAt).getTime() - new Date(b.item.plannedAt).getTime();
+      return t !== 0 ? t : a.idx - b.idx;
+    })
+    .map((x) => x.item);
+}
+
+/** Resume preview summary from a reschedule plan: how many go where, and the
+ *  span they will be spread over — shown before the owner confirms resume. */
+export function summarizeResumePlan(plan: {
+  assignments: Array<{ newDueAt: Date | string }>;
+  review: Array<unknown>;
+}): { rescheduled: number; review: number; firstAt: Date | null; lastAt: Date | null } {
+  const times = plan.assignments.map((a) => new Date(a.newDueAt).getTime()).sort((a, b) => a - b);
+  return {
+    rescheduled: plan.assignments.length,
+    review: plan.review.length,
+    firstAt: times.length ? new Date(times[0]) : null,
+    lastAt: times.length ? new Date(times[times.length - 1]) : null,
+  };
+}

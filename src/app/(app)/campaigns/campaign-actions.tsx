@@ -1,21 +1,23 @@
 "use client";
 import { useState, useTransition } from "react";
-import { Play, Pause, Trash2 } from "lucide-react";
+import { Pause, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import { toggleCampaignAction, deleteCampaignAction } from "@/lib/actions/campaigns";
+import { ResumePreviewButton } from "./resume-preview";
 
 export function CampaignToggle({ id, status }: { id: string; status: string }) {
   const [pending, start] = useTransition();
   const active = status === "Active";
-  const next = active ? "Paused" : "Active";
+  // Resuming always goes through the preview screen first (Wave 3).
+  if (!active) return <ResumePreviewButton campaignId={id} mode="status" label="تفعيل…" />;
   return (
     <form action={(fd) => start(async () => { await toggleCampaignAction(fd); })}>
       <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="status" value={next} />
-      <Button type="submit" variant="outline" size="sm" disabled={pending}>
-        {active ? <Pause className="size-4" /> : <Play className="size-4" />}
-        {active ? "إيقاف مؤقت" : "تفعيل"}
+      <input type="hidden" name="status" value="Paused" />
+      <Button type="submit" variant="outline" size="sm" className="min-h-11" disabled={pending}>
+        <Pause className="size-4" />
+        إيقاف مؤقت
       </Button>
     </form>
   );

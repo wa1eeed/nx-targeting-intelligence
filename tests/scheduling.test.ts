@@ -179,3 +179,32 @@ test("status sentence covers the main scenarios in plain Arabic", () => {
   assert.match(buildStatusSentence({ ...base, nextLabel: "لـ«شركة» تطلع الخميس 10:30" }).sentence, /الرسالة الجاية/);
   assert.equal(buildStatusSentence({ ...base, providerReady: false }).tone, "blocked");
 });
+
+import { sortUnifiedQueue, summarizeResumePlan } from "../src/lib/services/scheduling";
+
+test("unified queue: held decision items first, then planned-time order", () => {
+  const items = [
+    { kind: "approved" as const, plannedAt: new Date("2026-12-24T09:00:00Z"), id: "a" },
+    { kind: "held_step" as const, plannedAt: new Date("2026-12-20T09:00:00Z"), id: "h" },
+    { kind: "scheduled_step" as const, plannedAt: new Date("2026-12-24T08:00:00Z"), id: "s" },
+    { kind: "retry" as const, plannedAt: new Date("2026-12-24T08:30:00Z"), id: "r" },
+    { kind: "time_step" as const, plannedAt: new Date("2026-12-24T08:00:00Z"), id: "t" },
+  ];
+  assert.deepEqual(sortUnifiedQueue(items).map((i) => i.id), ["h", "s", "t", "r", "a"]);
+});
+
+test("resume preview summary spans first to last assignment", () => {
+  const summary = summarizeResumePlan({
+    assignments: [
+      { newDueAt: "2026-12-27T06:03:00Z" },
+      { newDueAt: "2026-12-27T06:00:00Z" },
+      { newDueAt: "2026-12-28T06:00:00Z" },
+    ],
+    review: [{}, {}],
+  });
+  assert.equal(summary.rescheduled, 3);
+  assert.equal(summary.review, 2);
+  assert.equal(summary.firstAt?.toISOString(), "2026-12-27T06:00:00.000Z");
+  assert.equal(summary.lastAt?.toISOString(), "2026-12-28T06:00:00.000Z");
+  assert.equal(summarizeResumePlan({ assignments: [], review: [] }).firstAt, null);
+});

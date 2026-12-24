@@ -530,3 +530,62 @@ export async function rescheduleOnResume(campaignId: string, resumeAt = new Date
   return { rescheduled: plan.assignments.length, review: plan.review.length };
 }
 export { isWithinSendWindow, nextSendWindowStart };
+
+/** Resume preview (Wave 3): exactly what confirming resume will do, computed
+ *  with the same plan rescheduleOnResume will apply — shown BEFORE confirm.
+ *  Applies nothing. */
+export async function previewResume(campaignId: string, resumeAt = new Date()) {
+  const campaign = await prisma.campaign.findUnique({ where: { id: campaignId } });
+  if (!campaign) return null;
+  const eff = await getEffectiveScheduling(campaign as any);
+  const actions = await prisma.journeyAction.findMany({
+    where: { campaignId, status: "pending" }, orderBy: { dueAt: "asc" }, take: 500,
+  });
+  const plan = planResumeReschedule(actions, resumeAt, {
+    dailyLimit: eff.campaignDailyLimit,
+    sendWindowStart: eff.windowStart, sendWindowEnd: eff.windowEnd,
+    spacingMinutes: eff.spacingMinutes, sendDays: eff.sendDays,
+    overdueReviewDays: eff.overdueReviewDays,
+  });
+  const oppIds = [...new Set(actions.map((a: any) => a.opportunityId))];
+  const opps = oppIds.length
+    ? await prisma.opportunity.findMany({
+        where: { id: { in: oppIds } },
+        include: { company: { select: { nameAr: true, nameEn: true } } },
+      })
+    : [];
+  const oppById = new Map(opps.map((o: any) => [o.id, o]));
+  const actionById = new Map(actions.map((a: any) => [a.id, a]));
+  const companyOf = (actionId: string) => {
+    const a: any = actionById.get(actionId);
+    const opp: any = a ? oppById.get(a.opportunityId) : null;
+    return opp?.company?.nameAr || opp?.company?.nameEn || "—";
+  };
+  const [approved, drafts, templates, heldActions] = await Promise.all([
+    prisma.emailMessage.count({ where: { campaignId, direction: "Outbound", status: "Approved", contentGenerated: true } }),
+    prisma.emailMessage.count({ where: { campaignId, direction: "Outbound", status: "Draft", contentGenerated: true } }),
+    prisma.emailMessage.count({ where: { campaignId, direction: "Outbound", status: { in: ["Draft", "Approved"] }, contentGenerated: false } }),
+    prisma.journeyAction.count({ where: { campaignId, status: "held" } }),
+  ]);
+  return {
+    campaignName: campaign.name,
+    status: campaign.status,
+    sendingPaused: campaign.sendingPaused,
+    assignments: plan.assignments.slice(0, 10).map((a) => ({
+      company: companyOf(a.id),
+      newDueAt: a.newDueAt.toISOString(),
+    })),
+    rescheduled: plan.assignments.length,
+    review: plan.review.length,
+    reviewCompanies: plan.review.slice(0, 10).map((r) => companyOf(r.id)),
+    firstAt: plan.assignments.length ? plan.assignments[0].newDueAt.toISOString() : null,
+    lastAt: plan.assignments.length ? plan.assignments[plan.assignments.length - 1].newDueAt.toISOString() : null,
+    approved,
+    drafts,
+    templates,
+    heldActions,
+    dailyLimit: eff.campaignDailyLimit,
+    spacingMinutes: eff.spacingMinutes,
+    overdueReviewDays: eff.overdueReviewDays,
+  };
+}

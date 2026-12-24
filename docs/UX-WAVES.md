@@ -8,8 +8,8 @@ never as done.
 |---|---|---|
 | 0 | Truth fixes | **Done — PR #5, merge `4b34c1d`** |
 | 1 | Messages-queue decision-lane pilot | **Done in this PR — owner visual verdict pending** (required before Wave 7 generalization) |
-| 2 | «وش يصير الآن؟» live status panel + scheduling settings/inheritance | **Done in this PR** |
-| 3 | Unified queue (timed/approved/failed), one scheduled home, URL tabs | Deferred |
+| 2 | «وش يصير الآن؟» live status panel + scheduling settings/inheritance | **Done — PR #7, merge `b079422`** |
+| 3 | Unified queue (timed/approved/failed), one scheduled home, URL tabs | **Done in this PR** |
 | 4 | Platform-wide metric/status truth layer, recoverable task failures, unified search | Deferred |
 | 5 | MCP permissions, masked/rotated token, health panel, confirm/flash everywhere, stop-request reply suppression, retarget confirm | Deferred |
 | 6 | Landing publish gate/SEO, social scheduled/failed, inbox done/reclassify, company next step, campaign readiness, public 404/titles | Deferred |
@@ -106,6 +106,39 @@ never as done.
   health stop, bulk rules, status sentences). Campaign-gates tests still pass.
 
 ## Wave 2 — deferred (explicitly not done)
-- Resume preview screen before confirming (Wave 3, next PR).
-- Unified queue UI / one scheduled home / URL tabs (Wave 3, next PR).
+- Resume preview / unified queue / URL tabs — done in Wave 3 below.
 - MCP permission limits on changing scheduling values (Wave 5).
+
+## Wave 3 — done
+- Unified queue (`/followups?tab=queue`, the ONE home for scheduled work):
+  scheduled journey steps + due time steps + approved messages + temporary
+  failures awaiting retry are one ordered list — held (>7d) decision steps
+  first, then planned-time order from the send-time equation, each row with
+  kind, action (auto/review/manual), planned time (Riyadh), and Arabic defer
+  reason. Row actions: run now, defer a day, cancel (confirmed), release
+  held step back to the queue, send/retry approved now (manual path still
+  respects window/caps/cooldown/suppression). Worker dispatch (Wave 2)
+  already sends approved/retries through the same gates.
+- Duplicate scheduled home removed: messages `?view=scheduled` redirects to
+  the unified queue; the messages tab now links there with its count.
+  Campaign/opportunity/company-scoped scheduled previews remain as context
+  on their own pages (not a second global home).
+- Resume preview screen before confirming resume — campaign list toggle,
+  campaign detail toggle, and the paused banner all open a preview first:
+  rescheduled count + first→last planned times + first 10 assignments,
+  overdue-to-review count + companies, approved/draft/template fate, held
+  steps staying for decision. Confirm runs the unified resume (status or
+  sending switch). Edit-form/MCP resume still reschedules safely without a
+  preview (no UI surface there) — documented, not hidden.
+- URL tabs with counts: followups (queue/retarget/schedule), insights
+  (performance/funnel/revenue), campaign (performance/messages/settings).
+  Only the active panel renders. Legacy deep links land on the right tab:
+  `/schedule`→`?tab=schedule`, `/retarget`→`?tab=retarget`,
+  `/funnel`→`insights?tab=funnel`, `/analytics`→`?tab=performance`,
+  `insights?tab=revenue` works, `followups?tab=automation`→queue.
+- Tests: unified ordering + resume summary pure tests added (33 total pass).
+
+## Wave 3 — deferred (explicitly not done)
+- Threads merge/delete (conversations surface) — Wave 6 page completion.
+- Resume preview on edit-form/MCP paths (no confirm surface; rescheduling
+  itself is unified and safe since Wave 0).
