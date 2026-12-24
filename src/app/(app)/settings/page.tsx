@@ -21,12 +21,17 @@ import { saveResendFromAction, saveSignatureAction } from "@/lib/actions/diagnos
 import { ResetData } from "./reset-data";
 import { CopyField } from "@/components/ui/copy-field";
 import { SettingsShell } from "./settings-shell";
+import { SchedulingForm } from "./scheduling-form";
+import { LiveStatusPanel } from "@/components/outreach/live-status-panel";
+import { getSchedulingConfig } from "@/lib/services/settings";
+import { CalendarClock } from "lucide-react";
 import { ResendDomains } from "./resend-domains";
 
 export const dynamic = "force-dynamic";
 
 const SECTIONS = [
   { id: "setup", label: "الإعداد والتكاملات", icon: <SettingsIcon /> },
+  { id: "scheduling", label: "الجدولة والإرسال الآلي", icon: <CalendarClock /> },
   { id: "business", label: "المعرفة التجارية", icon: <Building2 /> },
   { id: "writing", label: "دليل الرسائل", icon: <PenLine /> },
   { id: "landing", label: "دليل الهبوط", icon: <Globe /> },
@@ -77,7 +82,7 @@ function Section({
 }
 
 export default async function SettingsPage() {
-  const [settings, campaignCount, signature, tiktok, guide, landingGuide] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature(), getTiktokStatus(), getMessageGuide(), getLandingGuide()]);
+  const [settings, campaignCount, signature, tiktok, guide, landingGuide, scheduling] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature(), getTiktokStatus(), getMessageGuide(), getLandingGuide(), getSchedulingConfig()]);
   const providerReady = getEmailProvider().configured;
   const r2Ready = r2Configured();
   const r2Missing = r2MissingKeys();
@@ -128,6 +133,8 @@ export default async function SettingsPage() {
           </div>
         </div>
       </div>
+
+      <LiveStatusPanel />
 
       {/* Settings shell: NX Admin Hub-style pill nav, one section at a time */}
       <SettingsShell sections={SECTIONS} initialId="setup">
@@ -196,6 +203,11 @@ export default async function SettingsPage() {
                 </p>
               </CardContent>
             </Card>
+          </Section>
+
+          {/* ── Scheduling & auto-send (Wave 2) ──────────────────── */}
+          <Section id="scheduling" icon={<CalendarClock className="size-5" />} title="الجدولة والإرسال الآلي" desc="القيم العامة الافتراضية لكل الحملات: المفتاح الرئيسي، الأيام والنافذة، الحدود، التهدئة، الاستئناف، الردود، والجماعي. الحملة ترث أو تخصص.">
+            <SchedulingForm cfg={scheduling} />
           </Section>
 
           {/* ── Business knowledge ───────────────────────────────── */}

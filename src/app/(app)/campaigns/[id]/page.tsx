@@ -36,6 +36,9 @@ import { CampaignContactsTable, type ContactRow } from "./contacts-table";
 import { Globe, Users } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 import { PauseCircle } from "lucide-react";
+import { LiveStatusPanel } from "@/components/outreach/live-status-panel";
+import { getEffectiveScheduling } from "@/lib/services/settings";
+import { sendDaysLabel, SEND_TIME_EQUATION } from "@/lib/services/scheduling";
 
 export const dynamic = "force-dynamic";
 
@@ -93,6 +96,8 @@ export default async function CampaignDetail({ params }: { params: { id: string 
     .reduce((s, e) => s + e.count, 0);
   const repliedStage = metrics.oppStages.find((s) => s.key === "replied")?.count ?? 0;
   const paused = isCampaignSendingPaused(c);
+  const eff = await getEffectiveScheduling(c as any);
+  const srcLabel = (k: keyof typeof eff.sources) => (eff.sources[k] === "custom" ? "مخصص" : "يرث العام");
   const pendingSteps = paused ? await countPendingJourney(c.id) : 0;
 
   const j = (c.journey && typeof c.journey === "object" ? (c.journey as any) : {}) as { enabled?: boolean; steps?: any[] };
@@ -309,12 +314,20 @@ export default async function CampaignDetail({ params }: { params: { id: string 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border bg-card card-elev p-4 text-sm">
         <span className="font-semibold flex items-center gap-2"><Clock className="size-4 text-primary" />إعدادات الإرسال</span>
         <span className="text-muted-foreground">الوضع: <span className="text-foreground font-medium">{campaignModeLabel[c.mode]}</span></span>
-        <span className="text-muted-foreground">نافذة الإرسال: <span className="text-foreground font-medium tabular-nums" dir="ltr">{c.sendWindowStart || "09:00"} – {c.sendWindowEnd || "17:00"}</span></span>
-        <span className="text-muted-foreground">الحد اليومي: <span className="text-foreground font-medium tabular-nums">{c.dailyEmailLimit}</span></span>
+        <span className="text-muted-foreground">نافذة الإرسال: <span className="text-foreground font-medium tabular-nums" dir="ltr">{eff.windowStart} – {eff.windowEnd}</span> ({srcLabel("windowStart")})</span>
+        <span className="text-muted-foreground">أيام الإرسال: <span className="text-foreground font-medium">{sendDaysLabel(eff.sendDays)}</span> ({srcLabel("sendDays")})</span>
+        <span className="text-muted-foreground">الحد اليومي: <span className="text-foreground font-medium tabular-nums">{eff.campaignDailyLimit}</span> ({srcLabel("campaignDailyLimit")})</span>
+        <span className="text-muted-foreground">الحد الساعي: <span className="text-foreground font-medium tabular-nums">{eff.campaignHourlyLimit || "بدون"}</span> ({srcLabel("campaignHourlyLimit")})</span>
+        <span className="text-muted-foreground">التهدئة: <span className="text-foreground font-medium tabular-nums">{eff.cooldownHours} ساعة</span> ({srcLabel("cooldownHours")})</span>
+        <span className="text-muted-foreground">التباعد الآلي: <span className="text-foreground font-medium tabular-nums">{eff.spacingMinutes} دقائق</span> ({srcLabel("spacingMinutes")})</span>
         <span className="text-muted-foreground">الإرسال: <span className={c.sendingPaused ? "text-destructive font-medium" : "text-emerald-600 dark:text-emerald-400 font-medium"}>{c.sendingPaused ? "متوقف مؤقتاً" : "مفعّل"}</span></span>
         <span className="text-muted-foreground">المتابعة: <span className="text-foreground font-medium">{c.followupEnabled ? "مفعّلة" : "متوقفة"}</span></span>
         <Link href={`/campaigns/${c.id}/edit`} className="text-xs text-primary hover:underline mr-auto inline-flex items-center gap-1"><Pencil className="size-3.5" />تعديل الإعدادات</Link>
       </div>
+
+      <p className="rounded-xl border border-primary/20 bg-primary/[0.04] px-4 py-3 text-[13px] leading-relaxed">
+        <b>معادلة موعد الإرسال:</b> {SEND_TIME_EQUATION}
+      </p>
 
       <Card>
         <CardHeader>
@@ -338,7 +351,7 @@ export default async function CampaignDetail({ params }: { params: { id: string 
       ) : null}
       {c.mode === "RestrictedAutoSend" ? (
         <div className="rounded-lg border border-primary/25 bg-primary/5 px-4 py-2.5 text-xs text-foreground/80 leading-relaxed">
-          الوضع «إرسال تلقائي مقيّد»: Claude يكتب ويعتمد ويرسل تلقائياً — <span className="font-medium">مقيّداً</span> بالحد اليومي ({c.dailyEmailLimit}) وفحص الأهلية وقائمة المنع ومنع التكرار والبريد المؤكّد فقط.
+          الوضع «إرسال تلقائي مقيّد»: Claude يكتب ويعتمد ويرسل تلقائياً — <span className="font-medium">مقيّداً</span> بالحد اليومي الفعلي ({eff.campaignDailyLimit}) وفحص الأهلية وقائمة المنع ومنع التكرار والبريد المؤكّد فقط.
           <br />
           ملاحظة: بحث Claude وكتابة المسودات يحدثان عند تشغيله، أما خطوات المتابعة المجدولة فينفّذها <span className="font-medium">مجدول داخلي كل دقيقة على مدار الساعة</span>. ونافذة الإرسال أعلاه <span className="font-medium">مفروضة فعلياً</span> (توقيت الرياض): لا تخرج رسالة خارجها.
         </div>
@@ -449,6 +462,8 @@ export default async function CampaignDetail({ params }: { params: { id: string 
         </Button>
         <DeleteCampaign id={c.id} />
       </div>
+
+      <LiveStatusPanel campaignId={c.id} />
 
       {paused ? (
         <div className="mb-5 flex flex-wrap items-center gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] px-4 py-3 text-sm text-amber-800 dark:text-amber-300">

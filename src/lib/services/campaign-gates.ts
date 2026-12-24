@@ -161,6 +161,20 @@ export const HOLD_REASON_AR: Record<string, string> = {
   ineligible: "المستلم غير مؤهل للتواصل الآن",
   followup_disabled: "المتابعة متوقفة في إعدادات الحملة",
   deferred_by_owner: "مؤجلة بقرارك",
+  outside_send_days: "اليوم خارج أيام الإرسال المسموحة",
+  hourly_limit_reached: "اكتمل الحد الساعي العام",
+  campaign_hourly_limit_reached: "اكتمل الحد الساعي للحملة",
+  hourly_limit: "اكتمل الحد الساعي",
+  send_spacing: "تباعد الإرسال الآلي لم ينقضِ بعد",
+  spacing: "تباعد الإرسال الآلي لم ينقضِ بعد",
+  cooldown: "فترة التهدئة بين رسالتين لنفس الشركة لم تنقضِ بعد",
+  cap: "اكتمل حد الإرسال (اليومي أو الساعي)",
+  auto_send_disabled: "الإرسال الآلي متوقف من المفتاح الرئيسي في الإعدادات",
+  temporary_failure: "فشل مؤقت من المزود — إعادة محاولة مجدولة",
+  max_messages_per_client: "بلغ العميل أقصى عدد رسائل في المسار",
+  max_journey_days: "تجاوز المسار أقصى عمر مسموح",
+  health_bounce_stop: "إيقاف صحي آلي: نسبة الارتداد بلغت العتبة",
+  health_complaint_stop: "إيقاف صحي آلي: نسبة الشكاوى بلغت العتبة",
 };
 
 /** Arabic label for any hold/block reason code — never leak raw English codes
@@ -226,9 +240,9 @@ export function isHeld(input: { sendHoldReason?: string | null; holdUntil?: Date
 }
 
 /** 48h cooldown between any two sends to the same company/opportunity. */
-export function evaluateCooldown(lastSentAt: Date | string | null | undefined, now = new Date()): { ok: boolean; holdUntil: Date | null } {
-  if (!lastSentAt) return { ok: true, holdUntil: null };
-  const until = new Date(new Date(lastSentAt).getTime() + COOLDOWN_HOURS * 3600000);
+export function evaluateCooldown(lastSentAt: Date | string | null | undefined, now = new Date(), cooldownHours = COOLDOWN_HOURS): { ok: boolean; holdUntil: Date | null } {
+  if (!lastSentAt || cooldownHours <= 0) return { ok: true, holdUntil: null };
+  const until = new Date(new Date(lastSentAt).getTime() + cooldownHours * 3600000);
   return { ok: until.getTime() <= now.getTime(), holdUntil: until };
 }
 
@@ -246,19 +260,24 @@ function parseHHMM(v?: string | null, fallback = 0): number {
   const m = /^(\d{1,2}):(\d{2})$/.exec(v ?? "");
   return m ? Number(m[1]) * 60 + Number(m[2]) : fallback;
 }
-export function isWithinSendWindow(start?: string | null, end?: string | null, now = new Date()): boolean {
+export function isWithinSendWindow(start?: string | null, end?: string | null, now = new Date(), sendDays?: number[]): boolean {
+  if (sendDays && sendDays.length && !sendDays.includes(new Date(now.getTime() + 3 * 3600000).getUTCDay())) return false;
   const s = parseHHMM(start, 9 * 60), e = parseHHMM(end, 17 * 60), cur = riyadhMinutesOfDay(now);
   if (s === e) return true;
   return s < e ? cur >= s && cur < e : cur >= s || cur < e;
 }
 /** Next moment the Riyadh send window opens (for deferring scheduled sends). */
-export function nextSendWindowStart(start?: string | null, end?: string | null, now = new Date()): Date {
-  if (isWithinSendWindow(start, end, now)) return now;
+export function nextSendWindowStart(start?: string | null, end?: string | null, now = new Date(), sendDays?: number[]): Date {
+  if (isWithinSendWindow(start, end, now, sendDays)) return now;
   const s = parseHHMM(start, 9 * 60);
-  const dayStart = riyadhDayStartUtc(now);
-  let candidate = new Date(dayStart.getTime() + s * 60000);
-  if (candidate.getTime() <= now.getTime()) candidate = new Date(candidate.getTime() + 86400000);
-  return candidate;
+  for (let i = 0; i < 9; i++) {
+    const dayStart = riyadhDayStartUtc(new Date(now.getTime() + i * 86400000));
+    const candidate = new Date(dayStart.getTime() + s * 60000);
+    if (candidate.getTime() <= now.getTime()) continue;
+    if (sendDays && sendDays.length && !sendDays.includes(new Date(candidate.getTime() + 3 * 3600000).getUTCDay())) continue;
+    return candidate;
+  }
+  return new Date(now.getTime() + 86400000);
 }
 
 /** Step sequencing: a later (closing/no_reply) step is due only after a prior
@@ -288,7 +307,12 @@ export type BulkCandidate = {
 };
 /** Bulk batch: exclude held, never auto-approve held/closing drafts,
  *  max one message per company/opportunity/recipient per batch. */
-export function selectBulkBatch(candidates: BulkCandidate[], cap: number, now = new Date()) {
+export function selectBulkBatch(
+  candidates: BulkCandidate[],
+  cap: number,
+  now = new Date(),
+  opts: { approvedOnly?: boolean; onePerCompany?: boolean } = {},
+) {
   const selected: BulkCandidate[] = [];
   const held: Array<{ id: string; reason: string }> = [];
   const seen = new Set<string>();
@@ -296,8 +320,9 @@ export function selectBulkBatch(candidates: BulkCandidate[], cap: number, now = 
     if (!c.contentGenerated) { held.push({ id: c.id, reason: "content_not_generated" }); continue; }
     if (isHeld(c, now)) { held.push({ id: c.id, reason: c.sendHoldReason ?? "held_until" }); continue; }
     if (c.isClosing && c.status !== "Approved") { held.push({ id: c.id, reason: "closing_held" }); continue; }
+    if (opts.approvedOnly && c.status !== "Approved") { held.push({ id: c.id, reason: "not_approved" }); continue; }
     const key = c.companyId ?? c.opportunityId ?? c.toEmail ?? c.id;
-    if (seen.has(key)) { held.push({ id: c.id, reason: "one_per_company_per_batch" }); continue; }
+    if (opts.onePerCompany !== false && seen.has(key)) { held.push({ id: c.id, reason: "one_per_company_per_batch" }); continue; }
     if (selected.length >= cap) { held.push({ id: c.id, reason: "batch_cap" }); continue; }
     seen.add(key); selected.push(c);
   }
@@ -317,30 +342,35 @@ export function shouldApplyDeliveryStatus(current: string, next: string): boolea
 export function planResumeReschedule(
   actions: Array<{ id: string; dueAt: Date | string; opportunityId?: string }>,
   resumeAt: Date,
-  opts: { dailyLimit?: number; sendWindowStart?: string | null; sendWindowEnd?: string | null } = {},
+  opts: {
+    dailyLimit?: number; sendWindowStart?: string | null; sendWindowEnd?: string | null;
+    spacingMinutes?: number; sendDays?: number[]; overdueReviewDays?: number;
+  } = {},
 ) {
   const daily = Math.max(1, opts.dailyLimit ?? 20);
+  const spacingMs = Math.max(1, opts.spacingMinutes ?? 1) * 60000;
+  const overdueMs = Math.max(1, opts.overdueReviewDays ?? 7) * 86400000;
   const sorted = [...actions].sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime());
   const assignments: Array<{ id: string; newDueAt: Date }> = [];
   const review: Array<{ id: string; reason: string }> = [];
-  let slot = nextSendWindowStart(opts.sendWindowStart, opts.sendWindowEnd, resumeAt);
+  let slot = nextSendWindowStart(opts.sendWindowStart, opts.sendWindowEnd, resumeAt, opts.sendDays);
   let usedToday = 0;
   for (const a of sorted) {
-    if (resumeAt.getTime() - new Date(a.dueAt).getTime() > 7 * 86400000) {
+    if (resumeAt.getTime() - new Date(a.dueAt).getTime() > overdueMs) {
       review.push({ id: a.id, reason: "human_review_overdue" }); continue;
     }
     if (usedToday >= daily) {
-      slot = nextSendWindowStart(opts.sendWindowStart, opts.sendWindowEnd, new Date(riyadhDayStartUtc(slot).getTime() + 86400000 + 60000));
+      slot = nextSendWindowStart(opts.sendWindowStart, opts.sendWindowEnd, new Date(riyadhDayStartUtc(slot).getTime() + 86400000 + 60000), opts.sendDays);
       usedToday = 0;
     }
     // Preserve at least the original future due time if it is still ahead.
     const orig = new Date(a.dueAt);
-    const when = orig.getTime() > slot.getTime() ? nextSendWindowStart(opts.sendWindowStart, opts.sendWindowEnd, orig) : slot;
+    const when = orig.getTime() > slot.getTime() ? nextSendWindowStart(opts.sendWindowStart, opts.sendWindowEnd, orig, opts.sendDays) : slot;
     assignments.push({ id: a.id, newDueAt: when });
     usedToday++;
-    slot = new Date(when.getTime() + 60000); // 1-minute spacing, order preserved
-    if (!isWithinSendWindow(opts.sendWindowStart, opts.sendWindowEnd, slot)) {
-      slot = nextSendWindowStart(opts.sendWindowStart, opts.sendWindowEnd, slot);
+    slot = new Date(when.getTime() + spacingMs); // configured spacing, order preserved
+    if (!isWithinSendWindow(opts.sendWindowStart, opts.sendWindowEnd, slot, opts.sendDays)) {
+      slot = nextSendWindowStart(opts.sendWindowStart, opts.sendWindowEnd, slot, opts.sendDays);
       usedToday = 0;
     }
   }
@@ -376,8 +406,13 @@ export function classifyQueueLane(
 
 /** Bulk preview summary: who is in, who is out and why (Arabic), before any
  *  approve/send happens. Pure — reuses selectBulkBatch. */
-export function summarizeBulkPreview(candidates: BulkCandidate[], cap: number, now = new Date()) {
-  const { selected, held } = selectBulkBatch(candidates, cap, now);
+export function summarizeBulkPreview(
+  candidates: BulkCandidate[],
+  cap: number,
+  now = new Date(),
+  opts: { approvedOnly?: boolean; onePerCompany?: boolean } = {},
+) {
+  const { selected, held } = selectBulkBatch(candidates, cap, now, opts);
   const excludedByReason: Record<string, number> = {};
   for (const h of held) excludedByReason[h.reason] = (excludedByReason[h.reason] ?? 0) + 1;
   return {

@@ -4,13 +4,15 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field, Select } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { saveCampaignAction } from "@/lib/actions/campaigns";
+import { CampaignSchedulingFields } from "./campaign-scheduling-fields";
+import { SCHEDULING_DEFAULTS, type SchedulingConfig } from "@/lib/services/scheduling";
 
 function Save() {
   const { pending } = useFormStatus();
   return <Button type="submit" disabled={pending}>{pending ? "جارٍ الحفظ..." : "حفظ الحملة"}</Button>;
 }
 
-export function CampaignForm({ campaign }: { campaign?: any }) {
+export function CampaignForm({ campaign, scheduling }: { campaign?: any; scheduling?: SchedulingConfig }) {
   const c = campaign ?? {};
   return (
     <form action={saveCampaignAction} className="space-y-5">
@@ -42,8 +44,8 @@ export function CampaignForm({ campaign }: { campaign?: any }) {
           <Field label="مؤشرات الاحتياج"><Textarea name="needSignals" defaultValue={c.needSignals} rows={2} /></Field>
           <Field label="معايير الاستبعاد"><Textarea name="exclusionCriteria" defaultValue={c.exclusionCriteria} rows={2} /></Field>
           <Field label="مصادر البحث المفضلة"><Textarea name="preferredSources" defaultValue={c.preferredSources} rows={2} /></Field>
-          <Field label="الحد الأدنى للتأهيل (0-100)"><Input name="minQualification" type="number" min={0} max={100} defaultValue={c.minQualification ?? 50} /></Field>
-          <Field label="عدد الشركات في كل جولة" hint="قلّل الرقم لتقليل استهلاك اشتراك Max.">
+          <Field label="الحد الأدنى للتأهيل (0-100)" hint="تعليمات لـ Claude يقرأها عند التأهيل، مو حد برمجي مفروض."><Input name="minQualification" type="number" min={0} max={100} defaultValue={c.minQualification ?? 50} /></Field>
+          <Field label="عدد الشركات في كل جولة" hint="تعليمات لـ Claude (مو مفروض برمجياً). قلّل الرقم لتقليل استهلاك اشتراك Max.">
             <Input name="companiesPerRun" type="number" min={1} max={100} defaultValue={c.companiesPerRun ?? 10} />
           </Field>
           <div className="md:col-span-2">
@@ -78,9 +80,9 @@ export function CampaignForm({ campaign }: { campaign?: any }) {
               <option value="Archived">مؤرشفة</option>
             </Select>
           </Field>
-          <Field label="الحد اليومي للرسائل" hint="صفر يعني لا إرسال لهذه الحملة."><Input name="dailyEmailLimit" type="number" min={0} defaultValue={c.dailyEmailLimit ?? 20} /></Field>
-          <Field label="بداية نافذة الإرسال"><Input name="sendWindowStart" type="time" defaultValue={c.sendWindowStart ?? "09:00"} /></Field>
-          <Field label="نهاية نافذة الإرسال"><Input name="sendWindowEnd" type="time" defaultValue={c.sendWindowEnd ?? "17:00"} /></Field>
+          <div className="md:col-span-2">
+            <CampaignSchedulingFields scheduling={scheduling ?? SCHEDULING_DEFAULTS} overridesRaw={c.schedulingOverrides} />
+          </div>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="followupEnabled" defaultChecked={c.followupEnabled ?? true} className="size-4" />
             تفعيل المتابعة <span className="text-xs text-muted-foreground">(مفروض فعلياً: إطفاؤه يوقف خطوات المسار الآلي)</span>

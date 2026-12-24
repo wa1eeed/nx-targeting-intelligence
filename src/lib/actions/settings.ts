@@ -39,12 +39,19 @@ export async function saveSettingsAction(formData: FormData) {
     }
     data.companyProfile = cp;
   }
-  // Friendly operation-limits form → JSON object.
+  // Friendly operation-limits form → JSON object. Merge over the existing
+  // operationLimits so scheduling keys (Wave 2) are never wiped by this tab.
   if (formData.get("limit_maxCompaniesPerRun") !== null) {
+    const { getSettings } = await import("@/lib/services/settings");
+    const prev = ((await getSettings()).operationLimits ?? {}) as Record<string, unknown>;
+    const daily = parseDailyLimit(formData.get("limit_maxEmailsPerDay"), 20);
     data.operationLimits = {
+      ...prev,
       maxCompaniesPerRun: Number(formData.get("limit_maxCompaniesPerRun")) || 15,
       // Explicit 0 stays 0 (= sending off); never silently reset to 20.
-      maxEmailsPerDay: parseDailyLimit(formData.get("limit_maxEmailsPerDay"), 20),
+      // Same value as the scheduling section's global daily cap — keep in sync.
+      maxEmailsPerDay: daily,
+      globalDailyLimit: daily,
       researchDepth: String(formData.get("limit_researchDepth") ?? "standard"),
     };
   }
@@ -53,4 +60,57 @@ export async function saveSettingsAction(formData: FormData) {
   await logOperation({ tool: "ui.save_settings", source: "ui", summary: "تحديث الإعدادات والمعرفة التجارية" });
   revalidatePath("/settings");
   return { ok: true };
+}
+
+import { getSchedulingConfig, saveSchedulingConfig } from "@/lib/services/settings";
+import { parseSchedulingConfig } from "@/lib/services/scheduling";
+import { setFlash } from "@/lib/flash";
+
+/** Save the global scheduling defaults (Wave 2). Every value here is
+ *  enforced by eligibility/journey/dispatch — see services/scheduling.ts. */
+export async function saveSchedulingAction(formData: FormData) {
+  const prev = await getSchedulingConfig();
+  const num = (k: string, d: number) => {
+    const v = formData.get(k);
+    if (v === null || v === "") return d;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : d;
+  };
+  const days = formData.getAll("sendDays").map((d) => Number(d)).filter((d) => d >= 0 && d <= 6);
+  const next = parseSchedulingConfig({
+    ...prev,
+    masterAutoSend: formData.get("masterAutoSend") === "on",
+    sendDays: days.length ? days : prev.sendDays,
+    windowStart: String(formData.get("windowStart") ?? prev.windowStart),
+    windowEnd: String(formData.get("windowEnd") ?? prev.windowEnd),
+    globalDailyLimit: num("globalDailyLimit", prev.globalDailyLimit),
+    campaignDailyLimit: num("campaignDailyLimit", prev.campaignDailyLimit),
+    hourlyLimit: num("hourlyLimit", prev.hourlyLimit),
+    campaignHourlyLimit: num("campaignHourlyLimit", prev.campaignHourlyLimit),
+    spacingMinutes: num("spacingMinutes", prev.spacingMinutes),
+    cooldownHours: num("cooldownHours", prev.cooldownHours),
+    autoSendApproved: formData.get("autoSendApproved") === "on",
+    retryMax: num("retryMax", prev.retryMax),
+    retryBackoffMinutes: num("retryBackoffMinutes", prev.retryBackoffMinutes),
+    overdueReviewDays: num("overdueReviewDays", prev.overdueReviewDays),
+    maxMessagesPerClient: num("maxMessagesPerClient", prev.maxMessagesPerClient),
+    maxJourneyDays: num("maxJourneyDays", prev.maxJourneyDays),
+    bulkBatchSize: num("bulkBatchSize", prev.bulkBatchSize),
+    bulkApprovedOnly: formData.get("bulkApprovedOnly") === "on",
+    bulkOnePerCompany: formData.get("bulkOnePerCompany") === "on",
+    autoReplyBehavior: String(formData.get("autoReplyBehavior") ?? "continue"),
+    autoReplyDeferDays: num("autoReplyDeferDays", prev.autoReplyDeferDays),
+    healthAutoStop: formData.get("healthAutoStop") === "on",
+    bounceStopPct: num("bounceStopPct", prev.bounceStopPct),
+    complaintStopPct: num("complaintStopPct", prev.complaintStopPct),
+    healthMinSample: num("healthMinSample", prev.healthMinSample),
+  });
+  await saveSchedulingConfig(next);
+  await logOperation({
+    tool: "ui.save_scheduling", source: "ui",
+    summary: `حفظ إعدادات الجدولة العامة: آلي=${next.masterAutoSend ? "شغال" : "موقف"}، نافذة ${next.windowStart}–${next.windowEnd}، حد عام ${next.globalDailyLimit}/يوم`,
+  });
+  setFlash("تم حفظ إعدادات الجدولة — تُفرض من الإرسال الجاي");
+  revalidatePath("/settings");
+  revalidatePath("/followups");
 }

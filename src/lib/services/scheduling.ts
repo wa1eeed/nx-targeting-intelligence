@@ -1,0 +1,464 @@
+/**
+ * Scheduling configuration + pure send-time logic (UX Wave 2).
+ *
+ * One source of truth for every scheduling rule the owner sees in Settings:
+ * global defaults live in `Setting.operationLimits` (JSON, extended — the
+ * legacy `maxEmailsPerDay` key stays the global daily cap), and a campaign
+ * either inherits each value or overrides it via `Campaign.schedulingOverrides`.
+ * Everything here is pure (no DB) so the rules are unit-testable; services
+ * (emails/journey/live-status) read the config through settings.ts and
+ * enforce exactly what this module describes. A setting that is shown in the
+ * UI is enforced here or labelled instruction-only in the UI — never fake.
+ */
+import { riyadhDayStartUtc, riyadhMinutesOfDay, isWithinSendWindow } from "./campaign-gates";
+
+export const SCHEDULING_TIMEZONE = "Asia/Riyadh" as const;
+
+/** Weekday numbers follow JS getUTCDay on the Riyadh-shifted clock: 0=الأحد … 6=السبت. */
+export const SEND_DAY_LABELS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"] as const;
+
+export type SchedulingConfig = {
+  /** Master switch for AUTOMATIC sending (journey auto-send + approved dispatch + retries).
+   *  Manual owner sends still work when off. */
+  masterAutoSend: boolean;
+  timezone: typeof SCHEDULING_TIMEZONE;
+  sendDays: number[];
+  windowStart: string; // HH:MM Riyadh
+  windowEnd: string;
+  globalDailyLimit: number; // 0 = sending off entirely
+  campaignDailyLimit: number; // default per campaign
+  hourlyLimit: number; // global, 0 = no hourly cap
+  campaignHourlyLimit: number; // per campaign, 0 = no hourly cap
+  spacingMinutes: number; // between automated sends, 0 = none
+  cooldownHours: number; // between two sends to same company/opportunity/recipient
+  /** Approved messages are dispatched automatically by the minute worker.
+   *  Only messages approved at/after autoSendApprovedSince are eligible, so
+   *  enabling this never burst-sends a pre-existing approved backlog. */
+  autoSendApproved: boolean;
+  autoSendApprovedSince: string | null;
+  retryMax: number; // temporary provider failures
+  retryBackoffMinutes: number; // base; doubles per attempt
+  overdueReviewDays: number; // >N days overdue on resume -> human review (held)
+  maxMessagesPerClient: number; // journey cap per opportunity, 0 = unlimited
+  maxJourneyDays: number; // journey lifetime from first send, 0 = unlimited
+  bulkBatchSize: number;
+  bulkApprovedOnly: boolean;
+  bulkOnePerCompany: boolean;
+  autoReplyBehavior: "continue" | "defer";
+  autoReplyDeferDays: number;
+  healthAutoStop: boolean;
+  bounceStopPct: number;
+  complaintStopPct: number;
+  healthMinSample: number;
+};
+
+export const SCHEDULING_DEFAULTS: SchedulingConfig = {
+  masterAutoSend: true,
+  timezone: SCHEDULING_TIMEZONE,
+  sendDays: [0, 1, 2, 3, 4], // الأحد–الخميس (owner-approved review default)
+  windowStart: "09:00",
+  windowEnd: "17:00",
+  globalDailyLimit: 20,
+  campaignDailyLimit: 20,
+  hourlyLimit: 5,
+  campaignHourlyLimit: 5,
+  spacingMinutes: 3,
+  cooldownHours: 48,
+  autoSendApproved: true,
+  autoSendApprovedSince: null,
+  retryMax: 3,
+  retryBackoffMinutes: 15,
+  overdueReviewDays: 7,
+  maxMessagesPerClient: 4,
+  maxJourneyDays: 90,
+  bulkBatchSize: 20,
+  bulkApprovedOnly: true,
+  bulkOnePerCompany: true,
+  autoReplyBehavior: "continue",
+  autoReplyDeferDays: 3,
+  healthAutoStop: false,
+  bounceStopPct: 5,
+  complaintStopPct: 0.3,
+  healthMinSample: 20,
+};
+
+/** Per-campaign overridable keys. Absent key = inherit the global value. */
+export type CampaignSchedulingOverrides = Partial<{
+  sendDays: number[];
+  windowStart: string;
+  windowEnd: string;
+  campaignDailyLimit: number;
+  campaignHourlyLimit: number;
+  spacingMinutes: number;
+  cooldownHours: number;
+  bulkBatchSize: number;
+}>;
+
+export const OVERRIDABLE_KEYS = [
+  "sendDays",
+  "windowStart",
+  "windowEnd",
+  "campaignDailyLimit",
+  "campaignHourlyLimit",
+  "spacingMinutes",
+  "cooldownHours",
+  "bulkBatchSize",
+] as const;
+export type OverridableKey = (typeof OVERRIDABLE_KEYS)[number];
+
+export type EffectiveScheduling = SchedulingConfig & {
+  sources: Record<OverridableKey, "global" | "custom">;
+};
+
+const num = (v: unknown, fallback: number, min = 0, max = 100000): number => {
+  if (v === null || v === undefined || v === "") return fallback;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+};
+const int = (v: unknown, fallback: number, min = 0, max = 100000) => Math.floor(num(v, fallback, min, max));
+const bool = (v: unknown, fallback: boolean) => (typeof v === "boolean" ? v : fallback);
+const hhmm = (v: unknown, fallback: string) =>
+  typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : fallback;
+const days = (v: unknown, fallback: number[]): number[] => {
+  if (!Array.isArray(v)) return [...fallback];
+  const out = [...new Set(v.map((d) => Number(d)).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
+  return out.length ? out : [...fallback];
+};
+
+/** Parse the global config out of Setting.operationLimits JSON (legacy keys honoured). */
+export function parseSchedulingConfig(raw: unknown): SchedulingConfig {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const d = SCHEDULING_DEFAULTS;
+  return {
+    masterAutoSend: bool(r.masterAutoSend, d.masterAutoSend),
+    timezone: SCHEDULING_TIMEZONE,
+    sendDays: days(r.sendDays, d.sendDays),
+    windowStart: hhmm(r.windowStart, d.windowStart),
+    windowEnd: hhmm(r.windowEnd, d.windowEnd),
+    // Legacy key maxEmailsPerDay IS the global daily cap; explicit 0 stays 0.
+    globalDailyLimit: int(r.globalDailyLimit ?? r.maxEmailsPerDay, d.globalDailyLimit, 0, 5000),
+    campaignDailyLimit: int(r.campaignDailyLimit, d.campaignDailyLimit, 0, 5000),
+    hourlyLimit: int(r.hourlyLimit, d.hourlyLimit, 0, 1000),
+    campaignHourlyLimit: int(r.campaignHourlyLimit, d.campaignHourlyLimit, 0, 1000),
+    spacingMinutes: int(r.spacingMinutes, d.spacingMinutes, 0, 1440),
+    cooldownHours: int(r.cooldownHours, d.cooldownHours, 0, 24 * 60),
+    autoSendApproved: bool(r.autoSendApproved, d.autoSendApproved),
+    autoSendApprovedSince: typeof r.autoSendApprovedSince === "string" && r.autoSendApprovedSince ? r.autoSendApprovedSince : null,
+    retryMax: int(r.retryMax, d.retryMax, 0, 10),
+    retryBackoffMinutes: int(r.retryBackoffMinutes, d.retryBackoffMinutes, 1, 1440),
+    overdueReviewDays: int(r.overdueReviewDays, d.overdueReviewDays, 1, 365),
+    maxMessagesPerClient: int(r.maxMessagesPerClient, d.maxMessagesPerClient, 0, 100),
+    maxJourneyDays: int(r.maxJourneyDays, d.maxJourneyDays, 0, 3650),
+    bulkBatchSize: int(r.bulkBatchSize, d.bulkBatchSize, 1, 500),
+    bulkApprovedOnly: bool(r.bulkApprovedOnly, d.bulkApprovedOnly),
+    bulkOnePerCompany: bool(r.bulkOnePerCompany, d.bulkOnePerCompany),
+    autoReplyBehavior: r.autoReplyBehavior === "defer" ? "defer" : "continue",
+    autoReplyDeferDays: int(r.autoReplyDeferDays, d.autoReplyDeferDays, 1, 90),
+    healthAutoStop: bool(r.healthAutoStop, d.healthAutoStop),
+    bounceStopPct: num(r.bounceStopPct, d.bounceStopPct, 0, 100),
+    complaintStopPct: num(r.complaintStopPct, d.complaintStopPct, 0, 100),
+    healthMinSample: int(r.healthMinSample, d.healthMinSample, 1, 100000),
+  };
+}
+
+/** Serialize back into operationLimits, keeping legacy keys in sync. */
+export function schedulingConfigToLimits(cfg: SchedulingConfig, prev: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    ...prev,
+    ...cfg,
+    maxEmailsPerDay: cfg.globalDailyLimit, // legacy readers (MCP limits view)
+  };
+}
+
+export function parseCampaignOverrides(raw: unknown): CampaignSchedulingOverrides {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const out: CampaignSchedulingOverrides = {};
+  if ("sendDays" in r) out.sendDays = days(r.sendDays, SCHEDULING_DEFAULTS.sendDays);
+  if ("windowStart" in r) out.windowStart = hhmm(r.windowStart, SCHEDULING_DEFAULTS.windowStart);
+  if ("windowEnd" in r) out.windowEnd = hhmm(r.windowEnd, SCHEDULING_DEFAULTS.windowEnd);
+  if ("campaignDailyLimit" in r) out.campaignDailyLimit = int(r.campaignDailyLimit, 20, 0, 5000);
+  if ("campaignHourlyLimit" in r) out.campaignHourlyLimit = int(r.campaignHourlyLimit, 5, 0, 1000);
+  if ("spacingMinutes" in r) out.spacingMinutes = int(r.spacingMinutes, 3, 0, 1440);
+  if ("cooldownHours" in r) out.cooldownHours = int(r.cooldownHours, 48, 0, 24 * 60);
+  if ("bulkBatchSize" in r) out.bulkBatchSize = int(r.bulkBatchSize, 20, 1, 500);
+  return out;
+}
+
+/** Effective values for one campaign + where each overridable value came from. */
+export function resolveEffectiveScheduling(
+  global: SchedulingConfig,
+  overridesRaw: unknown,
+): EffectiveScheduling {
+  const o = parseCampaignOverrides(overridesRaw);
+  const sources = {} as Record<OverridableKey, "global" | "custom">;
+  const eff: EffectiveScheduling = { ...global, sendDays: [...global.sendDays], sources };
+  for (const k of OVERRIDABLE_KEYS) {
+    if (o[k] !== undefined) {
+      (eff as any)[k] = Array.isArray(o[k]) ? [...(o[k] as number[])] : o[k];
+      sources[k] = "custom";
+    } else {
+      sources[k] = "global";
+    }
+  }
+  return eff;
+}
+
+export function sendDaysLabel(sendDays: number[]): string {
+  const sorted = [...sendDays].sort((a, b) => a - b);
+  if (sorted.length === 7) return "كل أيام الأسبوع";
+  if (sorted.join(",") === "0,1,2,3,4") return "الأحد–الخميس";
+  return sorted.map((d) => SEND_DAY_LABELS[d]).join("، ");
+}
+
+// ── Window / days (Asia/Riyadh, UTC+3, no DST) ─────────────────────────────
+
+export function riyadhDayOfWeek(now = new Date()): number {
+  return new Date(now.getTime() + 3 * 3600000).getUTCDay();
+}
+
+export function isSendDay(sendDays: number[], now = new Date()): boolean {
+  return sendDays.includes(riyadhDayOfWeek(now));
+}
+
+/** Sending is allowed right now: an allowed day AND inside the daily window. */
+export function isWithinSendSchedule(
+  eff: Pick<SchedulingConfig, "sendDays" | "windowStart" | "windowEnd">,
+  now = new Date(),
+): boolean {
+  return isSendDay(eff.sendDays, now) && isWithinSendWindow(eff.windowStart, eff.windowEnd, now);
+}
+
+function parseHHMM(v: string): number {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(v);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : 9 * 60;
+}
+
+/** Next moment the schedule opens (allowed day + window start). Returns `from`
+ *  itself when already inside. Searches up to 8 days ahead. */
+export function nextScheduleOpen(
+  eff: Pick<SchedulingConfig, "sendDays" | "windowStart" | "windowEnd">,
+  from = new Date(),
+): Date {
+  if (isWithinSendSchedule(eff, from)) return from;
+  const startMin = parseHHMM(eff.windowStart);
+  for (let i = 0; i < 9; i++) {
+    const dayStart = riyadhDayStartUtc(new Date(from.getTime() + i * 86400000));
+    const candidate = new Date(dayStart.getTime() + startMin * 60000);
+    if (candidate.getTime() > from.getTime() && isSendDay(eff.sendDays, candidate)) return candidate;
+  }
+  return new Date(from.getTime() + 86400000);
+}
+
+/** When the current open/closed state flips: window end today when open,
+ *  next opening when closed. */
+export function scheduleChangeAt(
+  eff: Pick<SchedulingConfig, "sendDays" | "windowStart" | "windowEnd">,
+  now = new Date(),
+): { open: boolean; changeAt: Date } {
+  if (!isWithinSendSchedule(eff, now)) return { open: false, changeAt: nextScheduleOpen(eff, now) };
+  const endMin = parseHHMM(eff.windowEnd);
+  const startMin = parseHHMM(eff.windowStart);
+  const dayStart = riyadhDayStartUtc(now);
+  let changeAt = new Date(dayStart.getTime() + endMin * 60000);
+  if (endMin <= startMin) changeAt = new Date(changeAt.getTime() + 86400000); // overnight window
+  if (changeAt.getTime() <= now.getTime()) changeAt = new Date(changeAt.getTime() + 86400000);
+  return { open: true, changeAt };
+}
+
+/** Why sending is closed right now (null when open). */
+export function closedReason(
+  eff: Pick<SchedulingConfig, "sendDays" | "windowStart" | "windowEnd">,
+  now = new Date(),
+): "outside_send_days" | "outside_send_window" | null {
+  if (!isSendDay(eff.sendDays, now)) return "outside_send_days";
+  if (!isWithinSendWindow(eff.windowStart, eff.windowEnd, now)) return "outside_send_window";
+  return null;
+}
+
+// ── The send-time equation ─────────────────────────────────────────────────
+
+export const SEND_TIME_EQUATION =
+  "موعد الإرسال = الأبعد بين: موعد استحقاق الخطوة، وآخر رسالة لنفس الشركة + فترة التهدئة، وبداية نافذة الإرسال التالية في يوم مسموح، ودور الحد اليومي/الساعي، وآخر إرسال آلي + التباعد.";
+
+export type PlannedSend = { at: Date; deferReason: string | null };
+
+/** Earliest moment a queued item may actually go out, and which constraint
+ *  pushed it there (null = due now). Caps/spacing are passed as ready-times
+ *  computed by the caller from live counts. */
+export function plannedSendAt(input: {
+  dueAt?: Date | string | null;
+  cooldownUntil?: Date | string | null;
+  capReadyAt?: Date | string | null;
+  spacingReadyAt?: Date | string | null;
+  eff: Pick<SchedulingConfig, "sendDays" | "windowStart" | "windowEnd">;
+  now?: Date;
+}): PlannedSend {
+  const now = input.now ?? new Date();
+  const constraints: Array<{ at: number; reason: string }> = [{ at: now.getTime(), reason: "" }];
+  if (input.dueAt) constraints.push({ at: new Date(input.dueAt).getTime(), reason: "held_until" });
+  if (input.cooldownUntil) constraints.push({ at: new Date(input.cooldownUntil).getTime(), reason: "cooldown" });
+  if (input.capReadyAt) constraints.push({ at: new Date(input.capReadyAt).getTime(), reason: "cap" });
+  if (input.spacingReadyAt) constraints.push({ at: new Date(input.spacingReadyAt).getTime(), reason: "spacing" });
+  const binding = constraints.reduce((a, b) => (b.at > a.at ? b : a));
+  const raw = new Date(Math.max(binding.at, now.getTime()));
+  const at = nextScheduleOpen(input.eff, raw);
+  let deferReason: string | null = null;
+  if (at.getTime() > now.getTime()) {
+    if (at.getTime() > raw.getTime()) deferReason = closedReason(input.eff, raw) ?? "outside_send_window";
+    else if (binding.reason && binding.reason !== "held_until") deferReason = binding.reason;
+    else if (binding.reason === "held_until") deferReason = "held_until";
+  }
+  return { at, deferReason };
+}
+
+/** When caps free up: tomorrow's opening when a daily cap is full, next hour
+ *  when an hourly cap is full. Null when no cap blocks. */
+export function capReadyAt(input: {
+  sentTodayGlobal: number;
+  sentTodayCampaign?: number;
+  sentThisHourGlobal: number;
+  sentThisHourCampaign?: number;
+  eff: SchedulingConfig;
+  now?: Date;
+}): { at: Date; reason: string } | null {
+  const now = input.now ?? new Date();
+  const { eff } = input;
+  const dailyFull =
+    (eff.globalDailyLimit >= 0 && input.sentTodayGlobal >= eff.globalDailyLimit) ||
+    (input.sentTodayCampaign !== undefined && input.sentTodayCampaign >= eff.campaignDailyLimit);
+  if (dailyFull) {
+    const tomorrow = new Date(riyadhDayStartUtc(now).getTime() + 86400000 + 60000);
+    return { at: nextScheduleOpen(eff, tomorrow), reason: "daily_limit" };
+  }
+  const hourlyFull =
+    (eff.hourlyLimit > 0 && input.sentThisHourGlobal >= eff.hourlyLimit) ||
+    (eff.campaignHourlyLimit > 0 &&
+      input.sentThisHourCampaign !== undefined &&
+      input.sentThisHourCampaign >= eff.campaignHourlyLimit);
+  if (hourlyFull) {
+    const nextHour = new Date(now.getTime() + (60 - (now.getUTCMinutes() % 60)) * 60000 - now.getUTCSeconds() * 1000);
+    return { at: nextScheduleOpen(eff, nextHour), reason: "hourly_limit" };
+  }
+  return null;
+}
+
+/** Retry backoff for temporary provider failures: base × 2^(attempt-1). */
+export function retryDelayMinutes(attempt: number, baseMinutes: number): number {
+  return baseMinutes * Math.pow(2, Math.max(0, attempt - 1));
+}
+
+/** Is an approved message eligible for automatic dispatch? The since-gate
+ *  prevents a pre-existing approved backlog from bursting out on enable. */
+export function isAutoDispatchEligible(
+  msg: { status: string; approvedAt?: Date | string | null; contentGenerated?: boolean },
+  cfg: Pick<SchedulingConfig, "masterAutoSend" | "autoSendApproved" | "autoSendApprovedSince">,
+): boolean {
+  if (!cfg.masterAutoSend || !cfg.autoSendApproved) return false;
+  if (msg.status !== "Approved" || msg.contentGenerated === false) return false;
+  if (!cfg.autoSendApprovedSince || !msg.approvedAt) return false;
+  return new Date(msg.approvedAt).getTime() >= new Date(cfg.autoSendApprovedSince).getTime();
+}
+
+/** Journey lifetime/count caps. 0 = unlimited. */
+export function journeyCapReached(input: {
+  sentToClient: number;
+  firstSentAt?: Date | string | null;
+  eff: Pick<SchedulingConfig, "maxMessagesPerClient" | "maxJourneyDays">;
+  now?: Date;
+}): "max_messages_per_client" | "max_journey_days" | null {
+  const now = input.now ?? new Date();
+  if (input.eff.maxMessagesPerClient > 0 && input.sentToClient >= input.eff.maxMessagesPerClient) {
+    return "max_messages_per_client";
+  }
+  if (input.eff.maxJourneyDays > 0 && input.firstSentAt) {
+    if (now.getTime() - new Date(input.firstSentAt).getTime() > input.eff.maxJourneyDays * 86400000) {
+      return "max_journey_days";
+    }
+  }
+  return null;
+}
+
+/** Health auto-stop evaluation (only enforced when healthAutoStop is on). */
+export function healthStopReason(input: {
+  sent: number;
+  bounceRate: number;
+  complaintRate: number;
+  cfg: Pick<SchedulingConfig, "healthAutoStop" | "bounceStopPct" | "complaintStopPct" | "healthMinSample">;
+}): "health_bounce_stop" | "health_complaint_stop" | null {
+  if (!input.cfg.healthAutoStop || input.sent < input.cfg.healthMinSample) return null;
+  if (input.bounceRate >= input.cfg.bounceStopPct) return "health_bounce_stop";
+  if (input.complaintRate >= input.cfg.complaintStopPct) return "health_complaint_stop";
+  return null;
+}
+
+export type SentenceInput = {
+  campaignStatus?: string | null;
+  campaignMode?: string | null;
+  sendingPaused?: boolean;
+  masterAutoSend: boolean;
+  providerReady: boolean;
+  windowOpen: boolean;
+  windowChangeLabel: string;
+  sentToday: number;
+  dailyCap: number;
+  capFull: boolean;
+  needsDecision: number;
+  nextLabel: string | null; // "«الشركة» — اليوم 10:30"
+  scheduled: number;
+};
+
+/** Plain Arabic state sentence — one per scenario, no jargon, live numbers. */
+export function buildStatusSentence(i: SentenceInput): { sentence: string; tone: "ok" | "warn" | "blocked" | "idle" } {
+  if (!i.providerReady) {
+    return { sentence: "مزود البريد مو مهيأ: المسودات والاعتماد شغالة، بس ما تطلع رسالة لين يتهيأ المزود.", tone: "blocked" };
+  }
+  if (i.campaignStatus === "Paused" || i.campaignStatus === "Archived") {
+    return {
+      sentence: `الحملة موقفة: ما يطلع شي منها، والمجدول محجوز مكانه (${i.scheduled}) والتتبع شغال. الاستئناف يعيد الجدولة من لحظته بدون دفعة وحدة.`,
+      tone: "blocked",
+    };
+  }
+  if (i.sendingPaused) {
+    return {
+      sentence: `إرسال الحملة موقف مؤقتاً: البحث والتتبع شغالين، والمجدول محجوز (${i.scheduled}) لين تشغّل الإرسال.`,
+      tone: "blocked",
+    };
+  }
+  if (i.campaignMode === "ResearchOnly") {
+    return { sentence: "الحملة بحث فقط: تجميع شركات وتأهيل فرص، بدون أي رسائل.", tone: "idle" };
+  }
+  if (!i.masterAutoSend) {
+    return {
+      sentence: "الإرسال الآلي موقف من المفتاح الرئيسي في الإعدادات: ما يطلع شي تلقائي، والإرسال اليدوي من الطابور شغال.",
+      tone: "warn",
+    };
+  }
+  if (i.capFull) {
+    return {
+      sentence: `اكتمل حد اليوم (${i.sentToday} من ${i.dailyCap}): الباقي ينتظر ويطلع من بكرة داخل النافذة، بدون ما يضيع ترتيبه.`,
+      tone: "warn",
+    };
+  }
+  if (!i.windowOpen) {
+    return {
+      sentence: i.nextLabel
+        ? `برا نافذة الإرسال الحين. الرسالة الجاية ${i.nextLabel} (توقيت الرياض)، وأرسلنا اليوم ${i.sentToday} من ${i.dailyCap}.`
+        : `برا نافذة الإرسال الحين، وتفتح ${i.windowChangeLabel} (توقيت الرياض). أرسلنا اليوم ${i.sentToday} من ${i.dailyCap}.`,
+      tone: "idle",
+    };
+  }
+  if (i.nextLabel) {
+    return {
+      sentence: `شغال داخل النافذة: الرسالة الجاية ${i.nextLabel}، وأرسلنا اليوم ${i.sentToday} من ${i.dailyCap}.${i.needsDecision ? ` وعندك ${i.needsDecision} تحتاج قرارك.` : ""}`,
+      tone: "ok",
+    };
+  }
+  if (i.needsDecision > 0) {
+    return { sentence: `ما فيه إرسال مجدول الحين، وعندك ${i.needsDecision} تحتاج قرارك في الطابور.`, tone: "warn" };
+  }
+  return { sentence: `ما فيه شي مجدول الحين ولا شي يحتاج قرارك. أرسلنا اليوم ${i.sentToday} من ${i.dailyCap}.`, tone: "idle" };
+}
+
+
+export { riyadhMinutesOfDay };

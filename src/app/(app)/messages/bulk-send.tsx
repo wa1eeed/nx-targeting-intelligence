@@ -39,7 +39,7 @@ export function BulkSend({ campaignId, count }: { campaignId: string; count: num
     <div className="flex flex-col items-start gap-1.5">
       <Button size="sm" onClick={openPreview} disabled={pending} className="min-h-11">
         {pending ? <Loader2 className="size-4 animate-spin" /> : <Eye className="size-4" />}
-        معاينة دفعة الإرسال (حتى ٢٠ من {count})
+        معاينة دفعة الإرسال ({count} معلّقة)
       </Button>
       {res ? (
         res.error ? (
@@ -65,7 +65,7 @@ export function BulkSend({ campaignId, count }: { campaignId: string; count: num
             <DialogTitle>معاينة الدفعة قبل الإرسال</DialogTitle>
             <DialogDescription>
               {preview?.ok
-                ? `حملة «${preview.campaignName}»: ستُعتمد وتُرسل ${preview.included.length} رسالة من ${preview.totalPending} معلّقة، مع احترام الحد اليومي والأهلية وقائمة المنع ونافذة الإرسال.`
+                ? `حملة «${preview.campaignName}»: ${preview.approvedOnly ? "المعتمدة فقط تدخل الدفعة" : "ستُعتمد المسودات المولّدة وتُرسل"} — ${preview.included.length} رسالة من ${preview.totalPending} معلّقة (حجم الدفعة ${preview.batchSize})، وتطلع بالتباعد (${preview.spacingMinutes} دقائق) والحدود اليومية/الساعية ونافذة الإرسال، مو كلها بنفس اللحظة.`
                 : preview && !preview.ok && preview.error === "campaign_paused"
                   ? "الحملة متوقفة — فعّلها أولاً ليُسمح بالإرسال."
                   : "تعذّرت المعاينة."}
@@ -97,7 +97,7 @@ export function BulkSend({ campaignId, count }: { campaignId: string; count: num
               ) : null}
               <div className="flex gap-2 pt-1">
                 <Button onClick={run} disabled={pending || !preview.included.length} className="min-h-11">
-                  <Send className="size-4" />اعتماد وإرسال {preview.included.length}
+                  <Send className="size-4" />إرسال الدفعة ({preview.included.length})
                 </Button>
                 <Button type="button" variant="ghost" onClick={() => setOpen(false)} className="min-h-11">إلغاء</Button>
               </div>

@@ -1,4 +1,11 @@
 import { prisma } from "@/lib/prisma";
+import {
+  parseSchedulingConfig,
+  schedulingConfigToLimits,
+  resolveEffectiveScheduling,
+  type SchedulingConfig,
+  type EffectiveScheduling,
+} from "./scheduling";
 
 export async function getSettings() {
   const existing = await prisma.setting.findUnique({ where: { id: "singleton" } });
@@ -42,9 +49,40 @@ export async function getOperationLimits() {
   const limits = (s.operationLimits as Record<string, unknown>) || {};
   return {
     maxCompaniesPerRun: Number(limits.maxCompaniesPerRun ?? 15),
-    maxEmailsPerDay: Number(limits.maxEmailsPerDay ?? 20),
+    maxEmailsPerDay: parseSchedulingConfig(limits).globalDailyLimit,
     researchDepth: String(limits.researchDepth ?? "standard"),
   };
+}
+
+/** Global scheduling defaults (Wave 2) — parsed from operationLimits JSON. */
+export async function getSchedulingConfig(): Promise<SchedulingConfig> {
+  const s = await getSettings();
+  return parseSchedulingConfig(s.operationLimits);
+}
+
+/** Effective scheduling for a campaign: global defaults + its overrides. */
+export async function getEffectiveScheduling(
+  campaign?: { schedulingOverrides?: unknown } | null,
+): Promise<EffectiveScheduling> {
+  const global = await getSchedulingConfig();
+  return resolveEffectiveScheduling(global, campaign?.schedulingOverrides);
+}
+
+/** Persist global scheduling defaults. When auto-dispatch of approved
+ *  messages is on, stamp autoSendApprovedSince the first time (and whenever
+ *  it is re-enabled after being off) so only messages approved from that
+ *  moment are auto-dispatched — never a pre-existing backlog. */
+export async function saveSchedulingConfig(next: SchedulingConfig): Promise<SchedulingConfig> {
+  const s = await getSettings();
+  const prevLimits = (s.operationLimits as Record<string, unknown>) || {};
+  const prev = parseSchedulingConfig(prevLimits);
+  const cfg = { ...next };
+  if (cfg.autoSendApproved && (!prev.autoSendApproved || !prev.autoSendApprovedSince)) {
+    cfg.autoSendApprovedSince = new Date().toISOString();
+  }
+  if (!cfg.autoSendApproved) cfg.autoSendApprovedSince = prev.autoSendApprovedSince;
+  await updateSettings({ operationLimits: schedulingConfigToLimits(cfg, prevLimits) });
+  return cfg;
 }
 
 export type EmailTemplate = { id: string; name: string; subject: string; body: string; language: string };

@@ -4,6 +4,30 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-24 — UX Wave 2: «وش يصير الآن؟» + scheduling settings & inheritance
+
+### Added
+- **Live status panel** in Settings, campaign detail, and Followups: plain
+  Arabic state sentence, next message + planned time, sent today/hour vs
+  caps, window state + flip time, scheduled/held/needs-decision/approved/
+  draft counts, scheduler heartbeat, blocker + fix button, next 5 with
+  defer reasons.
+- **Scheduling settings section**: master auto-send switch, send days
+  (Sun–Thu default), window, global/campaign daily + hourly caps, spacing,
+  cooldown, approved auto-dispatch (since-gated), retries with backoff,
+  journey caps, overdue-review days, reply/protection behaviour, optional
+  health auto-stop (default off), bulk rules — each labelled in plain Arabic
+  with its default, and the send-time equation displayed.
+- **Campaign inheritance** (`schedulingOverrides` + migration): per-field
+  «يرث العام / مخصص» with effective value shown in form and campaign page.
+
+### Changed
+- Eligibility enforces days/window/effective caps/cooldown for every send;
+  master switch + spacing gate automated paths only. Bulk defaults to
+  approved-only, one-per-company, batch from settings. Temporary provider
+  failures schedule bounded retries. Instruction-only limits (companies/run,
+  research depth, min qualification) labelled honestly as Claude instructions.
+
 ## 2026-12-24 — UX Wave 1: queue decision-lane pilot (light, real logo, 44px)
 
 ### Added

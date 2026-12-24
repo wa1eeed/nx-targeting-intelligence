@@ -4,11 +4,12 @@ import { ArrowRight, Pencil } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
 import { CampaignForm } from "../../campaign-form";
+import { getSchedulingConfig } from "@/lib/services/settings";
 
 export const dynamic = "force-dynamic";
 
 export default async function EditCampaignPage({ params }: { params: { id: string } }) {
-  const campaign = await prisma.campaign.findUnique({ where: { id: params.id } });
+  const [campaign, scheduling] = await Promise.all([prisma.campaign.findUnique({ where: { id: params.id } }), getSchedulingConfig()]);
   if (!campaign) notFound();
   return (
     <div className="mx-auto max-w-3xl">
@@ -16,7 +17,7 @@ export default async function EditCampaignPage({ params }: { params: { id: strin
         <ArrowRight className="size-4" />عودة إلى الحملة
       </Link>
       <PageHeader icon={<Pencil className="size-5" />} title="تعديل الحملة" description={campaign.name} />
-      <CampaignForm campaign={campaign} />
+      <CampaignForm campaign={campaign} scheduling={scheduling} />
     </div>
   );
 }
