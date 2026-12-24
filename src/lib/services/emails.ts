@@ -158,8 +158,10 @@ export function effectiveEmailAssets(message: {
 }
 
 export async function createEmailDraft(input: DraftInput, source: OperationSource = "mcp") {
-  // Stop gate: a stopped campaign accepts no new drafts (UI, MCP, journey).
-  if (input.campaignId) {
+  // Stop gate: a stopped campaign accepts no NEW outreach drafts (UI/MCP).
+  // Journey drafts (journeyStepId) are follow-up of already-sent messages
+  // and continue per owner rule 2026-12-24.
+  if (input.campaignId && !input.journeyStepId) {
     const campaign = await prisma.campaign.findUnique({ where: { id: input.campaignId }, select: { status: true } });
     assertCampaignNotStopped(campaign?.status);
   }
