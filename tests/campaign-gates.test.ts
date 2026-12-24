@@ -168,3 +168,30 @@ test("wave0: followupEnabled enforced; explicit zero daily limit stays zero", ()
   assert.equal(parseDailyLimit("35", 20), 35);
   assert.equal(parseDailyLimit("-3", 20), 0);
 });
+
+import { classifyQueueLane, summarizeBulkPreview } from "../src/lib/services/campaign-gates";
+
+test("wave1: lane precedence — held approved is held, never ready", () => {
+  const now = new Date("2026-12-24T12:00:00Z");
+  assert.equal(classifyQueueLane({ status: "Approved", contentGenerated: true, sendHoldReason: "closing_held", holdUntil: "2026-12-27T12:00:00Z" }, now), "held");
+  // Expired closing stays a decision item until released.
+  assert.equal(classifyQueueLane({ status: "Draft", contentGenerated: true, sendHoldReason: "closing_held", holdUntil: "2026-12-20T12:00:00Z" }, now), "held");
+  assert.equal(classifyQueueLane({ status: "Approved", contentGenerated: true }, now), "ready");
+  assert.equal(classifyQueueLane({ status: "Draft", contentGenerated: true }, now), "awaiting");
+  assert.equal(classifyQueueLane({ status: "Draft", contentGenerated: false }, now), "ungenerated");
+  assert.equal(classifyQueueLane({ status: "Failed", contentGenerated: true }, now), "failed");
+  assert.equal(classifyQueueLane({ status: "Bounced", contentGenerated: true }, now), "failed");
+  assert.equal(classifyQueueLane({ status: "Opened", contentGenerated: true }, now), "sent");
+});
+
+test("wave1: bulk preview counts included/excluded with Arabic reasons", () => {
+  const r = summarizeBulkPreview([
+    { id: "a", status: "Approved", contentGenerated: true, companyId: "c1" },
+    { id: "b", status: "Draft", contentGenerated: false, companyId: "c2" },
+    { id: "c", status: "Draft", contentGenerated: true, companyId: "c3", sendHoldReason: "closing_held" },
+    { id: "d", status: "Approved", contentGenerated: true, companyId: "c1" },
+  ], 20);
+  assert.deepEqual(r.includedIds, ["a"]);
+  assert.equal(r.excluded, 3);
+  assert.ok(r.excludedLabels.every((x) => /[\u0600-\u06FF]/.test(x.label)));
+});

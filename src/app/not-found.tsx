@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { Radar, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { NxLogo } from "@/components/nx-logo";
 
 export default function NotFound() {
   return (
     <div dir="rtl" className="min-h-[100dvh] flex flex-col items-center justify-center gap-5 px-6 text-center">
-      <div className="flex size-14 items-center justify-center rounded-2xl grad-bg text-white shadow-card ring-1 ring-white/10">
-        <Radar className="size-7" />
-      </div>
+<NxLogo className="h-14 w-auto" />
       <div>
         <div className="text-6xl font-extrabold grad-text leading-none">404</div>
         <h1 className="mt-3 text-lg font-bold">هذه الصفحة غير موجودة</h1>

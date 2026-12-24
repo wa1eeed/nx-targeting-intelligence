@@ -7,6 +7,8 @@ import {
   updateEmailDraft,
   addSuppression,
   releaseEmailHold,
+  rejectEmailDraft,
+  deferEmailDraft,
   removeSuppression,
   sendTestEmail,
 } from "@/lib/services/emails";
@@ -15,7 +17,7 @@ import { logOperation } from "@/lib/services/logger";
 import { setFlash } from "@/lib/flash";
 import { prisma } from "@/lib/prisma";
 import { isCampaignSendingPaused } from "@/lib/services/journey";
-import { selectBulkBatch } from "@/lib/services/campaign-gates";
+import { selectBulkBatch, summarizeBulkPreview } from "@/lib/services/campaign-gates";
 
 export async function approveEmailAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
@@ -107,6 +109,65 @@ export async function releaseHoldAction(formData: FormData) {
     setFlash(e instanceof Error ? e.message : "تعذّر تحرير الحجز", "error");
   }
   revalidatePath("/messages");
+}
+
+export async function rejectDraftAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const session = await getSession();
+  if (!session) return;
+  try {
+    await rejectEmailDraft(id, session.email ?? "manager");
+    setFlash("رُفضت المسودة وحُذفت من الطابور");
+  } catch (e) {
+    setFlash(e instanceof Error ? e.message : "تعذّر الرفض", "error");
+  }
+  revalidatePath("/messages");
+}
+
+export async function deferDraftAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const session = await getSession();
+  if (!session) return;
+  try {
+    await deferEmailDraft(id, session.email ?? "manager", 3);
+    setFlash("أُجّلت المسودة ٣ أيام — تجدها في مسار «محجوبة» ويمكن تحريرها مبكراً");
+  } catch (e) {
+    setFlash(e instanceof Error ? e.message : "تعذّر التأجيل", "error");
+  }
+  revalidatePath("/messages");
+}
+
+/** Bulk preview: exactly who would be approved+sent (≤20) and who is
+ *  excluded why — shown before the owner confirms. Sends nothing. */
+export async function previewBulkSendAction(campaignId: string) {
+  const session = await getSession();
+  if (!session) return { ok: false as const, error: "unauthorized" };
+  const campaign = await prisma.campaign.findUnique({ where: { id: campaignId } });
+  if (!campaign) return { ok: false as const, error: "campaign_not_found" };
+  if (isCampaignSendingPaused(campaign)) return { ok: false as const, error: "campaign_paused" };
+  const pending = await prisma.emailMessage.findMany({
+    where: { direction: "Outbound", campaignId, status: { in: ["Draft", "Approved"] } },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, status: true, contentGenerated: true, companyId: true, opportunityId: true, toEmail: true, sendHoldReason: true, holdUntil: true, subject: true, company: { select: { nameAr: true, nameEn: true } } },
+    take: 200,
+  });
+  const summary = summarizeBulkPreview(
+    pending.map((m: any) => ({ ...m, isClosing: /آخر متابعة/.test(m.subject ?? "") })), 20,
+  );
+  const byId = new Map(pending.map((m: any) => [m.id, m]));
+  return {
+    ok: true as const,
+    campaignName: campaign.name,
+    included: summary.includedIds.map((id) => {
+      const m: any = byId.get(id);
+      return { id, company: m?.company?.nameAr || m?.company?.nameEn || m?.toEmail || id, subject: m?.subject ?? "", status: m?.status ?? "" };
+    }),
+    excluded: summary.excluded,
+    excludedLabels: summary.excludedLabels,
+    totalPending: pending.length,
+  };
 }
 
 /** Remove an address from the do-not-contact list (undo a false opt-out). */

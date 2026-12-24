@@ -40,7 +40,7 @@ export function MessagePreview({
 
   return (
     <>
-      <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setOpen(true)}>
+      <Button size="sm" variant="ghost" className="min-h-11 text-xs" onClick={() => setOpen(true)}>
         <Eye className="size-4" />معاينة
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

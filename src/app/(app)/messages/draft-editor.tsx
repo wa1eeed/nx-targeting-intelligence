@@ -88,7 +88,7 @@ export function DraftEditor({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {trigger ?? (
-          <Button size="sm" variant={mode === "edit" ? "outline" : "default"}>
+          <Button size="sm" variant={mode === "edit" ? "outline" : "default"} className="min-h-11">
             <Pencil className="size-4" />{mode === "edit" ? "تعديل" : "رسالة جديدة"}
           </Button>
         )}
@@ -123,7 +123,7 @@ export function DraftEditor({
             </>
           ) : null}
           <div className="grid grid-cols-[1fr_auto] gap-3">
-            <Field label="الموضوع"><Input ref={subjectRef} name="subject" value={subject} onChange={(ev) => setSubject(ev.target.value)} onFocus={() => setFocusTarget("subject")} required /></Field>
+            <Field label="الموضوع" htmlFor="draft-subject"><Input id="draft-subject" ref={subjectRef} name="subject" value={subject} onChange={(ev) => setSubject(ev.target.value)} onFocus={() => setFocusTarget("subject")} required /></Field>
             <Field label="اللغة">
               <Select name="language" value={language} onChange={(ev) => setLanguage(ev.target.value)} className="w-24">
                 <option value="ar">عربي</option>
@@ -131,7 +131,7 @@ export function DraftEditor({
               </Select>
             </Field>
           </div>
-          <Field label="المحتوى (HTML)"><Textarea ref={bodyRef} name="body" value={body} onChange={(ev) => setBody(ev.target.value)} onFocus={() => setFocusTarget("body")} rows={6} dir="auto" /></Field>
+          <Field label="المحتوى (HTML)" htmlFor="draft-body"><Textarea id="draft-body" ref={bodyRef} name="body" value={body} onChange={(ev) => setBody(ev.target.value)} onFocus={() => setFocusTarget("body")} rows={6} dir="auto" /></Field>
 
           <div className="rounded-lg border border-dashed border-border/70 bg-muted/20 p-2.5">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground mb-1.5">

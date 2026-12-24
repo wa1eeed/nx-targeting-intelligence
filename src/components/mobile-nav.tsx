@@ -15,7 +15,6 @@ import {
   Share2,
   ListChecks,
   Settings,
-  Radar,
   CalendarClock,
   BarChart3,
   RotateCcw,
@@ -23,6 +22,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { NxLogo } from "@/components/nx-logo";
 
 const primaryNav = [
   { href: "/", label: "مركز القيادة", icon: LayoutDashboard },
@@ -56,9 +56,7 @@ export function MobileNav() {
         <DialogPrimitive.Content className="fixed inset-y-0 right-0 z-50 w-72 max-w-[85vw] bg-card border-l border-border p-4 shadow-xl md:hidden focus:outline-none">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2.5">
-              <div className="flex size-9 items-center justify-center rounded-xl grad-bg text-white shadow-card">
-                <Radar className="size-5" />
-              </div>
+<NxLogo className="h-9 w-auto" />
               <div className="leading-tight">
                 <div className="text-sm font-bold">NX Targeting</div>
                 <div className="text-[11px] text-muted-foreground">Intelligence</div>
@@ -79,7 +77,7 @@ export function MobileNav() {
                   href={item.href}
                   onClick={() => setOpen(false)}
                   className={cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                    "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                     active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent",
                   )}
                 >

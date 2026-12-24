@@ -4,6 +4,27 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-24 — UX Wave 1: queue decision-lane pilot (light, real logo, 44px)
+
+### Added
+- **Decision lanes** in the messages queue (awaiting approval / ready /
+  held-decision / ungenerated / failed-bounced / sent) with agreeing
+  counts, URL state, compact snippet rows, and in-row editor, reject
+  (confirmed + audited), defer-3-days, hold-release, and failed retry.
+  Approve/send only offered when the engine would accept; otherwise the
+  Arabic block reason shows.
+- **Bulk preview** before approve+send: included companies (≤20) and
+  excluded counts with Arabic reasons, replacing blind `confirm()`.
+
+### Changed
+- **Light theme default** (dark optional; toggle uses `resolvedTheme`).
+- **Real NX logo** (`public/nx-logo.png` as-is) in sidebar/topbar/mobile
+  nav/login/404/unsubscribe + favicon; invented Radar mark removed.
+- **44px primitives** (Button/Input/Select) and 44px targets + labelled
+  fields in queue/sidebar (sticky)/topbar/login; AA-muted text.
+- `docs/UX-WAVES.md`: Wave 1 done, owner visual verdict pending; Wave 7
+  generalization deferred until that verdict.
+
 ## 2026-12-24 — UX Wave 0: truth fixes
 
 ### Fixed

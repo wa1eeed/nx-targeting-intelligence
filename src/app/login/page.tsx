@@ -1,5 +1,6 @@
 import { LoginForm } from "./login-form";
-import { Radar, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { NxLogo } from "@/components/nx-logo";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
@@ -21,10 +22,8 @@ export default async function LoginPage({
 
       <div className="w-full max-w-sm animate-in">
         <div className="flex flex-col items-center mb-7 text-center">
-          <div className="flex size-14 items-center justify-center rounded-2xl grad-bg text-white shadow-pop ring-1 ring-white/15 mb-4">
-            <Radar className="size-7" />
-          </div>
-          <h1 className="text-2xl font-extrabold tracking-tight">NX Targeting <span className="grad-text">Intelligence</span></h1>
+<NxLogo className="h-16 w-auto mb-4" />
+          <h1 className="text-2xl font-extrabold tracking-tight">NX Targeting <span className="text-primary">Intelligence</span></h1>
           <p className="text-sm text-muted-foreground mt-1.5">منصة الاستهداف والتسويق والمبيعات الذكية</p>
         </div>
 

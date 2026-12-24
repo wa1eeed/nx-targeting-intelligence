@@ -15,7 +15,7 @@
     --secondary: 214 18% 95%;
     --secondary-foreground: 216 30% 22%;
     --muted: 214 18% 94.5%;
-    --muted-foreground: 215 12% 44%;
+    --muted-foreground: 215 14% 39%; /* AA on light surfaces for small text */
     --accent: 211 42% 93%;
     --accent-foreground: 213 52% 30%;
     --destructive: 2 72% 52%;
