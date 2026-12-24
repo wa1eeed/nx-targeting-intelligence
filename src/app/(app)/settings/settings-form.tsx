@@ -87,17 +87,17 @@ export function SettingsForm({ settings }: { settings: any }) {
           {/* Limits — operational guardrails */}
           <div className={cn(tab === "limits" ? "space-y-4" : "hidden")}>
             <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground ring-1 ring-primary/10">
-              <b className="text-foreground">حدود تشغيلية تحكم وتيرة عمل Claude</b> واستهلاك الاشتراك — تُفرَض فعلياً في طبقة الخدمة، لا مجرد توصية.
+              <b className="text-foreground">حدود تشغيلية.</b> الحد اليومي للرسائل مفروض فعلياً في المحرك (وهو نفسه «الحد اليومي العام» في قسم الجدولة). أما عدد الشركات بالجولة وعمق البحث فهي <b className="text-foreground">تعليمات لـ Claude يقرأها ويلتزم بها، مو حدود برمجية مفروضة</b>.
             </p>
             <div className="grid sm:grid-cols-2 gap-4">
-              <Field label="عدد الشركات في كل جولة" hint="قلّله لتوفير استهلاك اشتراك Max.">
+              <Field label="عدد الشركات في كل جولة" hint="تعليمات لـ Claude (مو مفروض برمجياً). قلّله لتوفير استهلاك اشتراك Max.">
                 <Input name="limit_maxCompaniesPerRun" type="number" min={1} max={100} defaultValue={lim.maxCompaniesPerRun ?? 15} />
               </Field>
               <Field label="الحد اليومي للرسائل" hint="سقف الإرسال في اليوم — حماية لسمعة النطاق. صفر يعني إيقاف الإرسال كلياً ويبقى صفراً.">
                 <Input name="limit_maxEmailsPerDay" type="number" min={0} max={500} defaultValue={lim.maxEmailsPerDay ?? 20} />
               </Field>
             </div>
-            <Field label="عمق البحث" hint="كلما زاد العمق زادت الدقّة والاستهلاك.">
+            <Field label="عمق البحث" hint="تعليمات لـ Claude (مو مفروض برمجياً). كلما زاد العمق زادت الدقّة والاستهلاك.">
               <Select name="limit_researchDepth" defaultValue={lim.researchDepth ?? "standard"}>
                 <option value="light">خفيف (أسرع، أوفر)</option>
                 <option value="standard">قياسي</option>

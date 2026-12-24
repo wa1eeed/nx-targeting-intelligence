@@ -18,6 +18,7 @@ import { setFlash } from "@/lib/flash";
 import { prisma } from "@/lib/prisma";
 import { isCampaignSendingPaused } from "@/lib/services/journey";
 import { selectBulkBatch, summarizeBulkPreview } from "@/lib/services/campaign-gates";
+import { getEffectiveScheduling } from "@/lib/services/settings";
 
 export async function approveEmailAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
@@ -56,7 +57,10 @@ export async function bulkSendCampaignDraftsAction(
   // activate it first.
   if (isCampaignSendingPaused(campaign)) return { ok: false, ...empty, error: "campaign_paused" };
 
-  const CAP = 20; // per click — the campaign daily limit still applies on top
+  // Bulk rules from Settings (Wave 2): batch size, approved-only, one per
+  // company — all enforced here, daily/hourly caps still apply on top.
+  const eff = await getEffectiveScheduling(campaign as any);
+  const CAP = eff.bulkBatchSize;
   // Resume/bulk gate: template placeholders (contentGenerated=false) never
   // enter the send batch; they stay drafts awaiting generation + approval.
   const templatesHeld = await prisma.emailMessage.count({
@@ -70,15 +74,18 @@ export async function bulkSendCampaignDraftsAction(
   });
 
   let sent = 0;
-  const batch = selectBulkBatch(pending.map((m: any) => ({ ...m, isClosing: /آخر متابعة/.test(m.subject ?? "") })), CAP);
+  const batch = selectBulkBatch(
+    pending.map((m: any) => ({ ...m, isClosing: /آخر متابعة/.test(m.subject ?? "") })),
+    CAP, new Date(), { approvedOnly: eff.bulkApprovedOnly, onePerCompany: eff.bulkOnePerCompany },
+  );
   let skipped = templatesHeld + batch.held.length;
   const reasons: Record<string, number> = templatesHeld ? { content_not_generated: templatesHeld } : {};
   for (const h of batch.held) reasons[h.reason] = (reasons[h.reason] ?? 0) + 1;
-  const stopReasons = new Set(["campaign_paused", "campaign_daily_limit_reached", "global_daily_limit_reached", "provider_not_configured", "no_from_address", "outside_send_window"]);
+  const stopReasons = new Set(["campaign_paused", "campaign_daily_limit_reached", "global_daily_limit_reached", "provider_not_configured", "no_from_address", "outside_send_window", "outside_send_days", "hourly_limit_reached", "campaign_hourly_limit_reached", "send_spacing", "auto_send_disabled", "health_bounce_stop", "health_complaint_stop"]);
   for (const m of batch.selected) {
     if (sent >= CAP) break;
     if (m.status === "Draft") await approveEmail(m.id, session.email ?? "manager", "ui").catch(() => {});
-    const res = await sendApprovedEmail({ id: m.id });
+    const res = await sendApprovedEmail({ id: m.id, automated: true });
     if (res.ok) {
       sent++;
     } else {
@@ -153,8 +160,11 @@ export async function previewBulkSendAction(campaignId: string) {
     select: { id: true, status: true, contentGenerated: true, companyId: true, opportunityId: true, toEmail: true, sendHoldReason: true, holdUntil: true, subject: true, company: { select: { nameAr: true, nameEn: true } } },
     take: 200,
   });
+  const eff = await getEffectiveScheduling(campaign as any);
   const summary = summarizeBulkPreview(
-    pending.map((m: any) => ({ ...m, isClosing: /آخر متابعة/.test(m.subject ?? "") })), 20,
+    pending.map((m: any) => ({ ...m, isClosing: /آخر متابعة/.test(m.subject ?? "") })),
+    eff.bulkBatchSize, new Date(),
+    { approvedOnly: eff.bulkApprovedOnly, onePerCompany: eff.bulkOnePerCompany },
   );
   const byId = new Map(pending.map((m: any) => [m.id, m]));
   return {
@@ -167,6 +177,9 @@ export async function previewBulkSendAction(campaignId: string) {
     excluded: summary.excluded,
     excludedLabels: summary.excludedLabels,
     totalPending: pending.length,
+    batchSize: eff.bulkBatchSize,
+    approvedOnly: eff.bulkApprovedOnly,
+    spacingMinutes: eff.spacingMinutes,
   };
 }
 
@@ -185,7 +198,7 @@ export async function removeSuppressionAction(formData: FormData) {
 export async function sendEmailAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) return { ok: false as const, error: "no_id" };
-  const res = await sendApprovedEmail({ id });
+  const res = await sendApprovedEmail({ id, manual: true });
   await logOperation({
     tool: "ui.send_email",
     source: "ui",

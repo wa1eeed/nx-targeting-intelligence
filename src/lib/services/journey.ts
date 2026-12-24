@@ -4,6 +4,8 @@ import { createTask } from "./tasks";
 import { logActivity } from "./activity";
 import { logOperation } from "./logger";
 import { evaluateStepSequencing, planResumeReschedule, isWithinSendWindow, nextSendWindowStart, isFollowupEnabled } from "./campaign-gates";
+import { getSchedulingConfig, getEffectiveScheduling } from "./settings";
+import { isAutoDispatchEligible, journeyCapReached } from "./scheduling";
 
 /**
  * Event-driven marketing journey engine.
@@ -134,9 +136,21 @@ async function executeStep(opp: OppWithRels, step: JourneyStep): Promise<void> {
 
   const toEmail = companyEmail(opp.company);
   const campaign = opp.campaign;
+  const cfg = await getSchedulingConfig();
+  // Journey lifetime/count caps (Settings): stop firing steps for a client
+  // who already received the maximum, or whose journey outlived its window.
+  const sentRows = await prisma.emailMessage.findMany({
+    where: { opportunityId: opp.id, direction: "Outbound", sentAt: { not: null }, status: { in: ["Sent", "Delivered", "Opened", "Clicked"] } },
+    orderBy: { sentAt: "asc" }, select: { sentAt: true },
+  });
+  if (journeyCapReached({ sentToClient: sentRows.length, firstSentAt: sentRows[0]?.sentAt, eff: cfg })) {
+    await prisma.opportunity.update({ where: { id: opp.id }, data: { journeyStatus: "done" } }).catch(() => {});
+    return;
+  }
   const subject = step.subject?.trim() || `متابعة — ${opp.company?.nameAr || opp.company?.nameEn || ""}`.trim();
   const body = step.body?.trim() || "";
   const canAutoSend =
+    cfg.masterAutoSend &&
     step.action === "auto_send" && campaign?.mode === "RestrictedAutoSend" && !isCampaignSendingPaused(campaign) && !!toEmail;
 
   // Always create the draft (linked to the step so it won't re-fire).
@@ -164,7 +178,7 @@ async function executeStep(opp: OppWithRels, step: JourneyStep): Promise<void> {
   if (canAutoSend && !isClosing) {
     try {
       await approveEmail(draft.id, "journey", "system");
-      const res = await sendApprovedEmail({ id: draft.id });
+      const res = await sendApprovedEmail({ id: draft.id, automated: true });
       await logActivity({
         type: "email",
         summary: res.ok
@@ -264,7 +278,72 @@ export async function evaluateEventTrigger(opts: {
  * time-trigger (no_open/no_reply) steps that have come due. Idempotent: the
  * stepFired guard inside executeStep prevents any double send.
  */
-export async function runDueJourney(): Promise<{ scheduled: number; timeDue: number; executed: number }> {
+/** Scheduler heartbeat: throttled OperationLog row the live-status panel
+ *  reads to prove the minute worker is alive (stale > 5 min = blocker). */
+export async function recordSchedulerHeartbeat(): Promise<void> {
+  const last = await prisma.operationLog.findFirst({
+    where: { tool: "scheduler.heartbeat" }, orderBy: { createdAt: "desc" }, select: { createdAt: true },
+  }).catch(() => null);
+  if (last && Date.now() - new Date(last.createdAt).getTime() < 4 * 60000) return;
+  await logOperation({ tool: "scheduler.heartbeat", source: "system", summary: "نبضة المجدول الداخلي" }).catch(() => {});
+}
+
+export async function getSchedulerHeartbeat(): Promise<Date | null> {
+  const last = await prisma.operationLog.findFirst({
+    where: { tool: "scheduler.heartbeat" }, orderBy: { createdAt: "desc" }, select: { createdAt: true },
+  }).catch(() => null);
+  return last?.createdAt ?? null;
+}
+
+const DISPATCH_STOP_REASONS = new Set([
+  "auto_send_disabled", "send_spacing", "outside_send_window", "outside_send_days",
+  "global_daily_limit_reached", "campaign_daily_limit_reached",
+  "hourly_limit_reached", "campaign_hourly_limit_reached",
+  "provider_not_configured", "no_from_address", "health_bounce_stop", "health_complaint_stop",
+]);
+
+/** Unified-queue dispatch (Waves 2–3): approved messages (since-gated) and
+ *  due temporary-failure retries go out through the same send path, so
+ *  window/days/caps/spacing/cooldown all apply. Stops at the first global
+ *  blocker instead of hammering eligibility for the whole queue. */
+export async function dispatchApprovedQueue(): Promise<{ dispatched: number; retried: number }> {
+  const cfg = await getSchedulingConfig();
+  if (!cfg.masterAutoSend) return { dispatched: 0, retried: 0 };
+  let dispatched = 0;
+  let retried = 0;
+
+  if (cfg.autoSendApproved && cfg.autoSendApprovedSince) {
+    const approved = await prisma.emailMessage.findMany({
+      where: {
+        direction: "Outbound", status: "Approved", contentGenerated: true,
+        approvedAt: { gte: new Date(cfg.autoSendApprovedSince) },
+      },
+      orderBy: { approvedAt: "asc" }, take: 20, select: { id: true, status: true, approvedAt: true, contentGenerated: true },
+    });
+    for (const m of approved) {
+      if (!isAutoDispatchEligible(m, cfg)) continue;
+      const res = await sendApprovedEmail({ id: m.id, automated: true }).catch(() => ({ ok: false, error: "exception" }) as any);
+      if (res.ok) { dispatched++; continue; }
+      const reasons: string[] = (res as any).reasons ?? [(res as any).error];
+      if (reasons.some((r) => DISPATCH_STOP_REASONS.has(r))) break;
+    }
+  }
+
+  const retries = await prisma.emailMessage.findMany({
+    where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", holdUntil: { lte: new Date() } },
+    orderBy: { holdUntil: "asc" }, take: 20, select: { id: true },
+  });
+  for (const m of retries) {
+    const res = await sendApprovedEmail({ id: m.id, automated: true }).catch(() => ({ ok: false, error: "exception" }) as any);
+    if (res.ok) { retried++; continue; }
+    const reasons: string[] = (res as any).reasons ?? [(res as any).error];
+    if (reasons.some((r) => DISPATCH_STOP_REASONS.has(r))) break;
+  }
+  return { dispatched, retried };
+}
+
+export async function runDueJourney(): Promise<{ scheduled: number; timeDue: number; executed: number; dispatched: number; retried: number }> {
+  await recordSchedulerHeartbeat();
   let executed = 0;
 
   // 1) Delayed scheduled actions from event triggers.
@@ -290,7 +369,8 @@ export async function runDueJourney(): Promise<{ scheduled: number; timeDue: num
     if (res.ok) executed++;
   }
 
-  return { scheduled: dueActions.length, timeDue: due.length, executed };
+  const { dispatched, retried } = await dispatchApprovedQueue().catch(() => ({ dispatched: 0, retried: 0 }));
+  return { scheduled: dueActions.length, timeDue: due.length, executed, dispatched, retried };
 }
 
 export type JourneyDueItem = {
@@ -324,6 +404,7 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
   });
 
   const now = Date.now();
+  const cfg = await getSchedulingConfig();
   const out: JourneyDueItem[] = [];
   for (const opp of opps) {
     const journey = parseJourney((opp as any).campaign?.journey);
@@ -332,6 +413,9 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
     const outbound = (opp as any).emails as any[];
     const lastSent = outbound.find((e) => e.sentAt);
     if (!lastSent?.sentAt) continue;
+    const sentRows = outbound.filter((e) => e.sentAt && ["Sent", "Delivered", "Opened", "Clicked"].includes(e.status));
+    const firstSent = sentRows.length ? sentRows[sentRows.length - 1].sentAt : null;
+    if (journeyCapReached({ sentToClient: sentRows.length, firstSentAt: firstSent, eff: cfg })) continue;
     const daysSince = Math.floor((now - new Date(lastSent.sentAt).getTime()) / 86400000);
 
     const anyInbound = await prisma.emailMessage.count({
@@ -428,9 +512,12 @@ export async function rescheduleOnResume(campaignId: string, resumeAt = new Date
   const actions = await prisma.journeyAction.findMany({
     where: { campaignId, status: "pending" }, orderBy: { dueAt: "asc" }, take: 500,
   });
+  const eff = await getEffectiveScheduling(campaign as any);
   const plan = planResumeReschedule(actions, resumeAt, {
-    dailyLimit: campaign.dailyEmailLimit,
-    sendWindowStart: campaign.sendWindowStart, sendWindowEnd: campaign.sendWindowEnd,
+    dailyLimit: eff.campaignDailyLimit,
+    sendWindowStart: eff.windowStart, sendWindowEnd: eff.windowEnd,
+    spacingMinutes: eff.spacingMinutes, sendDays: eff.sendDays,
+    overdueReviewDays: eff.overdueReviewDays,
   });
   for (const a of plan.assignments) {
     await prisma.journeyAction.update({ where: { id: a.id }, data: { dueAt: a.newDueAt, holdReason: null } as any }).catch(() => {});

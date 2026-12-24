@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getEmailProvider } from "@/lib/email/provider";
-import { getOperationLimits, getResendFrom, getResendReplyTo, getReplyDomain, getFounderForwardEmail, getEmailSignature, type EmailSignature } from "./settings";
+import { getSchedulingConfig, getResendFrom, getResendReplyTo, getReplyDomain, getFounderForwardEmail, getEmailSignature, type EmailSignature } from "./settings";
 import { replyToAddress, parseReplyAddress } from "@/lib/reply-token";
 import { classifyReply, stripQuotedReply, REPLY_CLASS_LABEL, type ReplyClass } from "@/lib/reply-classify";
 import { logActivity } from "./activity";
@@ -9,8 +9,14 @@ import { unsubscribeUrl, unsubscribePostUrl } from "@/lib/unsubscribe";
 import { toSafeEmailHtml, htmlToPlainText, plainTextToHtml } from "@/lib/sanitize-html";
 import { env } from "@/lib/env";
 import type { OperationSource, Prisma } from "@prisma/client";
-import { assertCampaignNotStopped, evaluateSendGate, resolveContentGenerated, evaluateCooldown, isWithinSendWindow, isHeld, canReleaseHold, holdReasonAr, riyadhDayStartUtc, shouldApplyDeliveryStatus } from "./campaign-gates";
+import { assertCampaignNotStopped, evaluateSendGate, resolveContentGenerated, evaluateCooldown, isHeld, canReleaseHold, holdReasonAr, riyadhDayStartUtc, shouldApplyDeliveryStatus } from "./campaign-gates";
 import { logOperation } from "./logger";
+import {
+  resolveEffectiveScheduling,
+  closedReason,
+  healthStopReason,
+  retryDelayMinutes,
+} from "./scheduling";
 
 export type Eligibility = {
   eligible: boolean;
@@ -24,6 +30,10 @@ export async function checkEligibility(opts: {
   campaignId?: string | null;
   opportunityId?: string | null;
   companyId?: string | null;
+  /** Automated dispatch (journey auto-send / worker queue / bulk / retry):
+   *  additionally governed by the master switch + spacing. A manual owner
+   *  send is never blocked by those two. */
+  automated?: boolean;
 }): Promise<Eligibility> {
   const reasons: string[] = [];
   const email = opts.toEmail.trim().toLowerCase();
@@ -55,22 +65,32 @@ export async function checkEligibility(opts: {
     }
   }
 
+  // Effective scheduling (Wave 2): global defaults + campaign overrides.
+  // Every value shown in Settings is enforced here at send time.
+  const globalCfg = await getSchedulingConfig();
+  let campaign: any = null;
   if (opts.campaignId) {
-    const campaign = await prisma.campaign.findUnique({ where: { id: opts.campaignId } });
-    if (campaign) {
-      // Either signal stops all sending: the sendingPaused switch OR a non-active
-      // campaign status (Paused/Archived/Draft). Checked here, at send time, so a
-      // message scheduled before the pause is still blocked.
-      if (campaign.sendingPaused || campaign.status === "Paused" || campaign.status === "Archived" || campaign.status === "Draft") {
-        reasons.push("campaign_paused");
-      }
-      if (campaign.mode === "ResearchOnly") reasons.push("campaign_research_only");
-      if (!isWithinSendWindow(campaign.sendWindowStart, campaign.sendWindowEnd)) reasons.push("outside_send_window");
-      // daily limit for this campaign
-      const sentToday = await countSentToday(campaign.id);
-      if (sentToday >= campaign.dailyEmailLimit) reasons.push("campaign_daily_limit_reached");
+    campaign = await prisma.campaign.findUnique({ where: { id: opts.campaignId } });
+  }
+  const eff = resolveEffectiveScheduling(globalCfg, campaign?.schedulingOverrides);
+  if (campaign) {
+    // Either signal stops all sending: the sendingPaused switch OR a non-active
+    // campaign status (Paused/Archived/Draft). Checked here, at send time, so a
+    // message scheduled before the pause is still blocked.
+    if (campaign.sendingPaused || campaign.status === "Paused" || campaign.status === "Archived" || campaign.status === "Draft") {
+      reasons.push("campaign_paused");
+    }
+    if (campaign.mode === "ResearchOnly") reasons.push("campaign_research_only");
+    const sentToday = await countSentToday(campaign.id);
+    if (sentToday >= eff.campaignDailyLimit) reasons.push("campaign_daily_limit_reached");
+    if (eff.campaignHourlyLimit > 0) {
+      const sentHour = await countSentSince(new Date(Date.now() - 3600000), campaign.id);
+      if (sentHour >= eff.campaignHourlyLimit) reasons.push("campaign_hourly_limit_reached");
     }
   }
+  // Send days + window (Asia/Riyadh) apply to every send, campaign or not.
+  const closed = closedReason(eff);
+  if (closed) reasons.push(closed);
 
   // 48h cooldown: no second send to same company/opportunity/recipient.
   const lastSent = await prisma.emailMessage.findFirst({
@@ -85,22 +105,57 @@ export async function checkEligibility(opts: {
     },
     orderBy: { sentAt: "desc" }, select: { sentAt: true },
   });
-  if (!evaluateCooldown(lastSent?.sentAt).ok) reasons.push("cooldown_48h");
+  if (!evaluateCooldown(lastSent?.sentAt, new Date(), eff.cooldownHours).ok) reasons.push("cooldown_48h");
 
-  // Global daily cap
-  const limits = await getOperationLimits();
+  // Global daily + hourly caps
   const globalSent = await countSentToday();
-  if (globalSent >= limits.maxEmailsPerDay) reasons.push("global_daily_limit_reached");
+  if (globalSent >= eff.globalDailyLimit) reasons.push("global_daily_limit_reached");
+  if (eff.hourlyLimit > 0) {
+    const globalHour = await countSentSince(new Date(Date.now() - 3600000));
+    if (globalHour >= eff.hourlyLimit) reasons.push("hourly_limit_reached");
+  }
+
+  // Automated dispatch: master switch + spacing between automated sends.
+  if (opts.automated) {
+    if (!eff.masterAutoSend) reasons.push("auto_send_disabled");
+    if (eff.spacingMinutes > 0) {
+      const lastAny = await prisma.emailMessage.findFirst({
+        where: { direction: "Outbound", sentAt: { not: null }, status: { in: ["Sent", "Delivered", "Opened", "Clicked"] } },
+        orderBy: { sentAt: "desc" }, select: { sentAt: true },
+      });
+      if (lastAny?.sentAt && Date.now() - new Date(lastAny.sentAt).getTime() < eff.spacingMinutes * 60000) {
+        reasons.push("send_spacing");
+      }
+    }
+  }
+
+  // Optional health auto-stop (off by default; thresholds in Settings).
+  if (eff.healthAutoStop) {
+    const health = await getSendingHealth();
+    const stop = healthStopReason({ sent: health.sent, bounceRate: health.bounceRate, complaintRate: health.complaintRate, cfg: eff });
+    if (stop) reasons.push(stop);
+  }
 
   return { eligible: reasons.length === 0, reasons };
 }
 
-async function countSentToday(campaignId?: string) {
+export async function countSentToday(campaignId?: string) {
   const start = riyadhDayStartUtc(); // Asia/Riyadh day, not server timezone
   return prisma.emailMessage.count({
     where: {
       direction: "Outbound",
       sentAt: { gte: start },
+      status: { in: ["Sent", "Delivered", "Opened", "Clicked"] },
+      ...(campaignId ? { campaignId } : {}),
+    },
+  });
+}
+
+export async function countSentSince(since: Date, campaignId?: string) {
+  return prisma.emailMessage.count({
+    where: {
+      direction: "Outbound",
+      sentAt: { gte: since },
       status: { in: ["Sent", "Delivered", "Opened", "Clicked"] },
       ...(campaignId ? { campaignId } : {}),
     },
@@ -435,7 +490,7 @@ export async function deferEmailDraft(id: string, by: string, days = 3) {
  * Send an approved email. Enforces: must be Approved, must pass eligibility,
  * idempotency key prevents duplicate sends. MCP can never bypass these checks.
  */
-export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: string }) {
+export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: string; automated?: boolean; manual?: boolean }) {
   const email = await prisma.emailMessage.findUnique({
     where: { id: opts.id },
     include: { campaign: true, company: true, contact: true, opportunity: true },
@@ -454,7 +509,7 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     where: { email: email.toEmail.trim().toLowerCase() },
     select: { id: true },
   });
-  if (isHeld(email as any)) {
+  if (isHeld(email as any) && !(opts.manual && (email as any).sendHoldReason === "temporary_failure")) {
     return { ok: false as const, error: (email as any).sendHoldReason ?? "held_until", reasons: [(email as any).sendHoldReason ?? "held_until"] };
   }
   const gate = evaluateSendGate({
@@ -483,6 +538,7 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     campaignId: email.campaignId,
     opportunityId: email.opportunityId,
     companyId: email.companyId,
+    automated: opts.automated,
   });
   if (!elig.eligible) {
     return { ok: false as const, error: "ineligible", reasons: elig.reasons };
@@ -565,16 +621,31 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
   });
 
   if (!res.ok) {
+    // Temporary provider failure: schedule a bounded retry (unified queue,
+    // Wave 3) instead of dying silently. Attempt count lives in
+    // deliveryEvents; backoff doubles per attempt; after retryMax the
+    // message stays Failed for a human decision. Bounced/complained are
+    // webhook outcomes, never retried through here.
+    const cfg = await getSchedulingConfig();
+    const events = Array.isArray(email.deliveryEvents) ? [...(email.deliveryEvents as unknown[])] : [];
+    const attempt = events.filter((e: any) => e?.type === "send_failed").length + 1;
+    events.push({ type: "send_failed", attempt, at: new Date().toISOString(), error: res.error });
+    const willRetry = attempt <= cfg.retryMax;
     await prisma.emailMessage.update({
       where: { id: email.id },
-      data: { status: "Failed" },
+      data: {
+        status: "Failed",
+        deliveryEvents: events as any,
+        sendHoldReason: willRetry ? "temporary_failure" : null,
+        holdUntil: willRetry ? new Date(Date.now() + retryDelayMinutes(attempt, cfg.retryBackoffMinutes) * 60000) : null,
+      } as any,
     });
-    return { ok: false as const, error: res.error };
+    return { ok: false as const, error: res.error, willRetry, attempt };
   }
 
   await prisma.emailMessage.update({
     where: { id: email.id },
-    data: { status: "Sent", sentAt: new Date(), providerMessageId: res.providerMessageId, sendHoldReason: null },
+    data: { status: "Sent", sentAt: new Date(), providerMessageId: res.providerMessageId, sendHoldReason: null, holdUntil: null } as any,
   });
   return { ok: true as const, providerMessageId: res.providerMessageId };
 }
@@ -814,7 +885,21 @@ export async function recordInbound(input: {
     const { stopJourney } = await import("./journey");
     const opp = await prisma.opportunity.findUnique({ where: { id: parent.opportunityId } });
     if (replyClass === "auto_reply") {
-      // Auto-reply (out of office): do NOT stop the journey or advance the stage.
+      // Auto-reply (out of office): do NOT stop the journey or advance the
+      // stage. Owner setting: continue as-is, or defer pending steps.
+      const cfg = await getSchedulingConfig().catch(() => null);
+      if (cfg?.autoReplyBehavior === "defer") {
+        const pending = await prisma.journeyAction.findMany({
+          where: { opportunityId: parent.opportunityId, status: "pending" },
+          select: { id: true, dueAt: true },
+        }).catch(() => []);
+        for (const a of pending) {
+          await prisma.journeyAction.update({
+            where: { id: a.id },
+            data: { dueAt: new Date(new Date(a.dueAt).getTime() + cfg.autoReplyDeferDays * 86400000) },
+          }).catch(() => {});
+        }
+      }
     } else {
       // Any human reply — including one the classifier flags as a possible opt-out —
       // stops the automated follow-ups and moves the opportunity to "Replied" for the

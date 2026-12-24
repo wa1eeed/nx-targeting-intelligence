@@ -132,6 +132,7 @@ const EDITABLE = [
   "sendWindowStart",
   "sendWindowEnd",
   "followupEnabled",
+  "schedulingOverrides",
   "sendingPaused",
   "pausedAt",
   "pausedBy",
@@ -143,6 +144,18 @@ const EDITABLE = [
 export async function upsertCampaign(input: Record<string, unknown> & { id?: string }) {
   const data: Record<string, unknown> = {};
   for (const k of EDITABLE) if (k in input) data[k] = input[k];
+  // Legacy writers (MCP) set dailyEmailLimit/sendWindow* directly: translate
+  // them into scheduling overrides so the effective config actually changes.
+  if (!("schedulingOverrides" in input) && ("dailyEmailLimit" in input || "sendWindowStart" in input || "sendWindowEnd" in input)) {
+    const prev = input.id
+      ? await prisma.campaign.findUnique({ where: { id: input.id }, select: { schedulingOverrides: true } }).catch(() => null)
+      : null;
+    const overrides: Record<string, unknown> = { ...((prev?.schedulingOverrides as Record<string, unknown>) ?? {}) };
+    if ("dailyEmailLimit" in input) overrides.campaignDailyLimit = input.dailyEmailLimit;
+    if ("sendWindowStart" in input) overrides.windowStart = input.sendWindowStart;
+    if ("sendWindowEnd" in input) overrides.windowEnd = input.sendWindowEnd;
+    data.schedulingOverrides = overrides;
+  }
 
   if (input.id) {
     // Unified resume (Wave 0): the edit form and MCP upsert resume through

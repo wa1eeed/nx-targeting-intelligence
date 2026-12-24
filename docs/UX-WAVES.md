@@ -8,7 +8,7 @@ never as done.
 |---|---|---|
 | 0 | Truth fixes | **Done — PR #5, merge `4b34c1d`** |
 | 1 | Messages-queue decision-lane pilot | **Done in this PR — owner visual verdict pending** (required before Wave 7 generalization) |
-| 2 | «وش يصير الآن؟» live status panel + scheduling settings/inheritance | Deferred |
+| 2 | «وش يصير الآن؟» live status panel + scheduling settings/inheritance | **Done in this PR** |
 | 3 | Unified queue (timed/approved/failed), one scheduled home, URL tabs | Deferred |
 | 4 | Platform-wide metric/status truth layer, recoverable task failures, unified search | Deferred |
 | 5 | MCP permissions, masked/rotated token, health panel, confirm/flash everywhere, stop-request reply suppression, retarget confirm | Deferred |
@@ -68,3 +68,44 @@ never as done.
   (remaining surfaces' 44px/AA/labels/tabs/loading-error/mobile) waits for it.
 - Scheduled-sends home unification and threads merge/delete (Wave 3).
 - JourneyAction held decision list (Wave 3 unified queue).
+
+## Wave 2 — done
+- «وش يصير الآن؟» live panel on Settings, campaign detail, and Followups:
+  plain Arabic state sentence per scenario, next message + planned time,
+  sent today vs daily cap, sent last hour vs hourly cap, window open/closed
+  + flip time (Asia/Riyadh), counts scheduled/held/needs-decision/approved/
+  draft, last scheduler heartbeat (throttled OperationLog row written by the
+  minute worker), blocker + fix button, next 5 in order with defer reasons.
+- Complete scheduling settings (Settings → «الجدولة والإرسال الآلي»): master
+  auto-send switch, timezone Asia/Riyadh (fixed, labelled), send days
+  (default Sun–Thu), window 09–17, global/campaign daily caps (20/20),
+  hourly caps (5/5), automated spacing 3m, cooldown 48h, auto-dispatch of
+  approved (since-gated so a pre-existing backlog never bursts), retry 3 with
+  doubling backoff from 15m, journey caps 4 messages/90 days, overdue-review
+  7d, stopped=held+tracking continues, resume reschedules from resume moment
+  (now spacing/day-aware), reply/auto-reply/requested-stop/bounce/complaint/
+  unsubscribe behaviour (fixed ones labelled «ثابت», auto-reply configurable),
+  optional health auto-stop (5%/0.3%, sample 20, default OFF), bulk batch 20 /
+  approved-only default / one-per-company / preview by name. Send-time
+  equation displayed in Settings and campaign settings.
+- Campaign inheritance: `Campaign.schedulingOverrides` JSON (migration
+  backfills non-default legacy limit/window as custom, defaults become
+  inherit). Campaign form shows «يرث العام: X / مخصص» per field with the
+  effective value; campaign page shows effective values + source. Legacy
+  columns mirror effective values; MCP legacy writes translate to overrides.
+- Enforcement: eligibility checks days/window/effective daily+hourly caps/
+  cooldown at send time for every send; master switch + spacing gate
+  automated paths (journey auto-send, worker dispatch, bulk, retries) while
+  manual owner sends stay possible; journey caps stop step firing; bulk
+  honours batch/approved-only/one-per-company; temporary provider failures
+  schedule bounded retries. Instruction-only values (companies per run,
+  research depth, min qualification) are now labelled as Claude instructions,
+  not programmatic limits.
+- Tests: `tests/scheduling.test.ts` pure logic (defaults, legacy cap,
+  inheritance, days/window, equation, caps, retry, since-gate, journey caps,
+  health stop, bulk rules, status sentences). Campaign-gates tests still pass.
+
+## Wave 2 — deferred (explicitly not done)
+- Resume preview screen before confirming (Wave 3, next PR).
+- Unified queue UI / one scheduled home / URL tabs (Wave 3, next PR).
+- MCP permission limits on changing scheduling values (Wave 5).

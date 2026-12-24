@@ -77,9 +77,6 @@ export async function saveCampaignAction(formData: FormData) {
     extraInstructions: String(formData.get("extraInstructions") ?? ""),
     minQualification: NUM(formData.get("minQualification"), 50),
     companiesPerRun: NUM(formData.get("companiesPerRun"), 10),
-    dailyEmailLimit: NUM(formData.get("dailyEmailLimit"), 20),
-    sendWindowStart: String(formData.get("sendWindowStart") ?? "09:00"),
-    sendWindowEnd: String(formData.get("sendWindowEnd") ?? "17:00"),
     priority: String(formData.get("priority") ?? "Medium"),
     status: String(formData.get("status") ?? "Draft"),
     mode: String(formData.get("mode") ?? "ManualApproval"),
@@ -87,6 +84,30 @@ export async function saveCampaignAction(formData: FormData) {
     sendingPaused: formData.get("sendingPaused") === "on",
   };
   if (!data.name) return;
+  // Scheduling inheritance (Wave 2): only «مخصص» fields become overrides;
+  // «يرث العام» keys are absent so global changes flow through. Legacy
+  // columns mirror the effective values for older readers.
+  {
+    const { getSchedulingConfig } = await import("@/lib/services/settings");
+    const { resolveEffectiveScheduling } = await import("@/lib/services/scheduling");
+    const overrides: Record<string, unknown> = {};
+    const numKeys = ["campaignDailyLimit", "campaignHourlyLimit", "spacingMinutes", "cooldownHours", "bulkBatchSize"];
+    for (const k of numKeys) {
+      if (formData.get(`sched_${k}_mode`) === "custom") overrides[k] = NUM(formData.get(`sched_${k}`), 0);
+    }
+    for (const k of ["windowStart", "windowEnd"]) {
+      if (formData.get(`sched_${k}_mode`) === "custom") overrides[k] = String(formData.get(`sched_${k}`) ?? "");
+    }
+    if (formData.get("sched_sendDays_mode") === "custom") {
+      const days = formData.getAll("sched_sendDays").map((d) => Number(d)).filter((d) => d >= 0 && d <= 6);
+      if (days.length) overrides.sendDays = days;
+    }
+    (data as any).schedulingOverrides = overrides;
+    const eff = resolveEffectiveScheduling(await getSchedulingConfig(), overrides);
+    (data as any).dailyEmailLimit = eff.campaignDailyLimit;
+    (data as any).sendWindowStart = eff.windowStart;
+    (data as any).sendWindowEnd = eff.windowEnd;
+  }
   // Keep the pause stamp consistent with the resulting state: set when newly
   // blocked (preserving an existing "since" time), cleared when fully active.
   const blocked = data.sendingPaused || ["Paused", "Archived", "Draft"].includes(data.status);

@@ -175,6 +175,12 @@ model Campaign {
   sendWindowStart   String         @default("09:00")
   sendWindowEnd     String         @default("17:00")
   followupEnabled   Boolean        @default(true)
+  // Wave 2 scheduling inheritance: only keys present here override the global
+  // scheduling defaults (Setting.operationLimits); absent key = inherit.
+  // Keys: sendDays, windowStart, windowEnd, campaignDailyLimit,
+  // campaignHourlyLimit, spacingMinutes, cooldownHours, bulkBatchSize.
+  // dailyEmailLimit/sendWindow* above are legacy mirrors kept in sync.
+  schedulingOverrides Json         @default("{}")
   sendingPaused     Boolean        @default(false)
   // Set when outreach is paused (status Paused or sendingPaused on) so the UI can
   // show "paused since …" and the audit trail records who paused/resumed.
