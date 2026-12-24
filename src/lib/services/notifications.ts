@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import type { OpportunityStatus } from "@prisma/client";
 import { getSendingHealth } from "./emails";
+import { getSchedulingConfig } from "./settings";
+import { healthStopReason } from "./scheduling";
 import { timeAgo } from "@/lib/utils";
 
 const ACTIVE_STATUSES: OpportunityStatus[] = ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"];
@@ -110,9 +112,32 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
       label: "إرسال آلي وشيك (خلال ساعتين)",
       icon: "send",
       tone: "sky",
-      href: "/messages?view=scheduled",
+      href: "/followups?tab=queue",
       count: scheduledSoon,
       items: [],
+    });
+  }
+
+  // Wave 5 owner alert: health auto-stop actually engaged right now.
+  const sched = await getSchedulingConfig().catch(() => null);
+  const autoStop = sched
+    ? healthStopReason({ sent: health.sent, bounceRate: health.bounceRate, complaintRate: health.complaintRate, cfg: sched })
+    : null;
+  if (autoStop) {
+    groups.push({
+      key: "health-autostop",
+      label: "الإيقاف الصحي الآلي فعّال",
+      icon: "alert",
+      tone: "destructive",
+      href: "/settings#scheduling",
+      count: 1,
+      items: [
+        {
+          title: "الإرسال موقوف آلياً لحماية سمعة النطاق",
+          subtitle: `ارتداد ${health.bounceRate}٪ · شكاوى ${health.complaintRate}٪ (عينة ${health.sent}) — راجِع القوائم أو عدّل العتبات من الجدولة`,
+          href: "/settings#scheduling",
+        },
+      ],
     });
   }
 
@@ -134,6 +159,6 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
     });
   }
 
-  const total = replyCount + draftCount + followupCount + (health.bounceLevel !== "ok" || health.complaintLevel !== "ok" ? 1 : 0);
+  const total = replyCount + draftCount + followupCount + (health.bounceLevel !== "ok" || health.complaintLevel !== "ok" ? 1 : 0) + (autoStop ? 1 : 0);
   return { groups, total };
 }

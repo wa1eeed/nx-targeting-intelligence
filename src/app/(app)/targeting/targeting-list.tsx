@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Globe, Mail, Phone, MessageCircle, Megaphone, Archive, ArchiveRestore, Pencil, Trash2, X, Loader2, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { FitBadge } from "@/lib/labels";
 import { EditCompany } from "./[id]/edit-company";
 import { DeleteCompany } from "./[id]/delete-company";
@@ -49,6 +50,7 @@ export function TargetingList({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [campaignId, setCampaignId] = useState("");
   const [pending, start] = useTransition();
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const archived = bucket === "archived";
 
   const toggle = (id: string) =>
@@ -80,7 +82,7 @@ export function TargetingList({
           aria-label="تحديد كل الشركات في الصفحة"
           className="size-3.5 accent-[hsl(var(--primary))]"
         />
-        {selected.size ? `محدّد ${selected.size}` : "تحديد الكل"}
+        {selected.size ? `محدّد ${selected.size} في هذه الصفحة` : `تحديد كل هذه الصفحة (${companies.length})`}
       </label>
 
       {/* Card grid */}
@@ -168,7 +170,7 @@ export function TargetingList({
         <div className="sticky bottom-3 z-20 mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-primary/30 bg-card/95 px-3.5 py-2.5 shadow-pop backdrop-blur card-elev">
           <span className="text-sm font-semibold">محدّد {selected.size}</span>
           <span className="h-5 w-px bg-border" />
-          <Button size="sm" variant="outline" disabled={pending} onClick={runArchive}>
+          <Button size="sm" variant="outline" disabled={pending} onClick={() => setConfirmArchive(true)} className="min-h-11">
             {pending ? <Loader2 className="size-4 animate-spin" /> : archived ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
             {archived ? "استعادة" : "أرشفة"} المحدّد
           </Button>
@@ -191,6 +193,24 @@ export function TargetingList({
           </Button>
         </div>
       ) : null}
+      <Dialog open={confirmArchive} onOpenChange={setConfirmArchive}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{archived ? "استعادة" : "أرشفة"} {selected.size} شركة</DialogTitle>
+            <DialogDescription>
+              ما سيحدث: {archived
+                ? `تعود ${selected.size} شركة محددة في هذه الصفحة إلى القائمة النشطة.`
+                : `تختفي ${selected.size} شركة محددة في هذه الصفحة من القائمة النشطة وتذهب للمؤرشفة — لا تُحذف، ويمكن استعادتها.`}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-start gap-2 pt-1">
+            <Button type="button" variant="destructive" className="min-h-11" disabled={pending} onClick={() => { setConfirmArchive(false); runArchive(); }}>
+              نعم، {archived ? "استعد" : "أرشف"} {selected.size}
+            </Button>
+            <Button type="button" variant="ghost" className="min-h-11" onClick={() => setConfirmArchive(false)}>إلغاء</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

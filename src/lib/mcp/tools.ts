@@ -38,6 +38,9 @@ import {
 } from "@/lib/services/emails";
 import { publishBriefing } from "@/lib/services/briefings";
 import { getPerformanceSummary } from "@/lib/services/stats";
+import { prisma } from "@/lib/prisma";
+import { guardedAttempts, blockedAttempts, guardErrorMessage } from "@/lib/mcp-permissions";
+import { getMcpPermissions } from "@/lib/services/settings";
 import { getJourneyDue, runJourneyStep, getScheduledJourneyActions } from "@/lib/services/journey";
 import { upsertSocialPost, listSocialPosts } from "@/lib/services/social";
 
@@ -606,7 +609,7 @@ export const tools: McpTool[] = [
   {
     name: "upsert_campaign",
     description:
-      "أنشئ أو حدّث حملة استهداف (مرّر id للتحديث). الحملة مجموعة تعليمات وأهداف يقرأها Claude في كل تشغيل. يمكن ضبط نافذة الإرسال المفضّلة (sendWindowStart/sendWindowEnd بصيغة HH:MM 24 ساعة) والحد اليومي للرسائل وإيقاف الإرسال مؤقتاً (sendingPaused) وتفعيل المتابعة (followupEnabled). ويمكن ضبط مرفقات افتراضية للحملة: defaultMedia (صور/فيديو) وdefaultAttachments (ملفات مثل البروشور) تُرفَق تلقائياً بكل رسالة في الحملة ما لم تُلغِ المسودة الوراثة. ويمكن ضبط مسار تسويق (journey): خطوات متتابعة لكل منها محفّز (on: clicked/opened/no_open/no_reply مع afterDays للزمنية) وإجراء (auto_send يرسل آلياً عند RestrictedAutoSend، أو queue يضع مسودة/مهمة للمراجعة) ونص الرسالة.",
+      "أنشئ أو حدّث حملة استهداف (مرّر id للتحديث). الحملة مجموعة تعليمات وأهداف يقرأها Claude في كل تشغيل. يمكن ضبط نافذة الإرسال المفضّلة (sendWindowStart/sendWindowEnd بصيغة HH:MM 24 ساعة) والحد اليومي للرسائل وإيقاف الإرسال مؤقتاً (sendingPaused) وتفعيل المتابعة (followupEnabled). ويمكن ضبط مرفقات افتراضية للحملة: defaultMedia (صور/فيديو) وdefaultAttachments (ملفات مثل البروشور) تُرفَق تلقائياً بكل رسالة في الحملة ما لم تُلغِ المسودة الوراثة. ملاحظة صلاحيات: تغيير حالة/وضع الحملة أو حدود الجدولة أو قواعد المسار ممنوع عبر MCP افتراضياً ما لم يفعّله المالك في الإعدادات. ويمكن ضبط مسار تسويق (journey): خطوات متتابعة لكل منها محفّز (on: clicked/opened/no_open/no_reply مع afterDays للزمنية) وإجراء (auto_send يرسل آلياً عند RestrictedAutoSend، أو queue يضع مسودة/مهمة للمراجعة) ونص الرسالة.",
     schema: z.object({
       id: z.string().optional(),
       name: z.string().optional(),
@@ -730,6 +733,41 @@ export async function runTool(name: string, rawArgs: unknown, ctx: ToolContext) 
       detail: { issues: parsed.error.issues },
     });
     throw new Error(`invalid arguments: ${parsed.error.issues.map((i) => i.path.join(".") + " " + i.message).join("; ")}`);
+  }
+  // Wave 5 MCP permission guard — server-side, audit-logged. By default MCP
+  // cannot change scheduling limits / campaign mode / campaign status /
+  // journey rules; the owner toggles each in Settings. Blocked calls save
+  // nothing (the handler never runs).
+  if (ctx.source === "mcp" && (name === "upsert_campaign" || name === "update_settings")) {
+    const args = parsed.data as Record<string, any>;
+    let before: Record<string, any> | null = null;
+    if (name === "upsert_campaign" && args.id) {
+      before = await prisma.campaign.findUnique({ where: { id: args.id } });
+    } else if (name === "update_settings") {
+      before = (await getSettings()) as unknown as Record<string, any>;
+    }
+    const attempts = guardedAttempts(name, args, before);
+    if (attempts.length) {
+      const perms = await getMcpPermissions();
+      const blocked = blockedAttempts(perms, attempts);
+      if (blocked.length) {
+        await logOperation({
+          tool: "mcp.guard",
+          source: "mcp",
+          status: "error",
+          summary: `حُجب تغيير عبر MCP: ${blocked.map((b) => b.label).join("، ")} (${name})`,
+          detail: { tool: name, blocked: blocked.map((b) => b.field) },
+        });
+        throw new Error(guardErrorMessage(blocked));
+      }
+      await logOperation({
+        tool: "mcp.guard",
+        source: "mcp",
+        status: "ok",
+        summary: `تغيير محروس مسموح بإذن المالك: ${attempts.map((a) => a.label).join("، ")} (${name})`,
+        detail: { tool: name, fields: attempts.map((a) => a.field) },
+      });
+    }
   }
   try {
     const result = await tool.handler(parsed.data, ctx);

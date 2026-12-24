@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { parseMcpPermissions, type McpPermissions } from "@/lib/mcp-permissions";
 import {
   parseSchedulingConfig,
   schedulingConfigToLimits,
@@ -234,4 +235,19 @@ export async function appendLearning(note: string, context?: string) {
     where: { id: "singleton" },
     data: { learnings: learnings.slice(0, 200) as any },
   });
+}
+
+/** Wave 5 owner-toggled MCP permissions (default: all guarded changes off). */
+export async function getMcpPermissions(): Promise<McpPermissions> {
+  const s = await getSettings();
+  return parseMcpPermissions(s.mcpSettings);
+}
+
+export async function saveMcpPermissions(perms: McpPermissions, by?: string | null) {
+  const s = await getSettings();
+  const cur = (s.mcpSettings as Record<string, unknown>) || {};
+  await updateSettings({
+    mcpSettings: { ...cur, permissions: perms, permissionsUpdatedAt: new Date().toISOString(), permissionsUpdatedBy: by ?? null },
+  });
+  return perms;
 }

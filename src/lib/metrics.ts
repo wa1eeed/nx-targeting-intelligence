@@ -206,12 +206,12 @@ export const SEARCH_SCOPE_LABEL =
 export type SettingsSearchEntry = { title: string; href: string; keywords: string };
 export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   { title: "الإعدادات — الجدولة والإرسال الآلي", href: "/settings#scheduling", keywords: "جدولة حدود نافذة إرسال تهدئة scheduling limits window" },
-  { title: "الإعدادات — ربط Claude (MCP)", href: "/settings#mcp", keywords: "mcp claude رمز token ربط" },
-  { title: "الإعدادات — البريد وResend", href: "/settings#email", keywords: "resend بريد نطاق domain from webhook" },
-  { title: "الإعدادات — دليل كتابة الرسائل", href: "/settings#message-guide", keywords: "دليل رسائل كتابة guide" },
-  { title: "الإعدادات — دليل صفحات الهبوط", href: "/settings#landing-guide", keywords: "دليل هبوط landing guide" },
+  { title: "الإعدادات — ربط Claude (MCP)", href: "/settings#connect", keywords: "mcp claude رمز token ربط" },
+  { title: "الإعدادات — البريد وResend", href: "/settings#sending", keywords: "resend بريد نطاق domain from webhook" },
+  { title: "الإعدادات — دليل كتابة الرسائل", href: "/settings#writing", keywords: "دليل رسائل كتابة guide" },
+  { title: "الإعدادات — دليل صفحات الهبوط", href: "/settings#landing", keywords: "دليل هبوط landing guide" },
   { title: "الإعدادات — التخزين (R2)", href: "/settings#storage", keywords: "r2 تخزين storage ملفات" },
-  { title: "الإعدادات — الصحة والجاهزية", href: "/settings#health", keywords: "صحة جاهزية health readiness فحص" },
+  { title: "الإعدادات — الصحة والجاهزية", href: "/settings#setup", keywords: "صحة جاهزية health readiness فحص" },
   { title: "الإعدادات — منطقة الخطر", href: "/settings#danger", keywords: "حذف تصفير reset danger" },
 ];
 export function matchSettingsEntries(q: string): SettingsSearchEntry[] {

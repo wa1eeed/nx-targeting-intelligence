@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { Flash } from "@/lib/flash";
 
@@ -25,7 +26,7 @@ export function Toaster({ flash }: { flash: Flash | null }) {
     setItems((cur) => [...cur, flash]);
     document.cookie = "nx_flash=; path=/; max-age=0";
     const id = flash.id;
-    const t = setTimeout(() => setItems((cur) => cur.filter((x) => x.id !== id)), 4200);
+    const t = setTimeout(() => setItems((cur) => cur.filter((x) => x.id !== id)), flash.href ? 12000 : 4200);
     return () => clearTimeout(t);
   }, [flash?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -51,6 +52,11 @@ export function Toaster({ flash }: { flash: Flash | null }) {
               <Icon className="size-4" />
             </span>
             <span className="text-sm font-medium max-w-[70vw] sm:max-w-sm">{t.message}</span>
+            {t.href ? (
+              <Link href={t.href} onClick={() => dismiss(t.id)} className="shrink-0 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-bold text-primary-foreground hover:bg-primary/90">
+                {t.hrefLabel ?? "فتح"}
+              </Link>
+            ) : null}
             <button
               type="button"
               onClick={() => dismiss(t.id)}

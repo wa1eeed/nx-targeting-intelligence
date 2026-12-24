@@ -9,6 +9,8 @@ import { outreachTiming, followupRecommendation } from "@/lib/outreach";
 import { getJourneyDue, JOURNEY_TRIGGER_LABEL, parseJourney } from "@/lib/services/journey";
 import { startJourneyStepAction, parkOpportunityAction, retargetAllViaClaudeAction } from "@/lib/actions/opportunities";
 import { RetargetMenu, FollowupMenu } from "@/components/retarget-menu";
+import { ConfirmAction } from "@/components/ui/confirm-action";
+import { retargetSelection } from "@/lib/mcp-permissions";
 
 // The reason an opportunity surfaces here, grouped for scannability. Order is by
 // how much they need a decision: cold first, then due, then waiting.
@@ -50,7 +52,7 @@ export async function RetargetSection() {
     }),
   ]);
 
-  const dueOppIds = new Set(journeyDue.map((d) => d.opportunityId));
+  const dueOppIds = new Set<string>(journeyDue.map((d: any) => d.opportunityId));
   const needAttention = opps
     .map((o) => {
       const timing = outreachTiming(o.emails as any);
@@ -62,7 +64,8 @@ export async function RetargetSection() {
     })
     .filter((x): x is typeof x & { group: GroupKey } => x.group !== null);
 
-  const allIds = needAttention.map((x) => x.o.id);
+  const selection = retargetSelection(needAttention.map((x) => ({ id: x.o.id, group: x.group })), dueOppIds);
+  const allIds = selection.included.map((x) => x.id);
   const byGroup = GROUPS.map((g) => ({
     ...g,
     items: needAttention
@@ -89,7 +92,7 @@ export async function RetargetSection() {
               <li><span className="font-medium text-foreground">إعادة الاستهداف ▾</span> — ثلاث طرق تنتهي كلها بمسودة <span className="font-medium">للمراجعة قبل الإرسال</span>: صياغة بواسطة Claude، أو قالب جاهز، أو إدراج في مسار الحملة الآلي (إن وُجد).</li>
               <li><span className="font-medium text-foreground">متابعة ▾</span> — يضبط تاريخ تذكير (بعد يوم/٣/أسبوع…)؛ تظهر عندها في «الجدول الزمني».</li>
               <li><span className="font-medium text-foreground">تعليق</span> — يوقف متابعة الفرصة ويزيلها من هذه القائمة.</li>
-              <li><span className="font-medium text-foreground">إطلاق للكل</span> — يجهّز مسودات Claude لكل فرص القائمة دفعة واحدة.</li>
+              <li><span className="font-medium text-foreground">إطلاق إعادة الاستهداف</span> — يجهّز مسودات Claude للباردة/المستحقة/المنتظِرة ≥٣ أيام فقط، بعد تأكيد بالعدد؛ التواصل الحديث وخطوات المسار المستحقة مستبعدة.</li>
             </ul>
           </div>
           <div className="flex items-start gap-1.5 text-[11px]">
@@ -148,13 +151,19 @@ export async function RetargetSection() {
       <Card>
         <CardHeader className="pb-3 flex-row items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2"><Flame className="size-4 text-amber-500" />تحتاج متابعة أو إعادة استهداف</CardTitle>
-          {needAttention.length ? (
-            <form action={retargetAllViaClaudeAction}>
-              <input type="hidden" name="ids" value={allIds.join(",")} />
-              <Button type="submit" size="sm" variant="outline">
-                <Sparkles className="size-4" />إطلاق إعادة الاستهداف للكل
-              </Button>
-            </form>
+          {allIds.length ? (
+            <ConfirmAction
+              action={retargetAllViaClaudeAction}
+              fields={{ ids: allIds.join(",") }}
+              title={`إطلاق إعادة الاستهداف لـ ${allIds.length} فرصة`}
+              consequence={`يجهّز Claude مسودة إعادة تفاعل لكل فرصة من الـ${allIds.length} (باردة/مستحقة/حان وقتها) وتصلك للمراجعة قبل أي إرسال. مستبعد: ${selection.excludedRecent} تواصل حديث (أقل من ٣ أيام) و${selection.excludedJourneyDue} لها خطوة مسار مستحقة أصلاً — لن تُكرَّر.`}
+              confirmLabel={`نعم، أطلق لـ ${allIds.length}`}
+              trigger={
+                <Button type="button" size="sm" variant="outline" className="min-h-11">
+                  <Sparkles className="size-4" />إطلاق إعادة الاستهداف ({allIds.length})
+                </Button>
+              }
+            />
           ) : null}
         </CardHeader>
         <CardContent className="pt-0">
@@ -197,10 +206,14 @@ export async function RetargetSection() {
                           <div className="flex items-center gap-1.5 shrink-0">
                             <RetargetMenu id={o.id} hasJourney={hasJourney} />
                             <FollowupMenu id={o.id} />
-                            <form action={parkOpportunityAction}>
-                              <input type="hidden" name="id" value={o.id} />
-                              <Button type="submit" size="sm" variant="ghost" className="text-muted-foreground"><PauseCircle className="size-4" />تعليق</Button>
-                            </form>
+                            <ConfirmAction
+                              action={parkOpportunityAction}
+                              fields={{ id: o.id }}
+                              title="تعليق الفرصة"
+                              consequence="تتوقف متابعتها ومسارها وتختفي من هذه القائمة. هذا تعليق مؤقت — يمكنك إلغاؤه من صفحة الفرصة، وليس إيقاف تواصل نهائياً."
+                              confirmLabel="نعم، علّقها"
+                              trigger={<Button type="button" size="sm" variant="ghost" className="min-h-11 text-muted-foreground"><PauseCircle className="size-4" />تعليق</Button>}
+                            />
                           </div>
                         </div>
                       ))}

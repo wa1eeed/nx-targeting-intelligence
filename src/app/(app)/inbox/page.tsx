@@ -13,6 +13,8 @@ import { Pagination, parsePage } from "@/components/ui/pagination";
 import { REPLY_CLASS_LABEL } from "@/lib/reply-classify";
 import { toSafeEmailHtml } from "@/lib/sanitize-html";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
+import { replySafety } from "@/lib/mcp-permissions";
+import { ShieldAlert } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "صندوق الوارد" };
@@ -142,11 +144,17 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                         </div>
                       ) : null}
                       <div className="flex items-center gap-2 mt-3 flex-wrap">
+                        {replySafety(cls).canReply ? (
                         <DraftEditor
                           mode="create"
                           initial={{ toEmail: m.fromEmail ?? undefined, companyId: m.companyId ?? undefined, opportunityId: m.opportunityId ?? undefined, subject: `Re: ${m.subject ?? ""}`.trim(), body: (m as any).suggestedReply ?? undefined }}
-                          trigger={<Button size="sm"><Reply className="size-4" />{(m as any).suggestedReply ? "ردّ (باقتراح Claude)" : "ردّ"}</Button>}
+                          trigger={<Button size="sm" className="min-h-11"><Reply className="size-4" />{(m as any).suggestedReply ? "ردّ (باقتراح Claude)" : "ردّ"}</Button>}
                         />
+                        ) : (
+                          <span className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold", cls === "requested_stop" ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-border bg-muted/60 text-muted-foreground")}>
+                            <ShieldAlert className="size-4 shrink-0" />{replySafety(cls).warning}
+                          </span>
+                        )}
                         {m.opportunityId ? (
                           <Button asChild size="sm" variant="outline">
                             <Link href={`/opportunities/${m.opportunityId}`}><Target className="size-4" />الفرصة</Link>

@@ -5,6 +5,7 @@ import { upsertCampaign, setCampaignStatus, deleteCampaign, setCampaignAssets } 
 import { logOperation } from "@/lib/services/logger";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { setFlash } from "@/lib/flash";
 
 function parseJsonArray(v: FormDataEntryValue | null): unknown[] {
   try {
@@ -22,6 +23,7 @@ export async function saveCampaignAssetsAction(formData: FormData) {
   const attachments = parseJsonArray(formData.get("attachments"));
   await setCampaignAssets(id, { media, attachments });
   await logOperation({ tool: "ui.save_campaign_assets", source: "ui", summary: `مرفقات افتراضية للحملة ${id}: ${media.length} وسيط، ${attachments.length} ملف` });
+  setFlash("حُفظت مرفقات الحملة الافتراضية");
   revalidatePath(`/campaigns/${id}`);
 }
 
@@ -32,6 +34,7 @@ export async function saveCampaignJourneyAction(formData: FormData) {
   const steps = parseJsonArray(formData.get("steps"));
   await upsertCampaign({ id, journey: { enabled, steps } });
   await logOperation({ tool: "ui.save_campaign_journey", source: "ui", summary: `مسار الحملة ${id}: ${steps.length} خطوة (${enabled ? "مُفعّل" : "متوقف"})` });
+  setFlash(enabled ? "حُفظ المسار وهو مُفعّل" : "حُفظ المسار وهو متوقف");
   revalidatePath(`/campaigns/${id}`);
 }
 
@@ -43,6 +46,7 @@ export async function toggleCampaignAction(formData: FormData) {
   await setCampaignStatus(id, status, by);
   const verb = status === "Paused" ? "أوقف الحملة" : status === "Active" ? "شغّل الحملة" : `حالة الحملة ← ${status}`;
   await logOperation({ tool: "ui.toggle_campaign", source: "ui", summary: `${by ?? "مستخدم"} ${verb} (${id})` });
+  setFlash(status === "Paused" ? "أُوقفت الحملة — المسودات محجوبة والمتابعة مستمرة" : status === "Active" ? "شُغّلت الحملة" : "حُدّثت حالة الحملة", "info");
   revalidatePath("/campaigns");
   revalidatePath(`/campaigns/${id}`);
 }
@@ -52,6 +56,7 @@ export async function deleteCampaignAction(formData: FormData) {
   if (!id) return;
   const c = await deleteCampaign(id);
   await logOperation({ tool: "ui.delete_campaign", source: "ui", summary: `حذف حملة: ${c?.name ?? id}` });
+  setFlash("حُذفت الحملة", "info");
   revalidatePath("/campaigns");
   redirect("/campaigns");
 }
@@ -116,6 +121,7 @@ export async function saveCampaignAction(formData: FormData) {
   (data as any).pausedBy = blocked ? (prev?.pausedBy ?? (await getSession())?.email ?? null) : null;
   const c = await upsertCampaign(data);
   await logOperation({ tool: "ui.save_campaign", source: "ui", summary: `حفظ حملة: ${c.name}` });
+  setFlash(id ? "حُفظت الحملة" : "أُنشئت الحملة");
   revalidatePath("/campaigns");
   redirect(`/campaigns/${c.id}`);
 }
@@ -138,6 +144,7 @@ export async function setSendingPausedAction(formData: FormData) {
     tool: "ui.set_sending_paused", source: "ui",
     summary: `${by ?? "مستخدم"} ${paused ? "أوقف إرسال" : "شغّل إرسال"} الحملة (${id})`,
   });
+  setFlash(paused ? "أُوقف إرسال الحملة فقط — التتبع والمتابعة مستمران" : "شُغّل إرسال الحملة", "info");
   revalidatePath("/campaigns");
   revalidatePath(`/campaigns/${id}`);
   revalidatePath("/followups");

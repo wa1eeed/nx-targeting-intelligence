@@ -71,6 +71,7 @@ export function GuideEditor({
   const [readHours, setReadHours] = useState(initial.readValidityHours);
   const [pending, start] = useTransition();
   const [dirty, setDirty] = useState(false);
+  const [confirm, setConfirm] = useState<{ title: string; consequence: string; run: () => void } | null>(null);
   const touch = () => setDirty(true);
 
   const counts = useMemo(() => {
@@ -94,6 +95,18 @@ export function GuideEditor({
 
   return (
     <div className="space-y-4">
+      <Dialog open={!!confirm} onOpenChange={(o) => { if (!o) setConfirm(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{confirm?.title}</DialogTitle>
+            <DialogDescription>ما سيحدث: {confirm?.consequence}</DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-start gap-2 pt-1">
+            <Button type="button" variant="destructive" className="min-h-11" onClick={() => { confirm?.run(); setConfirm(null); }}>نعم، تأكيد</Button>
+            <Button type="button" variant="ghost" className="min-h-11" onClick={() => setConfirm(null)}>إلغاء</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       {/* Version / counts card */}
       <div className="rounded-2xl border bg-card p-5 sheen">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -143,7 +156,7 @@ export function GuideEditor({
                 <div className="flex items-center gap-1">
                   <IconBtn title="أعلى" onClick={() => moveSection(si, -1)} disabled={si === 0}><ChevronUp className="size-4" /></IconBtn>
                   <IconBtn title="أسفل" onClick={() => moveSection(si, 1)} disabled={si === sections.length - 1}><ChevronDown className="size-4" /></IconBtn>
-                  <IconBtn title="حذف القسم" danger onClick={() => removeSection(si)}><Trash2 className="size-4" /></IconBtn>
+                  <IconBtn title="حذف القسم" danger onClick={() => setConfirm({ title: `حذف قسم «${sec.title}»`, consequence: `يُحذف القسم وقواعده (${sec.rules.length}) من المسودة. لا يصل الحذف إلى Claude حتى تحفظ إصداراً جديداً، ويمكنك التراجع قبل الحفظ بإعادة تحميل الصفحة.`, run: () => removeSection(si) })}><Trash2 className="size-4" /></IconBtn>
                 </div>
               </div>
               <Input value={sec.intro ?? ""} onChange={(e) => setSection(si, { intro: e.target.value })} className="h-8 text-xs text-muted-foreground" placeholder="وصف قصير للقسم (اختياري)" />
@@ -170,7 +183,7 @@ export function GuideEditor({
                     </button>
                     <IconBtn title="أعلى" onClick={() => moveRule(si, ri, -1)} disabled={ri === 0}><ChevronUp className="size-4" /></IconBtn>
                     <IconBtn title="أسفل" onClick={() => moveRule(si, ri, 1)} disabled={ri === sec.rules.length - 1}><ChevronDown className="size-4" /></IconBtn>
-                    <IconBtn title="حذف القاعدة" danger onClick={() => removeRule(si, ri)}><Trash2 className="size-4" /></IconBtn>
+                    <IconBtn title="حذف القاعدة" danger onClick={() => setConfirm({ title: "حذف القاعدة", consequence: "تُحذف القاعدة من المسودة. لا يصل الحذف إلى Claude حتى تحفظ إصداراً جديداً.", run: () => removeRule(si, ri) })}><Trash2 className="size-4" /></IconBtn>
                   </div>
                 </div>
                 <Textarea value={rule.text} onChange={(e) => setRule(si, ri, { text: e.target.value })} rows={2} dir="auto" className={cn("text-xs", !rule.enabled && "opacity-60")} placeholder="نصّ القاعدة…" />
@@ -234,7 +247,7 @@ export function GuideEditor({
                   <span className="text-muted-foreground">{new Date(h.savedAt).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" })}</span>
                   {h.savedBy ? <span className="text-muted-foreground" dir="ltr">· {h.savedBy}</span> : null}
                 </div>
-                <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => start(() => restore(h.version))} className="text-primary"><RotateCcw className="size-3.5" />استرجاع</Button>
+                <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setConfirm({ title: `استرجاع الإصدار ${h.version}`, consequence: "يصبح محتوى هذا الإصدار هو الدليل المعتمد كإصدار جديد فوراً، ويقرؤه Claude من الآن. الإصدار الحالي يبقى في السجل.", run: () => start(() => restore(h.version)) })} className="min-h-11 text-primary"><RotateCcw className="size-3.5" />استرجاع</Button>
               </li>
             ))}
           </ul>
