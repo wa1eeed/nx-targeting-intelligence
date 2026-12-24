@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { GripVertical } from "lucide-react";
+import { GripVertical, ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PriorityBadge, OutreachStateBadge, type OutreachState } from "@/lib/labels";
 import { moveOpportunityStatusAction } from "@/lib/actions/opportunities";
@@ -122,19 +122,18 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
                   onDragStart={() => setDragId(c.id)}
                   onDragEnd={() => { setDragId(null); setOver(null); }}
                   className={cn(
-                    "group relative overflow-hidden rounded-xl border border-border/70 bg-card p-3 pe-2.5 card-elev cursor-grab active:cursor-grabbing transition-all hover:shadow-card hover:-translate-y-0.5",
+                    "group relative min-h-11 overflow-hidden rounded-xl border border-border/70 bg-card p-3 pe-2.5 card-elev cursor-grab active:cursor-grabbing press focus-within:ring-2 focus-within:ring-primary/40 transition-all hover:shadow-card hover:-translate-y-0.5",
                     dragId === c.id && "opacity-40 rotate-1",
                   )}
                 >
                   <span className={cn("absolute inset-y-0 start-0 w-1", col.accent, "opacity-70")} />
+                  <Link href={`/opportunities/${c.id}`} draggable={false} aria-label={`فتح الفرصة: ${c.need}`} className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none" />
                   <div className="flex items-start gap-1.5 ps-1.5">
                     <GripVertical className="size-3.5 mt-0.5 text-muted-foreground group-hover:text-muted-foreground shrink-0 transition-colors" />
                     <div className="min-w-0 flex-1">
-                      <Link href={`/opportunities/${c.id}`} className="text-sm font-semibold leading-snug hover:text-primary line-clamp-2">
-                        {c.need}
-                      </Link>
+                      <span className="pointer-events-none block text-sm font-semibold leading-snug group-hover:text-primary line-clamp-2">{c.need}</span>
                       {c.companyId ? (
-                        <Link href={`/targeting/${c.companyId}`} className="block text-xs text-muted-foreground truncate mt-1 hover:text-primary hover:underline">{c.companyName}</Link>
+                        <Link href={`/targeting/${c.companyId}`} draggable={false} className="relative z-10 flex min-h-11 items-center text-xs text-muted-foreground truncate mt-1 hover:text-primary hover:underline">{c.companyName}</Link>
                       ) : (
                         <div className="text-xs text-muted-foreground truncate mt-1">{c.companyName}</div>
                       )}
@@ -148,7 +147,8 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
                           <span className="text-xs font-semibold text-muted-foreground tabular-nums shrink-0">{Math.round(c.estimatedValue).toLocaleString("en")} ر.س</span>
                         ) : null}
                       </div>
-                      <label className="mt-2 block">
+                      <span className="pointer-events-none mt-2 flex items-center gap-1 text-xs font-semibold text-primary">فتح الفرصة<ChevronLeft className="size-3.5" /></span>
+                      <label className="relative z-10 mt-2 block">
                         <span className="sr-only">نقل «{c.need}» إلى حالة أخرى</span>
                         <select
                           aria-label={`نقل الفرصة إلى حالة أخرى`}

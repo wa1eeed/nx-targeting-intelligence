@@ -44,7 +44,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
             const ModeIcon = mm.icon;
             const active = c.status === "Active";
             return (
-            <Link key={c.id} href={`/campaigns/${c.id}`} className="group animate-in">
+            <Link key={c.id} href={`/campaigns/${c.id}`} aria-label={`فتح الحملة: ${c.name}`} className="group animate-in block min-h-11 press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-2xl">
               <Card className="h-full card-hover hover:border-primary/40 overflow-hidden">
                 <div className={active ? "h-1 grad-bg" : "h-1 bg-border"} />
                 <CardContent className="pt-5">
@@ -69,6 +69,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
                     <div className="text-center"><div className="text-base font-bold tabular-nums text-primary">{c._count.opportunities}</div><div className="text-xs text-muted-foreground inline-flex items-center gap-0.5"><Target className="size-2.5" />فرصة</div></div>
                     <div className="text-center"><div className="text-base font-bold tabular-nums">{c._count.emails}</div><div className="text-xs text-muted-foreground inline-flex items-center gap-0.5"><Mail className="size-2.5" />رسالة (وارد+صادر)</div></div>
                   </div>
+                  <div className="mt-3 text-xs font-semibold text-primary">فتح الحملة</div>
                 </CardContent>
               </Card>
             </Link>

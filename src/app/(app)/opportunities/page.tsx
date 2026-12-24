@@ -175,22 +175,25 @@ export default async function OpportunitiesPage({
           {rows.map(({ o, timing, rec }) => (
             <div
               key={o.id}
-              className="group relative flex items-center gap-3 overflow-hidden rounded-2xl border border-border/70 bg-card pe-3 ps-4 py-3 card-elev card-hover"
+              className="group relative flex min-h-11 items-center gap-3 overflow-hidden rounded-2xl border border-border/70 bg-card pe-3 ps-4 py-3 card-elev card-hover press focus-within:ring-2 focus-within:ring-primary/40"
             >
               <span className={`absolute inset-y-0 start-0 w-1 ${priorityAccent[o.priority] ?? "bg-border"}`} />
+              {/* Stretched primary link: whole card opens the opportunity.
+                  Inner interactive elements sit above it (relative z-10). */}
+              <Link href={`/opportunities/${o.id}`} aria-label={`فتح الفرصة: ${o.need}`} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-none" />
 
               {/* Score ring */}
-              <Link href={`/opportunities/${o.id}`} className="shrink-0">
+              <span className="pointer-events-none relative shrink-0">
                 <span className="relative flex size-11 items-center justify-center rounded-xl bg-primary/8 text-primary ring-1 ring-primary/15">
                   <span className="text-sm font-extrabold tabular-nums">{o.qualificationScore}</span>
                   <span className="absolute -bottom-1 text-[8px] text-muted-foreground">٪</span>
                 </span>
-              </Link>
+              </span>
 
-              <div className="min-w-0 flex-1">
+              <div className="pointer-events-none relative min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   {o.companyId ? (
-                    <Link href={`/targeting/${o.companyId}`} className="text-sm font-bold truncate hover:text-primary hover:underline">{o.company?.nameAr || o.company?.nameEn || "—"}</Link>
+                    <Link href={`/targeting/${o.companyId}`} className="pointer-events-auto relative z-10 inline-flex min-h-11 items-center text-sm font-bold truncate hover:text-primary hover:underline">{o.company?.nameAr || o.company?.nameEn || "—"}</Link>
                   ) : (
                     <span className="text-sm font-bold truncate">{o.company?.nameAr || o.company?.nameEn || "—"}</span>
                   )}
@@ -206,11 +209,11 @@ export default async function OpportunitiesPage({
                     </span>
                   ) : null}
                 </div>
-                <Link href={`/opportunities/${o.id}`} className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground min-w-0 hover:text-foreground transition-colors">
+                <span className="pointer-events-none mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
                   <Target className="size-3 shrink-0 text-muted-foreground" />
                   <span className="truncate">{o.need}</span>
                   {o.campaign ? <span className="inline-flex items-center gap-0.5 text-muted-foreground truncate">· <Megaphone className="size-3" />{o.campaign.name}</span> : null}
-                </Link>
+                </span>
                 <div className="mt-1.5">
                   <OpportunityContext compact createdAt={o.createdAt} round={roundForDate(o.createdAt, briefingBounds)} source={(o.company as any)?.discoverySource || null} />
                 </div>
@@ -223,17 +226,20 @@ export default async function OpportunitiesPage({
               </div>
 
               {/* Meta cluster */}
-              <Link href={`/opportunities/${o.id}`} className="hidden sm:flex items-center gap-2.5 shrink-0">
+              <span className="pointer-events-none hidden sm:flex items-center gap-2.5 shrink-0">
                 <PriorityBadge priority={o.priority} />
                 <OpportunityStatusBadge status={o.status} />
                 <span className="w-24 text-left text-xs tabular-nums text-muted-foreground">
                   {o.estimatedValue ? formatMoney(o.estimatedValue, o.currency) : "—"}
                 </span>
                 <Timestamp value={o.updatedAt} className="w-20 text-left text-xs text-muted-foreground" />
-              </Link>
+              </span>
 
-              <ArrowLeft className="hidden lg:block size-4 text-muted-foreground/30 group-hover:text-primary group-hover:-translate-x-0.5 transition-all shrink-0" />
-              <DeleteOpportunity id={o.id} />
+              <span className="pointer-events-none relative flex shrink-0 items-center gap-1 text-xs font-semibold text-primary">
+                <span className="hidden sm:inline">فتح الفرصة</span>
+                <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
+              </span>
+              <span className="relative z-10 shrink-0"><DeleteOpportunity id={o.id} /></span>
             </div>
           ))}
         </div>
