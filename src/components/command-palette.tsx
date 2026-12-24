@@ -7,22 +7,11 @@ import {
   BarChart3, ListChecks, Settings, Building2, CornerDownLeft, Loader2, Share2, Inbox, FileText, AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NAV_ITEMS } from "@/components/nav-items";
 
 type Item = { id: string; title: string; subtitle?: string; href: string; group: string; icon: any };
 
-const NAV: Item[] = [
-  { id: "n-home", title: "مركز القيادة", href: "/", group: "التنقّل", icon: LayoutDashboard },
-  { id: "n-targeting", title: "الشركات", href: "/targeting", group: "التنقّل", icon: Crosshair },
-  { id: "n-opps", title: "الفرص", href: "/opportunities", group: "التنقّل", icon: Target },
-  { id: "n-campaigns", title: "الحملات", href: "/campaigns", group: "التنقّل", icon: Megaphone },
-  { id: "n-messages", title: "المراسلات", href: "/messages", group: "التنقّل", icon: Mail },
-  { id: "n-inbox", title: "صندوق الوارد", href: "/inbox", group: "التنقّل", icon: Inbox },
-  { id: "n-social", title: "TikTok", href: "/social", group: "التنقّل", icon: Share2 },
-  { id: "n-followups", title: "المتابعات والجدولة", href: "/followups", group: "التنقّل", icon: CalendarClock },
-  { id: "n-insights", title: "التحليلات والقمع", href: "/insights", group: "التنقّل", icon: BarChart3 },
-  { id: "n-tasks", title: "المهام وسجل العمليات", href: "/tasks", group: "التنقّل", icon: ListChecks },
-  { id: "n-settings", title: "الإعدادات والمعرفة", href: "/settings", group: "التنقّل", icon: Settings },
-];
+const NAV: Item[] = NAV_ITEMS.map((i) => ({ id: `n-${i.href}`, title: i.label, href: i.href, group: "التنقّل", icon: i.icon }));
 
 const GROUP_ICON: Record<string, any> = { الشركات: Building2, الفرص: Target, الحملات: Megaphone, المراسلات: Mail, "صفحات الهبوط": FileText, السوشيال: Share2, المهام: ListChecks, الإعدادات: Settings };
 

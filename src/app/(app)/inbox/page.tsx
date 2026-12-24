@@ -14,6 +14,9 @@ import { REPLY_CLASS_LABEL } from "@/lib/reply-classify";
 import { toSafeEmailHtml } from "@/lib/sanitize-html";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
 import { replySafety } from "@/lib/mcp-permissions";
+import { Input, Field, Select } from "@/components/ui/input";
+import { setInboxDoneAction, reclassifyInboxAction } from "@/lib/actions/inbox";
+import { CheckCircle2, Undo2 } from "lucide-react";
 import { ShieldAlert } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -41,11 +44,13 @@ const FILTERS: { key: string; label: string }[] = [
 
 const PAGE_SIZE = 25;
 
-export default async function InboxPage({ searchParams }: { searchParams: { class?: string; page?: string } }) {
+export default async function InboxPage({ searchParams }: { searchParams: { class?: string; page?: string; q?: string; state?: string } }) {
   const active = FILTERS.some((f) => f.key === searchParams.class) ? searchParams.class! : "all";
   const page = parsePage(searchParams.page);
+  const q = (searchParams.q ?? "").trim();
+  const state = ["open", "done"].includes(searchParams.state ?? "") ? searchParams.state! : "all";
   const [{ items: rows, total }, counts, briefingBounds] = await Promise.all([
-    getInboxPage({ take: PAGE_SIZE, skip: (page - 1) * PAGE_SIZE, classification: active }),
+    getInboxPage({ take: PAGE_SIZE, skip: (page - 1) * PAGE_SIZE, classification: active, q, state }),
     getInboxClassCounts(),
     getBriefingBounds(),
   ]);
@@ -58,6 +63,22 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
         description="ردود العملاء على رسائلنا، مع معلومات العميل والرسالة المرسلة والفرصة المرتبطة. الردّ هو أهمّ إشارة في الحلقة."
       />
 
+      <form method="get" role="search" className="mb-4 flex flex-wrap items-end gap-3">
+        {active !== "all" ? <input type="hidden" name="class" value={active} /> : null}
+        <div className="min-w-[14rem] flex-1">
+          <Field label="بحث في الردود (موضوع/نص/مرسل/شركة)" htmlFor="inbox-q"><Input id="inbox-q" name="q" defaultValue={q} placeholder="ابحث…" /></Field>
+        </div>
+        <Field label="حالة المعالجة" htmlFor="inbox-state">
+          <Select id="inbox-state" name="state" defaultValue={state} className="w-44">
+            <option value="all">الكل ({counts.all ?? 0})</option>
+            <option value="open">مفتوحة ({counts.open ?? 0})</option>
+            <option value="done">منجزة ({counts.done ?? 0})</option>
+          </Select>
+        </Field>
+        <Button type="submit" variant="outline">تصفية</Button>
+        {q || state !== "all" || active !== "all" ? <Button asChild variant="ghost"><Link href="/inbox">مسح الكل</Link></Button> : null}
+      </form>
+
       {/* Filter chips */}
       <div className="flex flex-wrap items-center gap-1.5 mb-5">
         {FILTERS.map((f) => {
@@ -66,9 +87,9 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
           return (
             <Link
               key={f.key}
-              href={f.key === "all" ? "/inbox" : `/inbox?class=${f.key}`}
+              href={`/inbox?${new URLSearchParams({ ...(f.key !== "all" ? { class: f.key } : {}), ...(q ? { q } : {}), ...(state !== "all" ? { state } : {}) }).toString()}`}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors",
                 on ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:border-primary/40 hover:text-primary",
               )}
             >
@@ -102,6 +123,8 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           {(m as any).classificationSource === "claude" ? (
                             <Badge variant="muted"><Sparkles className="size-3 ml-1" />راجعه Claude</Badge>
                           ) : null}
+                          {(m as any).classificationSource === "owner" ? <Badge variant="muted">صنّفه المالك</Badge> : null}
+                          {(m as any).doneAt ? <Badge variant="success"><CheckCircle2 className="size-3" />منجز</Badge> : null}
                         </div>
                         <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1 shrink-0" title={new Date(m.receivedAt ?? m.createdAt).toISOString()}>
                           <Clock className="size-3" />{timeAgo(m.receivedAt ?? m.createdAt)}
@@ -160,6 +183,25 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                             <Link href={`/opportunities/${m.opportunityId}`}><Target className="size-4" />الفرصة</Link>
                           </Button>
                         ) : null}
+                        <form action={setInboxDoneAction}>
+                          <input type="hidden" name="id" value={m.id} />
+                          <input type="hidden" name="done" value={(m as any).doneAt ? "0" : "1"} />
+                          <Button type="submit" size="sm" variant="outline" className="min-h-11">
+                            {(m as any).doneAt ? <><Undo2 className="size-4" />إعادة فتح</> : <><CheckCircle2 className="size-4" />تعليم كمنجز</>}
+                          </Button>
+                        </form>
+                        <form action={reclassifyInboxAction} className="flex items-end gap-1.5">
+                          <input type="hidden" name="id" value={m.id} />
+                          <Field label="إعادة تصنيف" htmlFor={`reclass-${m.id}`}>
+                            <Select id={`reclass-${m.id}`} name="classification" defaultValue={cls} className="w-44">
+                              <option value="interested">مهتم</option>
+                              <option value="other">يحتاج مراجعة</option>
+                              <option value="requested_stop">طلب إيقاف المراسلة</option>
+                              <option value="auto_reply">رد آلي</option>
+                            </Select>
+                          </Field>
+                          <Button type="submit" size="sm" variant="ghost" className="min-h-11">حفظ التصنيف</Button>
+                        </form>
                       </div>
                     </div>
 
@@ -217,12 +259,12 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
       ) : (
         <EmptyState
           icon={<InboxIcon className="size-6" />}
-          title={active === "all" ? "لا ردود بعد" : "لا ردود في هذا التصنيف"}
+          title={q || state !== "all" || active !== "all" ? "لا ردود مطابقة للتصفية" : "لا ردود بعد"}
           description="تظهر هنا ردود العملاء فور وصولها (عند تهيئة استقبال البريد في Resend). كل ردّ يوقف المسار ويحوّل الفرصة إلى «تم الرد»."
         />
       )}
 
-      <Pagination total={total} page={page} pageSize={PAGE_SIZE} basePath="/inbox" params={{ class: searchParams.class }} />
+      <Pagination total={total} page={page} pageSize={PAGE_SIZE} basePath="/inbox" params={{ class: searchParams.class, q: q || undefined, state: state !== "all" ? state : undefined }} />
     </div>
   );
 }

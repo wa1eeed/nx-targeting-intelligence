@@ -3,38 +3,19 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
-import {
-  LayoutDashboard, Crosshair, Target, Mail, MoreHorizontal, Megaphone, Music2,
-  CalendarClock, BarChart3, ListChecks, Settings, X, Inbox, Globe,
-} from "lucide-react";
+import { MoreHorizontal, X } from "lucide-react";
+import { NAV_ITEMS, isNavActive } from "@/components/nav-items";
 import { cn } from "@/lib/utils";
 
-const TABS = [
-  { href: "/", label: "الرئيسية", icon: LayoutDashboard, exact: true },
-  { href: "/targeting", label: "الشركات", icon: Crosshair },
-  { href: "/opportunities", label: "الفرص", icon: Target },
-  { href: "/messages", label: "المراسلات", icon: Mail },
-];
-
-const MORE = [
-  { href: "/inbox", label: "صندوق الوارد", icon: Inbox },
-  { href: "/campaigns", label: "الحملات", icon: Megaphone },
-  { href: "/social", label: "TikTok", icon: Music2 },
-  { href: "/landing-pages", label: "صفحات الهبوط", icon: Globe },
-  { href: "/followups", label: "المتابعات والجدولة", icon: CalendarClock },
-  { href: "/insights", label: "التحليلات والقمع", icon: BarChart3 },
-  { href: "/tasks", label: "سجلّ Claude والمهام", icon: ListChecks },
-  { href: "/settings", label: "الإعدادات والمعرفة", icon: Settings },
-];
-
-const isActive = (pathname: string, href: string, exact?: boolean) =>
-  exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+const TAB_HREFS = ["/", "/targeting", "/opportunities", "/messages"];
+const TABS = NAV_ITEMS.filter((i) => TAB_HREFS.includes(i.href)).map((i) => ({ ...i, label: i.href === "/" ? "مركز القيادة" : i.label, exact: i.href === "/" }));
+const MORE = NAV_ITEMS.filter((i) => !TAB_HREFS.includes(i.href));
 
 /** App-style bottom tab bar for mobile; a "More" sheet holds the rest. */
 export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const moreActive = MORE.some((m) => isActive(pathname, m.href));
+  const moreActive = MORE.some((m) => isNavActive(pathname, m.href));
   const moreHasBadge = MORE.some((m) => badges[m.href]);
 
   return (
@@ -45,14 +26,14 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
       >
         <div className="grid grid-cols-5 h-16">
           {TABS.map((t) => {
-            const active = isActive(pathname, t.href, t.exact);
+            const active = isNavActive(pathname, t.href);
             const Icon = t.icon;
             return (
               <Link
                 key={t.href}
                 href={t.href}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors relative",
+                  "flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors relative",
                   active ? "text-primary" : "text-muted-foreground",
                 )}
               >
@@ -72,7 +53,7 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className={cn("flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium", moreActive ? "text-primary" : "text-muted-foreground")}
+            className={cn("flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium", moreActive ? "text-primary" : "text-muted-foreground")}
           >
             <span className="relative">
               <MoreHorizontal className="size-5" />
@@ -92,11 +73,11 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border" />
             <div className="flex items-center justify-between mb-2">
               <Dialog.Title className="text-sm font-bold">كل الأقسام</Dialog.Title>
-              <Dialog.Close className="text-muted-foreground"><X className="size-5" /></Dialog.Close>
+              <Dialog.Close className="grid size-11 place-items-center text-muted-foreground" aria-label="إغلاق"><X className="size-5" /></Dialog.Close>
             </div>
             <div className="grid grid-cols-3 gap-2">
               {MORE.map((m) => {
-                const active = isActive(pathname, m.href);
+                const active = isNavActive(pathname, m.href);
                 const Icon = m.icon;
                 return (
                   <Link

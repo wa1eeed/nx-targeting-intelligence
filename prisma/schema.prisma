@@ -201,6 +201,7 @@ model Campaign {
   // (immediate) and on demand for time triggers (surfaced as due work).
   journey            Json          @default("{}")
 
+  briefings         Briefing[]
   companies         Company[]      @relation("CampaignCompanies")
   opportunities     Opportunity[]
   emails            EmailMessage[]
@@ -225,16 +226,34 @@ model LandingPage {
   html           String    @default("")
   seoTitle       String?
   seoDescription String?
+  ogImage        String?
   guideVersion   Int?
   views          Int       @default(0)
   campaignId     String?
   campaign       Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   publishedAt    DateTime?
+  leads          LandingLead[]
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
   @@index([status])
   @@index([campaignId])
+}
+
+/// A lead captured by the public landing-page form (Wave 6). Stored only —
+/// no outbound email is sent from the public form; the owner is notified
+/// in-platform (operation log + landing admin + notification bell).
+model LandingLead {
+  id            String      @id @default(cuid())
+  landingPageId String
+  landingPage   LandingPage @relation(fields: [landingPageId], references: [id], onDelete: Cascade)
+  name          String
+  email         String?
+  phone         String?
+  message       String?
+  createdAt     DateTime    @default(now())
+
+  @@index([landingPageId, createdAt])
 }
 
 // =========================================================================
@@ -581,6 +600,10 @@ model OperationLog {
 
 model Briefing {
   id         String   @id @default(cuid())
+  // Wave 6: a briefing may belong to one campaign; campaign pages show only
+  // their own briefing (global briefings stay on the dashboard).
+  campaignId String?
+  campaign   Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   title      String
   content    String
   highlights Json     @default("[]")
@@ -589,6 +612,7 @@ model Briefing {
   createdAt  DateTime @default(now())
 
   @@index([createdAt])
+  @@index([campaignId, createdAt])
 }
 
 // A scheduled marketing-journey step: created when an open/click event fires a
@@ -627,6 +651,7 @@ model SocialPost {
   // { mode, privacyLevel, disableComment, disableDuet, disableStitch, ... }.
   publishConfig Json      @default("{}")
   publishedAt   DateTime?
+  failureReason String?   // Wave 6: why the last publish attempt failed (shown + retry)
   externalId    String?   // platform post id once published
   externalUrl   String?
   // Soft links (no FK) to keep this module self-contained.

@@ -45,11 +45,14 @@ import { sendDaysLabel, SEND_TIME_EQUATION } from "@/lib/services/scheduling";
 export const dynamic = "force-dynamic";
 
 function Spec({ label, value }: { label: string; value?: string | null }) {
-  if (!value) return null;
   return (
     <div className="py-2">
       <div className="text-xs text-muted-foreground mb-0.5">{label}</div>
-      <div className="text-sm leading-relaxed whitespace-pre-wrap">{value}</div>
+      {value ? (
+        <div className="text-sm leading-relaxed whitespace-pre-wrap">{value}</div>
+      ) : (
+        <div className="text-sm text-amber-700 dark:text-amber-300">غير مكتوب — Claude يشتغل بدونه أضعف. أكمله من «تعديل».</div>
+      )}
     </div>
   );
 }
@@ -60,7 +63,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
     getCampaignDetails(params.id),
     getCampaignMetrics(params.id),
     getEmailSignature(),
-    getLatestBriefing(),
+    getLatestBriefing(params.id),
     getRoundsSummary({ campaignId: params.id }),
     listLandingByCampaign(params.id),
     listLinkableLandingPages(),
@@ -120,7 +123,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
               <p className="whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground line-clamp-4">{briefing.content}</p>
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground">لم يكتب Claude إحاطة بعد. البريك‑داون أعلاه يخصّ جولات هذه الحملة.</p>
+            <p className="text-xs text-muted-foreground">لا إحاطة خاصة بهذه الحملة بعد (الإحاطات العامة تظهر في مركز القيادة). البريك‑داون أعلاه يخصّ جولات هذه الحملة.</p>
           )}
         </CardContent>
       </Card>
@@ -129,7 +132,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Users className="size-4 text-primary" />جهات الحملة<span className="rounded-full bg-primary/10 px-2 text-xs font-bold text-primary tabular-nums">{c._count.opportunities}</span></CardTitle>
-          <CardDescription>مَن أُرسل له ومَن سيُرسل له ونتيجته — في شاشة واحدة.</CardDescription>
+          <CardDescription>مَن أُرسل له ومَن سيُرسل له ونتيجته — في شاشة واحدة.{sliceLabel(contactRows.length, c._count.opportunities) ? ` (${sliceLabel(contactRows.length, c._count.opportunities)})` : ""}</CardDescription>
         </CardHeader>
         <CardContent>
           <CampaignContactsTable rows={contactRows} />
@@ -366,7 +369,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
           <CampaignRunPath
             campaignId={c.id}
             campaignName={c.name}
-            minQualification={c.minQualification ?? 60}
+            minQualification={c.minQualification ?? 50}
             counts={{ companies: c._count.companies, qualified: metrics.oppStages.find((s: { key: string }) => s.key === "qualified")?.count ?? 0, drafts: draftsPending, sent: metrics.sent, replied: repliedStage }}
           />
         </CardContent>
@@ -488,8 +491,8 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         <StatCard label="الفرص" value={c._count.opportunities} icon={<Target className="size-4" />} tone="primary" />
         <StatCard label="رسائل مُرسلة" value={metrics.sent} icon={<Mail className="size-4" />} />
         <StatCard label="نسبة الرد" value={`${metrics.replyRate}٪`} icon={<TrendingUp className="size-4" />} tone="success" hint={`${metrics.winRate}٪ فوز من كل فرص الحملة`} />
-        <StatCard label="قيمة الـ pipeline" value={`${Math.round(metrics.pipelineValue / 1000)}k`} hint="ر.س" />
-        <StatCard label="قيمة مكسوبة" value={`${Math.round(metrics.wonValue / 1000)}k`} hint="ر.س" tone="success" />
+        <StatCard label="قيمة الـ pipeline" value={`${Math.round(metrics.pipelineValue).toLocaleString("en")} ر.س`} hint="قيمة تقديرية للفرص المفتوحة" />
+        <StatCard label="قيمة مكسوبة" value={`${Math.round(metrics.wonValue).toLocaleString("en")} ر.س`} hint="قيمة تعاقد سنوية" tone="success" />
       </div>
 
       {/* URL tabs (Wave 3): ?tab=performance|messages|settings, only the

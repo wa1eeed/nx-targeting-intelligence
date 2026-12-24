@@ -1,37 +1,54 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cookies, headers } from "next/headers";
 import { getLandingPageBySlug, incrementLandingViews } from "@/lib/services/landing-pages";
 import { sanitizeLandingHtml } from "@/lib/sanitize-landing";
+import { shouldCountView, landingThumbnail } from "@/lib/landing-gate";
 import { getSession } from "@/lib/auth";
+import { env } from "@/lib/env";
+import { LandingLeadForm } from "../lead-form";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const page = await getLandingPageBySlug(params.slug);
-  if (!page) return { title: "صفحة غير موجودة" };
+  const page: any = await getLandingPageBySlug(params.slug);
+  // Absolute title: the internal "NX Targeting" template never reaches a prospect.
+  if (!page) return { title: { absolute: "صفحة غير موجودة | NX Solutions" }, robots: { index: false, follow: false } };
   const published = page.status === "published";
+  const title = page.seoTitle || page.title;
+  const description = page.seoDescription || undefined;
+  const canonical = `${env.appUrl.replace(/\/$/, "")}/landing/${page.slug}`;
+  const image = page.ogImage || landingThumbnail(page.html) || undefined;
   return {
-    title: page.seoTitle || page.title,
-    description: page.seoDescription || undefined,
+    title: { absolute: title },
+    description,
+    alternates: { canonical },
     robots: published ? undefined : { index: false, follow: false },
-    openGraph: { title: page.seoTitle || page.title, description: page.seoDescription || undefined, type: "website" },
+    openGraph: { title, description, type: "website", url: canonical, siteName: "NX Solutions", ...(image ? { images: [{ url: image }] } : {}) },
+    twitter: { card: image ? "summary_large_image" : "summary", title, description, ...(image ? { images: [image] } : {}) },
   };
 }
 
-/** Public render of a landing page. Published pages are visible to everyone; a draft is
- *  visible only to an authenticated admin (as a pre-publish preview) and never counted or
- *  indexed — to the public it 404s. The stored HTML is sanitised before it reaches the
- *  browser. */
+/** Public render. Published = everyone + lead form + deduped/bot-guarded
+ *  view count. Draft = authenticated preview only, never counted/indexed. */
 export default async function LandingPublicPage({ params }: { params: { slug: string } }) {
-  const page = await getLandingPageBySlug(params.slug);
+  const page: any = await getLandingPageBySlug(params.slug);
   if (!page) notFound();
 
   const published = page.status === "published";
   if (!published) {
     const session = await getSession();
-    if (!session) notFound(); // drafts are invisible to the public
+    if (!session) notFound();
   } else {
-    await incrementLandingViews(page.slug);
+    const ua = headers().get("user-agent");
+    const cookieName = `lp_view_${page.slug}`;
+    const last = Number(cookies().get(cookieName)?.value ?? 0) || null;
+    if (shouldCountView({ userAgent: ua, lastCountedAt: last })) {
+      await incrementLandingViews(page.slug);
+      try {
+        cookies().set(cookieName, String(Date.now()), { maxAge: 6 * 3600, httpOnly: true, sameSite: "lax", path: `/landing/${page.slug}` });
+      } catch { /* cookie set may fail in some render paths; count already done */ }
+    }
   }
 
   const html = sanitizeLandingHtml(page.html || "");
@@ -49,6 +66,7 @@ export default async function LandingPublicPage({ params }: { params: { slug: st
           <p className="text-lg font-semibold">هذه الصفحة قيد الإعداد.</p>
         </div>
       )}
+      {published ? <LandingLeadForm slug={page.slug} /> : null}
     </main>
   );
 }

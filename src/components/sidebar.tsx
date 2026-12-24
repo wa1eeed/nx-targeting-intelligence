@@ -1,41 +1,12 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  Crosshair,
-  Target,
-  Filter,
-  Megaphone,
-  Mail,
-  Share2,
-  ListChecks,
-  Settings,
-  CalendarClock,
-  BarChart3,
-  RotateCcw,
-  Inbox,
-  Globe,
-} from "lucide-react";
+import { NAV_ITEMS, isNavActive } from "@/components/nav-items";
 import { cn } from "@/lib/utils";
 import { NxLogo } from "@/components/nx-logo";
 
-const primaryNav = [
-  { href: "/", label: "مركز القيادة", icon: LayoutDashboard },
-  { href: "/targeting", label: "الشركات", icon: Crosshair },
-  { href: "/opportunities", label: "الفرص", icon: Target },
-  { href: "/campaigns", label: "الحملات", icon: Megaphone },
-  { href: "/messages", label: "المراسلات", icon: Mail },
-  { href: "/inbox", label: "صندوق الوارد", icon: Inbox },
-  { href: "/social", label: "TikTok", icon: Share2 },
-  { href: "/landing-pages", label: "صفحات الهبوط", icon: Globe },
-  { href: "/settings", label: "الإعدادات والمعرفة", icon: Settings },
-];
-const secondaryNav = [
-  { href: "/followups", label: "المتابعات والجدولة", icon: CalendarClock },
-  { href: "/insights", label: "التحليلات والقمع", icon: BarChart3 },
-  { href: "/tasks", label: "سجلّ Claude والمهام", icon: ListChecks },
-];
+const primaryNav = NAV_ITEMS.filter((i) => i.primary);
+const secondaryNav = NAV_ITEMS.filter((i) => !i.primary);
 
 export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
   const pathname = usePathname();
@@ -56,7 +27,7 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
       </div>
       <nav className="flex-1 p-3 space-y-1">
         {primaryNav.map((item) => {
-          const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+          const active = isNavActive(pathname, item.href);
           const Icon = item.icon;
           return (
             <Link
@@ -80,7 +51,7 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
         <div className="pt-3 mt-2 border-t border-border/70">
           <div className="px-3 pb-1.5 text-[11px] font-medium text-muted-foreground">أدوات</div>
           {secondaryNav.map((item) => {
-            const active = pathname.startsWith(item.href);
+            const active = isNavActive(pathname, item.href);
             const Icon = item.icon;
             return (
               <Link

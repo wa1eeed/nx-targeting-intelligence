@@ -15,7 +15,7 @@ const PRIVACY_LABEL: Record<string, string> = {
 
 function Toggle({ name, label, defaultChecked, disabled }: { name: string; label: string; defaultChecked?: boolean; disabled?: boolean }) {
   return (
-    <label className={`flex items-center gap-2 text-sm ${disabled ? "opacity-50" : "cursor-pointer"}`}>
+    <label className={`flex min-h-11 items-center gap-2 text-sm ${disabled ? "opacity-50" : "cursor-pointer"}`}>
       <input type="checkbox" name={name} defaultChecked={defaultChecked} disabled={disabled} className="size-4 accent-[hsl(var(--primary))]" />
       {label}
     </label>
@@ -44,7 +44,7 @@ export function PublishToTiktok({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" className="h-7"><Send className="size-3.5" />تيك توك</Button>
+        <Button size="sm" variant="outline" className="min-h-11"><Send className="size-3.5" />تيك توك</Button>
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
@@ -71,8 +71,8 @@ export function PublishToTiktok({
 
           {mode === "direct" ? (
             <>
-              <Field label="مستوى الخصوصية">
-                <Select name="privacyLevel" defaultValue={privacyOptions.includes("PUBLIC_TO_EVERYONE") ? "PUBLIC_TO_EVERYONE" : privacyOptions[0] ?? "SELF_ONLY"}>
+              <Field label="مستوى الخصوصية (الافتراضي: خاص — غيّره بوعي)">
+                <Select name="privacyLevel" defaultValue={privacyOptions.includes("SELF_ONLY") ? "SELF_ONLY" : privacyOptions[0] ?? "SELF_ONLY"}>
                   {privacyOptions.map((p) => <option key={p} value={p}>{PRIVACY_LABEL[p] ?? p}</option>)}
                 </Select>
               </Field>

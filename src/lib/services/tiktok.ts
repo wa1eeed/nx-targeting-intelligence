@@ -330,7 +330,7 @@ export async function fetchPublishStatus(publishId: string): Promise<{ ok: boole
  * worker (TikTok's API has no native scheduling).
  */
 export async function runDueTiktokPublishes(): Promise<{ published: number; failed: number }> {
-  const { getDueScheduledPosts, recordTiktokPublish } = await import("./social");
+  const { getDueScheduledPosts, recordTiktokPublish, markSocialFailed } = await import("./social");
   const prisma = (await import("@/lib/prisma")).prisma;
   const due = await getDueScheduledPosts();
   let published = 0;
@@ -353,7 +353,7 @@ export async function runDueTiktokPublishes(): Promise<{ published: number; fail
       await recordTiktokPublish(p.id, res.publishId).catch(() => {});
       published++;
     } else {
-      await prisma.socialPost.update({ where: { id: p.id }, data: { status: "failed" } }).catch(() => {});
+      await markSocialFailed(p.id, String((res as any).error ?? "publish_failed")).catch(() => {});
       failed++;
     }
   }

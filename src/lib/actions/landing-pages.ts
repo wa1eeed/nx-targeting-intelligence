@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { createLandingPage, setLandingStatus, deleteLandingPage, updateLandingPage } from "@/lib/services/landing-pages";
+import { createLandingPage, setLandingStatus, deleteLandingPage, updateLandingPage, duplicateLandingPage, captureLandingLead } from "@/lib/services/landing-pages";
 import { setFlash } from "@/lib/flash";
 import { logOperation } from "@/lib/services/logger";
 
@@ -15,7 +15,13 @@ export async function createLandingPageAction(formData: FormData): Promise<void>
 }
 
 export async function setLandingStatusAction(id: string, status: "draft" | "published"): Promise<void> {
-  await setLandingStatus(id, status, "ui");
+  try {
+    await setLandingStatus(id, status, "ui");
+  } catch (e) {
+    setFlash(e instanceof Error ? e.message : "تعذّر تغيير حالة النشر", "error");
+    revalidatePath("/landing-pages");
+    return;
+  }
   await logOperation({ tool: "ui.landing_status", source: "ui", summary: `صفحة هبوط ${id} ← ${status}` });
   setFlash(status === "published" ? "نُشرت صفحة الهبوط — صارت عامة على رابطها" : "أُلغي نشر صفحة الهبوط", "info");
   revalidatePath("/landing-pages");
@@ -49,4 +55,39 @@ export async function setLandingStatusFormAction(formData: FormData): Promise<vo
 export async function deleteLandingPageFormAction(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   if (id) await deleteLandingPageAction(id);
+}
+
+export async function duplicateLandingPageAction(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const page = await duplicateLandingPage(id);
+  setFlash(`نُسخت الصفحة كمسودة: /landing/${page.slug}`);
+  revalidatePath("/landing-pages");
+}
+
+export async function saveLandingSeoAction(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  await updateLandingPage(id, {
+    title: String(formData.get("title") ?? "").trim() || undefined,
+    seoTitle: String(formData.get("seoTitle") ?? "").trim() || null,
+    seoDescription: String(formData.get("seoDescription") ?? "").trim() || null,
+    ogImage: String(formData.get("ogImage") ?? "").trim() || null,
+  }, "ui");
+  setFlash("حُفظت بيانات SEO للصفحة");
+  revalidatePath("/landing-pages");
+}
+
+/** Public lead form on /landing/[slug]. Stores + notifies in-platform only. */
+export async function submitLandingLeadAction(_prev: unknown, formData: FormData) {
+  const slug = String(formData.get("slug") ?? "");
+  const res = await captureLandingLead(slug, {
+    name: String(formData.get("name") ?? ""),
+    email: String(formData.get("email") ?? ""),
+    phone: String(formData.get("phone") ?? ""),
+    message: String(formData.get("message") ?? ""),
+    honeypot: String(formData.get("website") ?? ""),
+  });
+  if (!res.ok) return { error: res.error === "spam" ? "تعذّر الإرسال." : res.error };
+  return { ok: true, duplicate: res.duplicate };
 }

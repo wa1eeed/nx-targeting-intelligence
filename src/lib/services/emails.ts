@@ -1009,7 +1009,7 @@ export async function getInboundEmails(take = 50) {
 export async function setReplyClassification(
   emailId: string,
   classification: ReplyClass,
-  opts?: { note?: string; suggestedReply?: string; source?: "rule" | "claude" },
+  opts?: { note?: string; suggestedReply?: string; source?: "rule" | "claude" | "owner" },
 ) {
   const m = await prisma.emailMessage.findUnique({ where: { id: emailId } });
   if (!m || m.direction !== "Inbound") return { ok: false as const, error: "not_found" };
@@ -1027,7 +1027,7 @@ export async function setReplyClassification(
     summary: `تصنيف ذكي للردّ (${REPLY_CLASS_LABEL[classification]})${opts?.note ? `: ${opts.note.slice(0, 80)}` : ""}`,
     opportunityId: m.opportunityId ?? undefined,
     companyId: m.companyId ?? undefined,
-    source: "mcp",
+    source: opts?.source === "owner" ? "ui" : "mcp",
   }).catch(() => {});
   return { ok: true as const, id: emailId, classification };
 }
@@ -1062,22 +1062,49 @@ export async function getInboxCount() {
 export async function getInboxClassCounts(): Promise<Record<string, number>> {
   const base: Prisma.EmailMessageWhereInput = { direction: "Inbound" };
   const classes = ["interested", "other", "requested_stop", "auto_reply"] as const;
-  const [all, ...rest] = await Promise.all([
+  const [all, done, ...rest] = await Promise.all([
     prisma.emailMessage.count({ where: base }),
+    prisma.emailMessage.count({ where: { ...base, raw: { path: ["_doneAt"], not: null as any } } }).catch(() => 0),
     ...classes.map((c) => prisma.emailMessage.count({ where: { ...base, raw: { path: ["_classification"], equals: c } } })),
   ]);
-  const out: Record<string, number> = { all };
+  const out: Record<string, number> = { all, done, open: Math.max(0, all - done) };
   classes.forEach((c, i) => (out[c] = rest[i]));
   return out;
 }
 
+/** Wave 6 inbox triage state, stored in raw JSON beside the classification:
+ *  _doneAt/_doneBy. Marking done never deletes or suppresses anything. */
+export async function setInboxDone(emailId: string, done: boolean, by?: string | null) {
+  const m = await prisma.emailMessage.findUnique({ where: { id: emailId } });
+  if (!m || m.direction !== "Inbound") return { ok: false as const };
+  const raw = m.raw && typeof m.raw === "object" ? (m.raw as any) : {};
+  const nextRaw = { ...raw, _doneAt: done ? new Date().toISOString() : null, _doneBy: done ? (by ?? "owner") : null };
+  await prisma.emailMessage.update({ where: { id: emailId }, data: { raw: nextRaw as any } });
+  return { ok: true as const, done };
+}
+
 /** One page of inbound replies, optionally filtered by classification (server-side via
  *  the JSON path), newest first. */
-export async function getInboxPage(opts: { take: number; skip: number; classification?: string }) {
+export async function getInboxPage(opts: { take: number; skip: number; classification?: string; q?: string; state?: string }) {
   const where: Prisma.EmailMessageWhereInput = { direction: "Inbound" };
+  const and: Prisma.EmailMessageWhereInput[] = [];
   if (opts.classification && opts.classification !== "all") {
-    where.raw = { path: ["_classification"], equals: opts.classification };
+    and.push({ raw: { path: ["_classification"], equals: opts.classification } });
   }
+  if (opts.state === "done") and.push({ raw: { path: ["_doneAt"], not: null as any } });
+  if (opts.state === "open") and.push({ NOT: { raw: { path: ["_doneAt"], not: null as any } } });
+  const q = (opts.q ?? "").trim();
+  if (q) {
+    and.push({
+      OR: [
+        { subject: { contains: q, mode: "insensitive" } },
+        { body: { contains: q, mode: "insensitive" } },
+        { fromEmail: { contains: q, mode: "insensitive" } },
+        { company: { OR: [{ nameAr: { contains: q, mode: "insensitive" } }, { nameEn: { contains: q, mode: "insensitive" } }] } },
+      ],
+    });
+  }
+  if (and.length) where.AND = and;
   const [rows, total] = await Promise.all([
     prisma.emailMessage.findMany({
       where,
@@ -1102,6 +1129,7 @@ export async function getInboxPage(opts: { take: number; skip: number; classific
         classificationSource: (raw._classificationSource ?? "rule") as string,
         claudeNote: (raw._claudeNote ?? null) as string | null,
         suggestedReply: (raw._suggestedReply ?? null) as string | null,
+        doneAt: (raw._doneAt ?? null) as string | null,
       };
     }),
     total,

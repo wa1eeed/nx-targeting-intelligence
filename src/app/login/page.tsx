@@ -1,5 +1,4 @@
 import { LoginForm } from "./login-form";
-import { ShieldCheck, Sparkles, Zap } from "lucide-react";
 import { NxLogo } from "@/components/nx-logo";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -10,10 +9,10 @@ export default async function LoginPage({
   searchParams: { next?: string };
 }) {
   const session = await getSession();
-  if (session) redirect("/");
+  if (session) redirect(searchParams.next && searchParams.next.startsWith("/") && !searchParams.next.startsWith("//") ? searchParams.next : "/");
 
   return (
-    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden p-6">
+    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#f4f6f9] p-6 text-neutral-900">
       {/* Ambient background */}
       <div className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute -top-32 right-[-10%] size-[36rem] rounded-full opacity-30 blur-3xl grad-bg" />
@@ -24,25 +23,17 @@ export default async function LoginPage({
         <div className="flex flex-col items-center mb-7 text-center">
 <NxLogo className="h-16 w-auto mb-4" />
           <h1 className="text-2xl font-extrabold tracking-tight">NX Targeting <span className="text-primary">Intelligence</span></h1>
-          <p className="text-sm text-muted-foreground mt-1.5">منصة الاستهداف والتسويق والمبيعات الذكية</p>
+          <p className="text-sm text-neutral-600 mt-1.5">منصة داخلية — الدخول للمدير فقط</p>
         </div>
 
-        <div className="rounded-3xl border border-border/70 bg-card/80 glass shadow-pop p-6">
+        <div className="rounded-3xl border border-neutral-200 bg-white shadow-pop p-6">
           <div className="mb-5 text-center">
             <h2 className="text-base font-bold">تسجيل دخول المدير</h2>
-            <p className="text-xs text-muted-foreground mt-1">أدخل بياناتك للوصول إلى مركز القيادة</p>
+            <p className="text-xs text-neutral-600 mt-1">أدخل بياناتك للوصول إلى مركز القيادة</p>
           </div>
           <LoginForm next={searchParams.next} />
         </div>
 
-        <div className="mt-6 flex items-center justify-center gap-x-4 gap-y-1.5 flex-wrap text-[11px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1"><ShieldCheck className="size-3.5 text-emerald-500" />دخول آمن</span>
-          <span className="inline-flex items-center gap-1"><Zap className="size-3.5 text-amber-500" />أتمتة ذكية</span>
-          <span className="inline-flex items-center gap-1"><Sparkles className="size-3.5 text-primary" />مدعومة بـ Claude</span>
-        </div>
-        <p className="text-center text-[11px] text-muted-foreground/70 mt-5 leading-relaxed">
-          منصة داخلية لإدارة الاستهداف والتسويق — الدخول مقصور على مدير واحد.
-        </p>
       </div>
     </div>
   );

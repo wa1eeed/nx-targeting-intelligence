@@ -28,7 +28,7 @@ export function PostEditor({ post, trigger }: { post?: Post; trigger?: React.Rea
         <DialogHeader>
           <DialogTitle>{mode === "edit" ? "تعديل المنشور" : "منشور سوشال جديد"}</DialogTitle>
           <DialogDescription>
-            أنشئ محتوى للنشر (تيك توك أولاً). يُحفظ كمسودة للمراجعة؛ النشر الفعلي على المنصة مرحلة قادمة.
+            النشر من المنصة متاح لتيك توك فقط؛ بقية المنصات تُحفظ كمسودات للتنظيم وتنشرها يدوياً. يُحفظ كمسودة للمراجعة.
           </DialogDescription>
         </DialogHeader>
         <form action={async (fd) => { await saveSocialPostAction(fd); setOpen(false); }} className="space-y-3 max-h-[70vh] overflow-y-auto pl-1">
@@ -36,10 +36,10 @@ export function PostEditor({ post, trigger }: { post?: Post; trigger?: React.Rea
           <div className="grid grid-cols-2 gap-3">
             <Field label="المنصة">
               <Select name="platform" defaultValue={post?.platform ?? "tiktok"}>
-                <option value="tiktok">تيك توك</option>
-                <option value="instagram">إنستغرام</option>
-                <option value="snapchat">سناب شات</option>
-                <option value="x">X</option>
+                <option value="tiktok">تيك توك (نشر من المنصة)</option>
+                <option value="instagram">إنستغرام (مسودة فقط — نشر يدوي)</option>
+                <option value="snapchat">سناب شات (مسودة فقط — نشر يدوي)</option>
+                <option value="x">X (مسودة فقط — نشر يدوي)</option>
               </Select>
             </Field>
             <Field label="نوع المحتوى">

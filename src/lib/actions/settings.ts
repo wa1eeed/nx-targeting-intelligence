@@ -135,3 +135,39 @@ export async function saveMcpPermissionsAction(formData: FormData) {
   setFlash("حُفظت صلاحيات MCP — تُفرض على الخادم فوراً");
   revalidatePath("/settings");
 }
+
+/** Wave 6: email templates editor (Setting.emailTemplates JSON). */
+export async function saveEmailTemplatesAction(formData: FormData) {
+  const raw = parseJson(formData.get("emailTemplates"), []);
+  const list = (Array.isArray(raw) ? raw : [])
+    .filter((t: any) => t && String(t.name ?? "").trim())
+    .map((t: any, i: number) => ({
+      id: String(t.id ?? `tpl-${Date.now()}-${i}`),
+      name: String(t.name).trim().slice(0, 120),
+      subject: String(t.subject ?? "").slice(0, 300),
+      body: String(t.body ?? "").slice(0, 20000),
+      language: String(t.language ?? "ar"),
+    }))
+    .slice(0, 100);
+  await updateSettings({ emailTemplates: list });
+  await logOperation({ tool: "ui.save_email_templates", source: "ui", summary: `حفظ قوالب البريد (${list.length})` });
+  setFlash(`حُفظت قوالب البريد (${list.length})`);
+  revalidatePath("/settings");
+}
+
+/** Wave 6: lessons (learnings) viewer/editor — edit/delete/add entries. */
+export async function saveLearningsAction(formData: FormData) {
+  const raw = parseJson(formData.get("learnings"), []);
+  const list = (Array.isArray(raw) ? raw : [])
+    .filter((l: any) => l && String(l.note ?? "").trim())
+    .map((l: any) => ({
+      note: String(l.note).trim().slice(0, 2000),
+      context: l.context ? String(l.context).slice(0, 500) : null,
+      at: l.at ?? new Date().toISOString(),
+    }))
+    .slice(0, 200);
+  await updateSettings({ learnings: list });
+  await logOperation({ tool: "ui.save_learnings", source: "ui", summary: `حفظ الدروس (${list.length})` });
+  setFlash(`حُفظت الدروس (${list.length})`);
+  revalidatePath("/settings");
+}
