@@ -95,7 +95,7 @@ test("task queue health: counts, oldest pending, stuck running", () => {
 
 test("unified search settings entries match Arabic and English keywords", () => {
   assert.ok(matchSettingsEntries("جدولة").some((e) => e.href.includes("scheduling")));
-  assert.ok(matchSettingsEntries("mcp").some((e) => e.href.includes("mcp")));
+  assert.ok(matchSettingsEntries("mcp").some((e) => e.href === "/settings#connect"));
   assert.equal(matchSettingsEntries("x").length, 0);
   assert.deepEqual(phoneFragments("+966512345678"), ["966512345678", "512345678"]);
   assert.deepEqual(phoneFragments("abc"), []);

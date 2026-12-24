@@ -58,6 +58,7 @@ export async function saveSettingsAction(formData: FormData) {
 
   await updateSettings(data);
   await logOperation({ tool: "ui.save_settings", source: "ui", summary: "تحديث الإعدادات والمعرفة التجارية" });
+  setFlash("حُفظت الإعدادات والمعرفة التجارية");
   revalidatePath("/settings");
   return { ok: true };
 }
@@ -65,6 +66,8 @@ export async function saveSettingsAction(formData: FormData) {
 import { getSchedulingConfig, saveSchedulingConfig } from "@/lib/services/settings";
 import { parseSchedulingConfig } from "@/lib/services/scheduling";
 import { setFlash } from "@/lib/flash";
+import { saveMcpPermissions } from "@/lib/services/settings";
+import { getSession } from "@/lib/auth";
 
 /** Save the global scheduling defaults (Wave 2). Every value here is
  *  enforced by eligibility/journey/dispatch — see services/scheduling.ts. */
@@ -113,4 +116,22 @@ export async function saveSchedulingAction(formData: FormData) {
   setFlash("تم حفظ إعدادات الجدولة — تُفرض من الإرسال الجاي");
   revalidatePath("/settings");
   revalidatePath("/followups");
+}
+
+/** Wave 5: owner-only MCP permission toggles (MCP itself can never set these). */
+export async function saveMcpPermissionsAction(formData: FormData) {
+  const by = (await getSession())?.email;
+  const perms = {
+    allowSchedulingLimits: formData.get("allowSchedulingLimits") === "on",
+    allowCampaignMode: formData.get("allowCampaignMode") === "on",
+    allowCampaignStatus: formData.get("allowCampaignStatus") === "on",
+    allowJourneyRules: formData.get("allowJourneyRules") === "on",
+  };
+  await saveMcpPermissions(perms, by);
+  await logOperation({
+    tool: "ui.mcp_permissions", source: "ui",
+    summary: `${by ?? "المالك"} حدّث صلاحيات MCP: ${Object.entries(perms).map(([k, v]) => `${k}=${v ? "مسموح" : "ممنوع"}`).join("، ")}`,
+  });
+  setFlash("حُفظت صلاحيات MCP — تُفرض على الخادم فوراً");
+  revalidatePath("/settings");
 }

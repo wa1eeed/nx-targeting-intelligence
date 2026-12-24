@@ -10,8 +10,8 @@ never as done.
 | 1 | Messages-queue decision-lane pilot | **Done in this PR — owner visual verdict pending** (required before Wave 7 generalization) |
 | 2 | «وش يصير الآن؟» live status panel + scheduling settings/inheritance | **Done — PR #7, merge `b079422`** |
 | 3 | Unified queue (timed/approved/failed), one scheduled home, URL tabs | **Done in this PR** |
-| 4 | Platform-wide metric/status truth layer, recoverable task failures, unified search | **Done in this PR** |
-| 5 | MCP permissions, masked/rotated token, health panel, confirm/flash everywhere, stop-request reply suppression, retarget confirm | Deferred |
+| 4 | Platform-wide metric/status truth layer, recoverable task failures, unified search | **Done — PR #9, merge `32872d0`** |
+| 5 | MCP permissions, masked/rotated token, health panel, confirm/flash everywhere, stop-request reply suppression, retarget confirm | **Done in this PR** |
 | 6 | Landing publish gate/SEO, social scheduled/failed, inbox done/reclassify, company next step, campaign readiness, public 404/titles | Deferred |
 | 7 | Generalize 44px/AA/labels/tabs/loading-error/mobile parity after Wave 1 verdict | Deferred — blocked on owner visual verdict |
 
@@ -187,3 +187,51 @@ never as done.
 ## Wave 4 — deferred (explicitly not done)
 - Conversations (threads) merge/delete and inbox done/reclassify — Wave 6.
 - Search inside message bodies/attachments — out of stated scope.
+
+## Wave 5 — done
+- **MCP permission guard** (`src/lib/mcp-permissions.ts`, enforced server-side
+  in `runTool` before any handler runs): by default MCP cannot change
+  scheduling limits (global `operationLimits` + campaign daily limit/window/
+  sending-pause/followup toggle), campaign mode, campaign status, or journey
+  rules. Creating a Draft campaign stays allowed; unchanged values are not
+  attempts. Owner toggles each permission in Settings ← ربط Claude; blocked
+  and allowed guarded changes are audit-logged (`mcp.guard`), and the last 10
+  guard events show in Settings. MCP can never write `mcpSettings` — it
+  cannot grant itself permissions.
+- **Token hygiene**: connector URL/token render masked (last 4 only) with
+  explicit show/copy 44px controls, rotation guidance, and last MCP activity.
+  Note: the full value still reaches the authenticated owner page payload —
+  masking is display/operational, not removal from the page source.
+- **Readiness/health panel** (Settings ← الإعداد): 11 real checks — DB query,
+  Resend domains API, sending-domain verification, From-domain verification,
+  webhook secret + last webhook operation, last event, last real inbound,
+  scheduler heartbeat age, MCP token + last activity, R2 HeadBucket, TikTok
+  connection — each ok/missing/failed with detail, «وش تسوي؟» action, fix
+  link, and the actual checked-at time. Inbound is verified from the last
+  real inbound message plus manual test guidance; the panel does not send a
+  test email itself.
+- **Health auto-stop**: already wired into eligibility since Wave 2 (default
+  OFF, unchanged). Wave 5 adds an owner alert when it is actively stopping
+  sends (bounce/complaint/sample, link to scheduling settings).
+- **ConfirmAction + flash**: social post delete, TikTok disconnect, guide
+  section/rule delete and version restore, landing publish/unpublish/delete,
+  bulk archive/restore (count + «في هذه الصفحة» scope), retarget launch,
+  and opportunity suspend all confirm first with consequences; saves and
+  destructive actions flash (campaigns, companies, settings, guides,
+  landing, social).
+- **Retarget launch**: confirm shows included count and exclusions —
+  recent-contact (<3 days) and journey-due are excluded in the UI selection
+  and again server-side in `retargetAllViaClaudeAction`; the flash reports
+  how many were excluded.
+- **Suspend undo**: parked (OnHold) opportunities show «إلغاء التعليق» on
+  their page; unparking returns them to Contacted with the journey active.
+- **Inbox reply safety**: stop-request and auto-reply cards have no reply
+  button, only a warning. Creating a draft (incl. inbox replies) flashes
+  with a «فتح المسودة» link to the awaiting lane filtered to the recipient.
+- Tests: `tests/mcp-permissions.test.ts` (8 new; 48 total pass).
+
+## Wave 5 — deferred (explicitly not done)
+- In-platform token rotation button — rotation is still a manual env/Coolify
+  change + connector URL update (guidance in Settings).
+- Automatic inbound test send from the health panel — manual test only.
+- Wave 6/7 scopes unchanged (see table).

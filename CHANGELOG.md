@@ -4,6 +4,29 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-24 — UX Wave 5: permissions, health, action safety
+
+### Added
+- **MCP permission guard**: scheduling limits, campaign mode/status, and
+  journey rules are owner-only by default, toggleable in Settings, enforced
+  server-side before any MCP handler runs, and audit-logged; MCP cannot
+  grant itself permissions. Masked token display, rotation guidance, last
+  MCP activity, and the guard log in Settings.
+- **Readiness/health panel**: 11 real checks (DB, Resend, domain, From,
+  webhook, last event, inbound, scheduler heartbeat, MCP, R2, TikTok), each
+  ok/missing/failed with «وش تسوي؟» and checked-at time.
+- **Owner alert** when the health auto-stop (wired since Wave 2, default
+  OFF) is actively stopping sends.
+- **Suspend undo** on the opportunity page; draft-created flash now links
+  straight to the draft.
+
+### Changed
+- Confirm-before-destructive across social delete/disconnect, guide
+  delete/restore, landing publish/delete, bulk archive (count + page
+  scope), retarget launch (count + recent-contact/journey-due exclusions,
+  also enforced server-side), and suspend; flash feedback on saves.
+- Inbox: no reply button for stop-requests or auto-replies — warning only.
+
 ## 2026-12-24 — UX Wave 4: numbers trust (metric layer, outcome capture, task recovery, unified search)
 
 ### Added

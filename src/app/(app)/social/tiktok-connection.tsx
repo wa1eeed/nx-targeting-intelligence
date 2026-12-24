@@ -2,6 +2,7 @@ import { Music2, CheckCircle2, LinkIcon, Unlink, ShieldCheck, ShieldAlert, Clock
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { disconnectTiktokAction } from "@/lib/actions/social";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 
 const PRIVACY_LABEL: Record<string, string> = {
   PUBLIC_TO_EVERYONE: "للجميع",
@@ -77,9 +78,14 @@ export function TiktokConnection({ status, creator }: { status: any; creator?: a
             </div>
           </div>
         </div>
-        <form action={disconnectTiktokAction}>
-          <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground"><Unlink className="size-4" />فصل الحساب</Button>
-        </form>
+        <ConfirmAction
+          action={disconnectTiktokAction}
+          title="فصل حساب TikTok"
+          consequence="تُحذف رموز الربط من المنصة ويتوقف النشر الآلي حتى تعيد الربط. منشوراتك في TikTok لا تتأثر."
+          confirmLabel="نعم، افصل"
+          variant="destructive"
+          trigger={<Button type="button" variant="ghost" size="sm" className="min-h-11 text-muted-foreground"><Unlink className="size-4" />فصل الحساب</Button>}
+        />
       </div>
 
       {creator ? (

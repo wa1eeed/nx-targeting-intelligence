@@ -19,7 +19,13 @@ import { SettingsForm } from "./settings-form";
 import { Diagnostics } from "./diagnostics";
 import { saveResendFromAction, saveSignatureAction } from "@/lib/actions/diagnostics";
 import { ResetData } from "./reset-data";
-import { CopyField } from "@/components/ui/copy-field";
+import { MaskedCopyField } from "@/components/ui/masked-copy-field";
+import { HealthPanel } from "./health-panel";
+import { getMcpPermissions } from "@/lib/services/settings";
+import { getMcpLastActivity } from "@/lib/services/health";
+import { MCP_PERMISSION_LABELS, maskToken, TOKEN_ROTATION_GUIDANCE } from "@/lib/mcp-permissions";
+import { saveMcpPermissionsAction } from "@/lib/actions/settings";
+import { formatDateTime } from "@/lib/utils";
 import { SettingsShell } from "./settings-shell";
 import { SchedulingForm } from "./scheduling-form";
 import { LiveStatusPanel } from "@/components/outreach/live-status-panel";
@@ -82,12 +88,13 @@ function Section({
 }
 
 export default async function SettingsPage() {
-  const [settings, campaignCount, signature, tiktok, guide, landingGuide, scheduling] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature(), getTiktokStatus(), getMessageGuide(), getLandingGuide(), getSchedulingConfig()]);
+  const [settings, campaignCount, signature, tiktok, guide, landingGuide, scheduling, mcpPerms, mcpActivity] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature(), getTiktokStatus(), getMessageGuide(), getLandingGuide(), getSchedulingConfig(), getMcpPermissions(), getMcpLastActivity()]);
   const providerReady = getEmailProvider().configured;
   const r2Ready = r2Configured();
   const r2Missing = r2MissingKeys();
   const base = env.appUrl.replace(/\/$/, "");
   const connectorUrl = env.mcpToken ? `${base}/api/mcp/${env.mcpToken}` : `${base}/api/mcp/<MCP_TOKEN>`;
+  const maskedConnectorUrl = env.mcpToken ? `${base}/api/mcp/${maskToken(env.mcpToken)}` : connectorUrl;
 
   const cp = (settings.companyProfile ?? {}) as Record<string, string>;
   const rs = (settings.resendSettings ?? {}) as Record<string, string>;
@@ -204,6 +211,9 @@ export default async function SettingsPage() {
               </CardContent>
             </Card>
           </Section>
+
+          {/* ── Readiness/health (Wave 5) — inside setup section ── */}
+          <HealthPanel />
 
           {/* ── Scheduling & auto-send (Wave 2) ──────────────────── */}
           <Section id="scheduling" icon={<CalendarClock className="size-5" />} title="الجدولة والإرسال الآلي" desc="القيم العامة الافتراضية لكل الحملات: المفتاح الرئيسي، الأيام والنافذة، الحدود، التهدئة، الاستئناف، الردود، والجماعي. الحملة ترث أو تخصص.">
@@ -346,7 +356,7 @@ export default async function SettingsPage() {
                     <span className="text-xs text-muted-foreground">رابط الموصّل (انسخه كما هو)</span>
                     {env.mcpToken ? <Badge variant="success">جاهز</Badge> : <Badge variant="danger">الرمز غير مُعد</Badge>}
                   </div>
-                  <CopyField value={connectorUrl} />
+                  <MaskedCopyField value={connectorUrl} masked={maskedConnectorUrl} />
                 </div>
                 <div>
                   <div className="text-xs font-medium mb-1.5">خطوات الربط في Claude</div>
@@ -358,6 +368,42 @@ export default async function SettingsPage() {
                     <li>لا تضغط زر Connect الأسود — يُفترض أن يظهر متّصلاً مباشرة.</li>
                   </ol>
                 </div>
+                <div className="border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
+                  <p>
+                    الرمز مقنّع أعلاه ({maskToken(env.mcpToken)}) — الإظهار والنسخ بضغطك فقط.
+                    {mcpActivity.last ? <> آخر نشاط MCP: <b className="text-foreground">{formatDateTime(mcpActivity.last.createdAt)}</b> ({mcpActivity.last.tool}).</> : " لا نشاط MCP مسجل بعد."}
+                  </p>
+                  <p className="mt-1.5"><span className="font-bold text-foreground">تدوير الرمز: </span>{TOKEN_ROTATION_GUIDANCE}</p>
+                </div>
+                <form action={saveMcpPermissionsAction} className="space-y-3 border-t border-border pt-4">
+                  <div>
+                    <div className="text-sm font-bold">صلاحيات Claude عبر MCP</div>
+                    <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                      افتراضياً ممنوع على Claude تغيير ما يلي — المنع يُفرض على الخادم وكل محاولة تُسجَّل. فعّل فقط ما تريده، ويمكنك إيقافه أي وقت.
+                    </p>
+                  </div>
+                  {(Object.keys(MCP_PERMISSION_LABELS) as (keyof typeof MCP_PERMISSION_LABELS)[]).map((key) => (
+                    <label key={key} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-border/70 p-3 hover:border-primary/40">
+                      <input type="checkbox" name={key} defaultChecked={mcpPerms[key]} className="mt-1 size-5 shrink-0 accent-[hsl(var(--primary))]" />
+                      <span>
+                        <span className="block text-sm font-bold">{MCP_PERMISSION_LABELS[key].label}</span>
+                        <span className="block text-xs leading-relaxed text-muted-foreground">{MCP_PERMISSION_LABELS[key].desc}</span>
+                      </span>
+                      <Badge variant={mcpPerms[key] ? "warning" : "success"}>{mcpPerms[key] ? "مسموح" : "ممنوع"}</Badge>
+                    </label>
+                  ))}
+                  <Button type="submit" className="min-h-11">حفظ الصلاحيات</Button>
+                  {mcpActivity.guardLog.length ? (
+                    <div className="rounded-xl bg-muted/40 p-3">
+                      <div className="mb-1.5 text-xs font-bold">سجل الحارس (آخر {mcpActivity.guardLog.length})</div>
+                      <ul className="space-y-1 text-[11px] text-muted-foreground">
+                        {mcpActivity.guardLog.map((g: any, i: number) => (
+                          <li key={i}>{formatDateTime(g.createdAt)} — {g.summary}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </form>
                 <p className="text-[11px] text-muted-foreground leading-relaxed border-t border-border pt-3">
                   الرمز مضمّن في الرابط، فعامله كسرّ. لمختبِر MCP أو curl يمكن استخدام
                   <code className="font-mono mx-1">{base}/api/mcp</code> مع ترويسة
@@ -405,7 +451,7 @@ export default async function SettingsPage() {
                   <ul className="text-xs text-muted-foreground space-y-1.5 leading-relaxed list-disc pr-4">
                     <li>لا يملك Claude وصولاً مباشراً لقاعدة البيانات.</li>
                     <li>الإرسال يتطلب اعتماداً ويتحقق من الأهلية والحدود.</li>
-                    <li>لا يمكن تجاوز ضوابط الإرسال عبر MCP.</li>
+                    <li>لا يمكن تجاوز ضوابط الإرسال عبر MCP، ولا تغيير الحدود/الوضع/الحالة/قواعد المسار إلا بإذنك أعلاه.</li>
                     <li>كل عمليات MCP تُسجَّل تلقائياً.</li>
                   </ul>
                 </CardContent>

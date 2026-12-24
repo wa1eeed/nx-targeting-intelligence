@@ -33,6 +33,7 @@ import { listCampaigns } from "@/lib/services/campaigns";
 import { getSettings, getEmailSignature } from "@/lib/services/settings";
 import { EditOpportunity, DeleteOpportunity, AddTask, AddNote, LogWhatsappContact, FollowupActions, QuickStatus, RecordDeal, RecordLoss } from "./opportunity-actions";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
+import { unparkOpportunityAction } from "@/lib/actions/opportunities";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { outreachTiming, followupRecommendation } from "@/lib/outreach";
 import { MessageActions } from "@/app/(app)/messages/message-actions";
@@ -170,6 +171,13 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         <QuickStatus opportunityId={o.id} current={o.status} />
         {o.status !== "Won" && o.status !== "Lost" ? <RecordDeal opportunityId={o.id} defaultProduct={o.product} /> : null}
         {o.status !== "Won" && o.status !== "Lost" ? <RecordLoss opportunityId={o.id} /> : null}
+        {o.status === "OnHold" ? (
+          <form action={unparkOpportunityAction} className="inline-flex items-center gap-2">
+            <input type="hidden" name="id" value={o.id} />
+            <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">معلقة — متابعتها متوقفة</span>
+            <Button type="submit" size="sm" variant="outline" className="min-h-11">إلغاء التعليق والعودة للمتابعة</Button>
+          </form>
+        ) : null}
         <span className="ms-auto">
           {(() => {
             const stop: OutreachStop = (o.company as any)?.outreachStoppedAt

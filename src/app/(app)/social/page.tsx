@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Share2, Music2, Instagram, Ghost, Twitter, Image as ImageIcon, Video, Hash, Rocket, CheckCircle2, Undo2, Trash2, Info, Layers, RefreshCw, BarChart3 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Timestamp } from "@/components/ui/timestamp";
@@ -122,10 +123,15 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
               </form>
             ) : null}
             <PostEditor post={p} trigger={<Button size="icon" variant="ghost" className="size-7 text-muted-foreground" aria-label="تعديل"><ImageIcon className="size-3.5" /></Button>} />
-            <form action={deleteSocialPostAction}>
-              <input type="hidden" name="id" value={p.id} />
-              <Button type="submit" size="icon" variant="ghost" className="size-7 text-muted-foreground hover:text-destructive" aria-label="حذف"><Trash2 className="size-3.5" /></Button>
-            </form>
+            <ConfirmAction
+              action={deleteSocialPostAction}
+              fields={{ id: p.id }}
+              title="حذف المنشور"
+              consequence="يُحذف المنشور نهائياً من المنصة (لا يؤثر على ما نُشر فعلاً في TikTok). لا يمكن التراجع."
+              confirmLabel="نعم، احذف"
+              variant="destructive"
+              trigger={<Button type="button" size="icon" variant="ghost" className="size-11 text-muted-foreground hover:text-destructive" aria-label="حذف المنشور"><Trash2 className="size-4" /></Button>}
+            />
           </div>
         </div>
       </div>

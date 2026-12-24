@@ -1,5 +1,5 @@
 import "server-only";
-import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, DeleteObjectCommand, HeadBucketCommand } from "@aws-sdk/client-s3";
 import { env } from "@/lib/env";
 
 /**
@@ -115,4 +115,16 @@ export async function deleteFromR2(key: string): Promise<void> {
   await client()
     .send(new DeleteObjectCommand({ Bucket: env.r2Bucket, Key: key }))
     .catch(() => {});
+}
+
+/** Wave 5 real health check: HeadBucket against R2 (not env presence). */
+export async function r2HealthCheck(): Promise<{ ok: boolean; error?: string }> {
+  try {
+    await client().send(new HeadBucketCommand({ Bucket: env.r2Bucket }), {
+      abortSignal: AbortSignal.timeout(6000),
+    } as any);
+    return { ok: true };
+  } catch (e: any) {
+    return { ok: false, error: e?.name ?? "network" };
+  }
 }

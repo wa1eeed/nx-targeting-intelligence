@@ -259,6 +259,22 @@ export async function parkOpportunityAction(formData: FormData) {
   if (opp.opportunity.companyId) revalidatePath(`/targeting/${opp.opportunity.companyId}`);
 }
 
+/** Undo a suspend (park): back to Contacted, journey active again. */
+export async function unparkOpportunityAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const opp = await prisma.opportunity.findUnique({ where: { id }, select: { status: true, companyId: true } });
+  if (!opp || opp.status !== "OnHold") { setFlash("الفرصة ليست معلقة", "info"); return; }
+  await prisma.opportunity.update({ where: { id }, data: { status: "Contacted", journeyStatus: "active" } });
+  await logActivity({ type: "status_change", summary: "أُلغي تعليق الفرصة — عادت للمتابعة", opportunityId: id, source: "ui" }).catch(() => {});
+  await logOperation({ tool: "ui.unpark_opportunity", source: "ui", summary: `إلغاء تعليق فرصة ${id}` });
+  setFlash("أُلغي التعليق — الفرصة عادت للمتابعة");
+  revalidatePath("/followups");
+  revalidatePath("/opportunities");
+  revalidatePath(`/opportunities/${id}`);
+  if (opp.companyId) revalidatePath(`/targeting/${opp.companyId}`);
+}
+
 // ── Re-targeting ─────────────────────────────────────────────────────────────
 // Three concrete ways to re-engage an opportunity, all human-reviewable (no
 // silent sending): hand it to Claude to draft, drop in a ready template draft,
@@ -363,11 +379,28 @@ export async function retargetViaJourneyAction(formData: FormData) {
   revalidateRetarget(opp.companyId);
 }
 
-/** Fast bulk: queue Claude re-engagement drafts for a set of opportunities. */
+/** Fast bulk: queue Claude re-engagement drafts. Wave 5: the server itself
+ *  excludes recent-contact (<3d awaiting) and journey-due opportunities —
+ *  the confirm dialog's count/exclusions are enforced, not just displayed. */
 export async function retargetAllViaClaudeAction(formData: FormData) {
   const ids = String(formData.get("ids") ?? "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 50);
   if (!ids.length) return;
-  const opps = await prisma.opportunity.findMany({ where: { id: { in: ids } }, include: { company: true } });
+  const [{ outreachTiming }, { getJourneyDue }] = await Promise.all([
+    import("@/lib/outreach"),
+    import("@/lib/services/journey"),
+  ]);
+  const journeyDueIds = new Set((await getJourneyDue().catch(() => [])).map((d: any) => d.opportunityId));
+  const all = await prisma.opportunity.findMany({
+    where: { id: { in: ids } },
+    include: { company: true, emails: { select: { status: true, direction: true, sentAt: true, createdAt: true } } },
+  });
+  const opps = all.filter((o: any) => {
+    if (journeyDueIds.has(o.id)) return false;
+    const t = outreachTiming(o.emails);
+    const recent = t.awaitingReply && t.daysSince !== null && t.daysSince < 3 && !(o.followupAt && new Date(o.followupAt) <= new Date());
+    return !recent;
+  });
+  const excluded = all.length - opps.length;
   for (const opp of opps) {
     const name = opp.company?.nameAr || opp.company?.nameEn || opp.id;
     await createTask({
@@ -380,8 +413,8 @@ export async function retargetAllViaClaudeAction(formData: FormData) {
     }).catch(() => {});
     await logActivity({ type: "followup", summary: "إعادة استهداف جماعي — صياغة بواسطة Claude", opportunityId: opp.id, companyId: opp.companyId, source: "ui" }).catch(() => {});
   }
-  await logOperation({ tool: "ui.retarget_bulk", source: "ui", summary: `إعادة استهداف جماعي لـ ${opps.length} فرصة` });
-  setFlash(`أُطلقت إعادة الاستهداف لـ ${opps.length} فرصة عبر Claude`);
+  await logOperation({ tool: "ui.retarget_bulk", source: "ui", summary: `إعادة استهداف جماعي لـ ${opps.length} فرصة (استُبعدت ${excluded} حديثة/مسار مستحق)` });
+  setFlash(`أُطلقت إعادة الاستهداف لـ ${opps.length} فرصة عبر Claude${excluded ? ` — واستُبعدت ${excluded} (تواصل حديث أو خطوة مسار مستحقة)` : ""}`);
   revalidateRetarget();
 }
 

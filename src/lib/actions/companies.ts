@@ -149,6 +149,7 @@ export async function deleteCompanyAction(formData: FormData) {
   if (!id) return;
   const c = await deleteCompany(id);
   await logOperation({ tool: "ui.delete_company", source: "ui", summary: `حذف شركة: ${c?.nameEn ?? id}` });
+  setFlash("حُذفت الشركة", "info");
   revalidatePath("/targeting");
   if (redirectTo) redirect(redirectTo);
 }
@@ -205,6 +206,7 @@ export async function saveContactAction(formData: FormData) {
     source: str(formData, "source") ?? "إدخال يدوي",
   });
   await logOperation({ tool: "ui.save_contact", source: "ui", summary: `حفظ جهة اتصال لشركة ${companyId}` });
+  setFlash("حُفظت جهة الاتصال");
   revalidatePath(`/targeting/${companyId}`);
 }
 

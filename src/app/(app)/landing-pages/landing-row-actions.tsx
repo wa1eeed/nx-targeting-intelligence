@@ -1,36 +1,45 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { Globe, EyeOff, Trash2, Loader2 } from "lucide-react";
+import { Globe, EyeOff, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { setLandingStatusAction, deleteLandingPageAction } from "@/lib/actions/landing-pages";
+import { ConfirmAction } from "@/components/ui/confirm-action";
+import { setLandingStatusFormAction, deleteLandingPageFormAction } from "@/lib/actions/landing-pages";
 
+/** Wave 5: publish/unpublish/delete all confirm first, with consequences. */
 export function LandingRowActions({ id, status, title }: { id: string; status: string; title: string }) {
-  const [pending, start] = useTransition();
-  const [confirming, setConfirming] = useState(false);
-
-  const toggle = () => start(() => setLandingStatusAction(id, status === "published" ? "draft" : "published"));
-  const del = () => start(() => deleteLandingPageAction(id));
-
-  if (confirming) {
-    return (
-      <div className="flex items-center gap-1.5">
-        <span className="text-[11px] text-muted-foreground">حذف «{title}»؟</span>
-        <Button size="sm" variant="destructive" disabled={pending} onClick={del}>نعم، احذف</Button>
-        <Button size="sm" variant="ghost" disabled={pending} onClick={() => setConfirming(false)}>إلغاء</Button>
-      </div>
-    );
-  }
-
+  const published = status === "published";
   return (
     <div className="flex items-center gap-1.5">
-      <Button size="sm" variant={status === "published" ? "secondary" : "default"} disabled={pending} onClick={toggle}>
-        {pending ? <Loader2 className="size-4 animate-spin" /> : status === "published" ? <EyeOff className="size-4" /> : <Globe className="size-4" />}
-        {status === "published" ? "إلغاء النشر" : "نشر"}
-      </Button>
-      <Button size="sm" variant="ghost" className="text-red-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40" disabled={pending} onClick={() => setConfirming(true)} aria-label="حذف">
-        <Trash2 className="size-4" />
-      </Button>
+      <ConfirmAction
+        action={setLandingStatusFormAction}
+        fields={{ id, status: published ? "draft" : "published" }}
+        title={published ? `إلغاء نشر «${title}»` : `نشر «${title}»`}
+        consequence={
+          published
+            ? "تصبح الصفحة غير متاحة للعامة فوراً (رابطها يعيد 404) حتى تعيد نشرها."
+            : "تصبح الصفحة عامة على رابطها فوراً لأي زائر يملك الرابط. تأكد أن محتواها جاهز للعملاء."
+        }
+        confirmLabel={published ? "نعم، ألغِ النشر" : "نعم، انشر"}
+        trigger={
+          <Button type="button" size="sm" variant={published ? "secondary" : "default"} className="min-h-11">
+            {published ? <EyeOff className="size-4" /> : <Globe className="size-4" />}
+            {published ? "إلغاء النشر" : "نشر"}
+          </Button>
+        }
+      />
+      <ConfirmAction
+        action={deleteLandingPageFormAction}
+        fields={{ id }}
+        title={`حذف «${title}»`}
+        consequence="تُحذف الصفحة نهائياً مع رابطها ومشاهداتها. لا يمكن التراجع."
+        confirmLabel="نعم، احذف"
+        variant="destructive"
+        trigger={
+          <Button type="button" size="icon" variant="ghost" className="size-11 text-destructive hover:bg-destructive/10" aria-label={`حذف ${title}`}>
+            <Trash2 className="size-4" />
+          </Button>
+        }
+      />
     </div>
   );
 }
