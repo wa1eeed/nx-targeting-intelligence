@@ -1,30 +1,12 @@
 import { Badge } from "@/components/ui/badge";
+import { LOSS_REASONS, OPPORTUNITY_STATUS_LABEL } from "@/lib/metrics";
 
-/** Fixed loss-reason set, shared by the opportunity loss picker and the insights
- *  win/loss breakdown. */
-export const LOSS_REASONS = [
-  "السعر مرتفع",
-  "التوقيت غير مناسب",
-  "اختاروا منافساً",
-  "لا حاجة حالياً",
-  "لا ردّ / تجاهل",
-  "تعذّر الوصول",
-  "أخرى",
-] as const;
+/** Fixed loss-reason set — defined once in the Wave 4 metric layer. */
+export { LOSS_REASONS };
 
 type Variant = "default" | "secondary" | "outline" | "success" | "warning" | "danger" | "muted" | "info";
 
-export const opportunityStatusLabel: Record<string, string> = {
-  New: "جديدة",
-  Qualified: "مؤهلة",
-  Contacted: "تم التواصل",
-  Replied: "ردّ وارد",
-  Meeting: "اجتماع",
-  Quote: "عرض سعر",
-  Won: "مكسوبة",
-  Lost: "خاسرة",
-  OnHold: "معلقة",
-};
+export const opportunityStatusLabel: Record<string, string> = OPPORTUNITY_STATUS_LABEL;
 
 const opportunityStatusVariant: Record<string, Variant> = {
   New: "muted",

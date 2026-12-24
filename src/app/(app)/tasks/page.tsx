@@ -6,9 +6,11 @@ import { TaskStatusBadge, PriorityBadge } from "@/lib/labels";
 import { Timestamp } from "@/components/ui/timestamp";
 import { QuickTask } from "@/components/quick-task";
 import { listTasks } from "@/lib/services/tasks";
+import { getTaskQueueHealth } from "@/lib/services/stats";
+import { sliceLabel, latestLabel } from "@/lib/metrics";
 import { getRecentOperations } from "@/lib/services/stats";
 import { getActiveCampaigns } from "@/lib/services/campaigns";
-import { EditTask, DeleteTask, CancelTask } from "./task-actions";
+import { EditTask, DeleteTask, CancelTask, RetryTask, RecoverStuckTask } from "./task-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -39,15 +41,23 @@ const statusAccent: Record<string, string> = {
   Cancelled: "bg-muted-foreground/40",
 };
 
-export default async function TasksPage() {
-  const [tasks, ops, campaigns] = await Promise.all([
-    listTasks({ take: 60 }),
+const LANES = [
+  { key: "pending", label: "معلقة", statuses: ["Pending"] },
+  { key: "running", label: "قيد التنفيذ", statuses: ["Running"] },
+  { key: "failed", label: "فاشلة — تحتاج قرارك", statuses: ["Failed"] },
+  { key: "done", label: "منتهية", statuses: ["Completed", "Cancelled"] },
+  { key: "all", label: "الكل", statuses: ["Pending", "Running", "Failed", "Completed", "Cancelled"] },
+] as const;
+
+export default async function TasksPage({ searchParams }: { searchParams: { lane?: string } }) {
+  const lane = LANES.find((l) => l.key === searchParams.lane) ?? LANES[0];
+  const [tasks, ops, campaigns, health] = await Promise.all([
+    listTasks({ statuses: [...lane.statuses], take: 50 }),
     getRecentOperations(30),
     getActiveCampaigns(),
+    getTaskQueueHealth(),
   ]);
-
-  const pending = tasks.filter((t) => t.status === "Pending" || t.status === "Running");
-  const doneOrOther = tasks.filter((t) => !(t.status === "Pending" || t.status === "Running"));
+  const laneCount = (l: (typeof LANES)[number]) => l.statuses.reduce((s, st) => s + (health.counts[st] ?? 0), 0);
 
   return (
     <div className="animate-in">
@@ -75,6 +85,34 @@ export default async function TasksPage() {
         </CardContent>
       </Card>
 
+      {/* Queue health — true counts, oldest wait, stuck (Wave 4) */}
+      <Card className="mb-5">
+        <CardContent className="pt-5">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+            <span className="font-bold">صحة الطابور</span>
+            <span>معلقة <b className="tabular-nums">{health.counts.Pending}</b></span>
+            <span>قيد التنفيذ <b className="tabular-nums">{health.counts.Running}</b></span>
+            <span className={health.counts.Failed ? "font-bold text-destructive" : ""}>فاشلة <b className="tabular-nums">{health.counts.Failed}</b></span>
+            <span>أقدم انتظار: <b>{health.oldestPendingAgeHours === null ? "لا معلقة" : health.oldestPendingAgeHours < 1 ? "أقل من ساعة" : `${health.oldestPendingAgeHours} ساعة`}</b></span>
+            <span className={health.stuck ? "font-bold text-destructive" : ""}>عالقة (انتهى حجزها): <b className="tabular-nums">{health.stuck}</b></span>
+            <span className="text-muted-foreground">الإجمالي {health.total} مهمة</span>
+          </div>
+          <nav aria-label="مسارات المهام" className="mt-4 flex flex-wrap gap-2">
+            {LANES.map((l) => (
+              <Link
+                key={l.key}
+                href={`/tasks?lane=${l.key}`}
+                aria-current={lane.key === l.key ? "page" : undefined}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors ${lane.key === l.key ? "border-primary bg-primary/10 text-primary" : "border-border hover:border-primary/40"} ${l.key === "failed" && laneCount(l) > 0 ? "text-destructive" : ""}`}
+              >
+                {l.label}
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold tabular-nums">{laneCount(l)}</span>
+              </Link>
+            ))}
+          </nav>
+        </CardContent>
+      </Card>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
           <Card className="relative overflow-hidden">
@@ -92,33 +130,26 @@ export default async function TasksPage() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><PlayCircle className="size-4 text-primary" />قيد الانتظار والتنفيذ ({pending.length})</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <PlayCircle className="size-4 text-primary" />
+                {lane.label} ({laneCount(lane)})
+                {sliceLabel(tasks.length, tasks.total) ? <span className="text-xs font-medium text-muted-foreground">{sliceLabel(tasks.length, tasks.total)} في هذه الصفحة</span> : null}
+              </CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
-              {pending.length ? (
-                <div className="space-y-2.5">{pending.map((t) => <TaskRow key={t.id} t={t} />)}</div>
+              {tasks.length ? (
+                <div className="space-y-2.5">{tasks.map((t) => <TaskRow key={t.id} t={t} />)}</div>
               ) : (
-                <EmptyState icon={<CheckCircle2 className="size-6" />} title="لا مهام معلّقة" description="أضف تكليفاً أعلاه ليقرأه Claude في التشغيل التالي." />
+                <EmptyState icon={<CheckCircle2 className="size-6" />} title="لا مهام في هذا المسار" description={lane.key === "failed" ? "لا فشل يحتاج قرارك — ممتاز." : "أضف تكليفاً أعلاه ليقرأه Claude في التشغيل التالي."} />
               )}
             </CardContent>
           </Card>
-
-          {doneOrOther.length ? (
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-muted-foreground"><Ban className="size-4" />منتهية ({doneOrOther.length})</CardTitle>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <div className="space-y-2.5">{doneOrOther.map((t) => <TaskRow key={t.id} t={t} muted />)}</div>
-              </CardContent>
-            </Card>
-          ) : null}
         </div>
 
         <div>
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />سجل العمليات الفعلية</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />سجل العمليات الفعلية <span className="text-xs font-medium text-muted-foreground">(آخر {ops.length})</span></CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
               {ops.length ? (
@@ -167,6 +198,8 @@ function TaskRow({ t, muted = false }: { t: any; muted?: boolean }) {
             {t.completedAt ? <span>· انتهت <Timestamp value={t.completedAt} /></span> : null}
           </div>
           <div className="flex items-center gap-0.5">
+            {t.status === "Failed" || t.status === "Cancelled" ? <RetryTask id={t.id} /> : null}
+            {t.status === "Running" && t.claimExpiresAt && new Date(t.claimExpiresAt) < new Date() ? <RecoverStuckTask id={t.id} /> : null}
             {t.status === "Pending" ? <EditTask task={t} /> : null}
             {t.status === "Pending" || t.status === "Running" ? <CancelTask id={t.id} /> : null}
             <DeleteTask id={t.id} />

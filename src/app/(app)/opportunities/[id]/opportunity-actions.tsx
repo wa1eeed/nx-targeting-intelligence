@@ -23,24 +23,21 @@ import {
   recordLossAction,
 } from "@/lib/actions/opportunities";
 import { LOSS_REASONS } from "@/lib/labels";
+import { OPPORTUNITY_STATUSES, OPPORTUNITY_STATUS_LABEL } from "@/lib/metrics";
+import { OutcomeDialog } from "@/components/outcome-dialog";
 
-const STATUS_FLOW: { value: string; label: string }[] = [
-  { value: "New", label: "جديدة" },
-  { value: "Qualified", label: "مؤهّلة" },
-  { value: "Contacted", label: "تم التواصل" },
-  { value: "Replied", label: "ردّ" },
-  { value: "Meeting", label: "اجتماع" },
-  { value: "Quote", label: "عرض سعر" },
-  { value: "Won", label: "مكسوبة" },
-  { value: "Lost", label: "خاسرة" },
-];
+const STATUS_FLOW = OPPORTUNITY_STATUSES.map((value) => ({ value, label: OPPORTUNITY_STATUS_LABEL[value] }));
 
 /** One-click status change along the pipeline — faster than opening the edit dialog. */
 export function QuickStatus({ opportunityId, current }: { opportunityId: string; current: string }) {
   const [pending, start] = useTransition();
   const [optimistic, setOptimistic] = useState(current);
+  const [outcome, setOutcome] = useState<"Won" | "Lost" | null>(null);
   return (
     <div className="flex flex-wrap items-center gap-1" role="group" aria-label="تغيير حالة الفرصة">
+      {outcome ? (
+        <OutcomeDialog opportunityId={opportunityId} toStatus={outcome} open onClose={() => setOutcome(null)} onDone={() => setOptimistic(outcome)} />
+      ) : null}
       {STATUS_FLOW.map((s) => {
         const active = optimistic === s.value;
         const won = s.value === "Won";
@@ -52,8 +49,14 @@ export function QuickStatus({ opportunityId, current }: { opportunityId: string;
             disabled={pending || active}
             aria-pressed={active}
             onClick={() => {
+              // Won/Lost always capture value/reason first (Wave 4).
+              if (s.value === "Won" || s.value === "Lost") { setOutcome(s.value); return; }
+              const prev = optimistic;
               setOptimistic(s.value);
-              start(() => moveOpportunityStatusAction(opportunityId, s.value).then(() => {}));
+              start(async () => {
+                const r = await moveOpportunityStatusAction(opportunityId, s.value);
+                if (!r.ok) setOptimistic(prev);
+              });
             }}
             className={
               "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-100 " +
@@ -90,7 +93,7 @@ export function RecordDeal({ opportunityId, defaultProduct }: { opportunityId: s
           <input type="hidden" name="id" value={opportunityId} />
           <Field label="المنتج / الخدمة"><Input name="product" defaultValue={defaultProduct ?? ""} /></Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="قيمة الصفقة (ر.س)"><Input name="valueSar" type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" dir="ltr" /></Field>
+            <Field label="قيمة الصفقة (ر.س) — إلزامية"><Input name="valueSar" type="number" inputMode="decimal" min={0.01} step="0.01" placeholder="0.00" dir="ltr" required /></Field>
             <Field label="نوع العقد">
               <Select name="contractType" defaultValue="one_time">
                 <option value="one_time">مرة واحدة</option>
@@ -147,6 +150,7 @@ export function RecordLoss({ opportunityId }: { opportunityId: string }) {
 export function FollowupActions({ opportunityId }: { opportunityId: string }) {
   const [pending, start] = useTransition();
   const [done, setDone] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<"Won" | "Lost" | null>(null);
   const act = (fn: () => Promise<unknown>, tag: string) =>
     start(async () => {
       await fn();
@@ -172,9 +176,12 @@ export function FollowupActions({ opportunityId }: { opportunityId: string }) {
       <Button size="sm" variant="ghost" disabled={pending} onClick={() => act(() => moveOpportunityStatusAction(opportunityId, "OnHold"), "عُلّقت")}>
         <Snowflake className="size-4" />تبريد
       </Button>
-      <Button size="sm" variant="ghost" disabled={pending} onClick={() => act(() => moveOpportunityStatusAction(opportunityId, "Lost"), "أُرشفت")}>
-        <Archive className="size-4" />أرشفة
+      <Button size="sm" variant="ghost" disabled={pending} onClick={() => setOutcome("Lost")}>
+        <Archive className="size-4" />إغلاق كخاسرة
       </Button>
+      {outcome ? (
+        <OutcomeDialog opportunityId={opportunityId} toStatus={outcome} open onClose={() => setOutcome(null)} onDone={() => setDone("سُجّلت الخسارة")} />
+      ) : null}
       {done ? <span className="text-[11px] text-emerald-600 dark:text-emerald-400">{done}</span> : null}
     </div>
   );
@@ -214,6 +221,7 @@ function dateVal(d: any) {
 
 export function EditOpportunity({ opp, campaigns, offerings = [] }: { opp: any; campaigns: { id: string; name: string }[]; offerings?: string[] }) {
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -225,7 +233,11 @@ export function EditOpportunity({ opp, campaigns, offerings = [] }: { opp: any; 
           <DialogDescription>حدّث الحالة والأولوية والتأهيل والقيمة والإجراء التالي.</DialogDescription>
         </DialogHeader>
         <form
-          action={async (fd) => { await saveOpportunityAction(fd); setOpen(false); }}
+          action={async (fd) => {
+            const r = await saveOpportunityAction(fd);
+            if (r && !r.ok) setError(r.error ?? "تعذّر الحفظ");
+            else { setError(null); setOpen(false); }
+          }}
           className="grid grid-cols-2 gap-3"
         >
           <input type="hidden" name="id" value={opp.id} />
@@ -234,15 +246,7 @@ export function EditOpportunity({ opp, campaigns, offerings = [] }: { opp: any; 
           </div>
           <Field label="الحالة">
             <Select name="status" defaultValue={opp.status}>
-              <option value="New">جديدة</option>
-              <option value="Qualified">مؤهلة</option>
-              <option value="Contacted">تم التواصل</option>
-              <option value="Replied">ردّ وارد</option>
-              <option value="Meeting">اجتماع</option>
-              <option value="Quote">عرض سعر</option>
-              <option value="Won">مكسوبة</option>
-              <option value="Lost">خاسرة</option>
-              <option value="OnHold">معلقة</option>
+              {OPPORTUNITY_STATUSES.map((v) => <option key={v} value={v}>{OPPORTUNITY_STATUS_LABEL[v]}</option>)}
             </Select>
           </Field>
           <Field label="الأولوية">
@@ -264,11 +268,15 @@ export function EditOpportunity({ opp, campaigns, offerings = [] }: { opp: any; 
             </datalist>
           </Field>
           <Field label="موعد المتابعة"><Input name="followupAt" type="date" defaultValue={dateVal(opp.followupAt)} dir="ltr" /></Field>
-          <div className="col-span-2">
-            <Field label="سبب الكسب / الخسارة" hint="يُملأ عند الحالة مكسوبة أو خاسرة.">
-              <Input name="outcomeReason" defaultValue={opp.outcomeReason ?? ""} />
-            </Field>
-          </div>
+          <Field label="قيمة الصفقة (ر.س)" hint="إلزامية عند «مكسوبة».">
+            <Input name="dealValueSar" type="number" inputMode="decimal" min={0.01} step="0.01" dir="ltr" defaultValue={opp.dealValue ? opp.dealValue / 100 : ""} />
+          </Field>
+          <Field label="سبب الخسارة" hint="إلزامي عند «خاسرة».">
+            <Select name="lossReason" defaultValue={(opp.outcomeReason ?? "").split(" — ")[0] || ""}>
+              <option value="">— اختر السبب —</option>
+              {LOSS_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+            </Select>
+          </Field>
           <div className="col-span-2">
             <Field label="الإجراء التالي"><Input name="nextAction" defaultValue={opp.nextAction ?? ""} /></Field>
           </div>
@@ -287,6 +295,7 @@ export function EditOpportunity({ opp, campaigns, offerings = [] }: { opp: any; 
           <div className="col-span-2">
             <Field label="ملاحظات"><Textarea name="notes" defaultValue={opp.notes ?? ""} rows={2} /></Field>
           </div>
+          {error ? <p role="alert" className="col-span-2 text-sm font-semibold text-destructive">{error}</p> : null}
           <div className="col-span-2 flex gap-2 pt-2">
             <Button type="submit">حفظ</Button>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>إلغاء</Button>

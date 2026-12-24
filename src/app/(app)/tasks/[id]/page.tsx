@@ -17,6 +17,7 @@ import { PageHeader } from "@/components/page-header";
 import { TaskStatusBadge, PriorityBadge } from "@/lib/labels";
 import { Timestamp } from "@/components/ui/timestamp";
 import { getTask } from "@/lib/services/tasks";
+import { RetryTask, RecoverStuckTask } from "../task-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,8 @@ export default async function TaskDetail({ params }: { params: { id: string } })
         <Badge variant="muted">{typeLabel[t.type] ?? t.type}</Badge>
         <PriorityBadge priority={t.priority} />
         <TaskStatusBadge status={t.status} />
+        {t.status === "Failed" || t.status === "Cancelled" ? <RetryTask id={t.id} /> : null}
+        {t.status === "Running" && t.claimExpiresAt && new Date(t.claimExpiresAt) < new Date() ? <RecoverStuckTask id={t.id} /> : null}
         {t.campaign ? (
           <Link href={`/campaigns/${t.campaignId}`}>
             <Badge variant="outline" className="gap-1"><Megaphone className="size-3" />{t.campaign.name}</Badge>
@@ -107,7 +110,7 @@ export default async function TaskDetail({ params }: { params: { id: string } })
           ) : null}
 
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><ActivityIcon className="size-4 text-primary" />العمليات المسجّلة ({t.logs.length})</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><ActivityIcon className="size-4 text-primary" />العمليات المسجّلة (آخر {t.logs.length})</CardTitle></CardHeader>
             <CardContent>
               {t.logs.length ? (
                 <ul className="space-y-3">

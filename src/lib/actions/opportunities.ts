@@ -9,6 +9,7 @@ import { logOperation } from "@/lib/services/logger";
 import { setFlash } from "@/lib/flash";
 import { getSession } from "@/lib/auth";
 import type { TaskType } from "@prisma/client";
+import { validateOutcome } from "@/lib/metrics";
 
 function revalidateOutreach(companyId?: string | null) {
   revalidatePath("/opportunities");
@@ -23,7 +24,9 @@ export async function recordDealAction(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   if (!id) return;
   const valueSar = Number(String(formData.get("valueSar") ?? "0").replace(/,/g, ""));
-  const dealValue = Number.isFinite(valueSar) && valueSar > 0 ? Math.round(valueSar * 100) : null;
+  const outcomeErr = validateOutcome("Won", { dealValueSar: valueSar });
+  if (outcomeErr) { setFlash(outcomeErr, "error"); return; }
+  const dealValue = Math.round(valueSar * 100);
   const contractType = String(formData.get("contractType") ?? "one_time");
   const product = String(formData.get("product") ?? "").trim() || undefined;
   const closedStr = String(formData.get("closedAt") ?? "").trim();
@@ -57,7 +60,9 @@ export async function recordDealAction(formData: FormData): Promise<void> {
 export async function recordLossAction(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   if (!id) return;
-  const reason = String(formData.get("reason") ?? "").trim() || "أخرى";
+  const reason = String(formData.get("reason") ?? "").trim();
+  const outcomeErr = validateOutcome("Lost", { reason });
+  if (outcomeErr) { setFlash(outcomeErr, "error"); return; }
   const note = String(formData.get("note") ?? "").trim();
   const outcomeReason = note ? `${reason} — ${note}` : reason;
   const by = (await getSession())?.email;
@@ -127,8 +132,8 @@ export async function saveOpportunityAction(formData: FormData) {
   const id = str(formData, "id");
   const companyId = str(formData, "companyId");
   const need = str(formData, "need");
-  if (!id && (!companyId || !need)) return;
-
+  if (!id && (!companyId || !need)) return { ok: false as const, error: "بيانات ناقصة" };
+  try {
   const r = await upsertOpportunity({
     id,
     companyId,
@@ -144,24 +149,52 @@ export async function saveOpportunityAction(formData: FormData) {
     status: str(formData, "status"),
     nextAction: str(formData, "nextAction"),
     followupAt: str(formData, "followupAt") ?? null,
-    outcomeReason: str(formData, "outcomeReason"),
+    outcomeReason: str(formData, "lossReason") ?? str(formData, "outcomeReason"),
+    dealValueSar: num(formData, "dealValueSar") ?? null,
+    dealContractType: str(formData, "dealContractType"),
     notes: str(formData, "notes"),
     campaignId: str(formData, "campaignId") ?? null,
   });
   await logOperation({ tool: "ui.save_opportunity", source: "ui", summary: `حفظ فرصة ${r.opportunity.id}` });
+  setFlash("حُفظت الفرصة");
   revalidatePath("/opportunities");
   revalidatePath(`/opportunities/${r.opportunity.id}`);
   if (r.opportunity.companyId) revalidatePath(`/targeting/${r.opportunity.companyId}`);
+  return { ok: true as const };
+  } catch (e: any) {
+    const error = String(e?.message ?? e).replace(/^outcome_capture_required:\s*/, "");
+    setFlash(error, "error");
+    return { ok: false as const, error };
+  }
 }
 
-export async function moveOpportunityStatusAction(id: string, status: string) {
-  if (!id || !status) return { ok: false as const };
-  const r = await upsertOpportunity({ id, status });
+export async function moveOpportunityStatusAction(
+  id: string,
+  status: string,
+  capture?: { dealValueSar?: number; dealContractType?: string; reason?: string; note?: string },
+) {
+  if (!id || !status) return { ok: false as const, error: "بيانات ناقصة" };
+  try {
+  const r = await upsertOpportunity({
+    id,
+    status,
+    dealValueSar: capture?.dealValueSar ?? null,
+    dealContractType: capture?.dealContractType,
+    outcomeReason: capture?.reason ? (capture.note ? `${capture.reason} — ${capture.note}` : capture.reason) : undefined,
+    nextAction: status === "Lost" ? undefined : undefined,
+  });
   await logOperation({ tool: "ui.move_opportunity", source: "ui", summary: `نقل فرصة ${id} إلى ${status}` });
+  setFlash(status === "Won" ? "سُجّلت الصفقة مكسوبة" : status === "Lost" ? "سُجّلت الخسارة" : "حُدّثت حالة الفرصة");
   revalidatePath("/opportunities");
   revalidatePath("/opportunities/board");
+  revalidatePath(`/opportunities/${id}`);
   if (r.opportunity.companyId) revalidatePath(`/targeting/${r.opportunity.companyId}`);
   return { ok: true as const };
+  } catch (e: any) {
+    const error = String(e?.message ?? e).replace(/^outcome_capture_required:\s*/, "");
+    setFlash(error, "error");
+    return { ok: false as const, error };
+  }
 }
 
 export async function logWhatsappContactAction(formData: FormData) {

@@ -208,6 +208,7 @@ export async function getCompany(id: string) {
       emails: { orderBy: { createdAt: "desc" }, take: 50, include: { campaign: true } },
       activities: { orderBy: { createdAt: "desc" }, take: 50 },
       campaigns: true,
+      _count: { select: { emails: true, activities: true, opportunities: true, contacts: true } },
     },
   });
 }
@@ -253,6 +254,7 @@ function buildCompanyWhere(opts: {
   fitRating?: string;
   campaignId?: string;
   bucket?: CompanyBucket;
+  discoveredToday?: boolean;
 }): Prisma.CompanyWhereInput {
   const and: Prisma.CompanyWhereInput[] = [];
   if (opts.query) {
@@ -271,6 +273,10 @@ function buildCompanyWhere(opts: {
   if (opts.country) and.push({ country: opts.country });
   if (opts.fitRating) and.push({ fitRating: opts.fitRating as any });
   if (opts.campaignId) and.push({ campaigns: { some: { id: opts.campaignId } } });
+  if (opts.discoveredToday) {
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    and.push({ discoveredAt: { gte: start } });
+  }
   // Bucket: archived shows only archived; everything else is scoped to not-archived.
   and.push({ archived: opts.bucket === "archived" });
   if (opts.bucket === "qualified") and.push(qualifiedWhere());
@@ -286,6 +292,7 @@ export async function searchCompanies(opts: {
   fitRating?: string;
   campaignId?: string;
   bucket?: CompanyBucket;
+  discoveredToday?: boolean;
   take?: number;
   skip?: number;
   orderBy?: "recent" | "fit" | "completeness";

@@ -4,6 +4,26 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-24 — UX Wave 4: numbers trust (metric layer, outcome capture, task recovery, unified search)
+
+### Added
+- **Metric definition layer + dictionary in the UI**: every headline number
+  defined once (scope/denominator) with a link that reproduces it; funnel
+  stages, qualified, and both win rates share one implementation.
+- **Won/lost capture everywhere**: board drag, keyboard/touch move select,
+  quick-status ladder, edit form, archive-as-lost, and MCP all require deal
+  value (Won) or a listed reason (Lost), enforced server-side.
+- **Task recovery**: true counts, URL lanes incl. a failed lane with retry,
+  stuck-task recovery, and a queue-health panel (oldest wait, stuck count).
+- **Unified search**: ⌘K and /search share one service and groups
+  (incl. landing, social, tasks, settings), honest scope, and a failure
+  state distinct from no results.
+
+### Changed
+- Card links reproduce their numbers (stage/awaiting/followup/status
+  filters); capped lists say «عرض/آخر N من M» or show true totals; exact
+  money instead of rounded `k`; revenue labelled contract value.
+
 ## 2026-12-24 — UX Wave 3: unified queue, resume preview, URL tabs
 
 ### Added

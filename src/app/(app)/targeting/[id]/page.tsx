@@ -38,6 +38,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CollapsibleCard } from "@/components/ui/collapsible-card";
 import { TabsLite } from "@/components/ui/tabs-lite";
+import { latestLabel } from "@/lib/metrics";
 import { Timeline } from "@/components/ui/timeline";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -256,9 +257,9 @@ export default async function CompanyProfile({ params }: { params: { id: string 
       {/* Quick stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
         {[
-          { label: "الفرص", value: c.opportunities.length, tone: "text-primary", icon: Target },
-          { label: "المراسلات", value: c.emails.length, tone: "text-emerald-600 dark:text-emerald-400", icon: Mail },
-          { label: "جهات الاتصال", value: c.contacts.length, tone: "", icon: Users },
+          { label: "الفرص (الكل)", value: c._count.opportunities, tone: "text-primary", icon: Target },
+          { label: "المراسلات (الكل)", value: c._count.emails, tone: "text-emerald-600 dark:text-emerald-400", icon: Mail },
+          { label: "جهات الاتصال (الكل)", value: c._count.contacts, tone: "", icon: Users },
           { label: "درجة الملاءمة", value: `${c.fitScore}٪`, tone: "text-amber-600 dark:text-amber-400", icon: Target },
         ].map((s) => {
           const Icon = s.icon;
@@ -380,7 +381,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                   {
                     key: "opportunities",
                     label: "الفرص",
-                    count: c.opportunities.length,
+                    count: c._count.opportunities,
                     content: (
                       <div className="space-y-3">
                         <div className="flex items-center justify-between gap-2">
@@ -416,7 +417,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                   {
                     key: "messages",
                     label: "المراسلات",
-                    count: c.emails.length,
+                    count: c._count.emails,
                     content: (
                       <div className="space-y-5">
                         <div className="grid sm:grid-cols-2 gap-4">
@@ -442,7 +443,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                         </div>
 
                         <div>
-                          <div className="text-sm font-semibold mb-2">السجل ({c.emails.length})</div>
+                          <div className="text-sm font-semibold mb-2">السجل ({latestLabel(50, c._count.emails)})</div>
                           {c.emails.length ? (
                             <div className="divide-y divide-border/60">
                               {c.emails.map((e) => (
@@ -553,7 +554,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
           </Card>
 
           {c.activities.length ? (
-            <CollapsibleCard title="التايم‑لاين" icon={<ActivityIcon className="size-4 text-primary" />}>
+            <CollapsibleCard title={`التايم‑لاين (${latestLabel(50, c._count.activities)})`} icon={<ActivityIcon className="size-4 text-primary" />}>
               <Timeline items={c.activities.map((a) => ({ id: a.id, type: a.type, summary: a.summary, createdAt: a.createdAt, source: a.source as string | null }))} />
             </CollapsibleCard>
           ) : null}

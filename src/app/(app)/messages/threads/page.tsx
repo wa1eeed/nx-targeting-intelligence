@@ -6,6 +6,7 @@ import { PageHeader, EmptyState } from "@/components/page-header";
 import { EmailStatusBadge } from "@/lib/labels";
 import { Timestamp } from "@/components/ui/timestamp";
 import { prisma } from "@/lib/prisma";
+import { latestLabel } from "@/lib/metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -21,11 +22,10 @@ type Msg = {
 };
 
 export default async function ThreadsPage() {
-  const rows = await prisma.emailMessage.findMany({
-    orderBy: { createdAt: "desc" },
-    take: 300,
-    include: { company: true },
-  });
+  const [rows, totalMessages] = await Promise.all([
+    prisma.emailMessage.findMany({ orderBy: { createdAt: "desc" }, take: 300, include: { company: true } }),
+    prisma.emailMessage.count(),
+  ]);
 
   // Group into conversations keyed by company, else by the external address.
   const threads = new Map<string, { key: string; title: string; companyId: string | null; msgs: Msg[] }>();
@@ -58,7 +58,7 @@ export default async function ThreadsPage() {
       <PageHeader
         icon={<MessagesSquare className="size-5" />}
         title="المحادثات"
-        description="كل تبادل رسائل مع شركة في خيط واحد — الصادر والوارد مرتّبين زمنياً لمتابعة سياق كل علاقة."
+        description={`كل تبادل رسائل مع شركة في خيط واحد — الصادر والوارد مرتّبين زمنياً. مبنية على ${latestLabel(300, totalMessages)} رسالة.`}
       />
 
       {list.length ? (

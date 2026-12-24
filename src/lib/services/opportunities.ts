@@ -4,6 +4,7 @@ import { logActivity } from "./activity";
 import { logOperation } from "./logger";
 import { hasContactMethod } from "./companies";
 import { assertCampaignNotStopped } from "./campaign-gates";
+import { STAGE_FILTERS, validateOutcome, isTerminalStatus } from "@/lib/metrics";
 
 export type StopReason = "replied" | "requested_stop" | "phone_followup" | "other";
 export type StopScope = "opportunity" | "company";
@@ -131,6 +132,10 @@ export type OpportunityInput = Partial<{
   followupAt: string | null;
   outcomeReason: string;
   notes: string;
+  /** Won capture: deal value in SAR (stored halalas) + contract type. */
+  dealValueSar: number | null;
+  dealContractType: string;
+  dealProduct: string;
 }>;
 
 function clean(input: OpportunityInput) {
@@ -159,6 +164,13 @@ function clean(input: OpportunityInput) {
   if (input.followupAt !== undefined) {
     d.followupAt = input.followupAt ? new Date(input.followupAt) : null;
   }
+  if (typeof input.dealValueSar === "number" && input.dealValueSar > 0) {
+    d.dealValue = Math.round(input.dealValueSar * 100);
+    d.dealCurrency = "SAR";
+    d.dealClosedAt = new Date();
+  }
+  if (input.dealContractType) d.dealContractType = input.dealContractType;
+  if (input.dealProduct) d.dealProduct = input.dealProduct;
   return d;
 }
 
@@ -173,6 +185,22 @@ async function linkCompanyToCampaign(companyId?: string | null, campaignId?: str
   }
 }
 
+/** Wave 4: EVERY path into Won/Lost captures value/reason — board drag,
+ *  quick status, edit form, archive, and MCP upsert all land here. A move
+ *  that already has the capture recorded (e.g. re-saving a Won opp) passes. */
+export function assertOutcomeCapture(
+  before: { status: string; dealValue: number | null; outcomeReason: string | null } | null,
+  input: OpportunityInput,
+) {
+  if (!input.status || !isTerminalStatus(input.status)) return;
+  if (before && before.status === input.status) return; // already captured when it became terminal
+  const err = validateOutcome(input.status, {
+    dealValueSar: input.dealValueSar ?? (before?.dealValue ? before.dealValue / 100 : null),
+    reason: input.outcomeReason ?? before?.outcomeReason ?? null,
+  });
+  if (err) throw new Error(`outcome_capture_required: ${err}`);
+}
+
 /** Create or update. De-dups a new opportunity by (companyId + need). */
 export async function upsertOpportunity(input: OpportunityInput, source: OperationSource = "ui") {
   // Stop gate: no new opportunities (search-add) into a stopped campaign.
@@ -182,6 +210,7 @@ export async function upsertOpportunity(input: OpportunityInput, source: Operati
   }
   if (input.id) {
     const before = await prisma.opportunity.findUnique({ where: { id: input.id } });
+    assertOutcomeCapture(before, input);
     const opportunity = await prisma.opportunity.update({ where: { id: input.id }, data: clean(input) });
     await linkCompanyToCampaign(opportunity.companyId, opportunity.campaignId);
     if (before && input.status && before.status !== input.status) {
@@ -198,6 +227,7 @@ export async function upsertOpportunity(input: OpportunityInput, source: Operati
     where: { companyId: input.companyId, need: { equals: input.need, mode: "insensitive" } },
   });
   if (existing) {
+    assertOutcomeCapture(existing, input);
     const opportunity = await prisma.opportunity.update({ where: { id: existing.id }, data: clean(input) });
     await linkCompanyToCampaign(opportunity.companyId, opportunity.campaignId);
     await logActivity({ type: "update", summary: "تحديث الفرصة", opportunityId: opportunity.id, companyId: opportunity.companyId, source });
@@ -205,6 +235,7 @@ export async function upsertOpportunity(input: OpportunityInput, source: Operati
   }
   // A qualified opportunity must be reachable — block recording one for a
   // company with no contact channel (nothing we could ever send to).
+  assertOutcomeCapture(null, input);
   const company = await prisma.company.findUnique({ where: { id: input.companyId } });
   if (!hasContactMethod(company as any)) {
     throw new Error(
@@ -225,6 +256,7 @@ export async function upsertOpportunity(input: OpportunityInput, source: Operati
 
 export async function updateOpportunity(id: string, input: OpportunityInput, source: OperationSource = "ui") {
   const before = await prisma.opportunity.findUnique({ where: { id } });
+  assertOutcomeCapture(before, input);
   const opportunity = await prisma.opportunity.update({ where: { id }, data: clean(input) });
   if (before && input.status && before.status !== input.status) {
     await logActivity({ type: "status_change", summary: `تغيّرت الحالة: ${before.status} ← ${input.status}`, opportunityId: id, companyId: opportunity.companyId, source });
@@ -261,12 +293,25 @@ export async function listOpportunities(opts: {
   minScore?: number;
   query?: string;
   followupDue?: boolean;
+  /** Wave 4 cumulative stage key (metric layer) — reproduces card numbers. */
+  stage?: string;
+  /** Awaiting reply: sent outbound, no inbound yet (metric definition). */
+  awaiting?: boolean;
   orderBy?: "recent" | "score" | "value" | "priority";
   take?: number;
   skip?: number;
 }) {
   const where: Prisma.OpportunityWhereInput = {};
   if (opts.status) where.status = opts.status as any;
+  else if (opts.stage && STAGE_FILTERS[opts.stage]) {
+    where.status = { in: [...STAGE_FILTERS[opts.stage].statuses] } as any;
+  }
+  if (opts.awaiting) {
+    where.emails = {
+      some: { direction: "Outbound", status: { in: ["Queued", "Sent", "Delivered", "Opened", "Clicked"] } },
+      none: { direction: "Inbound" },
+    } as any;
+  }
   if (opts.priority) where.priority = opts.priority as any;
   if (opts.campaignId) where.campaignId = opts.campaignId;
   if (opts.companyId) where.companyId = opts.companyId;

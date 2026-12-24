@@ -3,27 +3,21 @@ import { Filter, Wallet, Scale, Trophy, Percent, XCircle, TrendingDown, ArrowLef
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard } from "@/components/stat-card";
 import { getFunnel, getStageAging, getLossBreakdown } from "@/lib/services/stats";
+import { MetricDictionary } from "@/components/metric-dictionary";
 
 const money = (n: number) => `${Math.round(n).toLocaleString("en")} ر.س`;
-const stageHref: Record<string, string> = {
-  discovered: "/targeting",
-  opportunities: "/opportunities",
-  qualified: "/opportunities?status=Qualified",
-  contacted: "/opportunities?status=Contacted",
-  replied: "/opportunities?status=Replied",
-  won: "/opportunities?status=Won",
-};
 
 export async function FunnelSection() {
   const [f, aging, loss] = await Promise.all([getFunnel(), getStageAging(), getLossBreakdown()]);
   const first = Math.max(1, f.stages[0].count);
   return (
     <div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        <StatCard label="قيمة الـ pipeline (مفتوحة)" value={money(f.pipelineValue)} icon={<Wallet className="size-4" />} tone="primary" />
-        <StatCard label="القيمة المرجّحة (تأهيل×قيمة)" value={money(f.weightedValue)} icon={<Scale className="size-4" />} hint="توقّع واقعي" />
-        <StatCard label="قيمة الصفقات المكسوبة" value={money(f.wonValue)} icon={<Trophy className="size-4" />} tone="success" />
-        <StatCard label="الفوز من كل الفرص" value={`${f.winRate}٪`} icon={<Percent className="size-4" />} hint="المقام: كل الفرص المسجلة" />
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6">
+        <StatCard label="قيمة الـ pipeline (مفتوحة، تقديرية)" value={money(f.pipelineValue)} icon={<Wallet className="size-4" />} tone="primary" href="/opportunities?stage=open" />
+        <StatCard label="القيمة المرجّحة (تأهيل×قيمة)" value={money(f.weightedValue)} icon={<Scale className="size-4" />} hint="مؤشر ترتيب، ليس توقع إيراد" href="/opportunities?stage=open" />
+        <StatCard label="قيمة الصفقات المكسوبة" value={money(f.wonValue)} icon={<Trophy className="size-4" />} tone="success" href="/opportunities?status=Won" />
+        <StatCard label="الفوز من كل الفرص" value={`${f.winRate}٪`} icon={<Percent className="size-4" />} hint="المقام: كل الفرص المسجلة" href="/opportunities?status=Won" />
+        <StatCard label="الفوز من المحسومة" value={`${f.winRateDecided}٪`} icon={<Percent className="size-4" />} hint="المقام: مكسوبة + خاسرة فقط" href="/opportunities?stage=decided" />
       </div>
 
       <Card className="overflow-hidden">
@@ -38,7 +32,7 @@ export async function FunnelSection() {
             {f.stages.map((s, i) => {
               const prev = i > 0 ? f.stages[i - 1].count : null;
               const conv = prev && prev > 0 ? Math.round((s.count / prev) * 100) : null;
-              const width = Math.max(22, Math.round((s.count / first) * 100));
+              const width = s.count === 0 ? 22 : Math.max(22, Math.round((s.count / first) * 100)); // min width is layout only; count is exact
               return (
                 <div key={s.key}>
                   {conv !== null ? (
@@ -47,7 +41,7 @@ export async function FunnelSection() {
                     </div>
                   ) : null}
                   <Link
-                    href={stageHref[s.key] ?? "#"}
+                    href={s.href}
                     className="group relative mx-auto flex h-16 items-center justify-between overflow-hidden rounded-2xl px-6 text-white shadow-card transition-all duration-300 hover:scale-[1.015] press"
                     style={{ width: `${width}%`, minWidth: "200px", background: `linear-gradient(135deg, hsl(214 54% ${34 - i * 3}%), hsl(${200 - i * 3} 48% ${38 - i * 3}%))` }}
                   >
@@ -72,7 +66,7 @@ export async function FunnelSection() {
             <span>عمر الفرص المفتوحة: متوسط <span className="font-bold text-foreground tabular-nums">{f.openAvgAgeDays}</span> يوم · الأقدم <span className="font-bold text-foreground tabular-nums">{f.openOldestDays}</span> يوم ({f.openCount} مفتوحة)</span>
           </div>
           <p className="mt-3 text-center text-[11px] leading-relaxed text-muted-foreground text-pretty">
-            المراحل تراكمية: كل مرحلة تشمل من بعدها. اضغط أي مرحلة لفتح قائمتها. القيمة المرجّحة = مجموع (القيمة التقديرية × درجة التأهيل) للفرص المفتوحة.
+            المراحل تراكمية: كل مرحلة تشمل من بعدها. اضغط أي مرحلة لفتح قائمتها بنفس العدد. القيمة المرجّحة = مجموع (القيمة التقديرية × درجة التأهيل) للفرص المفتوحة.
           </p>
         </CardContent>
       </Card>
@@ -142,6 +136,9 @@ export async function FunnelSection() {
           </CardContent>
         </Card>
       ) : null}
+      <div className="mt-6">
+        <MetricDictionary keys={["pipeline", "weighted", "qualifiedPlus", "winAll", "winDecided", "replyRate"]} />
+      </div>
     </div>
   );
 }

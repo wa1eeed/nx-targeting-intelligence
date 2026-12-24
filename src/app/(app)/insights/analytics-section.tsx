@@ -6,7 +6,7 @@ import { TrendChart } from "@/components/trend-chart";
 import { CampaignStatusBadge } from "@/lib/labels";
 import { getActivitySeries, getCampaignsPerformance } from "@/lib/services/stats";
 
-const k = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : `${Math.round(n)}`);
+const k = (n: number) => Math.round(n).toLocaleString("en"); // exact numbers, never rounded k
 
 export async function AnalyticsSection() {
   const [series, campaigns] = await Promise.all([getActivitySeries(30), getCampaignsPerformance()]);
@@ -92,12 +92,12 @@ export async function AnalyticsSection() {
                     <th className="text-right font-semibold px-4 py-3">الحملة</th>
                     <th className="text-center font-semibold px-3 py-3">شركات</th>
                     <th className="text-center font-semibold px-3 py-3">فرص</th>
-                    <th className="text-center font-semibold px-3 py-3">مؤهّلة</th>
-                    <th className="text-center font-semibold px-3 py-3">تواصل</th>
-                    <th className="text-center font-semibold px-3 py-3">ردّ</th>
+                    <th className="text-center font-semibold px-3 py-3">مؤهّلة فأعلى</th>
+                    <th className="text-center font-semibold px-3 py-3">تواصل فأعلى</th>
+                    <th className="text-center font-semibold px-3 py-3">ردّ فأعلى</th>
                     <th className="text-center font-semibold px-3 py-3">مكسوبة</th>
-                    <th className="text-center font-semibold px-3 py-3">نسبة الرد</th>
-                    <th className="text-left font-semibold px-4 py-3">pipeline</th>
+                    <th className="text-center font-semibold px-3 py-3">نسبة الرد (من التواصل)</th>
+                    <th className="text-left font-semibold px-4 py-3">pipeline مفتوح تقديري</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">

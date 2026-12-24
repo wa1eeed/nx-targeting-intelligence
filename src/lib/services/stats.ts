@@ -1,4 +1,8 @@
 import { prisma } from "@/lib/prisma";
+import {
+  ACTIVE_STATUSES, QUALIFIED_ACTIVE_STATUSES, OPEN_STATUSES, LOSS_REASONS,
+  funnelCounts, winRateAll, winRateDecided, pctOf, taskQueueHealth,
+} from "@/lib/metrics";
 
 function startOfToday() {
   const d = new Date();
@@ -33,14 +37,14 @@ export async function getDashboardStats() {
     followupsDue,
   ] = await Promise.all([
     prisma.company.count(),
-    prisma.opportunity.count({ where: { status: { in: ["Qualified", "Contacted", "Replied", "Meeting", "Quote"] } } }),
+    prisma.opportunity.count({ where: { status: { in: [...QUALIFIED_ACTIVE_STATUSES] as any } } }),
     prisma.company.count({ where: { discoveredAt: { gte: today } } }),
     prisma.campaign.count({ where: { status: "Active" } }),
     prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] } } }),
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Sent", "Delivered", "Opened", "Clicked"] } } }),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Queued", "Sent", "Delivered", "Opened", "Clicked"] } } }), // = sent lane
     prisma.emailMessage.count({ where: { direction: "Inbound" } }),
     prisma.task.count({ where: { status: "Pending" } }),
-    prisma.opportunity.count({ where: { followupAt: { lte: new Date() }, status: { notIn: ["Won", "Lost"] } } }),
+    prisma.opportunity.count({ where: { followupAt: { lte: new Date() }, status: { in: [...ACTIVE_STATUSES] as any } } }),
   ]);
 
   return {
@@ -126,14 +130,9 @@ export async function getFunnel() {
     }),
   ]);
 
-  const has = (arr: string[]) => opps.filter((o) => arr.includes(o.status)).length;
-  const qualified = has(["Qualified", "Contacted", "Replied", "Meeting", "Quote", "Won"]);
-  const contacted = has(["Contacted", "Replied", "Meeting", "Quote", "Won"]);
-  const replied = has(["Replied", "Meeting", "Quote", "Won"]);
-  const meeting = has(["Meeting", "Quote", "Won"]);
-  const quote = has(["Quote", "Won"]);
-  const won = has(["Won"]);
-  const lost = has(["Lost"]);
+  const stages = funnelCounts(opps.map((o: any) => o.status));
+  const won = stages[stages.length - 1].count;
+  const lost = opps.filter((o) => o.status === "Lost").length;
 
   const open = opps.filter((o) => !["Won", "Lost"].includes(o.status));
   const sumVal = (list: typeof opps) => list.reduce((s, o) => s + (o.estimatedValue ?? 0), 0);
@@ -144,17 +143,7 @@ export async function getFunnel() {
     .filter((o) => o.status === "Won")
     .reduce((s, o) => s + (o.dealValue != null ? o.dealValue / 100 : o.estimatedValue ?? 0), 0);
 
-  // The funnel runs on opportunities (same unit, monotonically narrowing).
-  // Companies is top-of-funnel context, not a funnel bar.
-  const stages = [
-    { key: "opportunities", label: "فرص مسجّلة", count: opps.length },
-    { key: "qualified", label: "مؤهّلة فأعلى", count: qualified },
-    { key: "contacted", label: "تم التواصل", count: contacted },
-    { key: "replied", label: "ردّ وارد", count: replied },
-    { key: "meeting", label: "اجتماع", count: meeting },
-    { key: "quote", label: "عرض سعر", count: quote },
-    { key: "won", label: "مكسوبة", count: won },
-  ];
+  // Stages come from the Wave 4 metric layer (cumulative, href reproduces count).
 
   // Conversion per transition + the weakest step (bottleneck).
   const conversions = stages.slice(1).map((s, i) => {
@@ -183,8 +172,8 @@ export async function getFunnel() {
     wonValue,
     // Denominator: ALL opportunities (label in UI). winRateDecided is the
     // revenue definition: won / (won+lost). Never mix the two labels.
-    winRate: opps.length ? Math.round((won / opps.length) * 100) : 0,
-    winRateDecided: won + lost > 0 ? Math.round((won / (won + lost)) * 100) : 0,
+    winRate: winRateAll(won, opps.length),
+    winRateDecided: winRateDecided(won, lost),
     openCount: open.length,
     openAvgAgeDays,
     openOldestDays,
@@ -210,7 +199,14 @@ export async function getSchedule() {
   ]);
   const due = followups.filter((o) => o.followupAt && new Date(o.followupAt) <= now);
   const upcoming = followups.filter((o) => o.followupAt && new Date(o.followupAt) > now);
-  return { due, upcoming, recentSent };
+  // True totals — the lists above are capped (50 follow-ups / 30 sent), the
+  // KPI numbers must not be capped lengths.
+  const [dueTotal, upcomingTotal, sentTotal] = await Promise.all([
+    prisma.opportunity.count({ where: { followupAt: { lte: now }, status: { in: [...ACTIVE_STATUSES] as any } } }),
+    prisma.opportunity.count({ where: { followupAt: { gt: now }, status: { in: [...ACTIVE_STATUSES] as any } } }),
+    prisma.emailMessage.count({ where: { direction: "Outbound", sentAt: { not: null } } }),
+  ]);
+  return { due, upcoming, recentSent, dueTotal, upcomingTotal, sentTotal };
 }
 
 /** Per-campaign performance for the analytics comparison. */
@@ -225,8 +221,9 @@ export async function getCampaignsPerformance() {
   return campaigns.map((c) => {
     const opps = c.opportunities;
     const has = (arr: string[]) => opps.filter((o) => arr.includes(o.status)).length;
-    const contacted = has(["Contacted", "Replied", "Meeting", "Quote", "Won"]);
-    const replied = has(["Replied", "Meeting", "Quote", "Won"]);
+    const fc = funnelCounts(opps.map((o: any) => o.status));
+    const contacted = fc[2].count;
+    const replied = fc[3].count;
     const won = has(["Won"]);
     const open = opps.filter((o) => !["Won", "Lost"].includes(o.status));
     const pipeline = open.reduce((s, o) => s + (o.estimatedValue ?? 0), 0);
@@ -241,12 +238,12 @@ export async function getCampaignsPerformance() {
       status: c.status,
       companies: companyIds.size,
       opportunities: opps.length,
-      qualified: has(["Qualified", "Contacted", "Replied", "Meeting", "Quote", "Won"]),
+      qualified: fc[1].count,
       contacted,
       replied,
       won,
-      replyRate: contacted ? Math.round((replied / contacted) * 100) : 0,
-      winRate: opps.length ? Math.round((won / opps.length) * 100) : 0,
+      replyRate: pctOf(replied, contacted),
+      winRate: winRateAll(won, opps.length),
       pipeline,
     };
   });
@@ -357,7 +354,7 @@ export async function getRevenue() {
   const annualRevenue = oneTime + arr + yearly;
   const wonCount = won.length;
   const avgDeal = wonCount ? Math.round(won.reduce((s, o) => s + annualized(o), 0) / wonCount) : 0;
-  const winRate = wonCount + lostCount > 0 ? Math.round((wonCount / (wonCount + lostCount)) * 100) : 0;
+  const winRate = winRateDecided(wonCount, lostCount);
 
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -391,7 +388,7 @@ export async function getLossBreakdown() {
     where: { status: "Lost" },
     select: { outcomeReason: true },
   });
-  const KNOWN = ["السعر مرتفع", "التوقيت غير مناسب", "اختاروا منافساً", "لا حاجة حالياً", "لا ردّ / تجاهل", "تعذّر الوصول", "أخرى"];
+  const KNOWN: readonly string[] = LOSS_REASONS;
   const map = new Map<string, number>();
   for (const o of lost) {
     const raw = (o.outcomeReason ?? "").trim();
@@ -437,4 +434,52 @@ export async function getRevenueByMonth(months = 6) {
   }
   const max = Math.max(1, ...buckets.map((b) => b.value));
   return { buckets, max };
+}
+
+/** Wave 4 true card counts for the opportunities list — computed over ALL
+ *  opportunities (not the loaded page), each matching its card link filter. */
+export async function getOpportunityCardCounts() {
+  const [awaiting, followupDue, openAgg] = await Promise.all([
+    prisma.opportunity.count({
+      where: {
+        emails: {
+          some: { direction: "Outbound", status: { in: ["Queued", "Sent", "Delivered", "Opened", "Clicked"] } },
+          none: { direction: "Inbound" },
+        },
+      },
+    }),
+    prisma.opportunity.count({
+      where: { followupAt: { lte: new Date() }, status: { in: [...ACTIVE_STATUSES] as any } },
+    }),
+    prisma.opportunity.aggregate({
+      where: { status: { in: [...OPEN_STATUSES] as any } },
+      _sum: { estimatedValue: true },
+      _count: { _all: true },
+    }),
+  ]);
+  return { awaiting, followupDue, pipelineOpen: openAgg._sum.estimatedValue ?? 0, openCount: openAgg._count._all };
+}
+
+/** Wave 4 task queue: true counts per status + health (oldest pending, stuck). */
+export async function getTaskQueueHealth() {
+  const [grouped, pendingOldest, stuck] = await Promise.all([
+    prisma.task.groupBy({ by: ["status"], _count: { _all: true } }),
+    prisma.task.findFirst({ where: { status: "Pending" }, orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
+    prisma.task.count({ where: { status: "Running", claimExpiresAt: { lt: new Date() } } }),
+  ]);
+  const counts: Record<string, number> = { Pending: 0, Running: 0, Completed: 0, Failed: 0, Cancelled: 0 };
+  for (const g of grouped) counts[g.status] = g._count._all;
+  const health = taskQueueHealth(
+    [
+      ...(pendingOldest ? [{ status: "Pending", createdAt: pendingOldest.createdAt }] : []),
+      ...Array.from({ length: stuck }, () => ({ status: "Running", createdAt: new Date(), claimExpiresAt: new Date(0) })),
+    ],
+    new Date(),
+  );
+  return {
+    counts,
+    total: Object.values(counts).reduce((a, b) => a + b, 0),
+    oldestPendingAgeHours: health.oldestPendingAgeHours,
+    stuck,
+  };
 }

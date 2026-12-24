@@ -10,6 +10,9 @@ import { Timestamp } from "@/components/ui/timestamp";
 import { formatMoney } from "@/lib/utils";
 import { listOpportunities } from "@/lib/services/opportunities";
 import { Pagination, parsePage } from "@/components/ui/pagination";
+import { OPPORTUNITY_STATUSES, OPPORTUNITY_STATUS_LABEL, STAGE_FILTERS, sliceLabel } from "@/lib/metrics";
+import { getOpportunityCardCounts } from "@/lib/services/stats";
+import { MetricDictionary } from "@/components/metric-dictionary";
 
 const PAGE_SIZE = 50;
 import { listCampaigns } from "@/lib/services/campaigns";
@@ -31,13 +34,15 @@ const priorityAccent: Record<string, string> = {
 export default async function OpportunitiesPage({
   searchParams,
 }: {
-  searchParams: { q?: string; status?: string; priority?: string; campaignId?: string; companyId?: string; followupDue?: string; sort?: string; page?: string };
+  searchParams: { q?: string; status?: string; priority?: string; campaignId?: string; companyId?: string; followupDue?: string; stage?: string; awaiting?: string; sort?: string; page?: string };
 }) {
   const page = parsePage(searchParams.page);
-  const [{ items, total }, campaigns, company, briefingBounds] = await Promise.all([
+  const [{ items, total }, campaigns, company, briefingBounds, cardCounts] = await Promise.all([
     listOpportunities({
       query: searchParams.q,
       status: searchParams.status,
+      stage: searchParams.stage,
+      awaiting: searchParams.awaiting === "1",
       priority: searchParams.priority,
       campaignId: searchParams.campaignId,
       companyId: searchParams.companyId,
@@ -49,6 +54,7 @@ export default async function OpportunitiesPage({
     listCampaigns(),
     searchParams.companyId ? getCompany(searchParams.companyId) : Promise.resolve(null),
     getBriefingBounds(),
+    getOpportunityCardCounts(),
   ]);
 
   // Derived summary from the loaded rows.
@@ -57,9 +63,11 @@ export default async function OpportunitiesPage({
     const rec = followupRecommendation({ status: o.status, followupAt: o.followupAt, daysSince: timing.daysSince, awaitingReply: timing.awaitingReply });
     return { o, timing, rec };
   });
-  const awaiting = rows.filter((r) => r.timing.awaitingReply).length;
-  const dueCount = rows.filter((r) => r.rec?.tone === "due" || r.rec?.tone === "cold").length;
-  const pipelineValue = items.reduce((s, o) => s + (o.estimatedValue || 0), 0);
+  // True counts over ALL opportunities (Wave 4) — never page-row lengths.
+  const awaiting = cardCounts.awaiting;
+  const dueCount = cardCounts.followupDue;
+  const pipelineValue = cardCounts.pipelineOpen;
+  const stageLabel = searchParams.stage ? STAGE_FILTERS[searchParams.stage]?.label : null;
 
   return (
     <div className="animate-in">
@@ -83,19 +91,26 @@ export default async function OpportunitiesPage({
           <div className="text-2xl font-extrabold tabular-nums">{total}</div>
           <div className="text-[11px] text-muted-foreground mt-0.5">إجمالي الفرص</div>
         </div>
-        <Link href="/opportunities?status=Contacted" className="rounded-2xl border border-border/70 bg-card p-3.5 card-elev card-hover press">
+        <Link href="/opportunities?awaiting=1" className="rounded-2xl border border-border/70 bg-card p-3.5 card-elev card-hover press" title="أُرسل لها بريد ولم يصل رد وارد">
           <div className="text-2xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">{awaiting}</div>
-          <div className="text-[11px] text-muted-foreground mt-0.5 inline-flex items-center gap-1"><Clock className="size-3" />بانتظار الرد</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5 inline-flex items-center gap-1"><Clock className="size-3" />بانتظار الرد (كل الفرص)</div>
         </Link>
         <Link href="/opportunities?followupDue=1" className="rounded-2xl border border-border/70 bg-card p-3.5 card-elev card-hover press">
           <div className="text-2xl font-extrabold tabular-nums text-primary">{dueCount}</div>
-          <div className="text-[11px] text-muted-foreground mt-0.5 inline-flex items-center gap-1"><CalendarClock className="size-3" />تحتاج متابعة</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5 inline-flex items-center gap-1"><CalendarClock className="size-3" />متابعات مستحقة (كل الفرص)</div>
         </Link>
-        <div className="rounded-2xl border border-border/70 bg-card p-3.5 card-elev">
-          <div className="text-2xl font-extrabold tabular-nums">{Math.round(pipelineValue / 1000)}<span className="text-sm font-bold text-muted-foreground">k ر.س</span></div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">قيمة المعروضة</div>
-        </div>
+        <Link href="/opportunities?stage=open" className="rounded-2xl border border-border/70 bg-card p-3.5 card-elev card-hover press" title="مجموع القيم التقديرية للفرص غير المحسومة">
+          <div className="text-2xl font-extrabold tabular-nums">{Math.round(pipelineValue).toLocaleString("en")}<span className="text-sm font-bold text-muted-foreground"> ر.س</span></div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">pipeline مفتوح تقديري ({cardCounts.openCount} فرصة)</div>
+        </Link>
       </div>
+
+      {stageLabel || searchParams.awaiting === "1" ? (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/5 px-4 py-2.5 text-sm">
+          <span>فلتر نشط: <b>{searchParams.awaiting === "1" ? "بانتظار الرد" : stageLabel}</b> — {total} فرصة{sliceLabel(items.length, total) ? ` (${sliceLabel(items.length, total)} في هذه الصفحة)` : ""}</span>
+          <Link href="/opportunities" className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-primary hover:underline">مسح الفلتر<X className="size-3.5" /></Link>
+        </div>
+      ) : null}
 
       {company ? (
         <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/5 px-4 py-2.5">
@@ -118,41 +133,38 @@ export default async function OpportunitiesPage({
           <form method="get" className="flex flex-wrap items-end gap-2">
             {searchParams.companyId ? <input type="hidden" name="companyId" value={searchParams.companyId} /> : null}
             <div className="relative flex-1 min-w-[200px]">
+              <label htmlFor="opp-q" className="mb-1 block text-xs font-semibold">بحث</label>
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-              <Input name="q" defaultValue={searchParams.q} placeholder="ابحث بالاحتياج أو اسم الشركة" className="pr-9" />
+              <Input id="opp-q" name="q" defaultValue={searchParams.q} placeholder="ابحث بالاحتياج أو اسم الشركة" className="min-h-11 pr-9" />
             </div>
-            <Select name="status" defaultValue={searchParams.status ?? ""} className="w-auto">
-              <option value="">كل الحالات</option>
-              <option value="New">جديدة</option>
-              <option value="Qualified">مؤهلة</option>
-              <option value="Contacted">تم التواصل</option>
-              <option value="Replied">ردّ وارد</option>
-              <option value="Meeting">اجتماع</option>
-              <option value="Quote">عرض سعر</option>
-              <option value="Won">مكسوبة</option>
-              <option value="Lost">خاسرة</option>
-              <option value="OnHold">معلقة</option>
-            </Select>
-            <Select name="priority" defaultValue={searchParams.priority ?? ""} className="w-auto">
+            <label className="block">
+              <span className="mb-1 block text-xs font-semibold">الحالة</span>
+              <Select name="status" defaultValue={searchParams.status ?? ""} className="min-h-11 w-auto">
+                <option value="">كل الحالات</option>
+                {OPPORTUNITY_STATUSES.map((v) => <option key={v} value={v}>{OPPORTUNITY_STATUS_LABEL[v]}</option>)}
+              </Select>
+            </label>
+            <label className="block"><span className="mb-1 block text-xs font-semibold">الأولوية</span><Select name="priority" defaultValue={searchParams.priority ?? ""} className="w-auto">
               <option value="">كل الأولويات</option>
               <option value="Urgent">عاجلة</option>
               <option value="High">عالية</option>
               <option value="Medium">متوسطة</option>
               <option value="Low">منخفضة</option>
-            </Select>
-            <Select name="campaignId" defaultValue={searchParams.campaignId ?? ""} className="w-auto">
+            </Select></label>
+            <label className="block"><span className="mb-1 block text-xs font-semibold">الحملة</span><Select name="campaignId" defaultValue={searchParams.campaignId ?? ""} className="w-auto">
               <option value="">كل الحملات</option>
               {campaigns.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
-            </Select>
-            <Select name="sort" defaultValue={searchParams.sort ?? "priority"} className="w-auto">
+            </Select></label>
+            <label className="block"><span className="mb-1 block text-xs font-semibold">الترتيب</span><Select name="sort" defaultValue={searchParams.sort ?? "priority"} className="w-auto">
               <option value="priority">الأولوية</option>
               <option value="score">الأعلى تأهيلاً</option>
               <option value="value">الأعلى قيمة</option>
               <option value="recent">الأحدث</option>
-            </Select>
-            <Button type="submit" variant="secondary">تطبيق</Button>
+            </Select></label>
+            <Button type="submit" variant="secondary" className="min-h-11">تطبيق</Button>
+            <Button asChild variant="ghost" className="min-h-11"><Link href="/opportunities">مسح كل الفلاتر</Link></Button>
           </form>
         </CardContent>
       </Card>
@@ -237,12 +249,16 @@ export default async function OpportunitiesPage({
         </Card>
       )}
 
+      <div className="mt-5">
+        <MetricDictionary keys={["awaitingReply", "followupDue", "pipeline", "qualifiedActive", "winAll", "winDecided"]} />
+      </div>
+
       <Pagination
         total={total}
         page={page}
         pageSize={PAGE_SIZE}
         basePath="/opportunities"
-        params={{ q: searchParams.q, status: searchParams.status, priority: searchParams.priority, campaignId: searchParams.campaignId, companyId: searchParams.companyId, followupDue: searchParams.followupDue, sort: searchParams.sort }}
+        params={{ q: searchParams.q, status: searchParams.status, priority: searchParams.priority, campaignId: searchParams.campaignId, companyId: searchParams.companyId, followupDue: searchParams.followupDue, stage: searchParams.stage, awaiting: searchParams.awaiting, sort: searchParams.sort }}
       />
     </div>
   );

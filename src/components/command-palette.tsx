@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   Search, LayoutDashboard, Crosshair, Target, Megaphone, Mail, CalendarClock,
-  BarChart3, ListChecks, Settings, Building2, CornerDownLeft, Loader2, Share2, Inbox,
+  BarChart3, ListChecks, Settings, Building2, CornerDownLeft, Loader2, Share2, Inbox, FileText, AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +24,7 @@ const NAV: Item[] = [
   { id: "n-settings", title: "الإعدادات والمعرفة", href: "/settings", group: "التنقّل", icon: Settings },
 ];
 
-const GROUP_ICON: Record<string, any> = { الشركات: Building2, الفرص: Target, الحملات: Megaphone, المراسلات: Mail };
+const GROUP_ICON: Record<string, any> = { الشركات: Building2, الفرص: Target, الحملات: Megaphone, المراسلات: Mail, "صفحات الهبوط": FileText, السوشيال: Share2, المهام: ListChecks, الإعدادات: Settings };
 
 export function CommandPalette() {
   const router = useRouter();
@@ -32,6 +32,7 @@ export function CommandPalette() {
   const [q, setQ] = useState("");
   const [remote, setRemote] = useState<Item[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -65,20 +66,26 @@ export function CommandPalette() {
   // Debounced remote search
   useEffect(() => {
     const query = q.trim();
-    if (query.length < 2) { setRemote([]); setLoading(false); return; }
+    if (query.length < 2) { setRemote([]); setLoading(false); setFailed(false); return; }
     setLoading(true);
     const t = setTimeout(async () => {
       try {
         const res = await fetch(`/api/command-search?q=${encodeURIComponent(query)}`);
-        const d = await res.json();
+        const d = await res.json().catch(() => null);
+        if (!res.ok || !d?.ok) { setRemote([]); setFailed(true); return; }
+        setFailed(false);
         const items: Item[] = [
           ...(d.companies || []).map((x: any) => ({ ...x, group: "الشركات", icon: Building2 })),
           ...(d.opportunities || []).map((x: any) => ({ ...x, group: "الفرص", icon: Target })),
           ...(d.campaigns || []).map((x: any) => ({ ...x, group: "الحملات", icon: Megaphone })),
           ...(d.messages || []).map((x: any) => ({ ...x, group: "المراسلات", icon: Mail })),
+          ...(d.landingPages || []).map((x: any) => ({ ...x, group: "صفحات الهبوط", icon: FileText })),
+          ...(d.socialPosts || []).map((x: any) => ({ ...x, group: "السوشيال", icon: Share2 })),
+          ...(d.tasks || []).map((x: any) => ({ ...x, group: "المهام", icon: ListChecks })),
+          ...(d.settings || []).map((x: any) => ({ ...x, group: "الإعدادات", icon: Settings })),
         ];
         setRemote(items);
-      } catch { setRemote([]); } finally { setLoading(false); }
+      } catch { setRemote([]); setFailed(true); } finally { setLoading(false); }
     }, 180);
     return () => clearTimeout(t);
   }, [q]);
@@ -104,7 +111,7 @@ export function CommandPalette() {
 
   // Group for rendering, tracking flat index for highlight
   let flatIdx = -1;
-  const groups = ["التنقّل", "الشركات", "الفرص", "الحملات", "المراسلات"];
+  const groups = ["التنقّل", "الشركات", "الفرص", "الحملات", "المراسلات", "صفحات الهبوط", "السوشيال", "المهام", "الإعدادات"];
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -121,16 +128,20 @@ export function CommandPalette() {
               ref={inputRef}
               value={q}
               onChange={(e) => { setQ(e.target.value); setActive(0); }}
-              placeholder="ابحث بالاسم أو البريد أو الجوال — شركة، فرصة، حملة، مراسلة…"
+              placeholder="ابحث بالاسم أو البريد أو الجوال — شركة، فرصة، حملة، هبوط، سوشيال، مهمة، إعدادات…"
               className="h-14 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/70"
             />
             <kbd className="hidden sm:inline-flex items-center rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground shrink-0">ESC</kbd>
           </div>
 
           <div className="max-h-[56vh] overflow-y-auto p-2">
-            {items.length === 0 ? (
+            {failed && q.trim().length >= 2 ? (
+              <div role="alert" className="flex items-center justify-center gap-2 py-10 text-center text-sm font-semibold text-destructive">
+                <AlertTriangle className="size-4" />تعذّر البحث الآن — هذا فشل، ليس «لا نتائج». جرّب مجدداً.
+              </div>
+            ) : items.length === 0 ? (
               <div className="py-10 text-center text-sm text-muted-foreground">
-                {q.trim().length >= 2 ? "لا نتائج مطابقة." : "اكتب حرفين على الأقل للبحث."}
+                {q.trim().length >= 2 ? "لا نتائج مطابقة في نطاق البحث." : "اكتب حرفين على الأقل للبحث."}
               </div>
             ) : (
               groups.map((g) => {
@@ -179,7 +190,13 @@ export function CommandPalette() {
               <span className="inline-flex items-center gap-1"><kbd className="rounded border border-border bg-card px-1 font-mono">↑↓</kbd> تنقّل</span>
               <span className="inline-flex items-center gap-1"><kbd className="rounded border border-border bg-card px-1 font-mono">↵</kbd> فتح</span>
             </span>
-            <span className="inline-flex items-center gap-1"><kbd className="rounded border border-border bg-card px-1 font-mono">⌘K</kbd> للفتح</span>
+            <button
+              type="button"
+              className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary hover:underline"
+              onClick={() => { setOpen(false); router.push(q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : "/search"); }}
+            >
+              كل النتائج في صفحة البحث
+            </button>
           </div>
         </Dialog.Content>
       </Dialog.Portal>
