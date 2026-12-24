@@ -13,6 +13,8 @@ export type ScheduledSend = {
   stepId: string;
   dueAt: Date;
   overdue: boolean;
+  held: boolean;
+  heldReason: string | null;
   subject: string;
   body: string;
   stepName: string;
@@ -66,7 +68,7 @@ type OppForSend = {
     outreachStoppedReason?: string | null;
     outreachStoppedBy?: string | null;
   } | null;
-  campaign: { name?: string | null; defaultMedia?: unknown; defaultAttachments?: unknown; journey?: unknown } | null;
+  campaign: { name?: string | null; status?: string | null; sendingPaused?: boolean | null; defaultMedia?: unknown; defaultAttachments?: unknown; journey?: unknown } | null;
 };
 
 function companyEmail(c: OppForSend["company"]): string {
@@ -95,6 +97,9 @@ function resolveScheduledSend(
     stepId: a.stepId,
     dueAt: a.dueAt,
     overdue: new Date(a.dueAt).getTime() < now,
+    held: !!(opp?.campaign && ((opp.campaign as any).sendingPaused || ["Paused", "Archived", "Draft"].includes((opp.campaign as any).status ?? ""))),
+    heldReason: opp?.campaign && ((opp.campaign as any).sendingPaused || ["Paused", "Archived", "Draft"].includes((opp.campaign as any).status ?? ""))
+      ? "محتجزة بسبب إيقاف الحملة" : null,
     subject,
     body: step?.body?.trim() || "",
     stepName: step?.name || "",

@@ -4,6 +4,28 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-24 — Journey sequencing, holds, stop/resume rescheduling
+
+### Fixed
+- **Step sequencing**: closing (`no_reply`) steps are due only after a prior
+  step was sent + delay from its `sentAt`; 48h cooldown between sends to the
+  same company enforced in eligibility.
+- **Held closing drafts** (`closing_held` + `holdUntil`, backfilled);
+  bulk send excludes held, never auto-approves held/closing, one message
+  per company per batch.
+- **Reply/bounce/complaint/unsubscribe** hold pending drafts/approved and
+  stop the journey (unsubscribe included).
+- **Send window enforced** in Asia/Riyadh; daily caps from Riyadh midnight.
+- **Stopped campaign** scheduled actions show «محتجزة بسبب إيقاف الحملة»
+  (no countdown/run-now); resume reschedules from the resume moment with
+  daily cap + window distribution, >7d overdue to human review; cron capped
+  at 20/minute.
+- **Delivery status rank** never downgrades; `openedAt/clickedAt/bouncedAt`
+  recorded. Approval checks held/invalid/suppressed; Failed retry path.
+- Migration `20261224170000_journey_sequencing_holds`; rules documented in
+  `docs/JOURNEY-SENDING-RULES.md` (incl. current live state; resume preview
+  screen and Prisma-level unique deferred, documented as deferred).
+
 ## 2026-12-24 — Campaign gates (send / stop / resume) + expert review
 
 ### Fixed

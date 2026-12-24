@@ -91,12 +91,18 @@ export function ScheduledSends({
                 </div>
               ) : null}
               <div className="mt-2 max-w-[22rem]">
-                <CountdownBlock
-                  dueAt={s.dueAt}
-                  seqLabel={s.seqLabel}
-                  paused={!!s.stop}
-                  overdueReason={s.overdue ? "تجاوزت الموعد المحدّد" : null}
-                />
+                {s.held ? (
+                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12px] font-semibold text-amber-700 dark:text-amber-400">
+                    محتجزة بسبب إيقاف الحملة — لا عدّاد ولا إرسال حتى الاستئناف وإعادة الجدولة
+                  </div>
+                ) : (
+                  <CountdownBlock
+                    dueAt={s.dueAt}
+                    seqLabel={s.seqLabel}
+                    paused={!!s.stop}
+                    overdueReason={s.overdue ? "تجاوزت الموعد المحدّد" : null}
+                  />
+                )}
               </div>
 
               {/* What already went to this customer */}
@@ -129,7 +135,7 @@ export function ScheduledSends({
                 language={s.language}
                 attachments={s.attachments}
               />
-              {runNow ? (
+              {runNow && !s.held ? (
                 <form action={startJourneyStepAction}>
                   <input type="hidden" name="opportunityId" value={s.opportunityId} />
                   <input type="hidden" name="stepId" value={s.stepId} />
