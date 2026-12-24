@@ -396,6 +396,41 @@ export async function releaseEmailHold(id: string, by: string) {
   return updated;
 }
 
+/** Reject a pending draft from the queue (owner decision): deletes the
+ *  Draft/Approved message with an audit entry. Sent/failed history is never
+ *  deletable through this path. */
+export async function rejectEmailDraft(id: string, by: string) {
+  const email = await prisma.emailMessage.findUnique({ where: { id } });
+  if (!email) throw new Error("email not found");
+  if (!["Draft", "Approved"].includes(email.status)) throw new Error("only pending drafts can be rejected");
+  await prisma.emailMessage.delete({ where: { id } });
+  await logOperation({
+    tool: "email.reject_draft", source: "ui",
+    summary: `رفض مسودة إلى ${email.toEmail} (${email.subject}) بواسطة ${by}`,
+    detail: { emailId: id, toEmail: email.toEmail, subject: email.subject, by },
+  }).catch(() => {});
+  return { ok: true as const };
+}
+
+/** Defer a pending draft: held until now+days, back to unapproved Draft.
+ *  Releasable early from the held lane. Never sends anything. */
+export async function deferEmailDraft(id: string, by: string, days = 3) {
+  const email = await prisma.emailMessage.findUnique({ where: { id } });
+  if (!email) throw new Error("email not found");
+  if (!["Draft", "Approved"].includes(email.status)) throw new Error("only pending drafts can be deferred");
+  const holdUntil = new Date(Date.now() + Math.max(1, days) * 86400000);
+  const updated = await prisma.emailMessage.update({
+    where: { id },
+    data: { status: "Draft", approvedAt: null, approvedBy: null, sendHoldReason: "deferred_by_owner", holdUntil } as any,
+  });
+  await logOperation({
+    tool: "email.defer_draft", source: "ui",
+    summary: `تأجيل مسودة إلى ${email.toEmail} حتى ${holdUntil.toISOString()} بواسطة ${by}`,
+    detail: { emailId: id, holdUntil: holdUntil.toISOString(), by },
+  }).catch(() => {});
+  return updated;
+}
+
 /**
  * Send an approved email. Enforces: must be Approved, must pass eligibility,
  * idempotency key prevents duplicate sends. MCP can never bypass these checks.

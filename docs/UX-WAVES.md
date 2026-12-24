@@ -6,8 +6,8 @@ never as done.
 
 | Wave | Scope | Status |
 |---|---|---|
-| 0 | Truth fixes | **Done in this PR** (see below) |
-| 1 | Messages-queue decision-lane pilot: lanes, compact rows, editor/reject/defer, failed filter, hold precedence, bulk preview, light default, real logo, 44px primitives for queue/sidebar/topbar/login | Next PR; owner visual verdict required before generalizing (Wave 7) |
+| 0 | Truth fixes | **Done — PR #5, merge `4b34c1d`** |
+| 1 | Messages-queue decision-lane pilot | **Done in this PR — owner visual verdict pending** (required before Wave 7 generalization) |
 | 2 | «وش يصير الآن؟» live status panel + scheduling settings/inheritance | Deferred |
 | 3 | Unified queue (timed/approved/failed), one scheduled home, URL tabs | Deferred |
 | 4 | Platform-wide metric/status truth layer, recoverable task failures, unified search | Deferred |
@@ -43,3 +43,28 @@ never as done.
 - JourneyAction `held` (>7d overdue) decision list UI — Wave 1/3 queue work.
 - Resume preview screen before confirming (Wave 3).
 - Full metric dictionary / every card link reproducing its number (Wave 4).
+
+## Wave 1 — done (pilot, awaiting owner visual verdict)
+- Decision lanes in the messages queue (تنتظر اعتمادك / جاهزة للإرسال /
+  محجوبة—قرارك / غير مولّدة / فاشلة-مرتدة / مُرسلة) with counts from the
+  same query as the rows; lane in the URL; legacy `?status=` links map
+  truthfully. Hold precedence: held is never «جاهزة».
+- Compact rows with a body snippet; editor, reject (confirm, audit),
+  defer-3-days, and hold-release all in the queue row. Approve/send
+  buttons only appear when the engine would accept them; blocked states
+  show the Arabic reason. Failed lane has retry.
+- Bulk send now previews first: included companies (≤20) and excluded
+  counts with Arabic reasons, replacing the blind `confirm()`.
+- Light theme is the default (dark remains a toggle, resolvedTheme-fixed);
+  real NX logo file (`public/nx-logo.png`, copied as-is, never redrawn) in
+  sidebar/topbar/mobile nav/login/404/unsubscribe + favicon; invented
+  Radar brand mark and `icon.svg` removed.
+- 44px primitives (Button/Input/Select) and 44px targets/labelled fields
+  across queue, sidebar (now sticky), topbar, and login; muted text
+  darkened for AA on light surfaces.
+
+## Wave 1 — deferred (explicitly not done)
+- Owner visual verdict on the pilot — pending; Wave 7 generalization
+  (remaining surfaces' 44px/AA/labels/tabs/loading-error/mobile) waits for it.
+- Scheduled-sends home unification and threads merge/delete (Wave 3).
+- JourneyAction held decision list (Wave 3 unified queue).

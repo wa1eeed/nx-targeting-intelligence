@@ -11,7 +11,6 @@ import {
   Share2,
   ListChecks,
   Settings,
-  Radar,
   CalendarClock,
   BarChart3,
   RotateCcw,
@@ -19,6 +18,7 @@ import {
   Globe,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NxLogo } from "@/components/nx-logo";
 
 const primaryNav = [
   { href: "/", label: "مركز القيادة", icon: LayoutDashboard },
@@ -41,19 +41,17 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
   const pathname = usePathname();
   const Badge = ({ href }: { href: string }) =>
     badges[href] ? (
-      <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-white tabular-nums">
+      <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-white tabular-nums">
         {badges[href] > 99 ? "99+" : badges[href]}
       </span>
     ) : null;
   return (
-    <aside className="hidden md:flex w-64 shrink-0 flex-col border-l border-border/70 glass">
+    <aside className="hidden md:flex w-64 shrink-0 flex-col border-l border-border/70 glass sticky top-0 h-screen">
       <div className="flex items-center gap-2.5 px-5 h-16 border-b border-border/70">
-        <div className="flex size-9 items-center justify-center rounded-xl grad-bg text-white shadow-card ring-1 ring-white/10">
-          <Radar className="size-5" />
-        </div>
+        <NxLogo className="h-10 w-auto" />
         <div className="leading-tight">
           <div className="text-sm font-extrabold tracking-tight">NX Targeting</div>
-          <div className="text-[11px] grad-text font-bold">Intelligence</div>
+          <div className="text-[11px] text-primary font-bold">Intelligence</div>
         </div>
       </div>
       <nav className="flex-1 p-3 space-y-1">
@@ -65,7 +63,7 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
               key={item.href}
               href={item.href}
               className={cn(
-                "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
+                "group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
                 active
                   ? "bg-primary/10 text-primary font-semibold"
                   : "text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -80,7 +78,7 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
         })}
 
         <div className="pt-3 mt-2 border-t border-border/70">
-          <div className="px-3 pb-1.5 text-[10px] font-medium text-muted-foreground/70">أدوات</div>
+          <div className="px-3 pb-1.5 text-[11px] font-medium text-muted-foreground">أدوات</div>
           {secondaryNav.map((item) => {
             const active = pathname.startsWith(item.href);
             const Icon = item.icon;
@@ -89,7 +87,7 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition-colors",
+                  "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition-colors",
                   active ? "text-primary font-medium" : "text-muted-foreground/80 hover:bg-accent hover:text-foreground",
                 )}
               >

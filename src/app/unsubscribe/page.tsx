@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { verifyUnsubscribe } from "@/lib/unsubscribe";
 import { confirmUnsubscribeAction } from "./actions";
+import { NxLogo } from "@/components/nx-logo";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "إلغاء الاشتراك" };
@@ -19,9 +20,7 @@ export default async function UnsubscribePage({
   return (
     <div dir="rtl" className="min-h-[100dvh] grid place-items-center bg-background px-4 py-10 font-[Tajawal,sans-serif]">
       <div className="w-full max-w-md rounded-3xl border border-border/70 bg-card p-6 sm:p-8 text-center shadow-pop">
-        <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl grad-bg text-white shadow-card ring-1 ring-white/15">
-          <span className="text-2xl font-extrabold">NX</span>
-        </div>
+<NxLogo className="mx-auto mb-4 h-14 w-auto" />
 
         {!valid ? (
           <>
@@ -48,7 +47,7 @@ export default async function UnsubscribePage({
               <input type="hidden" name="t" value={token} />
               <button
                 type="submit"
-                className="inline-flex w-full items-center justify-center rounded-xl bg-destructive px-4 py-3 text-sm font-semibold text-white transition-all hover:brightness-110 active:scale-[0.98]"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-destructive px-4 py-3 text-sm font-semibold text-white transition-all hover:brightness-110 active:scale-[0.98]"
               >
                 نعم، ألغِ اشتراكي
               </button>

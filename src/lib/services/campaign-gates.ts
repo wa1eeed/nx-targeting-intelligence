@@ -160,6 +160,7 @@ export const HOLD_REASON_AR: Record<string, string> = {
   no_from_address: "لا يوجد عنوان مُرسِل",
   ineligible: "المستلم غير مؤهل للتواصل الآن",
   followup_disabled: "المتابعة متوقفة في إعدادات الحملة",
+  deferred_by_owner: "مؤجلة بقرارك",
 };
 
 /** Arabic label for any hold/block reason code — never leak raw English codes
@@ -172,7 +173,7 @@ export function holdReasonAr(code: string | null | undefined): string {
 /** Hold reasons the owner may release manually from the queue (decision list).
  *  journey_stopped is NOT releasable: it means the customer replied / bounced /
  *  complained / unsubscribed, so releasing could re-contact them. */
-export const RELEASABLE_HOLD_REASONS = ["closing_held", "human_review_overdue"] as const;
+export const RELEASABLE_HOLD_REASONS = ["closing_held", "human_review_overdue", "deferred_by_owner"] as const;
 
 export function canReleaseHold(input: { status?: string; sendHoldReason?: string | null }): boolean {
   return (
@@ -344,4 +345,46 @@ export function planResumeReschedule(
     }
   }
   return { assignments, review };
+}
+
+// ── Queue decision lanes (Wave 1 pilot) ─────────────────────────────────────
+
+export type QueueLane = "ready" | "awaiting" | "ungenerated" | "held" | "failed" | "sent";
+
+export const QUEUE_LANES: Array<{ key: QueueLane; label: string; hint: string }> = [
+  { key: "awaiting", label: "تنتظر اعتمادك", hint: "مسودات مولّدة جاهزة للمراجعة والاعتماد" },
+  { key: "ready", label: "جاهزة للإرسال", hint: "معتمدة ومولّدة وغير محجوبة" },
+  { key: "held", label: "محجوبة — قرارك", hint: "ختامية/متأخرة/مؤجلة تنتظر تحريراً أو قراراً" },
+  { key: "ungenerated", label: "غير مولّدة", hint: "قوالب مؤقتة لا تُعتمد ولا تُرسل قبل توليد المحتوى" },
+  { key: "failed", label: "فاشلة/مرتدة", hint: "فشل إرسال أو ارتداد أو شكوى — تحتاج معالجة" },
+  { key: "sent", label: "مُرسلة", hint: "خرجت فعلاً وتُتابَع تسليماً وردوداً" },
+];
+
+/** One lane per message, hold precedence first: a held message is never
+ *  «ready» even when approved, and a releasable expired closing stays in the
+ *  held decision lane until the owner releases/approves/rejects it. */
+export function classifyQueueLane(
+  m: { status: string; contentGenerated: boolean; sendHoldReason?: string | null; holdUntil?: Date | string | null },
+  now = new Date(),
+): QueueLane {
+  if (["Failed", "Bounced", "Complained"].includes(m.status)) return "failed";
+  if (["Sent", "Delivered", "Opened", "Clicked", "Queued"].includes(m.status)) return "sent";
+  if (isHeld(m, now) || canReleaseHold(m)) return "held";
+  if (!m.contentGenerated) return "ungenerated";
+  return m.status === "Approved" ? "ready" : "awaiting";
+}
+
+/** Bulk preview summary: who is in, who is out and why (Arabic), before any
+ *  approve/send happens. Pure — reuses selectBulkBatch. */
+export function summarizeBulkPreview(candidates: BulkCandidate[], cap: number, now = new Date()) {
+  const { selected, held } = selectBulkBatch(candidates, cap, now);
+  const excludedByReason: Record<string, number> = {};
+  for (const h of held) excludedByReason[h.reason] = (excludedByReason[h.reason] ?? 0) + 1;
+  return {
+    includedIds: selected.map((s) => s.id),
+    included: selected.length,
+    excluded: held.length,
+    excludedByReason,
+    excludedLabels: Object.entries(excludedByReason).map(([reason, count]) => ({ reason, label: holdReasonAr(reason), count })),
+  };
 }

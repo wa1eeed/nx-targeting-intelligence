@@ -34,7 +34,7 @@ export function NotificationBell({ groups, total }: { groups: NotifGroup[]; tota
         onClick={() => setOpen((o) => !o)}
         aria-label="الإشعارات"
         aria-expanded={open}
-        className="relative inline-flex size-9 items-center justify-center rounded-xl border border-border/70 bg-card text-muted-foreground transition-colors hover:text-foreground hover:border-primary/40"
+        className="relative inline-flex size-11 items-center justify-center rounded-xl border border-border/70 bg-card text-muted-foreground transition-colors hover:text-foreground hover:border-primary/40"
       >
         <Bell className="size-[18px]" />
         {total > 0 ? (

@@ -21,8 +21,9 @@ import { MessageActions } from "./message-actions";
 import { MessagePreview } from "./message-preview";
 import { QueueFilters } from "./queue-filters";
 import { BulkSend } from "./bulk-send";
-import { removeSuppressionAction, releaseHoldAction } from "@/lib/actions/emails";
-import { holdReasonAr, canReleaseHold, isHeld } from "@/lib/services/campaign-gates";
+import { removeSuppressionAction, releaseHoldAction, rejectDraftAction, deferDraftAction } from "@/lib/actions/emails";
+import { DraftEditor } from "./draft-editor";
+import { holdReasonAr, canReleaseHold, isHeld, classifyQueueLane, QUEUE_LANES, type QueueLane } from "@/lib/services/campaign-gates";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Pagination, parsePage } from "@/components/ui/pagination";
 
@@ -38,11 +39,40 @@ function Rationale({ icon, label, value }: { icon: React.ReactNode; label: strin
 
 export const dynamic = "force-dynamic";
 
-export default async function MessagesPage({ searchParams }: { searchParams: { view?: string; campaignId?: string; q?: string; status?: string; page?: string } }) {
+const LANE_KEYS = QUEUE_LANES.map((l) => l.key) as string[];
+
+/** Prisma where for one decision lane — mirrors classifyQueueLane exactly,
+ *  hold precedence first, so lane counts and lane rows always agree. */
+function laneWhere(lane: QueueLane, now: Date): Prisma.EmailMessageWhereInput {
+  const heldOr: Prisma.EmailMessageWhereInput[] = [
+    { sendHoldReason: { in: ["closing_held", "human_review_overdue", "journey_stopped", "deferred_by_owner"] } },
+    { holdUntil: { gt: now } },
+  ];
+  const notHeld: Prisma.EmailMessageWhereInput = { NOT: { OR: heldOr } };
+  switch (lane) {
+    case "failed": return { status: { in: ["Failed", "Bounced", "Complained"] } };
+    case "sent": return { status: { in: ["Sent", "Delivered", "Opened", "Clicked", "Queued"] } };
+    case "held": return { status: { in: ["Draft", "Approved"] }, OR: heldOr };
+    case "ungenerated": return { status: { in: ["Draft", "Approved"] }, contentGenerated: false, ...notHeld };
+    case "ready": return { status: "Approved", contentGenerated: true, ...notHeld };
+    case "awaiting": return { status: "Draft", contentGenerated: true, ...notHeld };
+  }
+}
+
+function bodySnippet(body: string): string {
+  const text = body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  return text.length > 160 ? `${text.slice(0, 160)}…` : text;
+}
+
+export default async function MessagesPage({ searchParams }: { searchParams: { view?: string; campaignId?: string; q?: string; status?: string; lane?: string; page?: string } }) {
   const campaignId = searchParams.campaignId?.trim() || undefined;
   const q = searchParams.q?.trim() || undefined;
   const page = parsePage(searchParams.page);
-  const statusFilter = searchParams.status === "pending" || searchParams.status === "sent" ? searchParams.status : undefined;
+  // Decision lane (Wave 1). Legacy ?status=pending/sent links still land
+  // somewhere truthful: pending → awaiting, sent → sent.
+  const lane: QueueLane = LANE_KEYS.includes(searchParams.lane ?? "")
+    ? (searchParams.lane as QueueLane)
+    : searchParams.status === "sent" ? "sent" : "awaiting";
   let view: "queue" | "scheduled" | "campaigns" = "queue";
   if (!campaignId) {
     if (searchParams.view === "campaigns") view = "campaigns";
@@ -58,11 +88,14 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       { company: { is: { OR: [{ nameAr: { contains: q, mode: "insensitive" } }, { nameEn: { contains: q, mode: "insensitive" } }] } } },
     ];
   }
-  if (statusFilter === "pending") where.status = { in: ["Draft", "Approved"] };
-  else if (statusFilter === "sent") where.status = { in: ["Sent", "Delivered", "Opened", "Clicked"] };
+  const baseWhere: Prisma.EmailMessageWhereInput = { ...where };
+  where.AND = [laneWhere(lane, new Date())]; // AND so lane OR never clobbers search OR
 
   const QUEUE_PAGE_SIZE = 40;
-  const [outbound, outboundTotal, inboundCount, suppressions, campaignOptions, pendingCount, pendingTotal, ungeneratedTotal, heldTotal] = await Promise.all([
+  const laneCountsPromise = Promise.all(
+    QUEUE_LANES.map(async (l) => [l.key, await prisma.emailMessage.count({ where: { ...baseWhere, AND: [laneWhere(l.key, new Date())] } })] as const),
+  ).then((rows) => Object.fromEntries(rows) as Record<QueueLane, number>);
+  const [outbound, outboundTotal, inboundCount, suppressions, campaignOptions, pendingCount, pendingTotal, ungeneratedTotal, heldTotal, laneCounts] = await Promise.all([
     prisma.emailMessage.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -82,6 +115,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] }, contentGenerated: false } }),
     // Held decision list: closing/overdue holds awaiting an owner decision.
     prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] }, sendHoldReason: { in: ["closing_held", "human_review_overdue"] } } }),
+    laneCountsPromise,
   ]);
   const [signature, scheduledSends, health] = await Promise.all([getEmailSignature(), getScheduledSends(), getSendingHealth()]);
   const groups = view === "campaigns" ? await getCampaignMessageGroups() : [];
@@ -93,7 +127,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       <PageHeader
         icon={<Mail className="size-5" />}
         title="طابور الإرسال والمتابعة"
-        description="تُنشأ المسودّات وتُحرَّر من داخل كل فرصة. هنا تتابع الطابور: راجِع، اعتمِد، أرسِل، وتابِع التسليم والردود وقائمة المنع."
+        description="مسارات قرار واضحة: راجِع المقتطف، حرّر أو ارفض أو أجّل من نفس الصف، اعتمِد ثم أرسِل — والمحجوبة والفاشلة لها مسارها الخاص لا تختبئ."
         action={<Link href="/messages/threads" className="hidden sm:inline-flex"><span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><MessagesSquare className="size-4" />المحادثات</span></Link>}
       />
 
@@ -118,7 +152,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
             <Link
               key={t.key}
               href={t.href}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${on ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent"}`}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${on ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent"}`}
             >
               {t.icon}
               {t.label}
@@ -211,13 +245,35 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         </Card>
       ) : (
       <>
-      <QueueFilters campaigns={campaignOptions} campaignId={campaignId} q={q} status={searchParams.status} />
+      <QueueFilters campaigns={campaignOptions} campaignId={campaignId} q={q} lane={lane} />
+      {/* Decision lanes — one lane per message, counts from the same where */}
+      <nav aria-label="مسارات قرار الطابور" className="mb-4 flex flex-wrap gap-1.5">
+        {QUEUE_LANES.map((l) => {
+          const params = new URLSearchParams();
+          if (campaignId) params.set("campaignId", campaignId);
+          if (q) params.set("q", q);
+          params.set("lane", l.key);
+          const on = lane === l.key;
+          return (
+            <Link
+              key={l.key}
+              href={`/messages?${params.toString()}`}
+              aria-current={on ? "page" : undefined}
+              title={l.hint}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition-colors ${on ? "border-primary bg-primary/10 text-primary" : "border-border/70 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
+            >
+              {l.label}
+              <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${on ? "bg-primary/15" : "bg-muted"}`}>{laneCounts[l.key] ?? 0}</span>
+            </Link>
+          );
+        })}
+      </nav>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between gap-3 flex-wrap">
-                <CardTitle className="flex items-center gap-2"><FileEdit className="size-4 text-primary" />طابور المراجعة والإرسال</CardTitle>
+                <CardTitle className="flex items-center gap-2"><FileEdit className="size-4 text-primary" />{QUEUE_LANES.find((l) => l.key === lane)?.label} <span className="text-xs font-medium text-muted-foreground">{QUEUE_LANES.find((l) => l.key === lane)?.hint}</span></CardTitle>
                 {campaignId && campaignId !== "__none__" && pendingCount ? <BulkSend campaignId={campaignId} count={pendingCount} /> : null}
               </div>
             </CardHeader>
@@ -252,7 +308,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                               campaignId={e.campaignId}
                               campaignName={e.campaign?.name}
                             />
-                            <div className="mt-1.5 flex items-center gap-1 text-[11px] text-muted-foreground" dir="ltr"><span className="truncate">{e.toEmail}</span><span>·</span><Timestamp value={e.createdAt} /><span>·</span><span>{e.language === "en" ? "EN" : "عربي"}</span></div>
+                            <div className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground" dir="ltr"><span className="truncate">{e.toEmail}</span><span>·</span><Timestamp value={e.createdAt} /><span>·</span><span>{e.language === "en" ? "EN" : "عربي"}</span></div>
+                            <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{bodySnippet(applyMergeTags(e.body, ctx)) || "لا محتوى بعد"}</p>
                           </div>
                           <div className="flex flex-col items-end gap-2 shrink-0">
                             <EmailStatusBadge status={e.status} />
@@ -276,9 +333,30 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                                 trigger={<button type="button" className="inline-flex min-h-11 items-center rounded-lg border border-destructive/30 px-3 text-xs font-semibold text-destructive hover:bg-destructive/5">تحرير الحجز</button>}
                               />
                             ) : null}
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center justify-end gap-1.5">
                               <MessagePreview subject={subject} html={renderEmailHtml(applyMergeTags(e.body, ctx), media, { language: e.language, signature, unsubscribeUrl: unsubscribeUrl(e.toEmail) })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={attachments} />
-                              <MessageActions id={e.id} status={e.status} />
+                              {["Draft", "Approved"].includes(e.status) ? (
+                                <>
+                                  <DraftEditor mode="edit" email={{ id: e.id, subject: e.subject, body: e.body, language: e.language, media: e.media, attachments: e.attachments, campaignId: e.campaignId, inheritCampaignAssets: e.inheritCampaignAssets, languageReason: e.languageReason, companyAnalysis: e.companyAnalysis, formatRationale: e.formatRationale, targetingAdvice: e.targetingAdvice, targetingReason: e.targetingReason }} />
+                                  {!isHeld(e) ? (
+                                    <form action={deferDraftAction}>
+                                      <input type="hidden" name="id" value={e.id} />
+                                      <button type="submit" className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-foreground">تأجيل ٣ أيام</button>
+                                    </form>
+                                  ) : null}
+                                  <ConfirmAction
+                                    action={rejectDraftAction}
+                                    fields={{ id: e.id }}
+                                    title="رفض المسودة"
+                                    description={subject}
+                                    consequence="ستُحذف المسودة من الطابور نهائياً ولن تُرسل. لا يمكن التراجع — إن كنت متردداً أجّلها بدلاً من رفضها."
+                                    confirmLabel="ارفض واحذف"
+                                    variant="destructive"
+                                    trigger={<button type="button" className="inline-flex min-h-11 items-center rounded-lg border border-destructive/30 px-3 text-xs font-semibold text-destructive hover:bg-destructive/5">رفض</button>}
+                                  />
+                                </>
+                              ) : null}
+                              <MessageActions id={e.id} status={e.status} contentGenerated={e.contentGenerated} held={classifyQueueLane(e) === "held"} holdReason={e.sendHoldReason} />
                             </div>
                           </div>
                         </div>
@@ -342,8 +420,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
               ) : (
                 <EmptyState
                   icon={<Mail className="size-6" />}
-                  title="لا توجد رسائل صادرة"
-                  description="يعدّ Claude المسودات المخصصة بعد تأهيل الفرص. تظهر هنا للمراجعة والاعتماد."
+                  title={`لا شيء في مسار «${QUEUE_LANES.find((l) => l.key === lane)?.label}»`}
+                  description={lane === "awaiting" ? "يعدّ Claude المسودات المخصصة بعد تأهيل الفرص. تظهر هنا للمراجعة والاعتماد." : "هذا المسار فارغ الآن — جرّب مساراً آخر أو امسح البحث/فلتر الحملة."}
                 />
               )}
               <Pagination
@@ -351,7 +429,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                 page={page}
                 pageSize={QUEUE_PAGE_SIZE}
                 basePath="/messages"
-                params={{ view: searchParams.view, campaignId, q, status: searchParams.status }}
+                params={{ view: searchParams.view, campaignId, q, lane }}
               />
             </CardContent>
           </Card>
@@ -378,7 +456,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           {/* Sending health */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />صحة الإرسال</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />صحة الإرسال <span className="text-xs font-medium text-muted-foreground">كل الوقت</span></CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="grid grid-cols-3 gap-2 text-center">
@@ -431,7 +509,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                           consequence={`سيُسمح بمراسلة ${s.email} مجدداً في الحملات والمتابعات. لا تُزِله إلا إن كان المنع خاطئاً — فمن اشتكى أو ألغى الاشتراك يجب أن يبقى ممنوعاً.`}
                           confirmLabel="إزالة"
                           trigger={
-                            <button type="button" title="إزالة من قائمة المنع" className="inline-flex size-5 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground transition-colors">
+                            <button type="button" title="إزالة من قائمة المنع" className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-background hover:text-foreground transition-colors">
                               <X className="size-3.5" />
                             </button>
                           }
