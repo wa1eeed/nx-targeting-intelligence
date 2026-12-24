@@ -4,6 +4,22 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-24 — Card clickability fix (owner mobile tap)
+
+### Fixed
+- **Opportunity cards were inert**: tapping a card in «فرص البيع» list or
+  Pipeline board did nothing; only small inner links opened
+  `/opportunities/[id]`. Both now use a stretched primary link over the
+  whole card with a visible «فتح الفرصة» hint, press state and 44px
+  target; company link, delete and board move-select stay clickable above
+  the overlay (relative z-10), no nested anchors.
+- **Same audit**: company cards already stretched — added «فتح الشركة»
+  hint + labelled link; campaign cards already whole-card links — added
+  «فتح الحملة» hint, press state and aria-label; message queue cards now
+  open their opportunity via stretched link with actions/preview/editor/
+  media/details raised above it.
+- Tests: `tests/card-clickability.test.ts` (5 new).
+
 ## 2026-12-24 — Post-deploy fix: followups page, mobile, companies vs opportunities clarity
 
 ### Fixed

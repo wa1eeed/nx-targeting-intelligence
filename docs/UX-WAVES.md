@@ -351,3 +351,10 @@ remains the acceptance check — nothing here claims it.
   LTR 99+ badges.
 - Companies vs opportunities: wording/hierarchy clarity only, no schema merge.
   Company = entity; opportunity (فرصة بيع) = one pursuit in a campaign/product.
+
+## Card clickability fix (2026-12-24, owner mobile tap)
+- Opportunity list + board cards: stretched-link whole-card navigation to
+  detail, «فتح الفرصة» affordance, press state; inner company/delete/move
+  controls raised (z-10), no nested anchors. Company/campaign cards
+  audited (already navigable) and given visible open hints; message cards
+  open their opportunity the same way with actions raised.

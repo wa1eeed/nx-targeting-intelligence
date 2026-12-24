@@ -281,21 +281,25 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                     const ctx = mergeContextFromEmail(e, { brand: signature.brand, sender: signature.team });
                     const subject = applyMergeTags(e.subject, ctx);
                     return (
-                      <div key={e.id} className="animate-in rounded-xl border border-border/60 bg-card/40 p-3 hover:border-border transition-colors">
+                      <div key={e.id} className="group relative animate-in min-h-11 rounded-xl border border-border/60 bg-card/40 p-3 press focus-within:ring-2 focus-within:ring-primary/40 hover:border-border transition-colors">
+                        {e.opportunityId ? (
+                          <Link href={`/opportunities/${e.opportunityId}`} aria-label={`فتح الفرصة: ${subject}`} className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none" />
+                        ) : null}
                         <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0 flex-1">
-                            <CompanyCardHead
+                          <div className="relative min-w-0 flex-1">
+                            <div className="relative z-10"><CompanyCardHead
                               companyId={e.companyId}
                               name={e.company ? e.company.nameAr || e.company.nameEn : e.toEmail}
                               subtitle={subject}
                               opportunityId={e.opportunityId}
                               campaignId={e.campaignId}
                               campaignName={e.campaign?.name}
-                            />
+                            /></div>
                             <div className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground" dir="ltr"><span className="truncate">{e.toEmail}</span><span>·</span><Timestamp value={e.createdAt} /><span>·</span><span>{e.language === "en" ? "EN" : "عربي"}</span></div>
-                            <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{bodySnippet(applyMergeTags(e.body, ctx)) || "لا محتوى بعد"}</p>
+                            <p className="pointer-events-none mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{bodySnippet(applyMergeTags(e.body, ctx)) || "لا محتوى بعد"}</p>
+                            {e.opportunityId ? <span className="pointer-events-none mt-1.5 flex items-center gap-1 text-xs font-semibold text-primary">فتح الفرصة<ArrowRight className="size-3.5 -scale-x-100" /></span> : null}
                           </div>
-                          <div className="flex flex-col items-end gap-2 shrink-0">
+                          <div className="relative z-10 flex flex-col items-end gap-2 shrink-0">
                             <EmailStatusBadge status={e.status} />
                             {/* Hold wins over every other badge: a held approved
                                 message must never read «جاهزة للإرسال». */}
@@ -345,10 +349,10 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                           </div>
                         </div>
 
-                        <div className="mt-2.5"><EmailPipeline status={e.status} events={e.deliveryEvents} sentAt={e.sentAt} /></div>
+                        <div className="pointer-events-none relative mt-2.5"><EmailPipeline status={e.status} events={e.deliveryEvents} sentAt={e.sentAt} /></div>
 
                         {media.length ? (
-                          <div className="flex flex-wrap gap-2 mt-2">
+                          <div className="relative z-10 flex flex-wrap gap-2 mt-2">
                             {media.map((m, i) =>
                               m.type === "image" ? (
                                 // eslint-disable-next-line @next/next/no-img-element
@@ -363,7 +367,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                         ) : null}
 
                         {attachments.length ? (
-                          <div className="flex flex-wrap gap-2 mt-2">
+                          <div className="relative z-10 flex flex-wrap gap-2 mt-2">
                             {attachments.map((a, i) => (
                               <a key={i} href={a.url} target="_blank" rel="noreferrer" dir="ltr" className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-accent">
                                 <Paperclip className="size-3.5 text-primary" />{a.filename}
@@ -385,7 +389,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                         ) : null}
 
                         {hasAnalysis ? (
-                          <details className="mt-2 rounded-lg bg-muted/40 p-3">
+                          <details className="relative z-10 mt-2 rounded-lg bg-muted/40 p-3">
                             <summary className="text-xs font-medium cursor-pointer text-primary">تحليل Claude ونصائح الاستهداف</summary>
                             <div className="space-y-2 mt-2.5">
                               <Rationale icon={<Languages className="size-3.5" />} label="سبب اختيار اللغة" value={e.languageReason} />

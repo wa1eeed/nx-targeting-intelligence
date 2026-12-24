@@ -101,7 +101,7 @@ export function TargetingList({
               }
             >
               {/* Full-card navigation overlay */}
-              <Link href={`/targeting/${c.id}`} aria-label={name} className="absolute inset-0 z-0" />
+              <Link href={`/targeting/${c.id}`} aria-label={`فتح الشركة: ${name}`} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-none" />
 
               {/* Top: select + fit */}
               <div className="relative z-10 mb-3 flex items-start justify-between gap-2">
@@ -141,6 +141,7 @@ export function TargetingList({
                   <Target className="size-3 text-primary" />
                   {c._count.opportunities} فرصة
                 </span>
+                <span className="text-xs font-semibold text-primary">فتح الشركة</span>
               </div>
 
               {/* Hover actions */}
