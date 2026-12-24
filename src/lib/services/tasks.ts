@@ -31,15 +31,45 @@ export async function createTask(input: {
   });
 }
 
-export async function listTasks(opts: { status?: string; take?: number } = {}) {
+export async function listTasks(opts: { status?: string; statuses?: string[]; take?: number; skip?: number } = {}) {
   const where: Prisma.TaskWhereInput = {};
-  if (opts.status) where.status = opts.status as any;
-  return prisma.task.findMany({
-    where,
-    orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
-    take: Math.min(opts.take ?? 50, 100),
-    include: { campaign: true },
+  if (opts.statuses?.length) where.status = { in: opts.statuses as any };
+  else if (opts.status) where.status = opts.status as any;
+  const take = Math.min(opts.take ?? 50, 100);
+  const [items, total] = await Promise.all([
+    prisma.task.findMany({
+      where,
+      // Failed lane: newest failure first. Pending: priority, then oldest first
+      // (queue position is honest). Done: most recent first.
+      orderBy: opts.statuses?.includes("Failed") || opts.statuses?.includes("Completed")
+        ? [{ completedAt: "desc" }, { createdAt: "desc" }]
+        : [{ priority: "desc" }, { createdAt: "asc" }],
+      take,
+      skip: opts.skip ?? 0,
+      include: { campaign: true },
+    }),
+    prisma.task.count({ where }),
+  ]);
+  return Object.assign(items, { total, take });
+}
+
+/** Wave 4 recovery: a Failed (or Cancelled) task goes back to Pending with
+ *  its error cleared — retry without recreating the task by hand. */
+export async function retryTask(taskId: string) {
+  const res = await prisma.task.updateMany({
+    where: { id: taskId, status: { in: ["Failed", "Cancelled"] } },
+    data: { status: "Pending", error: null, completedAt: null, claimToken: null, claimedAt: null, claimExpiresAt: null, startedAt: null },
   });
+  return { ok: res.count > 0 };
+}
+
+/** Recover ONE stuck Running task (claim lease expired) back to Pending. */
+export async function recoverStuckTask(taskId: string) {
+  const res = await prisma.task.updateMany({
+    where: { id: taskId, status: "Running", claimExpiresAt: { lt: new Date() } },
+    data: { status: "Pending", claimToken: null, claimedAt: null, claimExpiresAt: null, startedAt: null },
+  });
+  return { ok: res.count > 0 };
 }
 
 export async function getTask(id: string) {

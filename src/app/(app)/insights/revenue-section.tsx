@@ -5,6 +5,7 @@ import { StatCard } from "@/components/stat-card";
 import { getRevenue, getRevenueByMonth } from "@/lib/services/stats";
 import { formatDate } from "@/lib/utils";
 import { ExportButton } from "@/components/export-button";
+import { MetricDictionary } from "@/components/metric-dictionary";
 
 const sar = (halalas: number) => `${Math.round(halalas / 100).toLocaleString("en")} ر.س`;
 const contractLabel = (c: string | null) =>
@@ -36,10 +37,10 @@ export async function RevenueSection() {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        <StatCard label="الإيراد السنوي (قيمة العقود)" value={sar(r.annualRevenue)} icon={<Coins className="size-4" />} tone="primary" hint="شهري×12 + سنوي + مرة واحدة" />
+        <StatCard href="/opportunities?status=Won" label="الإيراد السنوي (قيمة عقود، ليست محصّلاً)" value={sar(r.annualRevenue)} icon={<Coins className="size-4" />} tone="primary" hint="شهري×12 + سنوي + مرة واحدة" />
         <StatCard label="الإيراد الشهري المتكرّر (MRR)" value={sar(r.mrr)} icon={<Repeat className="size-4" />} tone="success" hint={`سنوياً ≈ ${sar(r.arr)}`} />
         <StatCard label="متوسط حجم الصفقة" value={sar(r.avgDeal)} icon={<TrendingUp className="size-4" />} />
-        <StatCard label="الفوز من المحسومة" value={`${r.winRate}٪`} icon={<Percent className="size-4" />} hint={`${r.wonCount} مكسوبة · ${r.lostCount} خاسرة`} />
+        <StatCard href="/opportunities?stage=decided" label="الفوز من المحسومة" value={`${r.winRate}٪`} icon={<Percent className="size-4" />} hint={`${r.wonCount} مكسوبة · ${r.lostCount} خاسرة`} />
       </div>
 
       {/* Monthly revenue trend (last 6 months) */}
@@ -148,6 +149,9 @@ export async function RevenueSection() {
           </ul>
         </CardContent>
       </Card>
+      <div className="mt-6">
+        <MetricDictionary keys={["annualRevenue", "arr", "winDecided", "winAll"]} />
+      </div>
     </div>
   );
 }

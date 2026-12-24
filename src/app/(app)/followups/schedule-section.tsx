@@ -6,6 +6,7 @@ import { OpportunityStatusBadge, EmailStatusBadge } from "@/lib/labels";
 import { Timestamp } from "@/components/ui/timestamp";
 import { Countdown } from "@/components/ui/countdown";
 import { getSchedule } from "@/lib/services/stats";
+import { sliceLabel, latestLabel } from "@/lib/metrics";
 
 const companyName = (c: any) => c?.nameAr || c?.nameEn || "—";
 
@@ -26,14 +27,14 @@ function OppRow({ o, accent }: { o: any; accent: string }) {
 }
 
 export async function ScheduleSection() {
-  const { due, upcoming, recentSent } = await getSchedule();
+  const { due, upcoming, recentSent, dueTotal, upcomingTotal, sentTotal } = await getSchedule();
   return (
     <div>
       <div className="grid grid-cols-3 gap-3 mb-5">
         {[
-          { label: "مستحقّة الآن", value: due.length, cls: "text-amber-600 dark:text-amber-400" },
-          { label: "قادمة", value: upcoming.length, cls: "text-primary" },
-          { label: "أُرسلت مؤخراً", value: recentSent.length, cls: "text-emerald-600 dark:text-emerald-400" },
+          { label: "مستحقّة الآن (الكل)", value: dueTotal, cls: "text-amber-600 dark:text-amber-400" },
+          { label: "قادمة (الكل)", value: upcomingTotal, cls: "text-primary" },
+          { label: `أُرسلت (${latestLabel(30, sentTotal)} في القائمة)`, value: sentTotal, cls: "text-emerald-600 dark:text-emerald-400" },
         ].map((k) => (
           <div key={k.label} className="rounded-2xl border border-border/70 bg-card px-4 py-3 card-elev">
             <div className={`text-2xl font-extrabold tabular-nums ${k.cls}`}>{k.value}</div>
@@ -46,7 +47,7 @@ export async function ScheduleSection() {
         <div className="space-y-5">
           <Card className="border-amber-500/25">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><Clock className="size-4 text-amber-500" />متابعات مستحقّة</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Clock className="size-4 text-amber-500" />متابعات مستحقّة ({dueTotal}){sliceLabel(due.length, dueTotal) ? <span className="text-xs font-medium text-muted-foreground">{sliceLabel(due.length, dueTotal)}</span> : null}</CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
               {due.length ? (
@@ -59,7 +60,7 @@ export async function ScheduleSection() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><CalendarClock className="size-4 text-primary" />متابعات قادمة</CardTitle>
+              <CardTitle className="flex items-center gap-2"><CalendarClock className="size-4 text-primary" />متابعات قادمة ({upcomingTotal}){sliceLabel(upcoming.length, upcomingTotal) ? <span className="text-xs font-medium text-muted-foreground">{sliceLabel(upcoming.length, upcomingTotal)}</span> : null}</CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
               {upcoming.length ? (

@@ -27,7 +27,7 @@ const BUCKETS: { key: CompanyBucket; label: string }[] = [
 export default async function TargetingPage({
   searchParams,
 }: {
-  searchParams: { q?: string; fit?: string; order?: string; bucket?: string; sector?: string; city?: string; page?: string };
+  searchParams: { q?: string; fit?: string; order?: string; bucket?: string; sector?: string; city?: string; discovered?: string; page?: string };
 }) {
   const bucket: CompanyBucket = (["active", "qualified", "archived", "missing"].includes(searchParams.bucket || "")
     ? searchParams.bucket
@@ -41,6 +41,7 @@ export default async function TargetingPage({
       sector: searchParams.sector,
       city: searchParams.city,
       bucket,
+      discoveredToday: searchParams.discovered === "today",
       orderBy: (searchParams.order as any) || "recent",
       take: PAGE_SIZE,
       skip: (page - 1) * PAGE_SIZE,

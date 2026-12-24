@@ -5,6 +5,8 @@ import { GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PriorityBadge, OutreachStateBadge, type OutreachState } from "@/lib/labels";
 import { moveOpportunityStatusAction } from "@/lib/actions/opportunities";
+import { OPPORTUNITY_STATUSES, OPPORTUNITY_STATUS_LABEL } from "@/lib/metrics";
+import { OutcomeDialog } from "@/components/outcome-dialog";
 
 type Card = {
   id: string;
@@ -18,23 +20,19 @@ type Card = {
   outreach: OutreachState;
 };
 
-const COLUMNS: { key: string; label: string; accent: string }[] = [
-  { key: "New", label: "جديدة", accent: "bg-slate-400" },
-  { key: "Qualified", label: "مؤهلة", accent: "bg-primary" },
-  { key: "Contacted", label: "تم التواصل", accent: "bg-blue-600" },
-  { key: "Replied", label: "ردّ وارد", accent: "bg-emerald-500" },
-  { key: "Meeting", label: "اجتماع", accent: "bg-sky-500" },
-  { key: "Quote", label: "عرض سعر", accent: "bg-violet-500" },
-  { key: "Won", label: "مكسوبة", accent: "bg-emerald-600" },
-  { key: "Lost", label: "خاسرة", accent: "bg-rose-500" },
-  { key: "OnHold", label: "معلقة", accent: "bg-amber-500" },
-];
+const ACCENTS: Record<string, string> = {
+  New: "bg-slate-400", Qualified: "bg-primary", Contacted: "bg-blue-600", Replied: "bg-emerald-500",
+  Meeting: "bg-sky-500", Quote: "bg-violet-500", Won: "bg-emerald-600", Lost: "bg-rose-500", OnHold: "bg-amber-500",
+};
+const COLUMNS = OPPORTUNITY_STATUSES.map((key) => ({ key, label: OPPORTUNITY_STATUS_LABEL[key], accent: ACCENTS[key] }));
 
 export function Board({ initial }: { initial: Record<string, Card[]> }) {
   const [cols, setCols] = useState<Record<string, Card[]>>(initial);
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [, start] = useTransition();
+  const [outcome, setOutcome] = useState<{ id: string; to: "Won" | "Lost" } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const findCard = (id: string): { card: Card; from: string } | null => {
     for (const k of Object.keys(cols)) {
@@ -44,26 +42,54 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
     return null;
   };
 
-  const drop = (toStatus: string) => {
-    setOver(null);
-    if (!dragId) return;
-    const found = findCard(dragId);
-    if (!found || found.from === toStatus) { setDragId(null); return; }
-    // Optimistic move.
+  const moveCard = (id: string, toStatus: string) => {
+    const found = findCard(id);
+    if (!found || found.from === toStatus) return;
+    // Won/Lost capture value/reason BEFORE the card moves (Wave 4).
+    if (toStatus === "Won" || toStatus === "Lost") { setOutcome({ id, to: toStatus }); return; }
+    const snapshot = cols;
     setCols((prev) => {
       const next: Record<string, Card[]> = {};
-      for (const k of Object.keys(prev)) next[k] = prev[k].filter((x) => x.id !== dragId);
+      for (const k of Object.keys(prev)) next[k] = prev[k].filter((x) => x.id !== id);
       next[toStatus] = [found.card, ...(next[toStatus] ?? [])];
       return next;
     });
-    const id = dragId;
-    setDragId(null);
     start(async () => {
-      await moveOpportunityStatusAction(id, toStatus);
+      const r = await moveOpportunityStatusAction(id, toStatus);
+      if (!r.ok) { setCols(snapshot); setError(r.error ?? "تعذّر النقل — أُعيدت البطاقة لمكانها."); }
     });
   };
 
+  const drop = (toStatus: string) => {
+    setOver(null);
+    if (!dragId) return;
+    const id = dragId;
+    setDragId(null);
+    moveCard(id, toStatus);
+  };
+
   return (
+    <div>
+      {error ? <p role="alert" className="mb-3 rounded-xl border border-destructive/25 bg-destructive/[0.06] px-4 py-3 text-sm font-semibold text-destructive">{error}</p> : null}
+      {outcome ? (
+        <OutcomeDialog
+          opportunityId={outcome.id}
+          toStatus={outcome.to}
+          open
+          onClose={() => setOutcome(null)}
+          onDone={() => {
+            const found = findCard(outcome.id);
+            if (found) {
+              setCols((prev) => {
+                const next: Record<string, Card[]> = {};
+                for (const k of Object.keys(prev)) next[k] = prev[k].filter((x) => x.id !== outcome.id);
+                next[outcome.to] = [found.card, ...(next[outcome.to] ?? [])];
+                return next;
+              });
+            }
+          }}
+        />
+      ) : null}
     <div className="flex gap-3.5 overflow-x-auto pb-4 animate-in">
       {COLUMNS.map((col) => {
         const items = cols[col.key] ?? [];
@@ -86,7 +112,7 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
                 <span className="text-sm font-bold truncate">{col.label}</span>
                 <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-card text-[11px] font-semibold tabular-nums text-muted-foreground ring-1 ring-border/70">{items.length}</span>
               </div>
-              {value > 0 ? <span className="text-[11px] font-semibold text-muted-foreground tabular-nums shrink-0">{Math.round(value / 1000)}k ر.س</span> : null}
+              {value > 0 ? <span className="text-[11px] font-semibold text-muted-foreground tabular-nums shrink-0" title="مجموع القيم التقديرية في هذا العمود (المعروض)">{Math.round(value).toLocaleString("en")} ر.س</span> : null}
             </div>
             <div className={cn("mx-2 mb-2 rounded-xl p-1.5 space-y-2 min-h-[140px] transition-colors", active && "bg-primary/[0.04]")}>
               {items.map((c) => (
@@ -119,9 +145,20 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
                       <div className="mt-2 flex items-center justify-between gap-2">
                         <OutreachStateBadge state={c.outreach} />
                         {c.estimatedValue ? (
-                          <span className="text-[11px] font-semibold text-muted-foreground tabular-nums shrink-0">{Math.round(c.estimatedValue / 1000)}k</span>
+                          <span className="text-[11px] font-semibold text-muted-foreground tabular-nums shrink-0">{Math.round(c.estimatedValue).toLocaleString("en")} ر.س</span>
                         ) : null}
                       </div>
+                      <label className="mt-2 block">
+                        <span className="sr-only">نقل «{c.need}» إلى حالة أخرى</span>
+                        <select
+                          aria-label={`نقل الفرصة إلى حالة أخرى`}
+                          className="min-h-11 w-full rounded-lg border border-border bg-card px-2 text-xs font-semibold"
+                          value={col.key}
+                          onChange={(e) => moveCard(c.id, e.target.value)}
+                        >
+                          {COLUMNS.map((o) => <option key={o.key} value={o.key}>نقل إلى: {o.label}</option>)}
+                        </select>
+                      </label>
                     </div>
                   </div>
                 </div>
@@ -131,6 +168,7 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
           </div>
         );
       })}
+    </div>
     </div>
   );
 }

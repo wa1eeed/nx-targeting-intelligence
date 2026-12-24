@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { logOperation } from "./logger";
 import { isResumeTransition } from "./campaign-gates";
+import { funnelCounts, winRateAll, winRateDecided, pctOf } from "@/lib/metrics";
 
 export async function getActiveCampaigns() {
   return prisma.campaign.findMany({
@@ -72,14 +73,13 @@ export async function getCampaignMetrics(id: string) {
   const dealSar = (o: (typeof opps)[number]) =>
     o.dealValue != null ? (o.dealContractType === "monthly" ? o.dealValue * 12 : o.dealValue) / 100 : o.estimatedValue ?? 0;
 
-  const post = ["Meeting", "Quote", "Won"];
-  const oppStages = [
-    { key: "total", label: "فرص", count: opps.length },
-    { key: "qualified", label: "مؤهّلة", count: count(["Qualified", "Contacted", "Replied", ...post]) },
-    { key: "contacted", label: "تواصل", count: count(["Contacted", "Replied", ...post]) },
-    { key: "replied", label: "ردّ", count: count(["Replied", ...post]) },
-    { key: "won", label: "مكسوبة", count: won },
-  ];
+  // Same cumulative funnel definitions as the platform (Wave 4 metric layer),
+  // scoped to this campaign; each stage links to its filtered list.
+  const fc = funnelCounts(opps.map((o: any) => o.status));
+  const oppStages = fc.map((s) => ({
+    ...s,
+    href: s.key === "opportunities" ? `/opportunities?campaignId=${id}` : s.key === "won" ? `/opportunities?campaignId=${id}&status=Won` : `/opportunities?campaignId=${id}&stage=${s.key}`,
+  }));
 
   const wonDeals = opps
     .filter((o) => o.status === "Won")
@@ -94,8 +94,8 @@ export async function getCampaignMetrics(id: string) {
   // it stays in one unit and can never exceed 100%.
   // Same cumulative definition as oppStages above (Meeting/Quote included),
   // otherwise replyRate silently drops the most advanced opportunities.
-  const contacted = count(["Contacted", "Replied", ...post]);
-  const replied = count(["Replied", ...post]);
+  const contacted = fc[2].count;
+  const replied = fc[3].count;
 
   return {
     oppStages,
@@ -104,9 +104,9 @@ export async function getCampaignMetrics(id: string) {
     wonValue: opps.filter((o) => o.status === "Won").reduce((s, o) => s + dealSar(o), 0),
     wonDeals,
     // Denominator is ALL campaign opportunities — label it that way in UI.
-    winRate: opps.length ? Math.round((won / opps.length) * 100) : 0,
-    winRateDecided: won + count(["Lost"]) > 0 ? Math.round((won / (won + count(["Lost"]))) * 100) : 0,
-    replyRate: contacted ? Math.round((replied / contacted) * 100) : 0,
+    winRate: winRateAll(won, opps.length),
+    winRateDecided: winRateDecided(won, count(["Lost"])),
+    replyRate: pctOf(replied, contacted),
     sent,
     tasks,
   };

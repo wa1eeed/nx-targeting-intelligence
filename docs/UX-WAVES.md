@@ -10,7 +10,7 @@ never as done.
 | 1 | Messages-queue decision-lane pilot | **Done in this PR — owner visual verdict pending** (required before Wave 7 generalization) |
 | 2 | «وش يصير الآن؟» live status panel + scheduling settings/inheritance | **Done — PR #7, merge `b079422`** |
 | 3 | Unified queue (timed/approved/failed), one scheduled home, URL tabs | **Done in this PR** |
-| 4 | Platform-wide metric/status truth layer, recoverable task failures, unified search | Deferred |
+| 4 | Platform-wide metric/status truth layer, recoverable task failures, unified search | **Done in this PR** |
 | 5 | MCP permissions, masked/rotated token, health panel, confirm/flash everywhere, stop-request reply suppression, retarget confirm | Deferred |
 | 6 | Landing publish gate/SEO, social scheduled/failed, inbox done/reclassify, company next step, campaign readiness, public 404/titles | Deferred |
 | 7 | Generalize 44px/AA/labels/tabs/loading-error/mobile parity after Wave 1 verdict | Deferred — blocked on owner visual verdict |
@@ -142,3 +142,48 @@ never as done.
 - Threads merge/delete (conversations surface) — Wave 6 page completion.
 - Resume preview on edit-form/MCP paths (no confirm surface; rescheduling
   itself is unified and safe since Wave 0).
+
+## Wave 4 — done
+- One metric/status definition layer (`src/lib/metrics.ts`, pure + tested):
+  all nine opportunity statuses, cumulative funnel stages, qualified-active
+  vs qualified-plus, win-rate denominators (all vs decided), pipeline/
+  weighted/revenue definitions, slice labels, task queue health, search
+  scope. Stats/campaign/briefing funnels and labels now read from it.
+- Metric dictionary in the UI (dashboard, opportunities, insights funnel +
+  revenue): every headline number defined with scope/denominator and a link
+  that reproduces it. Card links fixed to reproducing filters
+  (`?stage=qualifiedActive|open|decided|…`, `?awaiting=1`, `?followupDue=1`,
+  `/campaigns?status=Active`, `/targeting?discovered=today`, sent lane,
+  inbox for replies, tasks pending lane). Dashboard attention no longer
+  calls all-time replies «بانتظار المعالجة»; trend (14d) and cumulative
+  conversion (all-time) are labelled apart; funnel bars link per stage and
+  show 0 width at zero; revenue labelled contract value, not collected cash;
+  weighted value is an ordering index, not a forecast.
+- True counts or honest labels: opportunity cards (awaiting/followup-due/
+  open pipeline) are whole-table counts, not page rows; board «عرض 100 من
+  N»; campaign opportunities/companies «عرض X من N» + run log «آخر N»;
+  company emails/timeline «آخر 50 من N» with true totals; schedule KPIs are
+  true totals; threads «آخر 300 من N»; suppression list «آخر 50 من N»;
+  exact money numbers instead of rounded `k` on board/analytics/opportunities.
+- Won/lost capture from every path: board drag, board «نقل إلى» select
+  (touch/keyboard), quick-status ladder (now all nine incl. OnHold), edit
+  form (value + reason fields, error keeps dialog open), archive renamed
+  «إغلاق كخاسرة» with reason dialog, record-deal requires value, and the
+  service layer (`assertOutcomeCapture`) rejects Won without deal value /
+  Lost without a listed reason for UI **and MCP** (`dealValueSar` added to
+  upsert/update opportunity tools). Board moves roll back on failure.
+- Tasks: true per-status counts, lanes in the URL (pending/running/failed/
+  done/all, default pending), failed lane with retry (back to Pending,
+  error cleared, audited + flash), stuck-Running recovery (expired claim),
+  queue health panel (counts, oldest pending wait, stuck count), lane lists
+  labelled «عرض 50 من N», operations «آخر 30», retry/recover on task detail.
+- Unified search: one service (`services/search.ts`) behind ⌘K and /search
+  with the same groups — companies, opportunities, campaigns, messages,
+  landing pages, social posts, tasks, settings sections. Honest scope text
+  (no message bodies/attachments); failure state is distinct from no
+  results in both surfaces; ⌘K links to the full /search page.
+- Tests: `tests/metrics.test.ts` (7 new; 40 total pass).
+
+## Wave 4 — deferred (explicitly not done)
+- Conversations (threads) merge/delete and inbox done/reclassify — Wave 6.
+- Search inside message bodies/attachments — out of stated scope.

@@ -273,7 +273,7 @@ export const tools: McpTool[] = [
   {
     name: "upsert_opportunity",
     description:
-      "سجّل فرصة مؤهلة. يتطلب companyId والاحتياج need. أرفق الأدلة evidence (نص، رابط، تاريخ) ودرجة التأهيل. شرط: يجب أن تملك الشركة وسيلة تواصل واحدة على الأقل، وإلا رُفض الإنشاء — أضف وسيلة تواصل للشركة أولاً.",
+      "سجّل فرصة مؤهلة. يتطلب companyId والاحتياج need. أرفق الأدلة evidence (نص، رابط، تاريخ) ودرجة التأهيل. شرط: يجب أن تملك الشركة وسيلة تواصل واحدة على الأقل، وإلا رُفض الإنشاء — أضف وسيلة تواصل للشركة أولاً. الحالة Won تتطلب dealValueSar (قيمة الصفقة بالريال) والحالة Lost تتطلب outcomeReason من أسباب الخسارة المعرفة، وإلا رُفض التحديث.",
     schema: z.object({
       id: z.string().optional(),
       companyId: z.string().optional(),
@@ -292,6 +292,8 @@ export const tools: McpTool[] = [
       nextAction: z.string().optional(),
       followupAt: z.string().nullable().optional(),
       outcomeReason: z.string().optional(),
+      dealValueSar: z.number().positive().optional(),
+      dealContractType: z.enum(["one_time", "monthly", "yearly"]).optional(),
       notes: z.string().optional(),
     }),
     handler: async (a) => {
@@ -301,7 +303,7 @@ export const tools: McpTool[] = [
   },
   {
     name: "update_opportunity",
-    description: "حدّث حالة أو أولوية أو الإجراء التالي أو موعد المتابعة لفرصة.",
+    description: "حدّث حالة أو أولوية أو الإجراء التالي أو موعد المتابعة لفرصة. Won تتطلب dealValueSar وLost تتطلب outcomeReason من القائمة.",
     schema: z.object({
       id: z.string(),
       status: z.string().optional(),
@@ -309,6 +311,8 @@ export const tools: McpTool[] = [
       nextAction: z.string().optional(),
       followupAt: z.string().nullable().optional(),
       outcomeReason: z.string().optional(),
+      dealValueSar: z.number().positive().optional(),
+      dealContractType: z.enum(["one_time", "monthly", "yearly"]).optional(),
       notes: z.string().optional(),
       qualificationScore: z.number().int().optional(),
     }),

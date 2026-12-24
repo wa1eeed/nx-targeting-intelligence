@@ -38,6 +38,7 @@ import { Globe, Users } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 import { PauseCircle } from "lucide-react";
 import { LiveStatusPanel } from "@/components/outreach/live-status-panel";
+import { sliceLabel } from "@/lib/metrics";
 import { getEffectiveScheduling } from "@/lib/services/settings";
 import { sendDaysLabel, SEND_TIME_EQUATION } from "@/lib/services/scheduling";
 
@@ -143,13 +144,13 @@ export default async function CampaignDetail({ params, searchParams }: { params:
               {metrics.oppStages.map((s, i) => {
                 const first = Math.max(1, metrics.oppStages[0].count);
                 return (
-                  <div key={s.key} className="flex items-center gap-2.5">
-                    <span className="w-16 text-[11px] text-muted-foreground shrink-0">{s.label}</span>
+                  <Link key={s.key} href={s.href} className="flex min-h-11 items-center gap-2.5 rounded-lg px-1 hover:bg-accent/50" title="افتح قائمة هذه المرحلة في الحملة — نفس الرقم">
+                    <span className="w-24 text-[11px] text-muted-foreground shrink-0">{s.label}</span>
                     <div className="flex-1 h-4 rounded bg-muted overflow-hidden">
-                      <div className="h-full rounded bg-primary" style={{ width: `${Math.max(4, (s.count / first) * 100)}%`, opacity: 1 - i * 0.14 }} />
+                      <div className="h-full rounded bg-primary" style={{ width: `${s.count === 0 ? 0 : Math.max(2, (s.count / first) * 100)}%`, opacity: 1 - i * 0.14 }} />
                     </div>
                     <span className="w-6 text-xs tabular-nums text-left">{s.count}</span>
-                  </div>
+                  </Link>
                 );
               })}
             </div>
@@ -167,7 +168,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-4 text-primary" />سجل التشغيل</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-4 text-primary" />سجل التشغيل <span className="text-xs font-medium text-muted-foreground">(آخر {metrics.tasks.length})</span></CardTitle></CardHeader>
           <CardContent>
             {metrics.tasks.length ? (
               <ul className="space-y-2.5">
@@ -231,7 +232,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />الفرص الناتجة<span className="rounded-full bg-primary/10 px-2 text-xs font-bold text-primary tabular-nums">{c._count.opportunities}</span></CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />الفرص الناتجة<span className="rounded-full bg-primary/10 px-2 text-xs font-bold text-primary tabular-nums">{c._count.opportunities}</span>{sliceLabel(c.opportunities.length, c._count.opportunities) ? <span className="text-xs font-medium text-muted-foreground">{sliceLabel(c.opportunities.length, c._count.opportunities)}</span> : null}</CardTitle></CardHeader>
           <CardContent>
             {c.opportunities.length ? (
               <div className="max-h-[30rem] divide-y divide-border overflow-y-auto pe-1">
@@ -275,7 +276,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Building2 className="size-4 text-primary" />الشركات المرتبطة<span className="rounded-full bg-primary/10 px-2 text-xs font-bold text-primary tabular-nums">{c._count.companies}</span></CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Building2 className="size-4 text-primary" />الشركات المرتبطة<span className="rounded-full bg-primary/10 px-2 text-xs font-bold text-primary tabular-nums">{c._count.companies}</span>{sliceLabel(c.companies.length, c._count.companies) ? <span className="text-xs font-medium text-muted-foreground">{sliceLabel(c.companies.length, c._count.companies)}</span> : null}</CardTitle></CardHeader>
           <CardContent>
             {c.companies.length ? (
               <div className="max-h-[30rem] divide-y divide-border overflow-y-auto pe-1">

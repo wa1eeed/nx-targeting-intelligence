@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
-import { Pencil, Trash2, X } from "lucide-react";
+import { Pencil, Trash2, X, RotateCcw, LifeBuoy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field, Select } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
-import { editTaskAction, deleteTaskAction, cancelTaskAction } from "@/lib/actions/tasks";
+import { editTaskAction, deleteTaskAction, cancelTaskAction, retryTaskAction, recoverStuckTaskAction } from "@/lib/actions/tasks";
 
 type Task = { id: string; instructions: string; type: string; priority: string; status: string };
 
@@ -85,6 +85,30 @@ export function CancelTask({ id }: { id: string }) {
     <form action={cancelTaskAction}>
       <input type="hidden" name="id" value={id} />
       <Button variant="ghost" size="sm" type="submit" className="h-7 text-xs text-muted-foreground"><X className="size-3.5" />إلغاء</Button>
+    </form>
+  );
+}
+
+/** Wave 4: retry a failed/cancelled task — back to Pending, error cleared. */
+export function RetryTask({ id }: { id: string }) {
+  return (
+    <form action={retryTaskAction}>
+      <input type="hidden" name="id" value={id} />
+      <Button variant="outline" size="sm" type="submit" className="min-h-11 text-xs">
+        <RotateCcw className="size-3.5" />إعادة محاولة
+      </Button>
+    </form>
+  );
+}
+
+/** Wave 4: recover a stuck Running task whose claim lease expired. */
+export function RecoverStuckTask({ id }: { id: string }) {
+  return (
+    <form action={recoverStuckTaskAction}>
+      <input type="hidden" name="id" value={id} />
+      <Button variant="outline" size="sm" type="submit" className="min-h-11 text-xs">
+        <LifeBuoy className="size-3.5" />استرداد العالقة
+      </Button>
     </form>
   );
 }

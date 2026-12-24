@@ -24,6 +24,7 @@ import { QueueFilters } from "./queue-filters";
 import { BulkSend } from "./bulk-send";
 import { removeSuppressionAction, releaseHoldAction, rejectDraftAction, deferDraftAction } from "@/lib/actions/emails";
 import { DraftEditor } from "./draft-editor";
+import { latestLabel } from "@/lib/metrics";
 import { holdReasonAr, canReleaseHold, isHeld, classifyQueueLane, QUEUE_LANES, type QueueLane } from "@/lib/services/campaign-gates";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Pagination, parsePage } from "@/components/ui/pagination";
@@ -474,7 +475,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><ShieldOff className="size-4 text-primary" />قائمة المنع</CardTitle>
+              <CardTitle className="flex items-center gap-2"><ShieldOff className="size-4 text-primary" />قائمة المنع <span className="text-xs font-medium text-muted-foreground">({latestLabel(50, health.suppressions)})</span></CardTitle>
             </CardHeader>
             <CardContent>
               {suppressions.length ? (
