@@ -41,7 +41,7 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
                 <span className="relative">
                   <Icon className={cn("size-5 transition-transform", active && "scale-110")} />
                   {badges[t.href] ? (
-                    <span className="absolute -top-1.5 -left-2 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-white tabular-nums ring-2 ring-background">
+                    <span className="absolute -top-1.5 -left-2 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none h-[18px] font-bold text-white tabular-nums ring-2 ring-background" dir="ltr">
                       {badges[t.href] > 99 ? "99+" : badges[t.href]}
                     </span>
                   ) : null}
@@ -90,7 +90,7 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
                     )}
                   >
                     {badges[m.href] ? (
-                      <span className="absolute top-1.5 left-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-white tabular-nums">
+                      <span className="absolute top-1.5 left-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none h-[18px] font-bold text-white tabular-nums" dir="ltr">
                         {badges[m.href] > 99 ? "99+" : badges[m.href]}
                       </span>
                     ) : null}

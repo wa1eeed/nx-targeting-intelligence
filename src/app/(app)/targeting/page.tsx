@@ -69,7 +69,7 @@ export default async function TargetingPage({
       <PageHeader
         icon={<Crosshair className="size-5" />}
         title="الشركات"
-        description="دليل الشركات التي اكتشفها Claude وقيّم ملاءمتها. افتح أي شركة لرؤية فرصها ومؤشرات احتياجها وقنوات التواصل معها."
+        description="الشركة هي الكيان نفسه: بياناتها وقنوات تواصلها وتقييم ملاءمتها. الفرصة شيء ثانٍ: مسعى بيع واحد لشركة داخل حملة أو منتج. افتح الشركة لرؤية كل فرصها."
         action={
           <div className="flex items-center gap-2">
             <ExportButton kind="companies" />
@@ -81,7 +81,7 @@ export default async function TargetingPage({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-4">
           {/* Bucket tabs */}
-          <div className="inline-flex items-center gap-1 rounded-xl border border-border/70 bg-card/60 p-1 card-elev">
+          <div className="flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-xl border border-border/70 bg-card/60 p-1 card-elev">
             {BUCKETS.map((b) => {
               const active = bucket === b.key;
               const count = facets.counts[b.key];
@@ -90,7 +90,7 @@ export default async function TargetingPage({
                   key={b.key}
                   href={bucketHref(b.key)}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                    "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
                     active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground",
                   )}
                 >
@@ -101,28 +101,28 @@ export default async function TargetingPage({
             })}
           </div>
 
-          <form method="get" className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/70 bg-card/60 p-2 card-elev">
+          <form method="get" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center rounded-2xl border border-border/70 bg-card/60 p-2 card-elev">
             {bucket !== "active" ? <input type="hidden" name="bucket" value={bucket} /> : null}
-            <div className="relative flex-1 min-w-[200px]">
+            <div className="relative col-span-2 flex-1 min-w-0 sm:col-span-1 sm:min-w-[200px]">
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
               <Input name="q" defaultValue={searchParams.q} placeholder="ابحث بالاسم أو النطاق أو القطاع أو المدينة" className="pr-9 border-transparent bg-transparent focus:bg-background" />
             </div>
-            <Select name="sector" defaultValue={searchParams.sector ?? ""} className="w-auto">
+            <Select name="sector" defaultValue={searchParams.sector ?? ""} className="w-full min-w-0 sm:w-auto">
               <option value="">كل القطاعات</option>
               {facets.sectors.map((s) => <option key={s} value={s}>{s}</option>)}
             </Select>
-            <Select name="city" defaultValue={searchParams.city ?? ""} className="w-auto">
+            <Select name="city" defaultValue={searchParams.city ?? ""} className="w-full min-w-0 sm:w-auto">
               <option value="">كل المدن</option>
               {facets.cities.map((c) => <option key={c} value={c}>{c}</option>)}
             </Select>
-            <Select name="fit" defaultValue={searchParams.fit ?? ""} className="w-auto">
+            <Select name="fit" defaultValue={searchParams.fit ?? ""} className="w-full min-w-0 sm:w-auto">
               <option value="">كل الملاءمات</option>
               <option value="High">ملاءمة عالية</option>
               <option value="Medium">ملاءمة متوسطة</option>
               <option value="Low">ملاءمة منخفضة</option>
               <option value="Unknown">غير محددة</option>
             </Select>
-            <Select name="order" defaultValue={searchParams.order ?? "recent"} className="w-auto">
+            <Select name="order" defaultValue={searchParams.order ?? "recent"} className="w-full min-w-0 sm:w-auto">
               <option value="recent">الأحدث</option>
               <option value="fit">الأعلى ملاءمة</option>
               <option value="completeness">الأنقص بياناتٍ</option>
@@ -165,7 +165,7 @@ export default async function TargetingPage({
               <EmptyState
                 icon={<Building2 className="size-6" />}
                 title="لا توجد شركات بعد"
-                description="أنشئ حملة ثم كلّف Claude بالبحث، أو أضف شركة يدوياً من زر الإضافة أعلاه."
+                description="أنشئ حملة ثم كلّف Claude بالبحث، أو أضف شركة يدوياً. الشركة كيان ببيانات تواصله، وفرص البيع لها تظهر داخل صفحتها وفي صفحة الفرص."
               />
             )}
           </div>

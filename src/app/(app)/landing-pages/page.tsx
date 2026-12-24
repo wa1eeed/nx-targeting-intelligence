@@ -35,7 +35,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
       <Card className="mb-5">
         <CardContent className="pt-5">
           <form action={createLandingPageAction} className="flex flex-wrap items-end gap-3">
-            <div className="flex-1 min-w-[12rem]">
+            <div className="flex-1 min-w-0 sm:min-w-[12rem]">
               <Field label="عنوان الصفحة" htmlFor="lp-new-title"><Input id="lp-new-title" name="title" required placeholder="مثال: نظام تتبّع الأسطول" /></Field>
             </div>
             <Field label="الرابط (اختياري)" htmlFor="lp-new-slug"><Input id="lp-new-slug" name="slug" dir="ltr" placeholder="fleet-tracking" className="w-40" /></Field>
@@ -54,7 +54,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
       </Card>
 
       <form method="get" className="mb-4 flex flex-wrap items-end gap-3" role="search">
-        <div className="min-w-[14rem] flex-1">
+        <div className="min-w-0 sm:min-w-[14rem] flex-1">
           <Field label="بحث بالعنوان أو الرابط" htmlFor="lp-q"><Input id="lp-q" name="q" defaultValue={q} placeholder="ابحث…" /></Field>
         </div>
         <Field label="الحالة" htmlFor="lp-status">

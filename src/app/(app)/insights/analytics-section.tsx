@@ -64,7 +64,7 @@ export async function AnalyticsSection() {
                     <span className="truncate font-bold">{c.name}</span>
                     <CampaignStatusBadge status={c.status} />
                   </Link>
-                  <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+                  <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
                     {[
                       { l: "شركات", v: c.companies },
                       { l: "فرص", v: c.opportunities },

@@ -38,7 +38,7 @@ export function NotificationBell({ groups, total }: { groups: NotifGroup[]; tota
       >
         <Bell className="size-[18px]" />
         {total > 0 ? (
-          <span className="absolute -top-1 -end-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground tabular-nums ring-2 ring-background">
+          <span className="absolute -top-1 -end-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground tabular-nums ring-2 ring-background" dir="ltr">
             {total > 99 ? "99+" : total}
           </span>
         ) : null}

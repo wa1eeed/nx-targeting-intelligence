@@ -33,7 +33,7 @@ export function QueueFilters({
 
   return (
     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:flex-wrap">
-      <form onSubmit={(e) => { e.preventDefault(); build({ q: text.trim() || null }); }} className="relative flex-1 min-w-[180px]">
+      <form onSubmit={(e) => { e.preventDefault(); build({ q: text.trim() || null }); }} className="relative flex-1 min-w-0 sm:min-w-[180px]">
         <label htmlFor="queue-search" className="mb-1.5 block text-[12px] font-semibold text-muted-foreground">بحث في الطابور</label>
         <Search className="pointer-events-none absolute right-3 bottom-3.5 size-4 text-muted-foreground" />
         <input

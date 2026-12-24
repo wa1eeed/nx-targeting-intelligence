@@ -57,3 +57,22 @@ test("reduced motion is respected globally", () => {
   assert.ok(css.includes("prefers-reduced-motion"));
   assert.ok(css.includes("animation: none"));
 });
+
+test("followups page: sections fail independently, journey due has no N+1", async () => {
+  const fs = await import("node:fs");
+  const page = fs.readFileSync("src/app/(app)/followups/page.tsx", "utf8");
+  assert.match(page, /safeSection/);
+  assert.match(page, /countUnifiedQueue\(\)\.catch/);
+  const journey = fs.readFileSync("src/lib/services/journey.ts", "utf8");
+  const due = journey.slice(journey.indexOf("export async function getJourneyDue"), journey.indexOf("export async function getScheduledJourneyActions"));
+  assert.doesNotMatch(due, /await prisma\.emailMessage\.count/);
+  assert.doesNotMatch(due, /await stepFired/);
+  assert.match(due, /groupBy/);
+});
+
+test("mobile guards: overflow clip, dialog inset, badge LTR cap", async () => {
+  const fs = await import("node:fs");
+  assert.match(fs.readFileSync("src/app/globals.css", "utf8"), /overflow-x: clip/);
+  assert.match(fs.readFileSync("src/components/ui/dialog.tsx", "utf8"), /100vw-2rem/);
+  assert.match(fs.readFileSync("src/components/bottom-nav.tsx", "utf8"), /dir="ltr"/);
+});

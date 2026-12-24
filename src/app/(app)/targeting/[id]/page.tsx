@@ -394,7 +394,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                 tabs={[
                   {
                     key: "opportunities",
-                    label: "الفرص",
+                    label: "فرص هذه الشركة",
                     count: c._count.opportunities,
                     content: (
                       <div className="space-y-3">
@@ -423,7 +423,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                             ))}
                           </div>
                         ) : (
-                          <p className="text-sm text-muted-foreground">لا توجد فرص مرتبطة بعد.</p>
+                          <p className="text-sm text-muted-foreground">لا فرص لهذه الشركة بعد. الفرصة مسعى بيع داخل حملة أو منتج — أضف أول فرصة من الزر أعلاه، وتبقى بيانات الشركة وتواصلها هنا.</p>
                         )}
                       </div>
                     ),

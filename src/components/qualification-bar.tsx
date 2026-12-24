@@ -36,7 +36,7 @@ export function QualificationBar({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-muted-foreground">
-          {complete ? "مؤهّلة كفرصة" : `تحقّق ${met} من ${total} معايير`}
+          {complete ? "مؤهّلة لفتح فرصة بيع" : `تحقّق ${met} من ${total} معايير`}
         </span>
         <span className="text-xs font-bold tabular-nums">{met} / {total}</span>
       </div>
@@ -65,7 +65,7 @@ export function QualificationBar({
       </ul>
       {!complete ? (
         <p className="text-xs text-muted-foreground leading-relaxed border-t border-border pt-2">
-          تصبح الشركة فرصة مسجّلة عند تحقّق المعايير الثلاثة. المعايير غير المحقّقة أعلاه هي ما تبقّى.
+          تُفتح لهذه الشركة فرصة بيع مسجّلة — الشركة تبقى كياناً واحداً، والفرصة محاولة البيع داخل حملة أو لمنتج محدد عند تحقّق المعايير الثلاثة. المعايير غير المحقّقة أعلاه هي ما تبقّى.
         </p>
       ) : null}
     </div>

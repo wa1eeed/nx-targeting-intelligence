@@ -28,7 +28,7 @@ export function TiktokInsights({ videos, error }: { videos: any[]; error?: strin
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-4 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         {[
           { label: "مشاهدات", value: totals.view, icon: Eye, cls: "text-primary" },
           { label: "إعجابات", value: totals.like, icon: Heart, cls: "text-rose-500" },

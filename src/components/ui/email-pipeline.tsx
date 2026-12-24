@@ -78,7 +78,7 @@ export function EmailPipeline({
         const Icon = st.icon;
         return (
           <div key={st.key} className="flex items-start">
-            <div className="flex w-[74px] flex-col items-center gap-1 text-center">
+            <div className="flex flex-1 min-w-0 flex-col items-center gap-1 text-center">
               <span
                 className={cn(
                   "flex size-7 items-center justify-center rounded-full ring-1 transition-colors",
@@ -97,7 +97,7 @@ export function EmailPipeline({
               </span>
             </div>
             {i < STAGES.length - 1 ? (
-              <span className={cn("mt-3.5 h-0.5 w-5 sm:w-8 shrink-0 rounded-full", i < reached ? "bg-emerald-500/40" : "bg-border")} />
+              <span className={cn("mt-3.5 h-0.5 w-3 sm:w-8 sm:w-8 shrink-0 rounded-full", i < reached ? "bg-emerald-500/40" : "bg-border")} />
             ) : null}
           </div>
         );

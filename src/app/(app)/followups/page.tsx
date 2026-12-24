@@ -18,11 +18,11 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
   // only the active panel renders. Legacy ?tab=automation maps to the queue.
   const tab = resolveTab(searchParams.tab === "automation" ? "queue" : searchParams.tab, [...TABS], "queue");
   const [queueCount, retargetCount, scheduleDue] = await Promise.all([
-    countUnifiedQueue(),
+    countUnifiedQueue().catch(() => 0),
     countRetargetAttention().catch(() => 0),
     prisma.opportunity.count({
       where: { followupAt: { not: null, lte: new Date() }, status: { notIn: ["Won", "Lost"] } },
-    }),
+    }).catch(() => 0),
   ]);
 
   return (
@@ -32,7 +32,7 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
         title="المتابعات والجدولة"
         description="الطابور الموحد هو بيت كل المجدول: خطوات ومعتمدة وإعادة محاولات بترتيب التنفيذ، وإعادة الاستهداف والجدول الزمني جنبه."
       />
-      <LiveStatusPanel />
+      {await safeSection("حالة الجدولة", () => LiveStatusPanel({}))}
       <UrlTabs
         basePath="/followups"
         active={tab}
@@ -42,7 +42,23 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
           { key: "schedule", label: "الجدول الزمني", icon: <CalendarClock className="size-4" />, count: scheduleDue },
         ]}
       />
-      {tab === "queue" ? <UnifiedQueue /> : tab === "retarget" ? <RetargetSection /> : <ScheduleSection />}
+      {tab === "queue" ? await safeSection("الطابور الموحد", () => UnifiedQueue({})) : tab === "retarget" ? await safeSection("إعادة الاستهداف", () => RetargetSection()) : await safeSection("الجدول الزمني", () => ScheduleSection())}
     </div>
   );
+}
+
+/** One failing section must never take the whole page down (production
+ *  2026-12-24: /followups errored entirely). Await the section here so its
+ *  data errors are caught; render an Arabic notice for that section only. */
+async function safeSection(label: string, render: () => Promise<React.ReactNode>) {
+  try {
+    return await render();
+  } catch (err) {
+    console.error(`[followups] section "${label}" failed`, err);
+    return (
+      <div role="alert" className="mb-4 rounded-2xl border border-amber-500/40 bg-amber-500/[0.06] px-4 py-3 text-sm">
+        تعذّر تحميل «{label}» الحين — باقي الصفحة شغالة. حدّث الصفحة، وإن تكرر راجِع لوحة الصحة في الإعدادات.
+      </div>
+    );
+  }
 }

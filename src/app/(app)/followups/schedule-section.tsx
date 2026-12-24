@@ -30,7 +30,7 @@ export async function ScheduleSection() {
   const { due, upcoming, recentSent, dueTotal, upcomingTotal, sentTotal } = await getSchedule();
   return (
     <div>
-      <div className="grid grid-cols-3 gap-3 mb-5">
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-3 mb-5">
         {[
           { label: "مستحقّة الآن (الكل)", value: dueTotal, cls: "text-amber-800 dark:text-amber-300" },
           { label: "قادمة (الكل)", value: upcomingTotal, cls: "text-primary" },

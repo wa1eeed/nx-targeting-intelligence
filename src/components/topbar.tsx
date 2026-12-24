@@ -13,10 +13,10 @@ export async function Topbar() {
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-border/70 px-4 md:px-6 glass">
       <div className="flex items-center gap-2 md:hidden">
 <NxLogo className="h-8 w-auto" />
-        <span className="text-sm font-bold tracking-tight">NX Targeting</span>
+        <span className="hidden min-[420px]:inline text-sm font-bold tracking-tight">NX Targeting</span>
       </div>
       <CommandTrigger />
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-1.5 sm:gap-2.5">
         {session ? (
           <span className="hidden md:inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className="size-1.5 rounded-full bg-emerald-500" />{session.email}
