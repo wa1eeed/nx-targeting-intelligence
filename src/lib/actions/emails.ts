@@ -14,6 +14,7 @@ import { logOperation } from "@/lib/services/logger";
 import { setFlash } from "@/lib/flash";
 import { prisma } from "@/lib/prisma";
 import { isCampaignSendingPaused } from "@/lib/services/journey";
+import { selectBulkBatch } from "@/lib/services/campaign-gates";
 
 export async function approveEmailAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
@@ -61,15 +62,17 @@ export async function bulkSendCampaignDraftsAction(
   const pending = await prisma.emailMessage.findMany({
     where: { direction: "Outbound", campaignId, status: { in: ["Draft", "Approved"] }, contentGenerated: true },
     orderBy: { createdAt: "asc" },
-    select: { id: true, status: true },
+    select: { id: true, status: true, contentGenerated: true, companyId: true, opportunityId: true, toEmail: true, sendHoldReason: true, holdUntil: true, journeyStepId: true, subject: true },
     take: 200,
   });
 
   let sent = 0;
-  let skipped = templatesHeld;
+  const batch = selectBulkBatch(pending.map((m: any) => ({ ...m, isClosing: /آخر متابعة/.test(m.subject ?? "") })), CAP);
+  let skipped = templatesHeld + batch.held.length;
   const reasons: Record<string, number> = templatesHeld ? { content_not_generated: templatesHeld } : {};
-  const stopReasons = new Set(["campaign_paused", "campaign_daily_limit_reached", "global_daily_limit_reached", "provider_not_configured", "no_from_address"]);
-  for (const m of pending) {
+  for (const h of batch.held) reasons[h.reason] = (reasons[h.reason] ?? 0) + 1;
+  const stopReasons = new Set(["campaign_paused", "campaign_daily_limit_reached", "global_daily_limit_reached", "provider_not_configured", "no_from_address", "outside_send_window"]);
+  for (const m of batch.selected) {
     if (sent >= CAP) break;
     if (m.status === "Draft") await approveEmail(m.id, session.email ?? "manager", "ui").catch(() => {});
     const res = await sendApprovedEmail({ id: m.id });
@@ -82,7 +85,7 @@ export async function bulkSendCampaignDraftsAction(
       if (stopReasons.has(reason)) break; // a global stop — the rest would fail the same way
     }
   }
-  const remaining = Math.max(0, pending.length - sent - skipped);
+  const remaining = Math.max(0, pending.length - sent - batch.held.length);
   await logOperation({ tool: "ui.bulk_send", source: "ui", status: "ok", summary: `دفعة إرسال حملة ${campaign.name}: أُرسلت ${sent}، مُتخطّاة ${skipped}` });
   setFlash(sent ? `أُرسلت ${sent} رسالة` : "لم تُرسل أي رسالة — راجِع الأسباب", sent ? "success" : "error");
   revalidatePath("/messages");

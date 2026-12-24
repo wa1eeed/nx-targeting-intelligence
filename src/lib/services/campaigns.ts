@@ -170,11 +170,16 @@ export async function setCampaignStatus(id: string, status: string, by?: string)
     ]);
     queue = { generatedApproved, templatesHeld: templates, draftsAwaitingApproval: drafts };
   }
+  let resumePlan: { rescheduled: number; review: number } | undefined;
+  if (status === "Active" && before && before.status !== "Active") {
+    const { rescheduleOnResume } = await import("./journey");
+    resumePlan = await rescheduleOnResume(id).catch(() => undefined);
+  }
   await logOperation({
     tool: "campaign.status",
     source: "system",
     summary: `حملة «${before?.name ?? id}»: ${before?.status ?? "?"} ← ${status}${by ? ` بواسطة ${by}` : ""}`,
-    detail: { campaignId: id, from: before?.status, to: status, by: by ?? null, ...(queue ? { resumeQueue: queue } : {}) },
+    detail: { campaignId: id, from: before?.status, to: status, by: by ?? null, ...(queue ? { resumeQueue: queue } : {}), ...(resumePlan ? { resumePlan } : {}) },
   });
   return campaign;
 }

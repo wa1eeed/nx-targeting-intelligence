@@ -476,6 +476,10 @@ model EmailMessage {
   // Why the last send attempt was held by a gate (content_not_generated,
   // suppressed, campaign_paused, …). Null once sent / never attempted.
   sendHoldReason String?
+  holdUntil      DateTime?
+  openedAt       DateTime?
+  clickedAt      DateTime?
+  bouncedAt      DateTime?
   providerMessageId String?  @unique
   idempotencyKey String?   @unique
   approvedAt     DateTime?
@@ -497,6 +501,7 @@ model EmailMessage {
   @@index([status])
   @@index([companyId])
   @@index([toEmail])
+  @@index([opportunityId, journeyStepId])
 }
 
 // =========================================================================
@@ -592,6 +597,7 @@ model JourneyAction {
   dueAt         DateTime
   status        String   @default("pending") // pending | done | failed | cancelled
   triggeredBy   String?  // the event that scheduled it (opened/clicked)
+  holdReason    String?  // campaign_paused | human_review_overdue | …
   createdAt     DateTime @default(now())
 
   @@index([status, dueAt])

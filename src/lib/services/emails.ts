@@ -9,7 +9,7 @@ import { unsubscribeUrl, unsubscribePostUrl } from "@/lib/unsubscribe";
 import { toSafeEmailHtml, htmlToPlainText, plainTextToHtml } from "@/lib/sanitize-html";
 import { env } from "@/lib/env";
 import type { OperationSource, Prisma } from "@prisma/client";
-import { assertCampaignNotStopped, evaluateSendGate, resolveContentGenerated } from "./campaign-gates";
+import { assertCampaignNotStopped, evaluateSendGate, resolveContentGenerated, evaluateCooldown, isWithinSendWindow, isHeld, riyadhDayStartUtc, shouldApplyDeliveryStatus } from "./campaign-gates";
 import { logOperation } from "./logger";
 
 export type Eligibility = {
@@ -65,11 +65,27 @@ export async function checkEligibility(opts: {
         reasons.push("campaign_paused");
       }
       if (campaign.mode === "ResearchOnly") reasons.push("campaign_research_only");
+      if (!isWithinSendWindow(campaign.sendWindowStart, campaign.sendWindowEnd)) reasons.push("outside_send_window");
       // daily limit for this campaign
       const sentToday = await countSentToday(campaign.id);
       if (sentToday >= campaign.dailyEmailLimit) reasons.push("campaign_daily_limit_reached");
     }
   }
+
+  // 48h cooldown: no second send to same company/opportunity/recipient.
+  const lastSent = await prisma.emailMessage.findFirst({
+    where: {
+      direction: "Outbound", sentAt: { not: null },
+      status: { in: ["Sent", "Delivered", "Opened", "Clicked"] },
+      OR: [
+        ...(opts.opportunityId ? [{ opportunityId: opts.opportunityId }] : []),
+        ...(opts.companyId ? [{ companyId: opts.companyId }] : []),
+        { toEmail: email },
+      ],
+    },
+    orderBy: { sentAt: "desc" }, select: { sentAt: true },
+  });
+  if (!evaluateCooldown(lastSent?.sentAt).ok) reasons.push("cooldown_48h");
 
   // Global daily cap
   const limits = await getOperationLimits();
@@ -80,8 +96,7 @@ export async function checkEligibility(opts: {
 }
 
 async function countSentToday(campaignId?: string) {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
+  const start = riyadhDayStartUtc(); // Asia/Riyadh day, not server timezone
   return prisma.emailMessage.count({
     where: {
       direction: "Outbound",
@@ -340,6 +355,12 @@ export async function approveEmail(id: string, by: string, source: OperationSour
   if (!email.contentGenerated) {
     throw new Error("content_not_generated: محتوى الرسالة غير مولّد بعد (قالب مؤقت) — ولّد المحتوى الحقيقي أولاً ثم اعتمد.");
   }
+  if (isHeld(email as any)) {
+    throw new Error(`held: ${(email as any).sendHoldReason ?? "held_until"} — الرسالة محجوبة حتى يحين موعدها أو تُحرَّر يدوياً.`);
+  }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.toEmail)) throw new Error("invalid_email: عنوان المستلم غير صالح.");
+  const suppressedAtApproval = await prisma.suppression.findUnique({ where: { email: email.toEmail.trim().toLowerCase() }, select: { id: true } });
+  if (suppressedAtApproval) throw new Error("suppressed: العنوان في قائمة المنع — لا يمكن اعتماد الرسالة.");
   if (source === "mcp") {
     const mode = email.campaign?.mode;
     if (mode !== "RestrictedAutoSend") {
@@ -376,8 +397,11 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     where: { email: email.toEmail.trim().toLowerCase() },
     select: { id: true },
   });
+  if (isHeld(email as any)) {
+    return { ok: false as const, error: (email as any).sendHoldReason ?? "held_until", reasons: [(email as any).sendHoldReason ?? "held_until"] };
+  }
   const gate = evaluateSendGate({
-    status: email.status,
+    status: email.status === "Failed" && email.approvedAt ? "Approved" : email.status, // Failed retry path
     contentGenerated: email.contentGenerated,
     campaignStatus: email.campaign?.status,
     campaignSendingPaused: email.campaign?.sendingPaused,
@@ -611,8 +635,29 @@ export async function getSendingHealth() {
   };
 }
 
+/** Hold every pending draft/approved for an address (reply/bounce/complaint/
+ *  unsubscribe): approved revert to Draft so nothing can be sent manually/bulk. */
+export async function holdPendingForRecipient(email: string, reason = "journey_stopped") {
+  const e = email.trim().toLowerCase();
+  const r = await prisma.emailMessage.updateMany({
+    where: { direction: "Outbound", toEmail: e, status: { in: ["Draft", "Approved"] } },
+    data: { status: "Draft", approvedAt: null, approvedBy: null, sendHoldReason: reason } as any,
+  }).catch(() => ({ count: 0 }));
+  return r.count;
+}
+
 export async function addSuppression(email: string, reason?: string) {
   const e = email.trim().toLowerCase();
+  // Bounce/complaint/unsubscribe: hold all pending + stop journeys for address.
+  await holdPendingForRecipient(e).catch(() => 0);
+  const opps = await prisma.opportunity.findMany({
+    where: { company: { OR: [{ email: e }, { salesEmail: e }, { adminEmail: e }, { procurementEmail: e }] } },
+    select: { id: true },
+  }).catch(() => []);
+  if (opps.length) {
+    const { stopJourney } = await import("./journey");
+    for (const o of opps) await stopJourney(o.id, reason ?? "إلغاء اشتراك/منع").catch(() => {});
+  }
   return prisma.suppression.upsert({
     where: { email: e },
     update: { reason },
@@ -946,12 +991,16 @@ export async function applyDeliveryEvent(event: {
   const events = Array.isArray(email.deliveryEvents) ? (email.deliveryEvents as unknown[]) : [];
   events.push({ type: event.type, at: new Date().toISOString() });
 
+  const applyStatus = newStatus && shouldApplyDeliveryStatus(email.status, newStatus);
   await prisma.emailMessage.update({
     where: { id: email.id },
     data: {
-      ...(newStatus ? { status: newStatus as any } : {}),
+      ...(applyStatus ? { status: newStatus as any } : {}),
+      ...(event.type === "email.opened" && !(email as any).openedAt ? { openedAt: new Date() } : {}),
+      ...(event.type === "email.clicked" && !(email as any).clickedAt ? { clickedAt: new Date() } : {}),
+      ...(event.type === "email.bounced" && !(email as any).bouncedAt ? { bouncedAt: new Date() } : {}),
       deliveryEvents: events as any,
-    },
+    } as any,
   });
 
   // A bounce or complaint auto-suppresses the address and stops the journey.

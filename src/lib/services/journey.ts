@@ -3,6 +3,7 @@ import { createEmailDraft, approveEmail, sendApprovedEmail } from "./emails";
 import { createTask } from "./tasks";
 import { logActivity } from "./activity";
 import { logOperation } from "./logger";
+import { evaluateStepSequencing, planResumeReschedule, isWithinSendWindow, nextSendWindowStart } from "./campaign-gates";
 
 /**
  * Event-driven marketing journey engine.
@@ -99,6 +100,12 @@ export async function stopJourney(opportunityId: string | null | undefined, reas
   // Cancel every follow-up still scheduled for this opportunity — the journey existed
   // only to chase a reply; once the customer answered (or we stopped), the queued
   // automated messages must not go out.
+  // Also hold pending drafts/approved for this opportunity (reply etc. must
+  // not leave a closing draft sendable manually or via bulk).
+  await prisma.emailMessage.updateMany({
+    where: { opportunityId, direction: "Outbound", status: { in: ["Draft", "Approved"] } },
+    data: { status: "Draft", approvedAt: null, approvedBy: null, sendHoldReason: "journey_stopped" } as any,
+  }).catch(() => ({ count: 0 }));
   const cancelled = await prisma.journeyAction
     .updateMany({ where: { opportunityId, status: "pending" }, data: { status: "cancelled" } })
     .catch(() => ({ count: 0 }));
@@ -148,7 +155,12 @@ async function executeStep(opp: OppWithRels, step: JourneyStep): Promise<void> {
     "system" as any,
   );
 
-  if (canAutoSend) {
+  const isClosing = step.trigger.on === "no_reply";
+  if (isClosing) {
+    await prisma.emailMessage.update({ where: { id: draft.id },
+      data: { sendHoldReason: "closing_held", holdUntil: new Date(Date.now() + (step.trigger.afterDays ?? 7) * 86400000) } as any }).catch(() => {});
+  }
+  if (canAutoSend && !isClosing) {
     try {
       await approveEmail(draft.id, "journey", "system");
       const res = await sendApprovedEmail({ id: draft.id });
@@ -257,7 +269,7 @@ export async function runDueJourney(): Promise<{ scheduled: number; timeDue: num
   const dueActions = await prisma.journeyAction.findMany({
     where: { status: "pending", dueAt: { lte: new Date() } },
     orderBy: { dueAt: "asc" },
-    take: 100,
+    take: 20, // capped per minute: resume never bursts
   });
   for (const a of dueActions) {
     const res = await runJourneyStep(a.opportunityId, a.stepId).catch(() => ({ ok: false }) as any);
@@ -325,11 +337,20 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
     });
     const anyOpened = outbound.some((e) => ["Opened", "Clicked"].includes(e.status));
 
-    for (const step of journey.steps) {
+    for (const [stepIdx, step] of journey.steps.entries()) {
       const on = step.trigger?.on;
       if (on !== "no_open" && on !== "no_reply") continue;
       const afterDays = step.trigger.afterDays ?? 3;
-      if (daysSince < afterDays) continue;
+      const isClosing = on === "no_reply";
+      const priorSteps = journey.steps.slice(0, stepIdx);
+      const priorSent = outbound.filter((e) => e.journeyStepId && priorSteps.some((ps) => ps.id === e.journeyStepId) && e.sentAt)
+        .sort((a, b) => new Date(b.sentAt).getTime() - new Date(a.sentAt).getTime())[0];
+      const hasUnsentPrior = outbound.some((e) => e.journeyStepId && priorSteps.some((ps) => ps.id === e.journeyStepId) && ["Draft", "Approved", "Queued"].includes(e.status));
+      const seq = evaluateStepSequencing({
+        isClosingStep: isClosing, hasUnsentPriorStep: hasUnsentPrior,
+        priorStepSentAt: priorSent?.sentAt, initialSentAt: lastSent.sentAt, afterDays,
+      });
+      if (!seq.due) continue;
       if (on === "no_open" && anyOpened) continue;
       if (on === "no_reply" && anyInbound > 0) continue;
       if (await stepFired(opp.id, step.id)) continue;
@@ -395,3 +416,27 @@ export async function runJourneyStep(
   await executeStep(opp as any, step);
   return { ok: true };
 }
+
+/** On campaign resume: reschedule held/pending actions from resume moment,
+ *  preserving order, daily cap + send window; >7d overdue -> human review. */
+export async function rescheduleOnResume(campaignId: string, resumeAt = new Date()) {
+  const campaign = await prisma.campaign.findUnique({ where: { id: campaignId } });
+  if (!campaign) return { rescheduled: 0, review: 0 };
+  const actions = await prisma.journeyAction.findMany({
+    where: { campaignId, status: "pending" }, orderBy: { dueAt: "asc" }, take: 500,
+  });
+  const plan = planResumeReschedule(actions, resumeAt, {
+    dailyLimit: campaign.dailyEmailLimit,
+    sendWindowStart: campaign.sendWindowStart, sendWindowEnd: campaign.sendWindowEnd,
+  });
+  for (const a of plan.assignments) {
+    await prisma.journeyAction.update({ where: { id: a.id }, data: { dueAt: a.newDueAt, holdReason: null } as any }).catch(() => {});
+  }
+  for (const r of plan.review) {
+    await prisma.journeyAction.update({ where: { id: r.id }, data: { status: "held", holdReason: r.reason } as any }).catch(() => {});
+  }
+  await logOperation({ tool: "journey.resume_reschedule", source: "system", status: "ok",
+    summary: `استئناف حملة ${campaign.name}: أُعيدت جدولة ${plan.assignments.length}، و${plan.review.length} لمراجعة بشرية (تأخر >٧ أيام)` }).catch(() => {});
+  return { rescheduled: plan.assignments.length, review: plan.review.length };
+}
+export { isWithinSendWindow, nextSendWindowStart };

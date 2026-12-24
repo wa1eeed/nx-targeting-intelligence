@@ -78,3 +78,47 @@ test("resume gate: only generated+approved+not-suppressed, within daily limit", 
     { id: "ok3", reason: "daily_limit" },
   ]);
 });
+
+import { evaluateCooldown, isWithinSendWindow, evaluateStepSequencing, selectBulkBatch, shouldApplyDeliveryStatus, planResumeReschedule, isHeld } from "../src/lib/services/campaign-gates";
+
+test("cooldown 48h between sends to same company", () => {
+  const sent = new Date("2026-12-24T10:00:00Z");
+  assert.equal(evaluateCooldown(sent, new Date("2026-12-25T10:00:00Z")).ok, false);
+  assert.equal(evaluateCooldown(sent, new Date("2026-12-26T10:00:01Z")).ok, true);
+});
+test("send window Asia/Riyadh", () => {
+  // 08:00 UTC = 11:00 Riyadh inside 10:00-13:00; 05:00 UTC = 08:00 outside
+  assert.equal(isWithinSendWindow("10:00", "13:00", new Date("2026-12-24T08:00:00Z")), true);
+  assert.equal(isWithinSendWindow("10:00", "13:00", new Date("2026-12-24T05:00:00Z")), false);
+});
+test("closing step not due while prior step unsent; due 7d after prior sent", () => {
+  const base = { isClosingStep: true, afterDays: 7, initialSentAt: "2026-12-01T00:00:00Z", now: new Date("2026-12-24T00:00:00Z") };
+  assert.equal(evaluateStepSequencing({ ...base, hasUnsentPriorStep: true }).due, false);
+  assert.equal(evaluateStepSequencing({ ...base, hasUnsentPriorStep: false, priorStepSentAt: "2026-12-20T00:00:00Z" }).due, false);
+  assert.equal(evaluateStepSequencing({ ...base, hasUnsentPriorStep: false, priorStepSentAt: "2026-12-16T00:00:00Z" }).due, true);
+});
+test("bulk: held/closing excluded, one per company", () => {
+  const r = selectBulkBatch([
+    { id: "a", status: "Approved", contentGenerated: true, companyId: "c1" },
+    { id: "b", status: "Draft", contentGenerated: true, companyId: "c1", isClosing: true },
+    { id: "c", status: "Draft", contentGenerated: true, companyId: "c2", sendHoldReason: "closing_held" },
+    { id: "d", status: "Approved", contentGenerated: true, companyId: "c1" },
+  ], 20);
+  assert.deepEqual(r.selected.map((x) => x.id), ["a"]);
+  assert.equal(r.held.length, 3);
+});
+test("delivery rank never downgrades; held closing", () => {
+  assert.equal(shouldApplyDeliveryStatus("Clicked", "Opened"), false);
+  assert.equal(shouldApplyDeliveryStatus("Delivered", "Opened"), true);
+  assert.equal(isHeld({ sendHoldReason: "closing_held" }), true);
+});
+test("resume reschedule: >7d overdue to review, rest from resume in window", () => {
+  const resume = new Date("2026-12-24T08:00:00Z"); // 11:00 Riyadh
+  const r = planResumeReschedule([
+    { id: "old", dueAt: "2026-12-10T08:00:00Z" },
+    { id: "recent", dueAt: "2026-12-23T08:00:00Z" },
+  ], resume, { dailyLimit: 20, sendWindowStart: "10:00", sendWindowEnd: "13:00" });
+  assert.deepEqual(r.review.map((x) => x.id), ["old"]);
+  assert.equal(r.assignments.length, 1);
+  assert.ok(r.assignments[0].newDueAt.getTime() >= resume.getTime());
+});
