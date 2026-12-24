@@ -9,6 +9,8 @@ import { unsubscribeUrl, unsubscribePostUrl } from "@/lib/unsubscribe";
 import { toSafeEmailHtml, htmlToPlainText, plainTextToHtml } from "@/lib/sanitize-html";
 import { env } from "@/lib/env";
 import type { OperationSource, Prisma } from "@prisma/client";
+import { assertCampaignNotStopped, evaluateSendGate, resolveContentGenerated } from "./campaign-gates";
+import { logOperation } from "./logger";
 
 export type Eligibility = {
   eligible: boolean;
@@ -111,6 +113,8 @@ export type DraftInput = {
   inheritCampaignAssets?: boolean;
   journeyStepId?: string | null;
   fromEmail?: string;
+  /** false = template placeholder, content not generated yet (send gate). */
+  contentGenerated?: boolean;
 };
 export type AttachmentItem = { filename: string; url: string };
 
@@ -154,6 +158,11 @@ export function effectiveEmailAssets(message: {
 }
 
 export async function createEmailDraft(input: DraftInput, source: OperationSource = "mcp") {
+  // Stop gate: a stopped campaign accepts no new drafts (UI, MCP, journey).
+  if (input.campaignId) {
+    const campaign = await prisma.campaign.findUnique({ where: { id: input.campaignId }, select: { status: true } });
+    assertCampaignNotStopped(campaign?.status);
+  }
   return prisma.emailMessage.create({
     data: {
       direction: "Outbound",
@@ -175,6 +184,7 @@ export async function createEmailDraft(input: DraftInput, source: OperationSourc
       attachments: (input.attachments ?? []) as any,
       inheritCampaignAssets: input.inheritCampaignAssets ?? true,
       journeyStepId: input.journeyStepId ?? undefined,
+      contentGenerated: resolveContentGenerated(input.body, input.contentGenerated),
       fromEmail: input.fromEmail ?? env.resendFrom ?? undefined,
     },
   });
@@ -183,9 +193,11 @@ export async function createEmailDraft(input: DraftInput, source: OperationSourc
 /** Edit a draft/approved outbound email. Editing an approved email reverts it
  *  to Draft so it must be re-approved before sending. */
 export async function updateEmailDraft(id: string, input: Partial<DraftInput>) {
-  const email = await prisma.emailMessage.findUnique({ where: { id } });
+  const email = await prisma.emailMessage.findUnique({ where: { id }, include: { campaign: { select: { status: true } } } });
   if (!email) throw new Error("email not found");
   if (email.direction !== "Outbound") throw new Error("only outbound emails can be edited");
+  // Stop gate: no content generation/editing while the campaign is stopped.
+  assertCampaignNotStopped(email.campaign?.status);
   if (!["Draft", "Approved"].includes(email.status)) {
     throw new Error("only draft or approved emails can be edited");
   }
@@ -205,6 +217,13 @@ export async function updateEmailDraft(id: string, input: Partial<DraftInput>) {
   if (input.attachments) data.attachments = input.attachments as any;
   if (input.inheritCampaignAssets !== undefined) data.inheritCampaignAssets = input.inheritCampaignAssets;
   if (input.toEmail) data.toEmail = input.toEmail.trim().toLowerCase();
+  // Re-resolve the generated flag whenever the body changes (or is asserted):
+  // writing real content over a placeholder makes it generated; writing a
+  // placeholder back makes it ungenerated again.
+  if (input.body !== undefined || input.contentGenerated !== undefined) {
+    data.contentGenerated = resolveContentGenerated(input.body ?? email.body, input.contentGenerated);
+    if (data.contentGenerated) data.sendHoldReason = null;
+  }
   // Any content edit forces re-approval.
   if (email.status === "Approved") {
     data.status = "Draft";
@@ -313,6 +332,12 @@ export async function approveEmail(id: string, by: string, source: OperationSour
   if (!email) throw new Error("email not found");
   if (email.direction !== "Outbound") throw new Error("only outbound emails can be approved");
 
+  // Stop + send gates: a stopped campaign approves nothing, and ungenerated
+  // template content can never be approved.
+  assertCampaignNotStopped(email.campaign?.status);
+  if (!email.contentGenerated) {
+    throw new Error("content_not_generated: محتوى الرسالة غير مولّد بعد (قالب مؤقت) — ولّد المحتوى الحقيقي أولاً ثم اعتمد.");
+  }
   if (source === "mcp") {
     const mode = email.campaign?.mode;
     if (mode !== "RestrictedAutoSend") {
@@ -342,8 +367,31 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
   if (["Sent", "Delivered", "Opened", "Clicked", "Queued"].includes(email.status)) {
     return { ok: true as const, alreadySent: true, providerMessageId: email.providerMessageId };
   }
-  if (email.status !== "Approved") {
-    return { ok: false as const, error: "not_approved" };
+  // Send gate (campaign-gates A): approved + generated + campaign active +
+  // not suppressed, all re-checked at send time. A held message stays in the
+  // queue with its reason recorded and an audit entry — it is never sent.
+  const suppressedRow = await prisma.suppression.findUnique({
+    where: { email: email.toEmail.trim().toLowerCase() },
+    select: { id: true },
+  });
+  const gate = evaluateSendGate({
+    status: email.status,
+    contentGenerated: email.contentGenerated,
+    campaignStatus: email.campaign?.status,
+    campaignSendingPaused: email.campaign?.sendingPaused,
+    suppressed: !!suppressedRow,
+  });
+  if (!gate.ok) {
+    const reason = gate.reasons[0];
+    await prisma.emailMessage.update({ where: { id: email.id }, data: { sendHoldReason: reason } }).catch(() => {});
+    await logOperation({
+      tool: "email.send_gate",
+      source: "system",
+      status: "error",
+      summary: `حُجز إرسال رسالة ${email.id} إلى ${email.toEmail}: ${gate.reasons.join(", ")}`,
+      detail: { emailId: email.id, campaignId: email.campaignId, reasons: gate.reasons },
+    });
+    return { ok: false as const, error: reason, reasons: gate.reasons };
   }
 
   const elig = await checkEligibility({
@@ -443,7 +491,7 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
 
   await prisma.emailMessage.update({
     where: { id: email.id },
-    data: { status: "Sent", sentAt: new Date(), providerMessageId: res.providerMessageId },
+    data: { status: "Sent", sentAt: new Date(), providerMessageId: res.providerMessageId, sendHoldReason: null },
   });
   return { ok: true as const, providerMessageId: res.providerMessageId };
 }

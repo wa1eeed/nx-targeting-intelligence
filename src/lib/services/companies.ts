@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { logActivity } from "./activity";
+import { assertCampaignNotStopped } from "./campaign-gates";
 
 // Fields that count toward the data-completeness indicator.
 const COMPLETENESS_FIELDS = [
@@ -95,6 +96,11 @@ export type CompanyInput = Partial<{
  * non-empty value is supplied, so partial enrichment never erases known data.
  */
 export async function upsertCompany(input: CompanyInput) {
+  // Stop gate: no discovery/search-add into a stopped campaign.
+  if (input.campaignId) {
+    const campaign = await prisma.campaign.findUnique({ where: { id: input.campaignId }, select: { status: true } });
+    assertCampaignNotStopped(campaign?.status);
+  }
   const domain = normalizeDomain(input.domain ?? input.website);
 
   let existing = null as Awaited<ReturnType<typeof prisma.company.findFirst>> | null;

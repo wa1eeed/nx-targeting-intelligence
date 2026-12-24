@@ -3,6 +3,7 @@ import type { OperationSource, Prisma } from "@prisma/client";
 import { logActivity } from "./activity";
 import { logOperation } from "./logger";
 import { hasContactMethod } from "./companies";
+import { assertCampaignNotStopped } from "./campaign-gates";
 
 export type StopReason = "replied" | "requested_stop" | "phone_followup" | "other";
 export type StopScope = "opportunity" | "company";
@@ -174,6 +175,11 @@ async function linkCompanyToCampaign(companyId?: string | null, campaignId?: str
 
 /** Create or update. De-dups a new opportunity by (companyId + need). */
 export async function upsertOpportunity(input: OpportunityInput, source: OperationSource = "ui") {
+  // Stop gate: no new opportunities (search-add) into a stopped campaign.
+  if (!input.id && input.campaignId) {
+    const campaign = await prisma.campaign.findUnique({ where: { id: input.campaignId }, select: { status: true } });
+    assertCampaignNotStopped(campaign?.status);
+  }
   if (input.id) {
     const before = await prisma.opportunity.findUnique({ where: { id: input.id } });
     const opportunity = await prisma.opportunity.update({ where: { id: input.id }, data: clean(input) });

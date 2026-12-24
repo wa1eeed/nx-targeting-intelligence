@@ -345,7 +345,7 @@ export const tools: McpTool[] = [
   {
     name: "create_email_draft",
     description:
-      "أنشئ مسودة رسالة مخصصة (لا تُرسل). اربطها بالشركة والفرصة والحملة. أرفق دائماً: سبب اختيار اللغة (languageReason)، تحليل وضع الشركة (companyAnalysis)، سبب اختيار الصيغة/النبرة (formatRationale)، ونصائح الاستهداف (targetingAdvice). يمكن إضافة وسائط (صور/فيديو عبر رابط) ومرفقات (attachments: [{filename,url}]). ملاحظة: إذا كانت للحملة مرفقات افتراضية (مثل البروشور) فهي تُرفَق تلقائياً بكل رسالة — لا تكرّرها هنا؛ واضبط inheritCampaignAssets=false فقط إذا أردت هذه الرسالة دون مرفقات الحملة. اكتب نصّاً احترافياً مرتّباً: فقرات قصيرة يفصل بينها سطر فارغ، تحيّة في أول سطر، ودعوة واضحة في النهاية؛ المنصة تحوّل الأسطر إلى فقرات تلقائياً فلا حاجة لكتابة HTML. لا تكتب توقيعاً أو خاتمة (اسم/هاتف/بريد/شعار) في نص الرسالة — المنصة تضيف توقيعاً موحّداً تلقائياً في النهاية. الإرسال يحتاج اعتماداً.",
+      "أنشئ مسودة رسالة مخصصة (لا تُرسل). اربطها بالشركة والفرصة والحملة. أرفق دائماً: سبب اختيار اللغة (languageReason)، تحليل وضع الشركة (companyAnalysis)، سبب اختيار الصيغة/النبرة (formatRationale)، ونصائح الاستهداف (targetingAdvice). يمكن إضافة وسائط (صور/فيديو عبر رابط) ومرفقات (attachments: [{filename,url}]). ملاحظة: إذا كانت للحملة مرفقات افتراضية (مثل البروشور) فهي تُرفَق تلقائياً بكل رسالة — لا تكرّرها هنا؛ واضبط inheritCampaignAssets=false فقط إذا أردت هذه الرسالة دون مرفقات الحملة. اكتب نصّاً احترافياً مرتّباً: فقرات قصيرة يفصل بينها سطر فارغ، تحيّة في أول سطر، ودعوة واضحة في النهاية؛ المنصة تحوّل الأسطر إلى فقرات تلقائياً فلا حاجة لكتابة HTML. لا تكتب توقيعاً أو خاتمة (اسم/هاتف/بريد/شعار) في نص الرسالة — المنصة تضيف توقيعاً موحّداً تلقائياً في النهاية. الإرسال يحتاج اعتماداً. بوابات صارمة: حملة موقفة ترفض إنشاء المسودة أصلاً؛ وإذا كان النص قالباً مؤقتاً بانتظار توليد حقيقي مرّر contentGenerated=false — رسالة غير مولّدة لا تُعتمد ولا تُرسل أبداً حتى بعد استئناف الحملة.",
     schema: z.object({
       toEmail: z.string(),
       subject: z.string(),
@@ -365,12 +365,13 @@ export const tools: McpTool[] = [
         .optional(),
       attachments: z.array(z.object({ filename: z.string(), url: z.string() })).optional(),
       inheritCampaignAssets: z.boolean().optional(),
+      contentGenerated: z.boolean().optional(),
     }),
     handler: async (a) => {
       const gate = await checkGuideRead();
       if (!gate.ok) return { error: gate.error, message: gate.message };
       const e = await createEmailDraft(a, "mcp");
-      return { id: e.id, status: e.status };
+      return { id: e.id, status: e.status, contentGenerated: e.contentGenerated };
     },
   },
   {
@@ -392,13 +393,14 @@ export const tools: McpTool[] = [
         .optional(),
       attachments: z.array(z.object({ filename: z.string(), url: z.string() })).optional(),
       inheritCampaignAssets: z.boolean().optional(),
+      contentGenerated: z.boolean().optional(),
     }),
     handler: async (a) => {
       const gate = await checkGuideRead();
       if (!gate.ok) return { error: gate.error, message: gate.message };
       const { emailId, ...rest } = a;
       const e = await updateEmailDraft(emailId, rest);
-      return { id: e.id, status: e.status };
+      return { id: e.id, status: e.status, contentGenerated: e.contentGenerated };
     },
   },
   // ── Landing pages (native, hosted at /landing/<slug>) ──────────────────────

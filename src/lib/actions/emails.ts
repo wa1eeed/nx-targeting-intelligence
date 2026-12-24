@@ -19,7 +19,14 @@ export async function approveEmailAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) return;
   const session = await getSession();
-  await approveEmail(id, session?.email ?? "manager", "ui");
+  try {
+    await approveEmail(id, session?.email ?? "manager", "ui");
+  } catch (e) {
+    // Send gate: ungenerated template / stopped campaign cannot be approved.
+    setFlash(e instanceof Error ? e.message : "تعذّر الاعتماد", "error");
+    revalidatePath("/messages");
+    return;
+  }
   await logOperation({ tool: "ui.approve_email", source: "ui", summary: `اعتماد رسالة ${id}` });
   setFlash("تم اعتماد الرسالة — جاهزة للإرسال");
   revalidatePath("/messages");
@@ -46,16 +53,21 @@ export async function bulkSendCampaignDraftsAction(
   if (isCampaignSendingPaused(campaign)) return { ok: false, ...empty, error: "campaign_paused" };
 
   const CAP = 20; // per click — the campaign daily limit still applies on top
+  // Resume/bulk gate: template placeholders (contentGenerated=false) never
+  // enter the send batch; they stay drafts awaiting generation + approval.
+  const templatesHeld = await prisma.emailMessage.count({
+    where: { direction: "Outbound", campaignId, status: { in: ["Draft", "Approved"] }, contentGenerated: false },
+  });
   const pending = await prisma.emailMessage.findMany({
-    where: { direction: "Outbound", campaignId, status: { in: ["Draft", "Approved"] } },
+    where: { direction: "Outbound", campaignId, status: { in: ["Draft", "Approved"] }, contentGenerated: true },
     orderBy: { createdAt: "asc" },
     select: { id: true, status: true },
     take: 200,
   });
 
   let sent = 0;
-  let skipped = 0;
-  const reasons: Record<string, number> = {};
+  let skipped = templatesHeld;
+  const reasons: Record<string, number> = templatesHeld ? { content_not_generated: templatesHeld } : {};
   const stopReasons = new Set(["campaign_paused", "campaign_daily_limit_reached", "global_daily_limit_reached", "provider_not_configured", "no_from_address"]);
   for (const m of pending) {
     if (sent >= CAP) break;
