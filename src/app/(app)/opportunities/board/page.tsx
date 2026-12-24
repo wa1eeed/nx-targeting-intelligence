@@ -8,7 +8,9 @@ import { Board } from "./board-client";
 
 export const dynamic = "force-dynamic";
 
-const STATUSES = ["New", "Qualified", "Contacted", "Replied", "Won", "Lost"];
+// All nine statuses get a column — Meeting/Quote/OnHold used to be shown
+// falsely as "جديدة".
+const STATUSES = ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote", "Won", "Lost", "OnHold"];
 
 export default async function BoardPage() {
   const { items } = await listOpportunities({ take: 100, orderBy: "priority" });

@@ -78,12 +78,12 @@ export function CampaignForm({ campaign }: { campaign?: any }) {
               <option value="Archived">مؤرشفة</option>
             </Select>
           </Field>
-          <Field label="الحد اليومي للرسائل"><Input name="dailyEmailLimit" type="number" min={0} defaultValue={c.dailyEmailLimit ?? 20} /></Field>
+          <Field label="الحد اليومي للرسائل" hint="صفر يعني لا إرسال لهذه الحملة."><Input name="dailyEmailLimit" type="number" min={0} defaultValue={c.dailyEmailLimit ?? 20} /></Field>
           <Field label="بداية نافذة الإرسال"><Input name="sendWindowStart" type="time" defaultValue={c.sendWindowStart ?? "09:00"} /></Field>
           <Field label="نهاية نافذة الإرسال"><Input name="sendWindowEnd" type="time" defaultValue={c.sendWindowEnd ?? "17:00"} /></Field>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="followupEnabled" defaultChecked={c.followupEnabled ?? true} className="size-4" />
-            تفعيل المتابعة
+            تفعيل المتابعة <span className="text-xs text-muted-foreground">(مفروض فعلياً: إطفاؤه يوقف خطوات المسار الآلي)</span>
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="sendingPaused" defaultChecked={c.sendingPaused ?? false} className="size-4" />

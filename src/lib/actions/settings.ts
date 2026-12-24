@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { updateSettings } from "@/lib/services/settings";
 import { logOperation } from "@/lib/services/logger";
+import { parseDailyLimit } from "@/lib/services/campaign-gates";
 
 function parseJson(v: FormDataEntryValue | null, fallback: unknown) {
   if (!v) return fallback;
@@ -42,7 +43,8 @@ export async function saveSettingsAction(formData: FormData) {
   if (formData.get("limit_maxCompaniesPerRun") !== null) {
     data.operationLimits = {
       maxCompaniesPerRun: Number(formData.get("limit_maxCompaniesPerRun")) || 15,
-      maxEmailsPerDay: Number(formData.get("limit_maxEmailsPerDay")) || 20,
+      // Explicit 0 stays 0 (= sending off); never silently reset to 20.
+      maxEmailsPerDay: parseDailyLimit(formData.get("limit_maxEmailsPerDay"), 20),
       researchDepth: String(formData.get("limit_researchDepth") ?? "standard"),
     };
   }

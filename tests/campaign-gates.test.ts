@@ -122,3 +122,49 @@ test("resume reschedule: >7d overdue to review, rest from resume in window", () 
   assert.equal(r.assignments.length, 1);
   assert.ok(r.assignments[0].newDueAt.getTime() >= resume.getTime());
 });
+
+import { holdReasonAr, canReleaseHold, isResumeTransition, isSendingBlocked, isFollowupEnabled, parseDailyLimit } from "../src/lib/services/campaign-gates";
+
+test("wave0: closing hold expires into a decision item, review/journey holds persist", () => {
+  const now = new Date("2026-12-24T12:00:00Z");
+  assert.equal(isHeld({ sendHoldReason: "closing_held", holdUntil: "2026-12-25T12:00:00Z" }, now), true);
+  assert.equal(isHeld({ sendHoldReason: "closing_held", holdUntil: "2026-12-23T12:00:00Z" }, now), false);
+  assert.equal(isHeld({ sendHoldReason: "human_review_overdue" }, now), true);
+  assert.equal(isHeld({ sendHoldReason: "journey_stopped" }, now), true);
+});
+
+test("wave0: only closing/overdue holds are owner-releasable", () => {
+  assert.equal(canReleaseHold({ status: "Draft", sendHoldReason: "closing_held" }), true);
+  assert.equal(canReleaseHold({ status: "Approved", sendHoldReason: "human_review_overdue" }), true);
+  assert.equal(canReleaseHold({ status: "Draft", sendHoldReason: "journey_stopped" }), false);
+  assert.equal(canReleaseHold({ status: "Sent", sendHoldReason: "closing_held" }), false);
+  assert.equal(canReleaseHold({ status: "Draft", sendHoldReason: null }), false);
+});
+
+test("wave0: hold reasons render Arabic, never raw codes", () => {
+  assert.match(holdReasonAr("closing_held"), /ختامية/);
+  assert.match(holdReasonAr("global_daily_limit_reached"), /العام/);
+  assert.doesNotMatch(holdReasonAr("some_unknown_code"), /some_unknown_code/);
+  assert.match(holdReasonAr(null), /غير مسجل/);
+});
+
+test("wave0: resume transition requires fully unblocked (status + switch)", () => {
+  assert.equal(isSendingBlocked({ status: "Active", sendingPaused: true }), true);
+  assert.equal(isResumeTransition({ status: "Paused", sendingPaused: false }, { status: "Active", sendingPaused: false }), true);
+  assert.equal(isResumeTransition({ status: "Paused", sendingPaused: false }, { status: "Active", sendingPaused: true }), false);
+  assert.equal(isResumeTransition({ status: "Active", sendingPaused: true }, { status: "Active", sendingPaused: false }), true);
+  assert.equal(isResumeTransition({ status: "Active", sendingPaused: false }, { status: "Active", sendingPaused: false }), false);
+  assert.equal(isResumeTransition(null, { status: "Active", sendingPaused: false }), false);
+});
+
+test("wave0: followupEnabled enforced; explicit zero daily limit stays zero", () => {
+  assert.equal(isFollowupEnabled({ followupEnabled: false }, true), false);
+  assert.equal(isFollowupEnabled({ followupEnabled: true }, false), false);
+  assert.equal(isFollowupEnabled({ followupEnabled: true }, true), true);
+  assert.equal(parseDailyLimit("0", 20), 0);
+  assert.equal(parseDailyLimit(0, 20), 0);
+  assert.equal(parseDailyLimit("", 20), 20);
+  assert.equal(parseDailyLimit("abc", 20), 20);
+  assert.equal(parseDailyLimit("35", 20), 35);
+  assert.equal(parseDailyLimit("-3", 20), 0);
+});

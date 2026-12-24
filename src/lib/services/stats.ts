@@ -148,7 +148,7 @@ export async function getFunnel() {
   // Companies is top-of-funnel context, not a funnel bar.
   const stages = [
     { key: "opportunities", label: "فرص مسجّلة", count: opps.length },
-    { key: "qualified", label: "مؤهّلة", count: qualified },
+    { key: "qualified", label: "مؤهّلة فأعلى", count: qualified },
     { key: "contacted", label: "تم التواصل", count: contacted },
     { key: "replied", label: "ردّ وارد", count: replied },
     { key: "meeting", label: "اجتماع", count: meeting },
@@ -181,7 +181,10 @@ export async function getFunnel() {
     pipelineValue,
     weightedValue,
     wonValue,
+    // Denominator: ALL opportunities (label in UI). winRateDecided is the
+    // revenue definition: won / (won+lost). Never mix the two labels.
     winRate: opps.length ? Math.round((won / opps.length) * 100) : 0,
+    winRateDecided: won + lost > 0 ? Math.round((won / (won + lost)) * 100) : 0,
     openCount: open.length,
     openAvgAgeDays,
     openOldestDays,
@@ -222,8 +225,8 @@ export async function getCampaignsPerformance() {
   return campaigns.map((c) => {
     const opps = c.opportunities;
     const has = (arr: string[]) => opps.filter((o) => arr.includes(o.status)).length;
-    const contacted = has(["Contacted", "Replied", "Won"]);
-    const replied = has(["Replied", "Won"]);
+    const contacted = has(["Contacted", "Replied", "Meeting", "Quote", "Won"]);
+    const replied = has(["Replied", "Meeting", "Quote", "Won"]);
     const won = has(["Won"]);
     const open = opps.filter((o) => !["Won", "Lost"].includes(o.status));
     const pipeline = open.reduce((s, o) => s + (o.estimatedValue ?? 0), 0);
@@ -238,7 +241,7 @@ export async function getCampaignsPerformance() {
       status: c.status,
       companies: companyIds.size,
       opportunities: opps.length,
-      qualified: has(["Qualified", "Contacted", "Replied", "Won"]),
+      qualified: has(["Qualified", "Contacted", "Replied", "Meeting", "Quote", "Won"]),
       contacted,
       replied,
       won,

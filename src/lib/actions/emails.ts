@@ -6,6 +6,7 @@ import {
   createEmailDraft,
   updateEmailDraft,
   addSuppression,
+  releaseEmailHold,
   removeSuppression,
   sendTestEmail,
 } from "@/lib/services/emails";
@@ -90,6 +91,22 @@ export async function bulkSendCampaignDraftsAction(
   setFlash(sent ? `أُرسلت ${sent} رسالة` : "لم تُرسل أي رسالة — راجِع الأسباب", sent ? "success" : "error");
   revalidatePath("/messages");
   return { ok: true, sent, remaining, skipped, reasons };
+}
+
+/** Release a held (closing / overdue-review) draft back to the decision
+ *  queue. Never sends: the message returns to Draft awaiting approval. */
+export async function releaseHoldAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const session = await getSession();
+  if (!session) return;
+  try {
+    await releaseEmailHold(id, session.email ?? "manager");
+    setFlash("حُرّر الحجز — الرسالة مسودة بانتظار قرارك، لم تُرسل");
+  } catch (e) {
+    setFlash(e instanceof Error ? e.message : "تعذّر تحرير الحجز", "error");
+  }
+  revalidatePath("/messages");
 }
 
 /** Remove an address from the do-not-contact list (undo a false opt-out). */
