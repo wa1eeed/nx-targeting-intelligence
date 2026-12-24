@@ -592,3 +592,5 @@ semver tags, so entries are grouped by date.
 - Coolify deploy uses `expose` instead of host port binding.
 - MCP returns `404` for `/.well-known/*` and drops `WWW-Authenticate` on 401 to avoid
   Claude's OAuth auto-trigger.
+
+- Correction (owner, 2026-12-24): open/click tracking and journey follow-up of already-sent messages continue on stopped campaigns; the stop gate blocks only new outreach (drafts/search/generation). Reverted the journey trigger/due/scheduled filtering added earlier the same day; journey drafts exempt from the draft stop gate. Pre-existing pause check on actual journey step sending unchanged.
