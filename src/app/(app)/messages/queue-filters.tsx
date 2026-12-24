@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Search, Megaphone, X } from "lucide-react";
+import { Search, Megaphone, X, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Queue filter bar: free-text search, a campaign picker, and status chips. Filters
@@ -40,28 +40,32 @@ export function QueueFilters({
   ];
 
   return (
-    <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-wrap">
+    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:flex-wrap">
       <form onSubmit={(e) => { e.preventDefault(); build({ q: text.trim() || null }); }} className="relative flex-1 min-w-[180px]">
-        <Search className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+        <label htmlFor="queue-search" className="mb-1.5 block text-[12px] font-semibold text-muted-foreground">بحث في الطابور</label>
+        <Search className="pointer-events-none absolute right-3 bottom-3.5 size-4 text-muted-foreground" />
         <input
+          id="queue-search"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="ابحث بالموضوع أو البريد أو الشركة…"
-          className="w-full rounded-xl border border-border bg-card py-2 pr-9 pl-8 text-sm outline-none transition-colors focus:border-primary/50"
+          className="h-11 w-full rounded-xl border border-border/80 bg-background/60 pr-9 pl-8 text-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/25"
         />
         {text ? (
-          <button type="button" onClick={() => { setText(""); build({ q: null }); }} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="مسح البحث">
+          <button type="button" onClick={() => { setText(""); build({ q: null }); }} className="absolute left-1 bottom-1 inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground" aria-label="مسح البحث">
             <X className="size-3.5" />
           </button>
         ) : null}
       </form>
 
       <div className="relative">
-        <Megaphone className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+        <label htmlFor="queue-campaign" className="mb-1.5 block text-[12px] font-semibold text-muted-foreground">الحملة</label>
+        <Megaphone className="pointer-events-none absolute right-3 bottom-3.5 size-4 text-muted-foreground" />
         <select
+          id="queue-campaign"
           value={campaignId ?? ""}
           onChange={(e) => build({ campaignId: e.target.value || null })}
-          className="w-full appearance-none rounded-xl border border-border bg-card py-2 pr-9 pl-7 text-sm outline-none transition-colors focus:border-primary/50 sm:max-w-[260px]"
+          className="h-11 w-full appearance-none rounded-xl border border-border/80 bg-background/60 pr-9 pl-8 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/25 sm:max-w-[260px]"
         >
           <option value="">كل الحملات</option>
           <option value="__none__">بدون حملة</option>
@@ -69,9 +73,12 @@ export function QueueFilters({
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
         </select>
+        <ChevronDown className="pointer-events-none absolute left-3 bottom-3.5 size-4 text-muted-foreground" />
       </div>
 
-      <div className="inline-flex items-center gap-1 rounded-xl bg-muted/60 p-1">
+      <div>
+        <span className="mb-1.5 block text-[12px] font-semibold text-muted-foreground">الحالة</span>
+        <div className="inline-flex items-center gap-1 rounded-xl bg-muted/60 p-1">
         {statuses.map((s) => {
           const on = (status ?? "all") === s.key;
           return (
@@ -80,7 +87,7 @@ export function QueueFilters({
               type="button"
               onClick={() => build({ status: s.key })}
               className={cn(
-                "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+                "inline-flex h-11 items-center rounded-lg px-3.5 text-xs font-medium transition-colors",
                 on ? "bg-background text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -88,6 +95,7 @@ export function QueueFilters({
             </button>
           );
         })}
+        </div>
       </div>
     </div>
   );

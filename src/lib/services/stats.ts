@@ -10,7 +10,7 @@ function startOfToday() {
  *  follow-ups that are due now. */
 export async function getNavBadges() {
   const [drafts, dueFollowups, inbound] = await Promise.all([
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Draft" } }),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] } } }), // same pending number as queue tab/dashboard
     prisma.opportunity.count({
       where: { status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] }, followupAt: { not: null, lte: new Date() } },
     }),

@@ -594,3 +594,5 @@ semver tags, so entries are grouped by date.
   Claude's OAuth auto-trigger.
 
 - Correction (owner, 2026-12-24): open/click tracking and journey follow-up of already-sent messages continue on stopped campaigns; the stop gate blocks only new outreach (drafts/search/generation). Reverted the journey trigger/due/scheduled filtering added earlier the same day; journey drafts exempt from the draft stop gate. Pre-existing pause check on actual journey step sending unchanged.
+
+- Deep expert round 2026-12-24 (16 experts via NX Engineering Core, cybersecurity deferred by owner): docs/EXPERT-DEEP-REVIEW-2026-12-24.md. Safe pilot fixes on messages queue only: one trusted pending counter across nav badge/tab/dashboard, next-action strip + per-message generated/ready/held badges, queue filters to owner field standard (44px, labels above, NX-blue focus, RTL chevron). Structural/visual changes are proposals awaiting owner verdict.

@@ -61,7 +61,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
   else if (statusFilter === "sent") where.status = { in: ["Sent", "Delivered", "Opened", "Clicked"] };
 
   const QUEUE_PAGE_SIZE = 40;
-  const [outbound, outboundTotal, inboundCount, suppressions, campaignOptions, pendingCount] = await Promise.all([
+  const [outbound, outboundTotal, inboundCount, suppressions, campaignOptions, pendingCount, pendingTotal, ungeneratedTotal] = await Promise.all([
     prisma.emailMessage.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -76,6 +76,9 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     campaignId && campaignId !== "__none__"
       ? prisma.emailMessage.count({ where: { direction: "Outbound", campaignId, status: { in: ["Draft", "Approved"] } } })
       : Promise.resolve(0),
+    // One trusted queue number: ALL pending outbound, not the current page.
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] } } }),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] }, contentGenerated: false } }),
   ]);
   const [signature, scheduledSends, health] = await Promise.all([getEmailSignature(), getScheduledSends(), getSendingHealth()]);
   const groups = view === "campaigns" ? await getCampaignMessageGroups() : [];
@@ -104,7 +107,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       <div className="mb-4 flex flex-wrap items-center gap-1 rounded-xl border border-border/70 bg-card/60 p-1 card-elev w-fit">
         {[
           { key: "scheduled", href: "/messages?view=scheduled", label: "الإرسال الآلي المجدول", icon: <Send className="size-4" />, count: scheduledSends.length, tone: "amber" },
-          { key: "queue", href: "/messages", label: "طابور المراجعة والإرسال", icon: <FileEdit className="size-4" />, count: outbound.length, tone: "primary" },
+          { key: "queue", href: "/messages", label: "طابور المراجعة والإرسال", icon: <FileEdit className="size-4" />, count: pendingTotal, tone: "primary" },
           { key: "campaigns", href: "/messages?view=campaigns", label: "حسب الحملة", icon: <Megaphone className="size-4" /> },
         ].map((t) => {
           const on = view === t.key && !campaignId;
@@ -129,7 +132,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           <div className="flex items-center gap-2 min-w-0">
             <Megaphone className="size-4 text-primary shrink-0" />
             <span className="text-sm font-semibold truncate">مراسلات حملة: {activeCampaignName || "—"}</span>
-            <span className="rounded-full bg-primary/12 text-primary px-2 py-0.5 text-[11px] font-semibold tabular-nums">{outbound.length}</span>
+            <span className="rounded-full bg-primary/12 text-primary px-2 py-0.5 text-[11px] font-semibold tabular-nums">{outboundTotal}</span>
           </div>
           <Link href="/messages?view=campaigns" className="inline-flex items-center gap-1 text-xs text-primary hover:underline shrink-0">
             كل الحملات <ArrowRight className="size-3.5" />
@@ -216,6 +219,13 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
               </div>
             </CardHeader>
             <CardContent>
+              {pendingTotal ? (
+                <div className="mb-3 flex flex-wrap items-center gap-2 text-[12px]">
+                  <span className="rounded-full bg-primary/10 text-primary px-2.5 py-1 font-semibold tabular-nums">بانتظار الإرسال: {pendingTotal}</span>
+                  {ungeneratedTotal ? <span className="rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-400 px-2.5 py-1 font-semibold tabular-nums">منها بانتظار توليد المحتوى: {ungeneratedTotal} — لا تُعتمد ولا تُرسل قبل التوليد</span> : null}
+                  {pendingTotal - ungeneratedTotal > 0 ? <span className="rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 px-2.5 py-1 font-semibold tabular-nums">مولّدة تنتظر اعتمادك أو إرسالك: {pendingTotal - ungeneratedTotal}</span> : null}
+                </div>
+              ) : null}
               {outbound.length ? (
                 <div className="space-y-2">
                   {outbound.map((e) => {
@@ -242,6 +252,13 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                           </div>
                           <div className="flex flex-col items-end gap-2 shrink-0">
                             <EmailStatusBadge status={e.status} />
+                            {!e.contentGenerated && ["Draft","Approved"].includes(e.status) ? (
+                              <span className="rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-400 px-2 py-0.5 text-[10px] font-bold">بانتظار توليد المحتوى</span>
+                            ) : e.status === "Approved" && e.contentGenerated ? (
+                              <span className="rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 text-[10px] font-bold">جاهزة للإرسال</span>
+                            ) : e.sendHoldReason ? (
+                              <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-[10px] font-bold">محجوبة: {e.sendHoldReason}</span>
+                            ) : null}
                             <div className="flex items-center gap-1.5">
                               <MessagePreview subject={subject} html={renderEmailHtml(applyMergeTags(e.body, ctx), media, { language: e.language, signature, unsubscribeUrl: unsubscribeUrl(e.toEmail) })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={attachments} />
                               <MessageActions id={e.id} status={e.status} />
