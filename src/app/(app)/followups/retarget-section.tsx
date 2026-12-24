@@ -20,6 +20,25 @@ const GROUPS: { key: GroupKey; label: string; desc: string; icon: any; dot: stri
   { key: "recent", label: "بانتظار الرد — حديثاً", desc: "أُرسلت مؤخراً ولم يردّوا بعد (أقل من ٣ أيام).", icon: Hourglass, dot: "bg-muted-foreground", text: "text-muted-foreground", border: "border-border", bg: "bg-muted/20" },
 ];
 
+/** Tab-badge count using the exact same selection as the section below. */
+export async function countRetargetAttention(): Promise<number> {
+  const [journeyDue, opps] = await Promise.all([
+    getJourneyDue(),
+    prisma.opportunity.findMany({
+      where: { status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] } },
+      include: { emails: { orderBy: { createdAt: "desc" } } },
+      orderBy: { updatedAt: "desc" },
+      take: 300,
+    }),
+  ]);
+  const need = opps.filter((o: any) => {
+    const timing = outreachTiming(o.emails as any);
+    const rec = followupRecommendation({ status: o.status, followupAt: o.followupAt, daysSince: timing.daysSince, awaitingReply: timing.awaitingReply });
+    return (rec?.tone ?? (timing.awaitingReply ? "recent" : null)) !== null;
+  }).length;
+  return journeyDue.length + need;
+}
+
 export async function RetargetSection() {
   const [journeyDue, opps] = await Promise.all([
     getJourneyDue(),

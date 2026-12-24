@@ -18,13 +18,14 @@ import {
 import { timeAgo, formatDate } from "@/lib/utils";
 import { getCampaignDetails, getCampaignMetrics } from "@/lib/services/campaigns";
 import { CampaignToggle, DeleteCampaign } from "../campaign-actions";
+import { ResumePreviewButton } from "../resume-preview";
 import { CampaignRunPath } from "./run-path";
 import { CampaignAssetsEditor } from "./assets-editor";
 import { JourneyEditor } from "./journey-editor";
 import { getEmailSignature } from "@/lib/services/settings";
 import { EmailJourneyPanel } from "@/components/outreach/email-journey-panel";
 import { JourneyAnalytics } from "@/components/outreach/journey-analytics";
-import { TabsLite } from "@/components/ui/tabs-lite";
+import { UrlTabs, resolveTab } from "@/components/ui/url-tabs";
 import { isCampaignSendingPaused, countPendingJourney } from "@/lib/services/journey";
 import { getLatestBriefing, getRoundsSummary, getBriefingBounds, roundForDate } from "@/lib/services/briefings";
 import { RoundsBreakdown } from "@/components/rounds-breakdown";
@@ -52,7 +53,8 @@ function Spec({ label, value }: { label: string; value?: string | null }) {
   );
 }
 
-export default async function CampaignDetail({ params }: { params: { id: string } }) {
+export default async function CampaignDetail({ params, searchParams }: { params: { id: string }; searchParams: { tab?: string } }) {
+  const tab = resolveTab(searchParams.tab, ["performance", "messages", "settings"], "performance");
   const [c, metrics, signature, briefing, rounds, landingLinked, landingLinkable, briefingBounds, scheduled] = await Promise.all([
     getCampaignDetails(params.id),
     getCampaignMetrics(params.id),
@@ -473,6 +475,9 @@ export default async function CampaignDetail({ params }: { params: { id: string 
           {c.pausedBy ? <span className="text-amber-700/80 dark:text-amber-400/80" dir="ltr">· {c.pausedBy}</span> : null}
           <span className="font-semibold tabular-nums">· {pendingSteps} خطوة معلّقة</span>
           <span className="text-amber-700/80 dark:text-amber-400/80">— لا تُرسل أي رسالة حتى الاستئناف، والمعلّقات تُستأنف داخل نافذة الإرسال وبالحد اليومي.</span>
+          <span className="ms-auto">
+            <ResumePreviewButton campaignId={c.id} mode={c.status !== "Active" ? "status" : "sending"} />
+          </span>
         </div>
       ) : null}
 
@@ -486,14 +491,18 @@ export default async function CampaignDetail({ params }: { params: { id: string 
         <StatCard label="قيمة مكسوبة" value={`${Math.round(metrics.wonValue / 1000)}k`} hint="ر.س" tone="success" />
       </div>
 
-      {/* Top-level tabs: performance / messages / settings */}
-      <TabsLite
+      {/* URL tabs (Wave 3): ?tab=performance|messages|settings, only the
+          active panel renders, deep links land on the right tab. */}
+      <UrlTabs
+        basePath={`/campaigns/${c.id}`}
+        active={tab}
         tabs={[
-          { key: "performance", label: "الأداء", icon: <BarChart3 className="size-4" />, content: performanceTab },
-          { key: "messages", label: "الرسائل", icon: <Send className="size-4" />, count: metrics.sent, content: messagesTab },
-          { key: "settings", label: "الإعدادات", icon: <SlidersHorizontal className="size-4" />, content: settingsTab },
+          { key: "performance", label: "الأداء", icon: <BarChart3 className="size-4" />, count: c._count.opportunities },
+          { key: "messages", label: "الرسائل", icon: <Send className="size-4" />, count: c._count.emails },
+          { key: "settings", label: "الإعدادات", icon: <SlidersHorizontal className="size-4" />, count: steps.length },
         ]}
       />
+      {tab === "performance" ? performanceTab : tab === "messages" ? messagesTab : settingsTab}
     </div>
   );
 }

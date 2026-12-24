@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Paperclip, Send, Megaphone, Layers, ArrowRight, MailOpen, MousePointerClick, FileEdit, Activity, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,8 +14,8 @@ import { renderEmailHtml, effectiveEmailAssets, getSendingHealth } from "@/lib/s
 import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import { unsubscribeUrl } from "@/lib/unsubscribe";
 import { getEmailSignature } from "@/lib/services/settings";
-import { getScheduledSends, getCampaignMessageGroups } from "@/lib/services/outreach-journey";
-import { ScheduledSends } from "@/components/outreach/scheduled-sends";
+import { getCampaignMessageGroups } from "@/lib/services/outreach-journey";
+import { countUnifiedQueue } from "@/lib/services/unified-queue";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { MessageActions } from "./message-actions";
@@ -73,11 +74,11 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
   const lane: QueueLane = LANE_KEYS.includes(searchParams.lane ?? "")
     ? (searchParams.lane as QueueLane)
     : searchParams.status === "sent" ? "sent" : "awaiting";
-  let view: "queue" | "scheduled" | "campaigns" = "queue";
-  if (!campaignId) {
-    if (searchParams.view === "campaigns") view = "campaigns";
-    else if (searchParams.view === "scheduled") view = "scheduled";
-  }
+  // One home for scheduled work (Wave 3): the unified queue in Followups.
+  // The old duplicate scheduled list here is gone; deep links redirect there.
+  if (searchParams.view === "scheduled") redirect("/followups?tab=queue");
+  let view: "queue" | "campaigns" = "queue";
+  if (!campaignId && searchParams.view === "campaigns") view = "campaigns";
   const where: Prisma.EmailMessageWhereInput = { direction: "Outbound" };
   if (campaignId === "__none__") where.campaignId = null;
   else if (campaignId) where.campaignId = campaignId;
@@ -117,7 +118,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] }, sendHoldReason: { in: ["closing_held", "human_review_overdue"] } } }),
     laneCountsPromise,
   ]);
-  const [signature, scheduledSends, health] = await Promise.all([getEmailSignature(), getScheduledSends(), getSendingHealth()]);
+  const [signature, unifiedCount, health] = await Promise.all([getEmailSignature(), countUnifiedQueue(), getSendingHealth()]);
   const groups = view === "campaigns" ? await getCampaignMessageGroups() : [];
   const activeCampaignName = campaignId === "__none__" ? "بدون حملة" : campaignId ? outbound.find((e) => e.campaignId === campaignId)?.campaign?.name : null;
   const providerReady = getEmailProvider().configured;
@@ -143,7 +144,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       {/* View tabs */}
       <div className="mb-4 flex flex-wrap items-center gap-1 rounded-xl border border-border/70 bg-card/60 p-1 card-elev w-fit">
         {[
-          { key: "scheduled", href: "/messages?view=scheduled", label: "الإرسال الآلي المجدول", icon: <Send className="size-4" />, count: scheduledSends.length, tone: "amber" },
+          { key: "scheduled", href: "/followups?tab=queue", label: "الطابور الموحد (المجدول)", icon: <Send className="size-4" />, count: unifiedCount, tone: "amber" },
           { key: "queue", href: "/messages", label: "طابور المراجعة والإرسال", icon: <FileEdit className="size-4" />, count: pendingTotal, tone: "primary" },
           { key: "campaigns", href: "/messages?view=campaigns", label: "حسب الحملة", icon: <Megaphone className="size-4" /> },
         ].map((t) => {
@@ -225,24 +226,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         ) : (
           <EmptyState icon={<Megaphone className="size-6" />} title="لا مراسلات بعد" description="عند إرسال رسائل مرتبطة بحملات تظهر هنا مجمّعة بكرت لكل حملة." />
         )
-      ) : view === "scheduled" ? (
-        <Card className="border-amber-500/25">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Send className="size-4 text-amber-500" />الإرسال الآلي المجدول</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {scheduledSends.length ? (
-              <>
-                <p className="mb-3 text-[12px] leading-relaxed text-muted-foreground">
-                  رسائل المسار الآلي القادمة لكل فرصة — بعدّاد تنازلي، موعد الإرسال، وترقيم الرسالة (N من M). تُرسَل تلقائياً في موعدها وتتوقّف فور ردّ العميل. اضغط «الآن» للإرسال الفوري.
-                </p>
-                <ScheduledSends items={scheduledSends} signature={signature} showCampaign runNow />
-              </>
-            ) : (
-              <EmptyState icon={<Send className="size-6" />} title="لا إرسال آلي مجدول" description="عندما يجدول المسار الآلي رسالة متابعة لفرصة، تظهر هنا بعدّادها التنازلي قبل إرسالها." />
-            )}
-          </CardContent>
-        </Card>
       ) : (
       <>
       <QueueFilters campaigns={campaignOptions} campaignId={campaignId} q={q} lane={lane} />

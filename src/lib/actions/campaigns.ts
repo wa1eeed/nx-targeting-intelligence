@@ -119,3 +119,26 @@ export async function saveCampaignAction(formData: FormData) {
   revalidatePath("/campaigns");
   redirect(`/campaigns/${c.id}`);
 }
+
+/** Flip only the sending switch (status untouched). Switching it off while
+ *  Active is a resume transition — upsertCampaign reschedules the queue. */
+export async function setSendingPausedAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const paused = formData.get("sendingPaused") === "on";
+  const by = (await getSession())?.email;
+  const prev = await prisma.campaign.findUnique({ where: { id }, select: { pausedAt: true, pausedBy: true, status: true } });
+  await upsertCampaign({
+    id,
+    sendingPaused: paused,
+    pausedAt: paused || prev?.status !== "Active" ? (prev?.pausedAt ?? new Date()) : null,
+    pausedBy: paused || prev?.status !== "Active" ? (prev?.pausedBy ?? by ?? null) : null,
+  });
+  await logOperation({
+    tool: "ui.set_sending_paused", source: "ui",
+    summary: `${by ?? "مستخدم"} ${paused ? "أوقف إرسال" : "شغّل إرسال"} الحملة (${id})`,
+  });
+  revalidatePath("/campaigns");
+  revalidatePath(`/campaigns/${id}`);
+  revalidatePath("/followups");
+}
