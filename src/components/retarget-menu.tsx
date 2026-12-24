@@ -39,7 +39,7 @@ function FormItem({
         <span className="mt-0.5 text-primary shrink-0">{icon}</span>
         <span className="min-w-0">
           <span className="block font-medium">{title}</span>
-          {hint ? <span className="block text-[11px] text-muted-foreground leading-snug">{hint}</span> : null}
+          {hint ? <span className="block text-xs text-muted-foreground leading-snug">{hint}</span> : null}
         </span>
       </button>
     </form>
@@ -59,7 +59,7 @@ export function RetargetMenu({ id, hasJourney }: { id: string; hasJourney?: bool
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={6} className={content}>
-          <div className="px-2.5 py-1.5 text-[11px] font-semibold text-muted-foreground">اختر طريقة إعادة التفاعل</div>
+          <div className="px-2.5 py-1.5 text-xs font-semibold text-muted-foreground">اختر طريقة إعادة التفاعل</div>
           <FormItem
             action={retargetViaClaudeAction}
             id={id}
@@ -108,7 +108,7 @@ export function FollowupMenu({ id }: { id: string }) {
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={6} className={content}>
-          <div className="px-2.5 py-1.5 text-[11px] text-muted-foreground leading-snug">
+          <div className="px-2.5 py-1.5 text-xs text-muted-foreground leading-snug">
             يضبط تاريخ التذكير، وتظهر الفرصة في «الجدول الزمني» عند استحقاقها.
           </div>
           {options.map((o) => (

@@ -167,14 +167,14 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
 
       {/* Quick status changer + record deal + outreach stop/resume */}
       <div className="flex items-center gap-2 flex-wrap mb-6">
-        <span className="text-[11px] font-semibold text-muted-foreground">الحالة:</span>
+        <span className="text-xs font-semibold text-muted-foreground">الحالة:</span>
         <QuickStatus opportunityId={o.id} current={o.status} />
         {o.status !== "Won" && o.status !== "Lost" ? <RecordDeal opportunityId={o.id} defaultProduct={o.product} /> : null}
         {o.status !== "Won" && o.status !== "Lost" ? <RecordLoss opportunityId={o.id} /> : null}
         {o.status === "OnHold" ? (
           <form action={unparkOpportunityAction} className="inline-flex items-center gap-2">
             <input type="hidden" name="id" value={o.id} />
-            <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">معلقة — متابعتها متوقفة</span>
+            <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">معلقة — متابعتها متوقفة</span>
             <Button type="submit" size="sm" variant="outline" className="min-h-11">إلغاء التعليق والعودة للمتابعة</Button>
           </form>
         ) : null}
@@ -202,9 +202,9 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
             <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] px-4 py-3">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="size-4" />صفقة رابحة</span>
               {sar ? <span className="text-sm">القيمة: <span className="font-extrabold tabular-nums">{sar}</span> ر.س{ctLabel ? ` · ${ctLabel}` : ""}</span> : null}
-              {yearly ? <span className="text-[11px] text-muted-foreground">القيمة السنوية ≈ {yearly} ر.س</span> : null}
-              {(o as any).dealProduct ? <span className="text-[11px] text-muted-foreground">{(o as any).dealProduct}</span> : null}
-              {(o as any).dealClosedAt ? <span className="text-[11px] text-muted-foreground">أُغلقت {formatDate((o as any).dealClosedAt)}</span> : null}
+              {yearly ? <span className="text-xs text-muted-foreground">القيمة السنوية ≈ {yearly} ر.س</span> : null}
+              {(o as any).dealProduct ? <span className="text-xs text-muted-foreground">{(o as any).dealProduct}</span> : null}
+              {(o as any).dealClosedAt ? <span className="text-xs text-muted-foreground">أُغلقت {formatDate((o as any).dealClosedAt)}</span> : null}
               <span className="ms-auto"><RecordDeal opportunityId={o.id} defaultProduct={(o as any).dealProduct || o.product} /></span>
             </div>
           );
@@ -219,15 +219,15 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           const t = outreachTiming(o.emails);
           return [
             { label: "مراسلات صادرة", value: out, icon: Mail, tone: "text-primary" },
-            { label: "فُتحت", value: opened, icon: CheckCircle2, tone: "text-emerald-600 dark:text-emerald-400" },
+            { label: "فُتحت", value: opened, icon: CheckCircle2, tone: "text-emerald-700 dark:text-emerald-300" },
             { label: "منذ آخر تواصل", value: t.daysSince != null ? `${t.daysSince}ي` : "—", icon: CalendarClock, tone: "" },
-            { label: "التأهيل", value: `${o.qualificationScore}٪`, icon: Target, tone: "text-amber-600 dark:text-amber-400" },
+            { label: "التأهيل", value: `${o.qualificationScore}٪`, icon: Target, tone: "text-amber-800 dark:text-amber-300" },
           ].map((s) => {
             const Icon = s.icon;
             return (
               <div key={s.label} className="rounded-2xl border border-border/70 bg-card px-3.5 py-3 card-elev">
                 <div className={`text-xl font-extrabold tabular-nums ${s.tone} flex items-center gap-1.5`}><Icon className="size-4 opacity-70" />{s.value}</div>
-                <div className="text-[11px] text-muted-foreground mt-0.5">{s.label}</div>
+                <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
               </div>
             );
           });
@@ -250,7 +250,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
               ? "bg-destructive/15 text-destructive"
               : rec.tone === "due"
                 ? "grad-bg text-white"
-                : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
             : "";
           return (
             <div className="mb-6 rounded-lg border border-border bg-muted/30 px-4 py-3 space-y-2.5">
@@ -261,11 +261,11 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                     ? "لهذه الفرصة مسودّة بريد — راجِعها واعتمِدها وأرسِلها من المراسلات."
                     : "تم التواصل مع هذه الفرصة."}
                   {timing.awaitingReply ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 text-[11px]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 px-2 py-0.5 text-xs">
                       بانتظار الرد منذ {timing.daysSince} يوم
                     </span>
                   ) : null}
-                  {rec ? <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${recChip}`}>{rec.label}</span> : null}
+                  {rec ? <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${recChip}`}>{rec.label}</span> : null}
                 </div>
                 <Link href="/messages" className="text-sm text-primary hover:underline shrink-0">فتح المراسلات ←</Link>
               </div>
@@ -277,7 +277,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           return (
             <div className="mb-6 flex items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3">
               <div className="text-sm flex items-center gap-2 min-w-0">
-                <Mail className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <Mail className="size-4 text-amber-800 dark:text-amber-300 shrink-0" />
                 <span className="truncate">بريد مؤكّد (<span dir="ltr">{toEmail}</span>) ولا مسودّة بعد.</span>
               </div>
               <DraftEditor
@@ -383,7 +383,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                   <li key={i} className="text-sm">
                     <span>{ev.text}</span>
                     {ev.url ? <a href={ev.url} target="_blank" rel="noreferrer" dir="ltr" className="text-primary hover:underline mr-2 break-all">{ev.url}</a> : null}
-                    {ev.date ? <span className="text-[11px] text-muted-foreground"> · {ev.date}</span> : null}
+                    {ev.date ? <span className="text-xs text-muted-foreground"> · {ev.date}</span> : null}
                   </li>
                 ))}
               </ul>
@@ -399,7 +399,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                     <div key={t.id} className="py-2.5 flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="text-sm">{t.instructions}</div>
-                        <div className="text-[11px] text-muted-foreground" title={new Date(t.createdAt).toISOString()}>{timeAgo(t.createdAt)}</div>
+                        <div className="text-xs text-muted-foreground" title={new Date(t.createdAt).toISOString()}>{timeAgo(t.createdAt)}</div>
                       </div>
                       <TaskStatusBadge status={t.status} />
                     </div>
@@ -418,7 +418,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                   <div key={e.id} className="py-2.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="text-sm truncate">{e.subject}</div>
-                      <div className="text-[11px] text-muted-foreground" dir="ltr">
+                      <div className="text-xs text-muted-foreground" dir="ltr">
                         {e.direction === "Inbound" ? "← " : "→ "}{e.toEmail} · {formatDateTime(e.createdAt)}
                       </div>
                     </div>

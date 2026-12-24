@@ -73,7 +73,7 @@ export function Diagnostics() {
 
 function Result({ r }: { r: { ok: boolean; msg: string } }) {
   return (
-    <p className={`mt-1.5 flex items-start gap-1.5 text-[11px] leading-relaxed ${r.ok ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
+    <p className={`mt-1.5 flex items-start gap-1.5 text-xs leading-relaxed ${r.ok ? "text-emerald-700 dark:text-emerald-300" : "text-destructive"}`}>
       {r.ok ? <CheckCircle2 className="size-3.5 mt-px shrink-0" /> : <XCircle className="size-3.5 mt-px shrink-0" />}
       {r.msg}
     </p>

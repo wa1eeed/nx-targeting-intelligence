@@ -33,7 +33,7 @@ export function OpportunityReplies({ emails, companyId, opportunityId }: { email
     <Card className="border-emerald-500/30">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <CornerUpLeft className="size-4 text-emerald-600 dark:text-emerald-400" />
+          <CornerUpLeft className="size-4 text-emerald-700 dark:text-emerald-300" />
           ردود العميل
           <Badge variant="success">{replies.length}</Badge>
         </CardTitle>
@@ -44,7 +44,7 @@ export function OpportunityReplies({ emails, companyId, opportunityId }: { email
           return (
             <div key={e.id} className="rounded-xl border bg-emerald-500/[0.04] p-3">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Clock className="size-3" />
                   <span dir="ltr" className="truncate">{e.fromEmail}</span>
                   <span>·</span>

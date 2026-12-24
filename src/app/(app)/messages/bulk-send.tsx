@@ -81,7 +81,7 @@ export function BulkSend({ campaignId, count }: { campaignId: string; count: num
                         <span className="block truncate font-semibold">{m.company}</span>
                         <span className="block truncate text-xs text-muted-foreground">{m.subject}</span>
                       </span>
-                      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold">
+                      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold">
                         {m.status === "Approved" ? "معتمدة" : "ستُعتمد"}
                       </span>
                     </li>

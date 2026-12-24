@@ -8,8 +8,8 @@ import { CampaignStatusBadge, PriorityBadge, campaignModeLabel } from "@/lib/lab
 import { listCampaigns } from "@/lib/services/campaigns";
 
 const modeMeta: Record<string, { icon: any; cls: string }> = {
-  ResearchOnly: { icon: SearchIcon, cls: "text-sky-600 dark:text-sky-400" },
-  ManualApproval: { icon: ShieldCheck, cls: "text-amber-600 dark:text-amber-400" },
+  ResearchOnly: { icon: SearchIcon, cls: "text-sky-700 dark:text-sky-300" },
+  ManualApproval: { icon: ShieldCheck, cls: "text-amber-800 dark:text-amber-300" },
   RestrictedAutoSend: { icon: Zap, cls: "text-primary" },
 };
 
@@ -65,9 +65,9 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
                     <Badge variant="muted" className={mm.cls}><ModeIcon className="size-3" />{campaignModeLabel[c.mode]}</Badge>
                   </div>
                   <div className="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-border/70">
-                    <div className="text-center"><div className="text-base font-bold tabular-nums">{c._count.companies}</div><div className="text-[10px] text-muted-foreground inline-flex items-center gap-0.5"><Building2 className="size-2.5" />شركة</div></div>
-                    <div className="text-center"><div className="text-base font-bold tabular-nums text-primary">{c._count.opportunities}</div><div className="text-[10px] text-muted-foreground inline-flex items-center gap-0.5"><Target className="size-2.5" />فرصة</div></div>
-                    <div className="text-center"><div className="text-base font-bold tabular-nums">{c._count.emails}</div><div className="text-[10px] text-muted-foreground inline-flex items-center gap-0.5"><Mail className="size-2.5" />رسالة (وارد+صادر)</div></div>
+                    <div className="text-center"><div className="text-base font-bold tabular-nums">{c._count.companies}</div><div className="text-xs text-muted-foreground inline-flex items-center gap-0.5"><Building2 className="size-2.5" />شركة</div></div>
+                    <div className="text-center"><div className="text-base font-bold tabular-nums text-primary">{c._count.opportunities}</div><div className="text-xs text-muted-foreground inline-flex items-center gap-0.5"><Target className="size-2.5" />فرصة</div></div>
+                    <div className="text-center"><div className="text-base font-bold tabular-nums">{c._count.emails}</div><div className="text-xs text-muted-foreground inline-flex items-center gap-0.5"><Mail className="size-2.5" />رسالة (وارد+صادر)</div></div>
                   </div>
                 </CardContent>
               </Card>

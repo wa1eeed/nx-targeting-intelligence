@@ -4,6 +4,21 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-24 — UX Wave 7: generalize the standard (44px / AA / labels / tabs / route states / mobile)
+
+### Changed
+- **44px everywhere**: Field labels auto-linked (`htmlFor`) across all
+  usages; remaining small inputs/selects/buttons/pagination raised to 44px;
+  checkbox/radio rows are 44px targets.
+- **AA small text**: 10/11px text raised to 12px platform-wide, muted
+  opacity removed, emerald/amber/sky small-text shades darkened to
+  contrast-verified AA values.
+- **Semantic tabs** (tablist/tab/tabpanel, keyboard, aria) and
+  `aria-current` on URL/filter tabs.
+- **Loading/error state per route** for every app segment plus public
+  routes; toaster clears the mobile bottom bar; reduced-motion fully
+  respected (shimmer/entry animations off).
+
 ## 2026-12-24 — UX Wave 6: complete pages (landing gate/leads, social scheduled/failed, inbox triage, company next step, campaign readiness, templates/lessons, shell/public)
 
 ### Added

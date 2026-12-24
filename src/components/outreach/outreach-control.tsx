@@ -72,7 +72,7 @@ export function OutreachControl({
     const scopeLabel = stop.scope === "company" ? "كل حملات الشركة" : "هذه الفرصة";
     return (
       <div className={compact ? "inline-flex items-center gap-1.5" : "flex flex-wrap items-center gap-2"}>
-        <span className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 bg-destructive/[0.07] px-2.5 py-1 text-[11px] font-semibold text-destructive">
+        <span className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 bg-destructive/[0.07] px-2.5 py-1 text-xs font-semibold text-destructive">
           <ShieldAlert className="size-3.5" />الإرسال موقوف
           {!compact && stop.reason ? <span className="font-normal text-destructive/80">· {REASON_LABEL[stop.reason] ?? stop.reason}</span> : null}
           {!compact && stop.at ? <span className="font-normal text-destructive/70">· {fmt(stop.at)}</span> : null}
@@ -127,7 +127,7 @@ export function OutreachControl({
               </div>
             </div>
           ) : (
-            <p className="text-[11px] text-muted-foreground">سيتوقّف الإرسال لكل فرص هذه الشركة.</p>
+            <p className="text-xs text-muted-foreground">سيتوقّف الإرسال لكل فرص هذه الشركة.</p>
           )}
           <div className="flex justify-start gap-2 pt-1">
             <Button

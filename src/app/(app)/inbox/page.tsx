@@ -94,7 +94,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
               )}
             >
               {f.label}
-              <span className={cn("rounded-full px-1.5 text-[10px] font-bold tabular-nums", on ? "bg-white/20" : "bg-muted")}>{n}</span>
+              <span className={cn("rounded-full px-1.5 text-xs font-bold tabular-nums", on ? "bg-white/20" : "bg-muted")}>{n}</span>
             </Link>
           );
         })}
@@ -126,12 +126,12 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           {(m as any).classificationSource === "owner" ? <Badge variant="muted">صنّفه المالك</Badge> : null}
                           {(m as any).doneAt ? <Badge variant="success"><CheckCircle2 className="size-3" />منجز</Badge> : null}
                         </div>
-                        <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1 shrink-0" title={new Date(m.receivedAt ?? m.createdAt).toISOString()}>
+                        <span className="text-xs text-muted-foreground inline-flex items-center gap-1 shrink-0" title={new Date(m.receivedAt ?? m.createdAt).toISOString()}>
                           <Clock className="size-3" />{timeAgo(m.receivedAt ?? m.createdAt)}
                         </span>
                       </div>
                       {m.inReplyTo ? (
-                        <div className="mb-2.5 text-[11px] text-muted-foreground">
+                        <div className="mb-2.5 text-xs text-muted-foreground">
                           رداً على: <span className="text-foreground">{m.inReplyTo.subject}</span>
                           {m.inReplyTo.sentAt ? <span> · أُرسلت {formatDateTime(m.inReplyTo.sentAt)}</span> : null}
                         </div>
@@ -156,7 +156,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                                 href={`/api/inbound/attachment?rid=${encodeURIComponent(a.receivingId)}&aid=${encodeURIComponent(a.attachmentId)}`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-background/60 px-2.5 py-1.5 text-[11px] hover:border-primary/40 hover:text-primary transition-colors"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-background/60 px-2.5 py-1.5 text-xs hover:border-primary/40 hover:text-primary transition-colors"
                               >
                                 <Paperclip className="size-3.5 shrink-0" />
                                 <span className="truncate max-w-[180px]" dir="auto">{a.filename || "مرفق"}</span>
@@ -216,10 +216,10 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           <span className="inline-flex items-center gap-1.5 text-sm font-bold"><Building2 className="size-4 text-muted-foreground" />{name}</span>
                         )}
                         {m.company?.sector || m.company?.city ? (
-                          <div className="text-[11px] text-muted-foreground mt-0.5">{[m.company?.sector, m.company?.city].filter(Boolean).join(" · ")}</div>
+                          <div className="text-xs text-muted-foreground mt-0.5">{[m.company?.sector, m.company?.city].filter(Boolean).join(" · ")}</div>
                         ) : null}
                       </div>
-                      <div className="space-y-1 text-[11px]">
+                      <div className="space-y-1 text-xs">
                         <div className="flex items-center gap-1.5 text-muted-foreground"><Mail className="size-3 shrink-0" /><span dir="ltr" className="truncate">{m.fromEmail}</span></div>
                         {phone ? <div className="flex items-center gap-1.5 text-muted-foreground"><Phone className="size-3 shrink-0" /><span dir="ltr">{phone}</span></div> : null}
                         {m.contact?.name ? <div className="flex items-center gap-1.5 text-muted-foreground"><MessageCircle className="size-3 shrink-0" />{m.contact.name}{m.contact.title ? ` · ${m.contact.title}` : ""}</div> : null}
@@ -232,7 +232,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                             <OpportunityStatusBadge status={m.opportunity.status} />
                           </div>
                           {m.opportunity.campaign ? (
-                            <div className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1"><Megaphone className="size-3" />{m.opportunity.campaign.name}</div>
+                            <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1"><Megaphone className="size-3" />{m.opportunity.campaign.name}</div>
                           ) : null}
                           <div className="mt-1.5">
                             <OpportunityContext
@@ -243,11 +243,11 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                             />
                           </div>
                           {m.opportunity.nextAction ? (
-                            <div className="text-[11px] text-primary mt-1 flex items-center gap-1"><Sparkles className="size-3" />{m.opportunity.nextAction}</div>
+                            <div className="text-xs text-primary mt-1 flex items-center gap-1"><Sparkles className="size-3" />{m.opportunity.nextAction}</div>
                           ) : null}
                         </div>
                       ) : (
-                        <div className="text-[11px] text-muted-foreground">لا فرصة مرتبطة بهذا الردّ.</div>
+                        <div className="text-xs text-muted-foreground">لا فرصة مرتبطة بهذا الردّ.</div>
                       )}
                     </div>
                   </div>

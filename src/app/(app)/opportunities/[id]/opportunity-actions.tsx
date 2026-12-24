@@ -59,7 +59,7 @@ export function QuickStatus({ opportunityId, current }: { opportunityId: string;
               });
             }}
             className={
-              "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-100 " +
+              "rounded-full px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-100 " +
               (active
                 ? won
                   ? "grad-bg text-white"
@@ -182,7 +182,7 @@ export function FollowupActions({ opportunityId }: { opportunityId: string }) {
       {outcome ? (
         <OutcomeDialog opportunityId={opportunityId} toStatus={outcome} open onClose={() => setOutcome(null)} onDone={() => setDone("سُجّلت الخسارة")} />
       ) : null}
-      {done ? <span className="text-[11px] text-emerald-600 dark:text-emerald-400">{done}</span> : null}
+      {done ? <span className="text-xs text-emerald-700 dark:text-emerald-300">{done}</span> : null}
     </div>
   );
 }

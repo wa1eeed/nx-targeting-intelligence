@@ -52,7 +52,7 @@ export function CampaignLandingPages({ campaignId, linked, linkable }: { campaig
       <div className="flex flex-wrap items-center gap-2 border-t pt-3">
         {linkable.length ? (
           <>
-            <Select value={pick} onChange={(e) => setPick(e.target.value)} className="h-9 w-56">
+            <Select value={pick} onChange={(e) => setPick(e.target.value)} className="w-56">
               <option value="">اختر صفحة لربطها…</option>
               {linkable.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
             </Select>

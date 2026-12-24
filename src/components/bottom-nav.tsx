@@ -33,7 +33,7 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
                 key={t.href}
                 href={t.href}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors relative",
+                  "flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors relative",
                   active ? "text-primary" : "text-muted-foreground",
                 )}
               >
@@ -53,7 +53,7 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className={cn("flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium", moreActive ? "text-primary" : "text-muted-foreground")}
+            className={cn("flex flex-col items-center justify-center gap-0.5 text-xs font-medium", moreActive ? "text-primary" : "text-muted-foreground")}
           >
             <span className="relative">
               <MoreHorizontal className="size-5" />
@@ -85,7 +85,7 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
                     href={m.href}
                     onClick={() => setOpen(false)}
                     className={cn(
-                      "relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center text-[11px] font-medium transition-colors",
+                      "relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center text-xs font-medium transition-colors",
                       active ? "border-primary/40 bg-primary/10 text-primary" : "border-border/70 text-muted-foreground hover:bg-accent",
                     )}
                   >

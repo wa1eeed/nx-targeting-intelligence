@@ -66,14 +66,14 @@ export function CountdownBlock({
 
   return (
     <div className={cn("rounded-xl border border-border/60 bg-muted/20 px-3 py-2", className)} dir="rtl">
-      {seqLabel ? <div className="mb-1 text-[11px] font-semibold text-foreground">{seqLabel}</div> : null}
+      {seqLabel ? <div className="mb-1 text-xs font-semibold text-foreground">{seqLabel}</div> : null}
       <div className="flex min-h-[2.6rem] items-center gap-2 flex-wrap">
         {paused ? (
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground">
             <PauseCircle className="size-3.5" />موقوفة — بلا عدّاد
           </span>
         ) : overdue ? (
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-destructive/12 px-2 py-1 text-[11px] font-semibold text-destructive">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-destructive/12 px-2 py-1 text-xs font-semibold text-destructive">
             <AlertTriangle className="size-3.5" />متأخرة{overdueReason ? ` · ${overdueReason}` : ""}
           </span>
         ) : (
@@ -86,7 +86,7 @@ export function CountdownBlock({
           </span>
         )}
       </div>
-      <div className="mt-1 text-[11px] text-muted-foreground tabular-nums">{exact}</div>
+      <div className="mt-1 text-xs text-muted-foreground tabular-nums">{exact}</div>
     </div>
   );
 }

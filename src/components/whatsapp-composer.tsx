@@ -37,9 +37,9 @@ export function WhatsAppComposer({ number, defaultText = "" }: { number?: string
         <Button type="button" onClick={open} style={{ background: "#25D366" }} className="text-white hover:brightness-110">
           <MessageCircle className="size-4" />افتح واتساب بالرسالة
         </Button>
-        <span dir="ltr" className="text-[11px] text-muted-foreground">+{digits}</span>
+        <span dir="ltr" className="text-xs text-muted-foreground">+{digits}</span>
       </div>
-      <p className="text-[11px] text-muted-foreground leading-relaxed">
+      <p className="text-xs text-muted-foreground leading-relaxed">
         يفتح واتساب جهازك بالنص جاهزاً للإرسال. الرابط يظهر قابلاً للنقر داخل الرسالة؛ ولإرسال ملف (صورة/فيديو) أرفقه يدويّاً في واتساب.
       </p>
     </div>

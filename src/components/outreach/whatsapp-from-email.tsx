@@ -75,7 +75,7 @@ export function WhatsAppFromEmail({
                 onClick={() => pickTone(v)}
                 aria-pressed={active}
                 className={
-                  "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors " +
+                  "rounded-full px-2.5 py-1 text-xs font-medium transition-colors " +
                   (active
                     ? "bg-[#25d366] text-white"
                     : "border border-[#25d366]/30 text-[#1da851] hover:bg-[#25d366]/10")
@@ -85,7 +85,7 @@ export function WhatsAppFromEmail({
               </button>
             );
           })}
-          {edited ? <span className="text-[10px] text-muted-foreground">نصّ معدّل</span> : null}
+          {edited ? <span className="text-xs text-muted-foreground">نصّ معدّل</span> : null}
         </div>
       ) : null}
 
@@ -100,12 +100,12 @@ export function WhatsAppFromEmail({
 
       {media.length ? (
         <div className="space-y-1">
-          <div className="text-[11px] text-muted-foreground">الوسائط (مُرفقة كروابط في النص — أرفِق الملف يدويّاً في واتساب لإظهاره كصورة/فيديو):</div>
+          <div className="text-xs text-muted-foreground">الوسائط (مُرفقة كروابط في النص — أرفِق الملف يدويّاً في واتساب لإظهاره كصورة/فيديو):</div>
           <div className="flex flex-wrap gap-1.5">
             {media.map((m, i) => {
               const Icon = kindIcon[m.kind];
               return (
-                <a key={i} href={m.url} target="_blank" rel="noreferrer" dir="ltr" className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] hover:border-[#25d366]/40">
+                <a key={i} href={m.url} target="_blank" rel="noreferrer" dir="ltr" className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-xs hover:border-[#25d366]/40">
                   <Icon className="size-3 text-[#1da851]" />{m.label}
                 </a>
               );
@@ -120,13 +120,13 @@ export function WhatsAppFromEmail({
             <MessageCircle className="size-4" />افتح واتساب بالرسالة
           </Button>
         ) : (
-          <span className="text-[11px] text-muted-foreground">لا رقم واتساب مسجّل.</span>
+          <span className="text-xs text-muted-foreground">لا رقم واتساب مسجّل.</span>
         )}
         <Button type="button" variant="outline" size="sm" onClick={copy}>
           {copied ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
           {copied ? "نُسخت" : "نسخ النص"}
         </Button>
-        {digits ? <span dir="ltr" className="text-[11px] text-muted-foreground">+{digits}</span> : null}
+        {digits ? <span dir="ltr" className="text-xs text-muted-foreground">+{digits}</span> : null}
       </div>
     </div>
   );

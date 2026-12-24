@@ -21,8 +21,8 @@ export function QualificationBar({
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums",
-          complete ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-muted text-muted-foreground",
+          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
+          complete ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-muted text-muted-foreground",
         )}
         title={`معايير التأهيل المتحقّقة: ${met} من ${total}`}
       >
@@ -54,7 +54,7 @@ export function QualificationBar({
             {i.met ? (
               <CheckCircle2 className="size-4 shrink-0 text-emerald-500 mt-px" />
             ) : (
-              <Circle className="size-4 shrink-0 text-muted-foreground/40 mt-px" />
+              <Circle className="size-4 shrink-0 text-muted-foreground mt-px" />
             )}
             <span className="min-w-0">
               <span className={i.met ? "" : "text-muted-foreground"}>{i.label}</span>
@@ -64,7 +64,7 @@ export function QualificationBar({
         ))}
       </ul>
       {!complete ? (
-        <p className="text-[11px] text-muted-foreground leading-relaxed border-t border-border pt-2">
+        <p className="text-xs text-muted-foreground leading-relaxed border-t border-border pt-2">
           تصبح الشركة فرصة مسجّلة عند تحقّق المعايير الثلاثة. المعايير غير المحقّقة أعلاه هي ما تبقّى.
         </p>
       ) : null}

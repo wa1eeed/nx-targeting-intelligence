@@ -9,7 +9,7 @@ export function CompletenessBar({ value, className }: { value: number; className
       <div className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden">
         <div className={cn("h-full rounded-full transition-all", tone)} style={{ width: `${v}%` }} />
       </div>
-      <span className="text-[11px] tabular-nums text-muted-foreground w-8 text-left">{v}%</span>
+      <span className="text-xs tabular-nums text-muted-foreground w-8 text-left">{v}%</span>
     </div>
   );
 }

@@ -95,7 +95,7 @@ export default async function TargetingPage({
                   )}
                 >
                   {b.label}
-                  <span className={cn("rounded-full px-1.5 text-[11px] tabular-nums", active ? "bg-primary/15" : "bg-muted")}>{count}</span>
+                  <span className={cn("rounded-full px-1.5 text-xs tabular-nums", active ? "bg-primary/15" : "bg-muted")}>{count}</span>
                 </Link>
               );
             })}
@@ -193,7 +193,7 @@ export default async function TargetingPage({
                         <Link href={`/targeting/${c.id}`} className="text-sm font-medium truncate hover:text-primary block">
                           {c.nameAr || c.nameEn}
                         </Link>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-xs text-muted-foreground">
                           {c.discoverySource || "اكتشاف"} · {formatDate(c.discoveredAt)}
                           {c._count.opportunities ? ` · ${c._count.opportunities} فرصة` : ""}
                         </div>

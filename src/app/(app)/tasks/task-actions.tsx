@@ -28,7 +28,7 @@ export function EditTask({ task }: { task: Task }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary" aria-label="تعديل" disabled={running} title={running ? "لا يمكن التعديل أثناء التنفيذ" : "تعديل"}>
+        <Button variant="ghost" size="icon" className="size-11 text-muted-foreground hover:text-primary" aria-label="تعديل" disabled={running} title={running ? "لا يمكن التعديل أثناء التنفيذ" : "تعديل"}>
           <Pencil className="size-3.5" />
         </Button>
       </DialogTrigger>
@@ -63,7 +63,7 @@ export function DeleteTask({ id }: { id: string }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" aria-label="حذف"><Trash2 className="size-3.5" /></Button>
+        <Button variant="ghost" size="icon" className="size-11 text-muted-foreground hover:text-destructive" aria-label="حذف"><Trash2 className="size-3.5" /></Button>
       </DialogTrigger>
       <DialogContent className="max-w-sm">
         <DialogHeader>
@@ -84,7 +84,7 @@ export function CancelTask({ id }: { id: string }) {
   return (
     <form action={cancelTaskAction}>
       <input type="hidden" name="id" value={id} />
-      <Button variant="ghost" size="sm" type="submit" className="h-7 text-xs text-muted-foreground"><X className="size-3.5" />إلغاء</Button>
+      <Button variant="ghost" size="sm" type="submit" className="min-h-11 text-muted-foreground"><X className="size-3.5" />إلغاء</Button>
     </form>
   );
 }

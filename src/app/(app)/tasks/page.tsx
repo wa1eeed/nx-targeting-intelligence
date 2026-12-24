@@ -26,11 +26,11 @@ function Origin({ by }: { by: string }) {
   const map: Record<string, { label: string; icon: any; cls: string }> = {
     ui: { label: "أنت", icon: User, cls: "bg-muted text-muted-foreground ring-border/60" },
     mcp: { label: "Claude", icon: Bot, cls: "bg-primary/10 text-primary ring-primary/15" },
-    system: { label: "آلي (مسار)", icon: Zap, cls: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 ring-emerald-500/20" },
+    system: { label: "آلي (مسار)", icon: Zap, cls: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 ring-emerald-500/20" },
   };
   const m = map[by] ?? map.ui;
   const Icon = m.icon;
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${m.cls}`}><Icon className="size-3" />{m.label}</span>;
+  return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${m.cls}`}><Icon className="size-3" />{m.label}</span>;
 }
 
 const statusAccent: Record<string, string> = {
@@ -159,7 +159,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
                       {op.status === "ok" ? <CheckCircle2 className="size-4 mt-0.5 text-emerald-500 shrink-0" /> : <XCircle className="size-4 mt-0.5 text-destructive shrink-0" />}
                       <div className="min-w-0">
                         <div className="text-sm leading-snug">{op.summary}</div>
-                        <div className="text-[11px] text-muted-foreground"><span className="font-mono">{op.tool}</span> · {op.source} · <Timestamp value={op.createdAt} /></div>
+                        <div className="text-xs text-muted-foreground"><span className="font-mono">{op.tool}</span> · {op.source} · <Timestamp value={op.createdAt} /></div>
                       </div>
                     </li>
                   ))}
@@ -190,7 +190,7 @@ function TaskRow({ t, muted = false }: { t: any; muted?: boolean }) {
           </div>
         </div>
         <div className="flex items-center justify-between gap-2 mt-2 flex-wrap">
-          <div className="flex items-center gap-2 flex-wrap text-[11px] text-muted-foreground">
+          <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
             <Origin by={t.createdBy} />
             <span className="rounded-full bg-muted px-2 py-0.5">{typeLabel[t.type]}</span>
             <span className="inline-flex items-center gap-1"><Clock className="size-3" /><Timestamp value={t.createdAt} /></span>

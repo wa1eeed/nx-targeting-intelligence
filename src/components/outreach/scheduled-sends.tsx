@@ -74,8 +74,8 @@ export function ScheduledSends({
                   accent={s.overdue ? "amber" : "primary"}
                 />
                 <span
-                  className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                    s.action === "auto_send" ? "bg-primary/12 text-primary" : "bg-amber-500/12 text-amber-600 dark:text-amber-400"
+                  className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                    s.action === "auto_send" ? "bg-primary/12 text-primary" : "bg-amber-500/12 text-amber-800 dark:text-amber-300"
                   }`}
                 >
                   {s.action === "auto_send" ? <Zap className="size-3" /> : <FileEdit className="size-3" />}
@@ -84,7 +84,7 @@ export function ScheduledSends({
               </div>
               {trg ? (
                 <div className="mt-1.5">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                     <Trigger className="size-3" />
                     {trg}
                   </span>
@@ -108,12 +108,12 @@ export function ScheduledSends({
               {/* What already went to this customer */}
               {s.priorSent.length ? (
                 <details className="mt-2.5 max-w-[26rem] rounded-lg border border-border/60 bg-card/40 px-3 py-2">
-                  <summary className="cursor-pointer select-none text-[11px] font-medium text-muted-foreground">
+                  <summary className="cursor-pointer select-none text-xs font-medium text-muted-foreground">
                     أُرسل سابقاً لهذا العميل: <span className="font-bold text-foreground tabular-nums">{s.priorSent.length}</span> {s.priorSent.length === 1 ? "رسالة" : "رسائل"}
                   </summary>
                   <ul className="mt-2 space-y-1.5">
                     {s.priorSent.map((p, i) => (
-                      <li key={i} className="flex items-center gap-2 text-[11px]">
+                      <li key={i} className="flex items-center gap-2 text-xs">
                         <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[9px] font-bold text-primary tabular-nums">{i + 1}</span>
                         <span className="min-w-0 flex-1 truncate">{applyMergeTags(p.subject, ctx)}</span>
                         <EmailStatusBadge status={p.status} />
@@ -123,7 +123,7 @@ export function ScheduledSends({
                   </ul>
                 </details>
               ) : (
-                <div className="mt-2 text-[11px] text-muted-foreground">لم تُرسَل رسائل سابقة لهذا العميل — هذه أولى رسائله.</div>
+                <div className="mt-2 text-xs text-muted-foreground">لم تُرسَل رسائل سابقة لهذا العميل — هذه أولى رسائله.</div>
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -139,7 +139,7 @@ export function ScheduledSends({
                 <form action={startJourneyStepAction}>
                   <input type="hidden" name="opportunityId" value={s.opportunityId} />
                   <input type="hidden" name="stepId" value={s.stepId} />
-                  <Button type="submit" size="sm" variant="outline" className="h-8">
+                  <Button type="submit" size="sm" variant="outline" className="min-h-11">
                     <PlayCircle className="size-3.5" />
                     الآن
                   </Button>

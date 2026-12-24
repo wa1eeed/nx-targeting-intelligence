@@ -74,7 +74,7 @@ export function TargetingList({
   return (
     <div>
       {/* Select-all header */}
-      <label className="mb-3 flex w-fit cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-[11px] font-medium text-muted-foreground select-none hover:bg-accent/50">
+      <label className="mb-3 flex w-fit cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground select-none hover:bg-accent/50">
         <input
           type="checkbox"
           checked={allSelected}
@@ -122,11 +122,11 @@ export function TargetingList({
                 </span>
                 <div className="min-w-0 flex-1 pt-0.5">
                   <div className="truncate text-sm font-bold leading-tight group-hover:text-primary transition-colors">{name}</div>
-                  <div className="mt-1 truncate text-[11px] text-muted-foreground">
+                  <div className="mt-1 truncate text-xs text-muted-foreground">
                     {[c.sector, c.city, c.country].filter(Boolean).join(" · ") || "—"}
                   </div>
                   {source ? (
-                    <div className="mt-1 flex items-center gap-1 truncate text-[11px] text-muted-foreground/80">
+                    <div className="mt-1 flex items-center gap-1 truncate text-xs text-muted-foreground/80">
                       <Megaphone className="size-3 shrink-0 opacity-70" />
                       <span className="truncate">{source}</span>
                     </div>
@@ -137,7 +137,7 @@ export function TargetingList({
               {/* Footer: channels + opportunities */}
               <div className="pointer-events-none relative mt-4 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
                 <Channels c={c} />
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold tabular-nums text-muted-foreground">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold tabular-nums text-muted-foreground">
                   <Target className="size-3 text-primary" />
                   {c._count.opportunities} فرصة
                 </span>
@@ -148,12 +148,12 @@ export function TargetingList({
                 <form action={archiveCompanyAction}>
                   <input type="hidden" name="id" value={c.id} />
                   <input type="hidden" name="archived" value={archived ? "false" : "true"} />
-                  <Button type="submit" variant="ghost" size="icon" className="size-7 text-muted-foreground hover:text-foreground" aria-label={archived ? "استعادة" : "أرشفة"} title={archived ? "إعادة للنشاط" : "أرشفة"}>
+                  <Button type="submit" variant="ghost" size="icon" className="size-11 text-muted-foreground hover:text-foreground" aria-label={archived ? "استعادة" : "أرشفة"} title={archived ? "إعادة للنشاط" : "أرشفة"}>
                     {archived ? <ArchiveRestore className="size-3.5" /> : <Archive className="size-3.5" />}
                   </Button>
                 </form>
-                <EditCompany company={c} trigger={<Button variant="ghost" size="icon" className="size-7 text-muted-foreground" aria-label="تعديل"><Pencil className="size-3.5" /></Button>} />
-                <DeleteCompany id={c.id} trigger={<Button variant="ghost" size="icon" className="size-7 text-muted-foreground hover:text-destructive" aria-label="حذف"><Trash2 className="size-3.5" /></Button>} />
+                <EditCompany company={c} trigger={<Button variant="ghost" size="icon" className="size-11 text-muted-foreground" aria-label="تعديل"><Pencil className="size-3.5" /></Button>} />
+                <DeleteCompany id={c.id} trigger={<Button variant="ghost" size="icon" className="size-11 text-muted-foreground hover:text-destructive" aria-label="حذف"><Trash2 className="size-3.5" /></Button>} />
               </div>
 
               {/* Data-completeness strip along the bottom edge */}
@@ -179,7 +179,7 @@ export function TargetingList({
               value={campaignId}
               onChange={(e) => setCampaignId(e.target.value)}
               aria-label="اختر حملة"
-              className="h-9 rounded-lg border border-border bg-background px-2.5 text-sm"
+              className="min-h-11 rounded-lg border border-border bg-background px-2.5 text-sm"
             >
               <option value="">إضافة لحملة…</option>
               {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

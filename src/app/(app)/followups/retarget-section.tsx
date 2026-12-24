@@ -18,7 +18,7 @@ type GroupKey = "cold" | "due" | "warn" | "recent";
 const GROUPS: { key: GroupKey; label: string; desc: string; icon: any; dot: string; text: string; border: string; bg: string }[] = [
   { key: "cold", label: "باردة — قرار مطلوب", desc: "مضى ≥ ٣٠ يوماً دون ردّ. أعِد الاستهداف برسالة جديدة أو علّقها.", icon: Snowflake, dot: "bg-destructive", text: "text-destructive", border: "border-destructive/25", bg: "bg-destructive/[0.04]" },
   { key: "due", label: "متابعة مستحقّة", desc: "حان موعد المتابعة الذي ضبطته لهذه الفرصة.", icon: CalendarCheck, dot: "bg-primary", text: "text-primary", border: "border-primary/25", bg: "bg-primary/[0.04]" },
-  { key: "warn", label: "بانتظار الرد — حان وقت المتابعة", desc: "أرسلنا ولم يردّوا منذ ≥ ٣ أيام.", icon: MailQuestion, dot: "bg-amber-500", text: "text-amber-600 dark:text-amber-400", border: "border-amber-500/25", bg: "bg-amber-500/[0.04]" },
+  { key: "warn", label: "بانتظار الرد — حان وقت المتابعة", desc: "أرسلنا ولم يردّوا منذ ≥ ٣ أيام.", icon: MailQuestion, dot: "bg-amber-500", text: "text-amber-800 dark:text-amber-300", border: "border-amber-500/25", bg: "bg-amber-500/[0.04]" },
   { key: "recent", label: "بانتظار الرد — حديثاً", desc: "أُرسلت مؤخراً ولم يردّوا بعد (أقل من ٣ أيام).", icon: Hourglass, dot: "bg-muted-foreground", text: "text-muted-foreground", border: "border-border", bg: "bg-muted/20" },
 ];
 
@@ -95,7 +95,7 @@ export async function RetargetSection() {
               <li><span className="font-medium text-foreground">إطلاق إعادة الاستهداف</span> — يجهّز مسودات Claude للباردة/المستحقة/المنتظِرة ≥٣ أيام فقط، بعد تأكيد بالعدد؛ التواصل الحديث وخطوات المسار المستحقة مستبعدة.</li>
             </ul>
           </div>
-          <div className="flex items-start gap-1.5 text-[11px]">
+          <div className="flex items-start gap-1.5 text-xs">
             <Sparkles className="size-3.5 mt-px shrink-0 text-primary" />
             لا شيء يُرسل للعميل دون مراجعتك — عدا خطوات المسار الآلي التي ضبطتها مسبقاً.
           </div>
@@ -105,11 +105,11 @@ export async function RetargetSection() {
       <div className="grid grid-cols-2 gap-3 mb-5">
         <div className="rounded-2xl border border-primary/20 bg-primary/[0.04] px-4 py-3 card-elev">
           <div className="text-2xl font-extrabold tabular-nums text-primary">{journeyDue.length}</div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">خطوات مسار مستحقّة</div>
+          <div className="text-xs text-muted-foreground mt-0.5">خطوات مسار مستحقّة</div>
         </div>
         <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] px-4 py-3 card-elev">
-          <div className="text-2xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">{needAttention.length}</div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">تحتاج متابعة/إعادة استهداف</div>
+          <div className="text-2xl font-extrabold tabular-nums text-amber-800 dark:text-amber-300">{needAttention.length}</div>
+          <div className="text-xs text-muted-foreground mt-0.5">تحتاج متابعة/إعادة استهداف</div>
         </div>
       </div>
 
@@ -124,11 +124,11 @@ export async function RetargetSection() {
                 <div key={`${d.opportunityId}-${d.step.id}`} className="flex items-center justify-between gap-3 flex-wrap rounded-xl border border-border/60 bg-muted/20 px-3.5 py-3">
                   <div className="min-w-0">
                     <Link href={`/opportunities/${d.opportunityId}`} className="text-sm font-semibold hover:text-primary transition-colors">{d.company}</Link>
-                    <div className="mt-1 flex items-center gap-2 flex-wrap text-[11px] text-muted-foreground">
+                    <div className="mt-1 flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1"><Clock className="size-3" />{d.reason} · منذ {d.daysSince}ي</span>
                       <span>· {d.campaign}</span>
                       <span className="rounded-full bg-muted px-2 py-0.5">{d.step.name || JOURNEY_TRIGGER_LABEL[d.step.trigger.on]}</span>
-                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${d.step.action === "auto_send" ? "bg-primary/12 text-primary" : "bg-amber-500/12 text-amber-600 dark:text-amber-400"}`}>
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${d.step.action === "auto_send" ? "bg-primary/12 text-primary" : "bg-amber-500/12 text-amber-800 dark:text-amber-300"}`}>
                         {d.step.action === "auto_send" ? <Zap className="size-3" /> : <FileEdit className="size-3" />}
                         {d.step.action === "auto_send" ? "إرسال آلي" : "للمراجعة"}
                       </span>
@@ -178,9 +178,9 @@ export async function RetargetSection() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <span className={`text-sm font-bold ${g.text}`}>{g.label}</span>
-                          <span className="inline-flex items-center justify-center rounded-full bg-background px-2 py-0.5 text-[11px] font-bold tabular-nums">{g.items.length}</span>
+                          <span className="inline-flex items-center justify-center rounded-full bg-background px-2 py-0.5 text-xs font-bold tabular-nums">{g.items.length}</span>
                         </div>
-                        <div className="text-[11px] text-muted-foreground mt-0.5">{g.desc}</div>
+                        <div className="text-xs text-muted-foreground mt-0.5">{g.desc}</div>
                       </div>
                     </div>
                     <div className="divide-y divide-border/60">
@@ -192,10 +192,10 @@ export async function RetargetSection() {
                               <OpportunityStatusBadge status={o.status} />
                               <PriorityBadge priority={o.priority} />
                               {rec ? (
-                                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${rec.tone === "cold" ? "bg-destructive/12 text-destructive" : rec.tone === "due" ? "bg-primary/12 text-primary" : "bg-amber-500/12 text-amber-600 dark:text-amber-400"}`}>{rec.label}</span>
+                                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${rec.tone === "cold" ? "bg-destructive/12 text-destructive" : rec.tone === "due" ? "bg-primary/12 text-primary" : "bg-amber-500/12 text-amber-800 dark:text-amber-300"}`}>{rec.label}</span>
                               ) : null}
                             </div>
-                            <div className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1.5 flex-wrap">
+                            <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5 flex-wrap">
                               <span>{o.company?.nameAr || o.company?.nameEn}</span>
                               {o.campaign ? <span>· {o.campaign.name}</span> : null}
                               {timing.daysSince != null ? (

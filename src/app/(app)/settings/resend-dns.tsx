@@ -15,21 +15,21 @@ function RecordRow({ r }: { r: Rec }) {
   return (
     <div className="rounded-xl border border-border/70 bg-muted/20 p-3">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary">{r.kind}</span>
-        {r.priority ? <span className="text-[11px] text-muted-foreground">الأولوية: <b className="tabular-nums">{r.priority}</b></span> : null}
-        {r.fromDashboard ? <span className="rounded-md bg-amber-500/12 px-2 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">القيمة من لوحة Resend</span> : null}
+        <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">{r.kind}</span>
+        {r.priority ? <span className="text-xs text-muted-foreground">الأولوية: <b className="tabular-nums">{r.priority}</b></span> : null}
+        {r.fromDashboard ? <span className="rounded-md bg-amber-500/12 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-300">القيمة من لوحة Resend</span> : null}
       </div>
       <div className="space-y-1.5">
         <div>
-          <div className="mb-1 text-[11px] text-muted-foreground">الاسم / المضيف (Name / Host)</div>
+          <div className="mb-1 text-xs text-muted-foreground">الاسم / المضيف (Name / Host)</div>
           <CopyField value={r.name} />
         </div>
         <div>
-          <div className="mb-1 text-[11px] text-muted-foreground">القيمة (Value)</div>
+          <div className="mb-1 text-xs text-muted-foreground">القيمة (Value)</div>
           <CopyField value={r.value} />
         </div>
       </div>
-      {r.note ? <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">{r.note}</p> : null}
+      {r.note ? <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{r.note}</p> : null}
     </div>
   );
 }
@@ -41,7 +41,7 @@ function Group({ icon, title, hint, records }: { icon: React.ReactNode; title: s
         <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">{icon}</span>
         <div>
           <div className="text-sm font-bold">{title}</div>
-          <div className="text-[11px] text-muted-foreground">{hint}</div>
+          <div className="text-xs text-muted-foreground">{hint}</div>
         </div>
       </div>
       <div className="grid gap-2.5 sm:grid-cols-2">
@@ -77,7 +77,7 @@ export function ResendDnsGuide({ sendingDomain, replyDomain }: { sendingDomain?:
       <Group icon={<Send className="size-4" />} title={`الإرسال — توثيق النطاق ${sd}`} hint="تمنع رفض رسائلك وتضعها في البريد الوارد لا السبام (SPF + DKIM + DMARC)." records={sending} />
       <Group icon={<Inbox className="size-4" />} title={`الاستقبال — نطاق الردود ${rd}`} hint="يجعل ردود العملاء تصل للمنصة وتُربط بالفرصة تلقائياً." records={receiving} />
 
-      <div className="flex items-start gap-2 rounded-xl border border-border/70 bg-muted/20 px-3.5 py-3 text-[11px] leading-relaxed text-muted-foreground">
+      <div className="flex items-start gap-2 rounded-xl border border-border/70 bg-muted/20 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" />
         <span>
           بعد الإضافة: اضغط «تحقّق» في لوحة Resend (غالباً خلال ١٥ دقيقة). ثم وجّه Webhook التسليم في Resend إلى

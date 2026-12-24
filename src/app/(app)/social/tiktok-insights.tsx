@@ -32,14 +32,14 @@ export function TiktokInsights({ videos, error }: { videos: any[]; error?: strin
         {[
           { label: "مشاهدات", value: totals.view, icon: Eye, cls: "text-primary" },
           { label: "إعجابات", value: totals.like, icon: Heart, cls: "text-rose-500" },
-          { label: "تعليقات", value: totals.comment, icon: MessageCircle, cls: "text-emerald-600 dark:text-emerald-400" },
-          { label: "مشاركات", value: totals.share, icon: Share2, cls: "text-amber-600 dark:text-amber-400" },
+          { label: "تعليقات", value: totals.comment, icon: MessageCircle, cls: "text-emerald-700 dark:text-emerald-300" },
+          { label: "مشاركات", value: totals.share, icon: Share2, cls: "text-amber-800 dark:text-amber-300" },
         ].map((k) => {
           const Icon = k.icon;
           return (
             <div key={k.label} className="rounded-xl border border-border/70 bg-card px-3.5 py-2.5">
               <div className={`text-xl font-extrabold tabular-nums ${k.cls} flex items-center gap-1.5`}><Icon className="size-4" />{fmt(k.value)}</div>
-              <div className="text-[11px] text-muted-foreground mt-0.5">{k.label} (آخر {videos.length})</div>
+              <div className="text-xs text-muted-foreground mt-0.5">{k.label} (آخر {videos.length})</div>
             </div>
           );
         })}
@@ -53,12 +53,12 @@ export function TiktokInsights({ videos, error }: { videos: any[]; error?: strin
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={v.cover_image_url} alt={v.title || "منشور"} className="absolute inset-0 size-full object-cover" />
               ) : null}
-              <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-black/60 text-white px-2 py-0.5 text-[10px] backdrop-blur"><Eye className="size-3" />{fmt(v.view_count)}</span>
+              <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-black/60 text-white px-2 py-0.5 text-xs backdrop-blur"><Eye className="size-3" />{fmt(v.view_count)}</span>
               <ExternalLink className="absolute top-2 left-2 size-3.5 text-white/0 group-hover:text-white/90 transition-colors" />
             </div>
             <div className="p-2.5">
               <p className="text-[12px] line-clamp-2 min-h-[2.4em]">{v.title || "—"}</p>
-              <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+              <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
                 <span className="inline-flex items-center gap-1"><Heart className="size-3 text-rose-500" />{fmt(v.like_count)}</span>
                 <span className="inline-flex items-center gap-1"><MessageCircle className="size-3" />{fmt(v.comment_count)}</span>
                 <span className="inline-flex items-center gap-1"><Share2 className="size-3" />{fmt(v.share_count)}</span>

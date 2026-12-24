@@ -95,10 +95,10 @@ function Channel({ icon, label, value, href }: { icon: React.ReactNode; label: s
   const has = !!value;
   const body = (
     <div className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${has ? "border-border hover:border-primary/50 hover:bg-accent" : "border-dashed border-border/70"}`}>
-      <span className={has ? "text-primary" : "text-muted-foreground/40"}>{icon}</span>
+      <span className={has ? "text-primary" : "text-muted-foreground"}>{icon}</span>
       <div className="min-w-0">
-        <div className="text-[11px] text-muted-foreground">{label}</div>
-        <div className={`text-sm truncate ${has ? "" : "text-muted-foreground/60"}`} dir={has ? "ltr" : "rtl"}>{value || "غير متوفر"}</div>
+        <div className="text-xs text-muted-foreground">{label}</div>
+        <div className={`text-sm truncate ${has ? "" : "text-muted-foreground"}`} dir={has ? "ltr" : "rtl"}>{value || "غير متوفر"}</div>
       </div>
     </div>
   );
@@ -113,7 +113,7 @@ function InfoRow({ icon, label, value, href }: { icon: React.ReactNode; label: s
       {href && value ? (
         <a href={href} target="_blank" rel="noreferrer" dir="ltr" className="text-primary hover:underline truncate">{value}</a>
       ) : (
-        <span dir="auto" className={value ? "truncate" : "text-muted-foreground/60"}>{value || "—"}</span>
+        <span dir="auto" className={value ? "truncate" : "text-muted-foreground"}>{value || "—"}</span>
       )}
     </div>
   );
@@ -180,12 +180,12 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             <form action={archiveCompanyAction}>
               <input type="hidden" name="id" value={c.id} />
               <input type="hidden" name="archived" value={c.archived ? "false" : "true"} />
-              <Button type="submit" variant="ghost" size="icon" className="size-8 text-white/90 hover:bg-white/15 hover:text-white" aria-label={c.archived ? "استعادة" : "أرشفة"} title={c.archived ? "استعادة" : "أرشفة"}>
+              <Button type="submit" variant="ghost" size="icon" className="size-11 text-white/90 hover:bg-white/15 hover:text-white" aria-label={c.archived ? "استعادة" : "أرشفة"} title={c.archived ? "استعادة" : "أرشفة"}>
                 {c.archived ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
               </Button>
             </form>
-            <EditCompany company={c} trigger={<Button variant="ghost" size="icon" className="size-8 text-white/90 hover:bg-white/15 hover:text-white" aria-label="تعديل"><Pencil className="size-4" /></Button>} />
-            <DeleteCompany id={c.id} redirectTo="/targeting" trigger={<Button variant="ghost" size="icon" className="size-8 text-white/90 hover:bg-white/15 hover:text-white" aria-label="حذف"><Trash2 className="size-4" /></Button>} />
+            <EditCompany company={c} trigger={<Button variant="ghost" size="icon" className="size-11 text-white/90 hover:bg-white/15 hover:text-white" aria-label="تعديل"><Pencil className="size-4" /></Button>} />
+            <DeleteCompany id={c.id} redirectTo="/targeting" trigger={<Button variant="ghost" size="icon" className="size-11 text-white/90 hover:bg-white/15 hover:text-white" aria-label="حذف"><Trash2 className="size-4" /></Button>} />
           </div>
         </div>
 
@@ -198,14 +198,14 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             {/* Desktop: completeness rides beside the avatar. On mobile it moves below
                 the cover (see the identity block) so it never overlaps the gradient. */}
             <div className="mb-1 hidden w-44 shrink-0 sm:block">
-              <div className="text-[11px] text-muted-foreground mb-1 text-left tabular-nums">اكتمال البيانات · {c.dataCompleteness}٪</div>
+              <div className="text-xs text-muted-foreground mb-1 text-left tabular-nums">اكتمال البيانات · {c.dataCompleteness}٪</div>
               <CompletenessBar value={c.dataCompleteness} />
             </div>
           </div>
 
           {/* Mobile completeness — full width, clear of the cover */}
           <div className="mt-3 flex items-center gap-2 sm:hidden">
-            <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">اكتمال البيانات · {c.dataCompleteness}٪</span>
+            <span className="text-xs text-muted-foreground tabular-nums shrink-0">اكتمال البيانات · {c.dataCompleteness}٪</span>
             <div className="flex-1"><CompletenessBar value={c.dataCompleteness} /></div>
           </div>
 
@@ -280,15 +280,15 @@ export default async function CompanyProfile({ params }: { params: { id: string 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
         {[
           { label: "الفرص (الكل)", value: c._count.opportunities, tone: "text-primary", icon: Target },
-          { label: "المراسلات (الكل)", value: c._count.emails, tone: "text-emerald-600 dark:text-emerald-400", icon: Mail },
+          { label: "المراسلات (الكل)", value: c._count.emails, tone: "text-emerald-700 dark:text-emerald-300", icon: Mail },
           { label: "جهات الاتصال (الكل)", value: c._count.contacts, tone: "", icon: Users },
-          { label: "درجة الملاءمة", value: `${c.fitScore}٪`, tone: "text-amber-600 dark:text-amber-400", icon: Target },
+          { label: "درجة الملاءمة", value: `${c.fitScore}٪`, tone: "text-amber-800 dark:text-amber-300", icon: Target },
         ].map((s) => {
           const Icon = s.icon;
           return (
             <div key={s.label} className="rounded-2xl border border-border/70 bg-card px-3.5 py-3 card-elev">
               <div className={`text-xl font-extrabold tabular-nums ${s.tone} flex items-center gap-1.5`}><Icon className="size-4 opacity-70" />{s.value}</div>
-              <div className="text-[11px] text-muted-foreground mt-0.5">{s.label}</div>
+              <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
             </div>
           );
         })}
@@ -329,12 +329,12 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                     <div className="text-xs text-muted-foreground mb-1.5">قنوات إضافية مرصودة</div>
                     <div className="flex flex-wrap gap-1.5">
                       {ce.map((x: any, i: number) => (
-                        <a key={`e${i}`} href={`mailto:${x.value}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] hover:bg-accent">
+                        <a key={`e${i}`} href={`mailto:${x.value}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs hover:bg-accent">
                           <Mail className="size-3" />{x.value}{x.label ? <span className="text-muted-foreground">· {x.label}</span> : null}
                         </a>
                       ))}
                       {cp.map((x: any, i: number) => (
-                        <a key={`p${i}`} href={`tel:${x.value}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] hover:bg-accent">
+                        <a key={`p${i}`} href={`tel:${x.value}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs hover:bg-accent">
                           <Phone className="size-3" />{x.value}{x.label ? <span className="text-muted-foreground">· {x.label}</span> : null}
                         </a>
                       ))}
@@ -365,10 +365,10 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                       const pct = n ? Math.max(14, (n / maxStage) * 100) : 0;
                       return (
                         <div key={s} className="flex items-center gap-2.5">
-                          <span className="w-16 text-[11px] text-muted-foreground shrink-0">{opportunityStatusLabel[s]}</span>
+                          <span className="w-16 text-xs text-muted-foreground shrink-0">{opportunityStatusLabel[s]}</span>
                           <div className="flex-1 h-6 rounded-lg bg-muted overflow-hidden">
                             <div className={`h-full rounded-lg ${cls} transition-all flex items-center justify-end px-2`} style={{ width: `${pct}%` }}>
-                              {n ? <span className="text-[11px] font-bold text-white tabular-nums">{n}</span> : null}
+                              {n ? <span className="text-xs font-bold text-white tabular-nums">{n}</span> : null}
                             </div>
                           </div>
                         </div>
@@ -462,12 +462,12 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                             <div className="divide-y divide-border/60">
                               {c.emails.map((e) => (
                                 <div key={e.id} className="py-3 flex items-start gap-3">
-                                  <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${e.direction === "Inbound" ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-primary/10 text-primary"}`}>
+                                  <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${e.direction === "Inbound" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-primary/10 text-primary"}`}>
                                     {e.direction === "Inbound" ? <Reply className="size-4" /> : <Mail className="size-4" />}
                                   </span>
                                   <div className="min-w-0 flex-1">
                                     <div className="text-sm font-medium truncate">{applyMergeTags(e.subject, mergeCtx)}</div>
-                                    <div className="text-[11px] text-muted-foreground truncate" dir="ltr">
+                                    <div className="text-xs text-muted-foreground truncate" dir="ltr">
                                       {e.direction === "Inbound" ? `وارد من ${(e as any).fromEmail || "—"}` : `إلى ${e.toEmail}`} · {formatDateTime(e.createdAt)}
                                     </div>
                                     {e.direction === "Inbound" && e.body ? (
@@ -541,13 +541,13 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                         ) : null}
                         <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
                           {ct.email ? (
-                            <a href={`mailto:${ct.email}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] hover:border-primary/40 hover:text-primary transition-colors"><Mail className="size-3" />{ct.email}</a>
+                            <a href={`mailto:${ct.email}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs hover:border-primary/40 hover:text-primary transition-colors"><Mail className="size-3" />{ct.email}</a>
                           ) : null}
                           {ct.mobile ? (
-                            <a href={`tel:${ct.mobile}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] hover:border-primary/40 hover:text-primary transition-colors"><Phone className="size-3" />{ct.mobile}</a>
+                            <a href={`tel:${ct.mobile}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs hover:border-primary/40 hover:text-primary transition-colors"><Phone className="size-3" />{ct.mobile}</a>
                           ) : null}
                           {ct.whatsapp ? (
-                            <a href={`https://wa.me/${ct.whatsapp.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] hover:border-[#25d366]/50 transition-colors" style={{ color: "#1da851" }}><MessageCircle className="size-3" />واتساب</a>
+                            <a href={`https://wa.me/${ct.whatsapp.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs hover:border-[#25d366]/50 transition-colors" style={{ color: "#1da851" }}><MessageCircle className="size-3" />واتساب</a>
                           ) : null}
                         </div>
                       </div>
@@ -607,7 +607,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                 {sources.map((s, i) => (
                   <li key={i} className="text-sm">
                     <a href={s.url} target="_blank" rel="noreferrer" dir="ltr" className="text-primary hover:underline break-all">{s.label || s.url}</a>
-                    {s.verifiedAt ? <span className="text-[11px] text-muted-foreground"> · {formatDate(s.verifiedAt)}</span> : null}
+                    {s.verifiedAt ? <span className="text-xs text-muted-foreground"> · {formatDate(s.verifiedAt)}</span> : null}
                   </li>
                 ))}
               </ul>

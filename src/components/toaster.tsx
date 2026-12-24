@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import type { Flash } from "@/lib/flash";
 
 const STYLE: Record<Flash["type"], { icon: any; ring: string; tint: string; fg: string }> = {
-  success: { icon: CheckCircle2, ring: "ring-emerald-500/30", tint: "bg-emerald-500/10", fg: "text-emerald-600 dark:text-emerald-400" },
+  success: { icon: CheckCircle2, ring: "ring-emerald-500/30", tint: "bg-emerald-500/10", fg: "text-emerald-700 dark:text-emerald-300" },
   error: { icon: AlertCircle, ring: "ring-destructive/30", tint: "bg-destructive/10", fg: "text-destructive" },
   info: { icon: Info, ring: "ring-primary/30", tint: "bg-primary/10", fg: "text-primary" },
 };
@@ -35,7 +35,7 @@ export function Toaster({ flash }: { flash: Flash | null }) {
   if (!items.length) return null;
 
   return (
-    <div className="fixed bottom-5 left-1/2 z-[60] flex -translate-x-1/2 flex-col items-center gap-2 pointer-events-none">
+    <div className="fixed bottom-24 left-1/2 z-[60] md:bottom-5 flex -translate-x-1/2 flex-col items-center gap-2 pointer-events-none">
       {items.map((t) => {
         const s = STYLE[t.type];
         const Icon = s.icon;
@@ -53,14 +53,14 @@ export function Toaster({ flash }: { flash: Flash | null }) {
             </span>
             <span className="text-sm font-medium max-w-[70vw] sm:max-w-sm">{t.message}</span>
             {t.href ? (
-              <Link href={t.href} onClick={() => dismiss(t.id)} className="shrink-0 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-bold text-primary-foreground hover:bg-primary/90">
+              <Link href={t.href} onClick={() => dismiss(t.id)} className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground hover:bg-primary/90">
                 {t.hrefLabel ?? "فتح"}
               </Link>
             ) : null}
             <button
               type="button"
               onClick={() => dismiss(t.id)}
-              className="ms-1 text-muted-foreground/60 hover:text-foreground transition-colors"
+              className="ms-1 text-muted-foreground hover:text-foreground transition-colors"
               aria-label="إغلاق"
             >
               <X className="size-3.5" />

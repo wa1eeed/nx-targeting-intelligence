@@ -118,9 +118,9 @@ export function CommandPalette() {
               value={q}
               onChange={(e) => { setQ(e.target.value); setActive(0); }}
               placeholder="ابحث بالاسم أو البريد أو الجوال — شركة، فرصة، حملة، هبوط، سوشيال، مهمة، إعدادات…"
-              className="h-14 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/70"
+              className="h-14 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             />
-            <kbd className="hidden sm:inline-flex items-center rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground shrink-0">ESC</kbd>
+            <kbd className="hidden sm:inline-flex items-center rounded-md border border-border bg-muted px-1.5 py-0.5 text-xs font-mono text-muted-foreground shrink-0">ESC</kbd>
           </div>
 
           <div className="max-h-[56vh] overflow-y-auto p-2">
@@ -139,7 +139,7 @@ export function CommandPalette() {
                 const GIcon = GROUP_ICON[g];
                 return (
                   <div key={g} className="mb-1.5">
-                    <div className="px-2 py-1 text-[11px] font-semibold text-muted-foreground flex items-center gap-1.5">
+                    <div className="px-2 py-1 text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
                       {GIcon ? <GIcon className="size-3" /> : null}{g}
                     </div>
                     {gItems.map((it) => {
@@ -162,7 +162,7 @@ export function CommandPalette() {
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-medium truncate">{it.title}</span>
-                            {it.subtitle ? <span className="block text-[11px] text-muted-foreground truncate">{it.subtitle}</span> : null}
+                            {it.subtitle ? <span className="block text-xs text-muted-foreground truncate">{it.subtitle}</span> : null}
                           </span>
                           {isActive ? <CornerDownLeft className="size-3.5 text-muted-foreground shrink-0" /> : null}
                         </button>
@@ -174,7 +174,7 @@ export function CommandPalette() {
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-2 border-t border-border/70 bg-muted/30 px-4 py-2 text-[11px] text-muted-foreground">
+          <div className="flex items-center justify-between gap-2 border-t border-border/70 bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
             <span className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1"><kbd className="rounded border border-border bg-card px-1 font-mono">↑↓</kbd> تنقّل</span>
               <span className="inline-flex items-center gap-1"><kbd className="rounded border border-border bg-card px-1 font-mono">↵</kbd> فتح</span>

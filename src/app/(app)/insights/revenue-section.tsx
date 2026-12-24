@@ -18,7 +18,7 @@ export async function RevenueSection() {
     return (
       <Card>
         <CardContent className="py-14 text-center">
-          <Coins className="mx-auto mb-3 size-8 text-muted-foreground/50" />
+          <Coins className="mx-auto mb-3 size-8 text-muted-foreground" />
           <p className="text-sm font-medium">لا توجد صفقات مسجّلة بعد</p>
           <p className="mt-1 text-xs text-muted-foreground">
             سجّل صفقة رابحة من صفحة الفرصة (زر «تسجيل صفقة») لتظهر هنا قيمة الإيراد والعائد.
@@ -47,7 +47,7 @@ export async function RevenueSection() {
       <Card className="mb-6">
         <CardHeader className="flex-row items-center justify-between border-b border-border/60">
           <CardTitle className="flex items-center gap-2"><LineChart className="size-4 text-primary" />اتجاه الإيراد الشهري</CardTitle>
-          <span className="text-[11px] text-muted-foreground">آخر 6 أشهر · قيمة سنوية للصفقات المُغلقة</span>
+          <span className="text-xs text-muted-foreground">آخر 6 أشهر · قيمة سنوية للصفقات المُغلقة</span>
         </CardHeader>
         <CardContent className="pt-6">
           <div className="flex items-end justify-between gap-2 sm:gap-4" style={{ height: "170px" }}>
@@ -55,12 +55,12 @@ export async function RevenueSection() {
               const pct = Math.round((b.value / trend.max) * 100);
               return (
                 <div key={b.key} className="flex flex-1 flex-col items-center justify-end gap-2">
-                  <span className="text-[10px] font-bold tabular-nums text-muted-foreground">{b.value > 0 ? Math.round(b.value / 100000).toLocaleString("en") + "k" : ""}</span>
+                  <span className="text-xs font-bold tabular-nums text-muted-foreground">{b.value > 0 ? Math.round(b.value / 100000).toLocaleString("en") + "k" : ""}</span>
                   <div className="flex w-full max-w-[52px] flex-col justify-end overflow-hidden rounded-t-lg bg-muted/40" style={{ height: "120px" }}>
                     <div className="w-full rounded-t-lg bg-gradient-to-t from-primary to-primary/70 transition-all" style={{ height: `${Math.max(b.value > 0 ? 6 : 0, pct)}%` }} />
                   </div>
-                  <span className="text-[11px] font-medium text-muted-foreground">{b.label}</span>
-                  {b.count > 0 ? <span className="text-[10px] text-muted-foreground">{b.count} صفقة</span> : <span className="text-[10px] text-transparent">0</span>}
+                  <span className="text-xs font-medium text-muted-foreground">{b.label}</span>
+                  {b.count > 0 ? <span className="text-xs text-muted-foreground">{b.count} صفقة</span> : <span className="text-xs text-transparent">0</span>}
                 </div>
               );
             })}
@@ -77,16 +77,16 @@ export async function RevenueSection() {
           <CardContent className="pt-5 space-y-4">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <div>
-                <div className="text-[11px] text-muted-foreground">إيراد لمرة واحدة</div>
+                <div className="text-xs text-muted-foreground">إيراد لمرة واحدة</div>
                 <div className="text-lg font-extrabold tabular-nums">{sar(r.oneTime)}</div>
               </div>
               <div>
-                <div className="text-[11px] text-muted-foreground">عقود سنوية</div>
+                <div className="text-xs text-muted-foreground">عقود سنوية</div>
                 <div className="text-lg font-extrabold tabular-nums">{sar(r.yearly)}</div>
               </div>
               <div>
-                <div className="text-[11px] text-muted-foreground">متكرّر سنوي (ARR)</div>
-                <div className="text-lg font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">{sar(r.arr)}</div>
+                <div className="text-xs text-muted-foreground">متكرّر سنوي (ARR)</div>
+                <div className="text-lg font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">{sar(r.arr)}</div>
               </div>
             </div>
             <div className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/[0.05] px-4 py-3 text-sm">
@@ -95,7 +95,7 @@ export async function RevenueSection() {
                 هذا الشهر: <b className="tabular-nums">{r.thisMonthCount}</b> صفقة بقيمة سنوية <b className="tabular-nums">{sar(r.thisMonthValue)}</b>
               </span>
             </div>
-            <p className="text-[11px] leading-relaxed text-muted-foreground text-pretty">
+            <p className="text-xs leading-relaxed text-muted-foreground text-pretty">
               القيمة السنوية توحّد المقارنة: الاشتراك الشهري يُضرب ×12، والعقد السنوي كما هو، وصفقة المرة الواحدة كما هي.
             </p>
           </CardContent>
@@ -116,9 +116,9 @@ export async function RevenueSection() {
                   <span className="w-28 shrink-0 truncate text-xs font-medium" title={c.name}>{c.name}</span>
                   <div className="relative h-6 flex-1 overflow-hidden rounded-lg bg-muted">
                     <div className="h-full rounded-lg bg-primary/55" style={{ width: `${Math.max(6, Math.round((c.value / maxCamp) * 100))}%` }} />
-                    <span className="absolute inset-y-0 right-2 flex items-center text-[11px] font-bold tabular-nums text-foreground/80">{sar(c.value)}</span>
+                    <span className="absolute inset-y-0 right-2 flex items-center text-xs font-bold tabular-nums text-foreground/80">{sar(c.value)}</span>
                   </div>
-                  <span className="w-14 shrink-0 text-[11px] text-muted-foreground tabular-nums text-left">{c.count} صفقة</span>
+                  <span className="w-14 shrink-0 text-xs text-muted-foreground tabular-nums text-left">{c.count} صفقة</span>
                 </div>
               ))}
             </div>
@@ -135,14 +135,14 @@ export async function RevenueSection() {
           <ul className="divide-y divide-border/60">
             {r.recentWins.map((w, i) => (
               <li key={i} className="flex items-center gap-3 py-2.5">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"><Trophy className="size-4" /></span>
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"><Trophy className="size-4" /></span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold">{w.company}</div>
-                  <div className="truncate text-[11px] text-muted-foreground">{w.need} · {contractLabel(w.contract)}</div>
+                  <div className="truncate text-xs text-muted-foreground">{w.need} · {contractLabel(w.contract)}</div>
                 </div>
                 <div className="shrink-0 text-left">
                   <div className="text-sm font-extrabold tabular-nums">{sar(w.value)}</div>
-                  {w.at ? <div className="text-[10px] text-muted-foreground">{formatDate(w.at)}</div> : null}
+                  {w.at ? <div className="text-xs text-muted-foreground">{formatDate(w.at)}</div> : null}
                 </div>
               </li>
             ))}

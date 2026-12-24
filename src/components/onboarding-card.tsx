@@ -65,11 +65,11 @@ export async function OnboardingCard() {
               {s.done ? (
                 <CheckCircle2 className="size-4 text-emerald-500 shrink-0 mt-0.5" />
               ) : (
-                <Circle className="size-4 text-muted-foreground/40 shrink-0 mt-0.5" />
+                <Circle className="size-4 text-muted-foreground shrink-0 mt-0.5" />
               )}
               <span className="min-w-0">
                 <span className={`text-sm ${s.done ? "text-muted-foreground line-through" : "font-medium"}`}>{s.label}</span>
-                {!s.done ? <span className="block text-[11px] text-muted-foreground">{s.hint}</span> : null}
+                {!s.done ? <span className="block text-xs text-muted-foreground">{s.hint}</span> : null}
               </span>
             </Link>
           ))}

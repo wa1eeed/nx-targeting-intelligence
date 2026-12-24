@@ -9,11 +9,11 @@ export function CommandTrigger() {
       type="button"
       onClick={open}
       aria-label="بحث سريع"
-      className="group flex-1 max-w-md mx-2 hidden sm:flex items-center gap-2 h-11 rounded-xl border border-border/70 bg-background/60 pr-10 pl-2.5 text-sm text-muted-foreground/70 transition-colors hover:border-primary/40 hover:text-foreground relative"
+      className="group flex-1 max-w-md mx-2 hidden sm:flex items-center gap-2 h-11 rounded-xl border border-border/70 bg-background/60 pr-10 pl-2.5 text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground relative"
     >
       <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none transition-colors group-hover:text-primary" />
       <span className="flex-1 text-right">ابحث بالاسم أو البريد أو الجوال…</span>
-      <kbd className="inline-flex items-center gap-0.5 rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground shrink-0">
+      <kbd className="inline-flex items-center gap-0.5 rounded-md border border-border bg-muted px-1.5 py-0.5 text-xs font-mono text-muted-foreground shrink-0">
         ⌘K
       </kbd>
     </button>

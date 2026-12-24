@@ -31,7 +31,7 @@ export function TrendChart({ series, labels }: { series: Series[]; labels?: stri
       <div className="flex items-center justify-between mt-1.5">
         <div className="flex flex-wrap gap-x-3 gap-y-1">
           {series.map((s) => (
-            <span key={s.label} className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span key={s.label} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="size-2 rounded-full" style={{ background: s.color }} />
               {s.label}
               <span className="tabular-nums text-foreground">{s.values.reduce((a, b) => a + b, 0)}</span>
@@ -39,7 +39,7 @@ export function TrendChart({ series, labels }: { series: Series[]; labels?: stri
           ))}
         </div>
         {labels && labels.length >= 2 ? (
-          <span className="text-[10px] text-muted-foreground">{labels[0]} – {labels[labels.length - 1]}</span>
+          <span className="text-xs text-muted-foreground">{labels[0]} – {labels[labels.length - 1]}</span>
         ) : null}
       </div>
     </div>

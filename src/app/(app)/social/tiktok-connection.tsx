@@ -21,7 +21,7 @@ export function TiktokConnection({ status, creator }: { status: any; creator?: a
   if (!status.configured) {
     return (
       <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.05] p-4 mb-5">
-        <div className="flex items-center gap-2 text-sm font-semibold text-amber-600 dark:text-amber-400 mb-1.5">
+        <div className="flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300 mb-1.5">
           <ShieldAlert className="size-4" />التطبيق غير مهيأ
         </div>
         <p className="text-[12px] text-muted-foreground leading-relaxed">
@@ -42,7 +42,7 @@ export function TiktokConnection({ status, creator }: { status: any; creator?: a
           <span className="flex size-11 items-center justify-center rounded-xl bg-black text-white"><Music2 className="size-6" /></span>
           <div className="min-w-0">
             <div className="text-sm font-semibold">تيك توك غير مربوط</div>
-            <div className="text-[11px] text-muted-foreground">اربط حساب الأعمال لنشر المحتوى. رابط التحويل المسجّل: <span dir="ltr" className="font-mono">{status.redirectUri}</span></div>
+            <div className="text-xs text-muted-foreground">اربط حساب الأعمال لنشر المحتوى. رابط التحويل المسجّل: <span dir="ltr" className="font-mono">{status.redirectUri}</span></div>
           </div>
         </div>
         <Button asChild style={{ background: "#010101" }} className="text-white hover:brightness-125">
@@ -68,7 +68,7 @@ export function TiktokConnection({ status, creator }: { status: any; creator?: a
               <CheckCircle2 className="size-4 text-emerald-500" />{status.nickname || "حساب تيك توك"}
               {status.isVerified ? <BadgeCheck className="size-4 text-sky-500" /> : null}
             </div>
-            <div className="flex items-center gap-3 mt-0.5 text-[11px] text-muted-foreground tabular-nums">
+            <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground tabular-nums">
               {status.followerCount != null ? <span className="inline-flex items-center gap-1"><Users className="size-3" />{fmt(status.followerCount)} متابِع</span> : null}
               {status.likesCount != null ? <span className="inline-flex items-center gap-1"><Heart className="size-3" />{fmt(status.likesCount)} إعجاب</span> : null}
             </div>
@@ -89,7 +89,7 @@ export function TiktokConnection({ status, creator }: { status: any; creator?: a
       </div>
 
       {creator ? (
-        <div className="mt-3 pt-3 border-t border-border/60 flex items-center gap-4 flex-wrap text-[11px] text-muted-foreground">
+        <div className="mt-3 pt-3 border-t border-border/60 flex items-center gap-4 flex-wrap text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1"><ShieldCheck className="size-3.5 text-emerald-500" />الخصوصية المتاحة: {privacyOptions.map((p) => PRIVACY_LABEL[p] ?? p).join("، ") || "—"}</span>
           {typeof creator.max_video_post_duration_sec === "number" ? (
             <span className="inline-flex items-center gap-1"><Clock className="size-3.5" />أقصى مدة فيديو: {Math.floor(creator.max_video_post_duration_sec / 60)}د</span>

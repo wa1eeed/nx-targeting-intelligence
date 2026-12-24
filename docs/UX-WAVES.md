@@ -13,7 +13,7 @@ never as done.
 | 4 | Platform-wide metric/status truth layer, recoverable task failures, unified search | **Done — PR #9, merge `32872d0`** |
 | 5 | MCP permissions, masked/rotated token, health panel, confirm/flash everywhere, stop-request reply suppression, retarget confirm | **Done in this PR** |
 | 6 | Landing publish gate/SEO, social scheduled/failed, inbox done/reclassify, company next step, campaign readiness, public 404/titles | **Done in this PR** |
-| 7 | Generalize 44px/AA/labels/tabs/loading-error/mobile parity after Wave 1 verdict | Deferred — blocked on owner visual verdict |
+| 7 | Generalize 44px/AA/labels/tabs/loading-error/mobile parity after Wave 1 verdict | **Done in this PR** — owner «fix everything» approval (2026-12-24) waived the Wave 1 visual-verdict gate for generalization; owner visual verdict on the deployed result is still the acceptance check |
 
 ## Wave 0 — done
 - Closing holds expire into a decision item instead of staying held forever;
@@ -295,3 +295,47 @@ never as done.
   only (bell/admin/log); no outbound email is sent from the public form.
 - Landing lead → company/opportunity auto-creation — leads are stored and
   listed; converting one is still a manual owner decision.
+
+## Wave 7 — done (generalize the standard)
+Owner approval note: the Wave 1 pilot visual-verdict gate for
+generalization was waived by the owner's «fix everything» approval
+(2026-12-24, light default + real NX logo + generalizing the standard all
+approved). The owner's visual verdict on the deployed Waves 6–7 result
+remains the acceptance check — nothing here claims it.
+- **Primitives first**: `Field` auto-generates and injects an id so every
+  label is programmatically linked (`htmlFor`) across all 156 usages;
+  Button/Input/Select were already 44px (Wave 1) and remaining h-7/h-8/h-9
+  overrides on inputs/selects/buttons were removed/raised to 44px
+  (journey/guide editors, contacts search, targeting row actions, task
+  actions, company hero actions, scheduled-sends, pagination numbers +
+  prev/next with `aria-current`); checkbox/radio label rows are 44px via
+  CSS; settings-shell pills and toaster close/link are 44px.
+- **AA small text**: all `text-[10px]`/`text-[11px]` (307 occurrences)
+  raised to 12px; `text-muted-foreground/40–70` opacity removed;
+  emerald/amber/sky-600 small-text shades replaced with 700/800 (light) /
+  300 (dark) — contrast-verified ≥4.5:1 in `tests/wave7.test.ts`, including
+  proof the old amber-600 failed.
+- **Semantic tabs**: `TabsLite` is a real tablist (role=tab/tabpanel,
+  aria-selected/controls, roving tabindex, RTL arrow keys, 44px, only the
+  active panel in the DOM). URL tabs (Wave 3) and social/inbox filter links
+  carry `aria-current`.
+- **Loading/error per route**: every (app) segment (campaigns, targeting,
+  opportunities, board, messages, inbox, social, landing-pages, followups,
+  insights, tasks, settings, search + detail routes) has its own
+  `loading.tsx`/`error.tsx` from shared `RouteLoading`/`RouteError`
+  (Arabic, retry, role=status/alert); public landing/login/unsubscribe
+  error boundaries added in Wave 6.
+- **Mobile parity**: tables already scroll-x with mobile card fallbacks
+  (verified contacts/analytics); toaster sits above the bottom tab bar on
+  mobile; bottom-nav labels unified with the sidebar (Wave 6 NAV_ITEMS)
+  at 11px→12px; filter/tab rows scroll horizontally instead of wrapping
+  into tiny targets.
+- **Reduced motion**: global `prefers-reduced-motion` now also kills
+  skeleton shimmer and entry animations and forces single-iteration.
+- Tests: `tests/wave7.test.ts` (5 new; 64 total pass).
+
+## Wave 7 — deferred (explicitly not done)
+- Owner visual verdict on the deployed result — pending his deploy; this
+  wave generalized on his «fix everything» approval, not on a pilot verdict.
+- Full screen-reader pass with a real AT/browser — semantics were fixed in
+  code (labels, tabs, roles, focus ring) but not AT-verified.

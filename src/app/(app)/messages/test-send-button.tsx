@@ -43,7 +43,7 @@ export function TestSendButton({ emailId }: { emailId: string }) {
           onChange={(e) => setTo(e.target.value)}
           placeholder="بريدك (اتركه فارغاً لبريد الدخول)"
           dir="ltr"
-          className="h-9 w-56 text-xs"
+          className="w-56"
         />
         <Button type="button" variant="secondary" size="sm" onClick={send} disabled={pending}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
@@ -51,7 +51,7 @@ export function TestSendButton({ emailId }: { emailId: string }) {
         </Button>
       </div>
       {result ? (
-        <span className={`inline-flex items-center gap-1 text-[11px] ${result.ok ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
+        <span className={`inline-flex items-center gap-1 text-xs ${result.ok ? "text-emerald-700 dark:text-emerald-300" : "text-destructive"}`}>
           {result.ok ? <Check className="size-3" /> : <X className="size-3" />}
           {result.msg}
         </span>

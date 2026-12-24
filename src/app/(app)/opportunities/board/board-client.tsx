@@ -110,9 +110,9 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
               <div className="flex items-center gap-2 min-w-0">
                 <span className={cn("h-4 w-1 rounded-full shrink-0", col.accent)} />
                 <span className="text-sm font-bold truncate">{col.label}</span>
-                <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-card text-[11px] font-semibold tabular-nums text-muted-foreground ring-1 ring-border/70">{items.length}</span>
+                <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-card text-xs font-semibold tabular-nums text-muted-foreground ring-1 ring-border/70">{items.length}</span>
               </div>
-              {value > 0 ? <span className="text-[11px] font-semibold text-muted-foreground tabular-nums shrink-0" title="مجموع القيم التقديرية في هذا العمود (المعروض)">{Math.round(value).toLocaleString("en")} ر.س</span> : null}
+              {value > 0 ? <span className="text-xs font-semibold text-muted-foreground tabular-nums shrink-0" title="مجموع القيم التقديرية في هذا العمود (المعروض)">{Math.round(value).toLocaleString("en")} ر.س</span> : null}
             </div>
             <div className={cn("mx-2 mb-2 rounded-xl p-1.5 space-y-2 min-h-[140px] transition-colors", active && "bg-primary/[0.04]")}>
               {items.map((c) => (
@@ -128,24 +128,24 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
                 >
                   <span className={cn("absolute inset-y-0 start-0 w-1", col.accent, "opacity-70")} />
                   <div className="flex items-start gap-1.5 ps-1.5">
-                    <GripVertical className="size-3.5 mt-0.5 text-muted-foreground/40 group-hover:text-muted-foreground/70 shrink-0 transition-colors" />
+                    <GripVertical className="size-3.5 mt-0.5 text-muted-foreground group-hover:text-muted-foreground shrink-0 transition-colors" />
                     <div className="min-w-0 flex-1">
                       <Link href={`/opportunities/${c.id}`} className="text-sm font-semibold leading-snug hover:text-primary line-clamp-2">
                         {c.need}
                       </Link>
                       {c.companyId ? (
-                        <Link href={`/targeting/${c.companyId}`} className="block text-[11px] text-muted-foreground truncate mt-1 hover:text-primary hover:underline">{c.companyName}</Link>
+                        <Link href={`/targeting/${c.companyId}`} className="block text-xs text-muted-foreground truncate mt-1 hover:text-primary hover:underline">{c.companyName}</Link>
                       ) : (
-                        <div className="text-[11px] text-muted-foreground truncate mt-1">{c.companyName}</div>
+                        <div className="text-xs text-muted-foreground truncate mt-1">{c.companyName}</div>
                       )}
                       <div className="flex items-center justify-between gap-2 mt-2.5">
                         <PriorityBadge priority={c.priority} />
-                        <span className="inline-flex items-center justify-center size-7 rounded-lg bg-primary/8 text-primary text-[11px] font-extrabold tabular-nums ring-1 ring-primary/15">{c.qualificationScore}</span>
+                        <span className="inline-flex items-center justify-center size-7 rounded-lg bg-primary/8 text-primary text-xs font-extrabold tabular-nums ring-1 ring-primary/15">{c.qualificationScore}</span>
                       </div>
                       <div className="mt-2 flex items-center justify-between gap-2">
                         <OutreachStateBadge state={c.outreach} />
                         {c.estimatedValue ? (
-                          <span className="text-[11px] font-semibold text-muted-foreground tabular-nums shrink-0">{Math.round(c.estimatedValue).toLocaleString("en")} ر.س</span>
+                          <span className="text-xs font-semibold text-muted-foreground tabular-nums shrink-0">{Math.round(c.estimatedValue).toLocaleString("en")} ر.س</span>
                         ) : null}
                       </div>
                       <label className="mt-2 block">
@@ -163,7 +163,7 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
                   </div>
                 </div>
               ))}
-              {!items.length ? <div className="flex items-center justify-center rounded-lg border border-dashed border-border/60 text-[11px] text-muted-foreground/60 py-8">اسحب فرصة هنا</div> : null}
+              {!items.length ? <div className="flex items-center justify-center rounded-lg border border-dashed border-border/60 text-xs text-muted-foreground py-8">اسحب فرصة هنا</div> : null}
             </div>
           </div>
         );

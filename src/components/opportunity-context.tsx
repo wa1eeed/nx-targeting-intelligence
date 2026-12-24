@@ -31,7 +31,7 @@ export function OpportunityContext({
   );
 
   if (compact) {
-    return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">{items}</div>;
+    return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">{items}</div>;
   }
 
   return (

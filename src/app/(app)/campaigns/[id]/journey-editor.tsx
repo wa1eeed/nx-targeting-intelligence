@@ -113,7 +113,7 @@ export function JourneyEditor({
       </label>
 
       {!isAutoSendCampaign ? (
-        <p className="text-[11px] text-amber-600 dark:text-amber-400 leading-relaxed">
+        <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
           هذه الحملة ليست في وضع «الإرسال التلقائي المقيّد»، لذا خطوات «إرسال آلي» ستُوضع كمسودّة/مهمة للمراجعة بدل الإرسال الفوري. غيّر وضع الحملة إلى RestrictedAutoSend للإرسال الآلي الفعلي.
         </p>
       ) : null}
@@ -126,8 +126,8 @@ export function JourneyEditor({
             <div key={s.id} className="rounded-xl border border-border p-3.5 space-y-3 bg-gradient-to-b from-muted/30 to-transparent">
               <div className="flex items-center gap-2">
                 <span className="flex size-6 items-center justify-center rounded-full grad-bg text-white text-xs font-bold shrink-0">{i + 1}</span>
-                <Input value={s.name ?? ""} onChange={(e) => upd(i, { name: e.target.value })} placeholder="اسم الخطوة (اختياري)" className="h-8 text-xs flex-1" />
-                <span className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${s.action === "auto_send" ? "bg-primary/15 text-primary" : "bg-amber-500/15 text-amber-600 dark:text-amber-400"}`}>
+                <Input value={s.name ?? ""} onChange={(e) => upd(i, { name: e.target.value })} placeholder="اسم الخطوة (اختياري)" className="text-xs flex-1" />
+                <span className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ${s.action === "auto_send" ? "bg-primary/15 text-primary" : "bg-amber-500/15 text-amber-800 dark:text-amber-300"}`}>
                   {s.action === "auto_send" ? <Zap className="size-3" /> : <FileEdit className="size-3" />}
                   {s.action === "auto_send" ? "آلي" : "مراجعة"}
                 </span>
@@ -136,27 +136,27 @@ export function JourneyEditor({
 
               {/* WHEN */}
               <div className="rounded-lg bg-background/60 border border-border/60 p-2.5 space-y-2">
-                <div className="text-[11px] font-medium text-muted-foreground flex items-center gap-1"><T.icon className="size-3.5 text-primary" />متى تُرسَل هذه الخطوة؟</div>
+                <div className="text-xs font-medium text-muted-foreground flex items-center gap-1"><T.icon className="size-3.5 text-primary" />متى تُرسَل هذه الخطوة؟</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <Select value={s.trigger.on} onChange={(e) => updTrigger(i, { on: e.target.value as TriggerOn })} className="h-9 text-xs">
+                  <Select value={s.trigger.on} onChange={(e) => updTrigger(i, { on: e.target.value as TriggerOn })} className="text-xs">
                     {TRIGGERS.map((t) => <option key={t.v} value={t.v}>{t.label}</option>)}
                   </Select>
                   {timed ? (
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] text-muted-foreground shrink-0">بعد</span>
-                      <Input type="number" min={0} value={s.trigger.afterDays ?? 3} onChange={(e) => { const n = Number(e.target.value); updTrigger(i, { afterDays: Number.isFinite(n) && n >= 0 ? n : 0 }); }} className="h-9 text-xs w-20" />
-                      <span className="text-[11px] text-muted-foreground shrink-0">يوم من آخر إرسال</span>
+                      <span className="text-xs text-muted-foreground shrink-0">بعد</span>
+                      <Input type="number" min={0} value={s.trigger.afterDays ?? 3} onChange={(e) => { const n = Number(e.target.value); updTrigger(i, { afterDays: Number.isFinite(n) && n >= 0 ? n : 0 }); }} className="text-xs w-20" />
+                      <span className="text-xs text-muted-foreground shrink-0">يوم من آخر إرسال</span>
                     </div>
                   ) : (
                     <div className="flex items-center gap-1.5">
-                      <Select value={s._delayUnit ?? "immediate"} onChange={(e) => upd(i, { _delayUnit: e.target.value as DelayUnit })} className="h-9 text-xs flex-1">
+                      <Select value={s._delayUnit ?? "immediate"} onChange={(e) => upd(i, { _delayUnit: e.target.value as DelayUnit })} className="text-xs flex-1">
                         <option value="immediate">فوراً</option>
                         <option value="minutes">بعد دقائق</option>
                         <option value="hours">بعد ساعات</option>
                         <option value="days">بعد أيام</option>
                       </Select>
                       {s._delayUnit && s._delayUnit !== "immediate" ? (
-                        <Input type="number" min={1} value={s._delayValue ?? 1} onChange={(e) => { const n = Number(e.target.value); upd(i, { _delayValue: Number.isFinite(n) && n >= 1 ? n : 1 }); }} className="h-9 text-xs w-20" />
+                        <Input type="number" min={1} value={s._delayValue ?? 1} onChange={(e) => { const n = Number(e.target.value); upd(i, { _delayValue: Number.isFinite(n) && n >= 1 ? n : 1 }); }} className="text-xs w-20" />
                       ) : null}
                     </div>
                   )}
@@ -165,21 +165,21 @@ export function JourneyEditor({
 
               {/* WHAT */}
               <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
-                <Input value={s.subject ?? ""} onChange={(e) => upd(i, { subject: e.target.value })} placeholder="موضوع الرسالة" className="h-9 text-xs" />
-                <Select value={s.action} onChange={(e) => upd(i, { action: e.target.value as any })} className="h-9 text-xs sm:w-44">
+                <Input value={s.subject ?? ""} onChange={(e) => upd(i, { subject: e.target.value })} placeholder="موضوع الرسالة" className="text-xs" />
+                <Select value={s.action} onChange={(e) => upd(i, { action: e.target.value as any })} className="text-xs sm:w-44">
                   <option value="queue">مسودة للمراجعة</option>
                   <option value="auto_send">إرسال آلي فوري</option>
                 </Select>
               </div>
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                     {looksLikeHtml(s.body ?? "") ? <><Code2 className="size-3" />HTML</> : <><Pencil className="size-3" />نص</>}
                   </span>
                   <button
                     type="button"
                     onClick={() => setPreviewing((p) => ({ ...p, [i]: !p[i] }))}
-                    className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline"
+                    className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
                   >
                     {previewing[i] ? <><Pencil className="size-3" />تحرير</> : <><Eye className="size-3" />معاينة</>}
                   </button>
@@ -194,7 +194,7 @@ export function JourneyEditor({
                   <Textarea value={s.body ?? ""} onChange={(e) => upd(i, { body: e.target.value })} rows={3} placeholder="نص الرسالة — فقرات قصيرة، بلا توقيع (المنصة تضيفه)." dir="auto" className="text-xs" />
                 )}
               </div>
-              <label className="flex items-center gap-2 text-[11px] text-muted-foreground cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
                 <input type="checkbox" checked={s.inheritAssets !== false} onChange={(e) => upd(i, { inheritAssets: e.target.checked })} className="size-3.5 accent-[hsl(var(--primary))]" />
                 أرفِق مرفقات الحملة الافتراضية (البروشور/الصور) مع هذه الخطوة
               </label>
@@ -206,7 +206,7 @@ export function JourneyEditor({
       <div className="flex items-center gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => setSteps((s) => [...s, newStep()])}><Plus className="size-4" />إضافة خطوة</Button>
         <Button type="submit" size="sm" disabled={pending}>{pending ? <Loader2 className="size-4 animate-spin" /> : null}حفظ المسار</Button>
-        {saved ? <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400"><Check className="size-3" />تم الحفظ</span> : null}
+        {saved ? <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300"><Check className="size-3" />تم الحفظ</span> : null}
       </div>
     </form>
   );

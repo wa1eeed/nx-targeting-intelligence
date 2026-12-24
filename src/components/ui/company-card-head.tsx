@@ -27,7 +27,7 @@ export function CompanyCardHead({
 }) {
   const display = (name || "—").trim();
   const initial = display.replace(/[^\p{L}\p{N}]/u, "").charAt(0) || "؟";
-  const avatarCls = accent === "amber" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" : "bg-primary/10 text-primary";
+  const avatarCls = accent === "amber" ? "bg-amber-500/15 text-amber-800 dark:text-amber-300" : "bg-primary/10 text-primary";
 
   const Avatar = (
     <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold", avatarCls)}>{initial}</span>
@@ -60,7 +60,7 @@ function Chip({ href, icon, label, strong }: { href: string; icon: React.ReactNo
     <Link
       href={href}
       className={cn(
-        "inline-flex max-w-[12rem] items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors",
+        "inline-flex max-w-[12rem] items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors",
         strong ? "bg-primary/10 text-primary hover:bg-primary/15" : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground",
       )}
     >

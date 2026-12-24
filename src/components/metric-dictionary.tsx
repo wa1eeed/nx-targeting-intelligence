@@ -22,10 +22,10 @@ export function MetricDictionary({ keys }: { keys?: string[] }) {
           >
             <span className="flex items-center justify-between gap-2">
               <span className="text-sm font-bold">{m.label}</span>
-              <ArrowLeft className="size-3.5 shrink-0 text-muted-foreground/50 group-hover/item:text-primary" />
+              <ArrowLeft className="size-3.5 shrink-0 text-muted-foreground group-hover/item:text-primary" />
             </span>
             <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{m.definition}</span>
-            <span className="mt-1.5 inline-block rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+            <span className="mt-1.5 inline-block rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
               النطاق: {m.scope}
             </span>
           </Link>
