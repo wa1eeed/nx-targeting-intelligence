@@ -561,6 +561,7 @@ export const tools: McpTool[] = [
       content: z.string(),
       highlights: z.array(z.string()).optional(),
       period: z.string().optional(),
+      campaignId: z.string().optional(),
     }),
     handler: async (a) => {
       const b = await publishBriefing({ ...a, createdBy: "mcp" });

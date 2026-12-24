@@ -32,6 +32,8 @@ import { LiveStatusPanel } from "@/components/outreach/live-status-panel";
 import { getSchedulingConfig } from "@/lib/services/settings";
 import { CalendarClock } from "lucide-react";
 import { ResendDomains } from "./resend-domains";
+import { TemplatesEditor, LessonsEditor } from "./templates-editor";
+import { LayoutTemplate } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +47,7 @@ const SECTIONS = [
   { id: "connect", label: "ربط Claude", icon: <Plug /> },
   { id: "storage", label: "التخزين", icon: <HardDrive /> },
   { id: "tools", label: "الاختبار والأمان", icon: <Stethoscope /> },
+  { id: "templates", label: "القوالب والدروس", icon: <LayoutTemplate /> },
   { id: "danger", label: "منطقة الخطر", icon: <Trash2 /> },
 ];
 
@@ -460,6 +463,21 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Danger zone ──────────────────────────────────────── */}
+          <Section id="templates" icon={<LayoutTemplate className="size-5" />} title="قوالب البريد والدروس" desc="قوالب يقرأها Claude ويستخدمها في المسودات، ودروس متراكمة من الجولات — عدّلها أو احذف القديم منها.">
+            <Card>
+              <CardHeader><CardTitle>قوالب البريد</CardTitle></CardHeader>
+              <CardContent>
+                <TemplatesEditor initial={Array.isArray(settings.emailTemplates) ? (settings.emailTemplates as any[]) : []} />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle>الدروس المتراكمة</CardTitle></CardHeader>
+              <CardContent>
+                <LessonsEditor initial={Array.isArray(settings.learnings) ? (settings.learnings as any[]) : []} />
+              </CardContent>
+            </Card>
+          </Section>
+
           <Section id="danger" icon={<Trash2 className="size-5" />} title="منطقة الخطر" desc="إجراء لا رجعة فيه — تصفير بيانات المنصة." tone="danger">
             <Card className="border-destructive/30">
               <CardContent className="pt-5"><ResetData /></CardContent>

@@ -4,6 +4,29 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-24 — UX Wave 6: complete pages (landing gate/leads, social scheduled/failed, inbox triage, company next step, campaign readiness, templates/lessons, shell/public)
+
+### Added
+- **Landing publish gate + lead capture**: template/placeholder content and
+  the template WhatsApp number can never go public (UI or MCP); published
+  pages carry a lead form (honeypot/dedupe) storing leads with in-platform
+  notification, conversion %, SEO editor, duplicate, search, copy link /
+  copy Claude request with id, canonical/OG, absolute public title, public
+  404/error, deduped bot-guarded view counting.
+- **Social scheduled/failed tabs** with failure reason, retry, and
+  cancel-schedule; future-scheduled is never publishable (double-publish
+  guard); privacy defaults private; honest platform/manual-published labels.
+- **Inbox done/reclassify/search**; threads merged into the inbox (redirect,
+  data preserved).
+- **Company next-step strip** by state with deduped actions, add-email CTA,
+  archived/stopped warning, inbound sender+preview+action rows.
+- **Campaign readiness** live checklist + save-draft/activate, validation,
+  campaign-filtered briefing, exact counts/money, unified qualification
+  default.
+- **Templates/lessons editor** in Settings; unified nav source, dead
+  mobile-nav removed, logout confirm, light login/unsubscribe with real
+  logo, show-password, deep-link query preserved, unsubscribe undo/scope.
+
 ## 2026-12-24 — UX Wave 5: permissions, health, action safety
 
 ### Added

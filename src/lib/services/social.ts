@@ -65,9 +65,18 @@ export async function upsertSocialPost(input: SocialPostInput) {
 }
 
 export async function listSocialPosts(opts?: { status?: SocialStatus; platform?: string; take?: number }) {
+  const now = new Date();
+  const statusWhere: any =
+    opts?.status === "scheduled"
+      ? { OR: [{ status: "scheduled" }, { status: "ready", scheduledAt: { gt: now } }] }
+      : opts?.status === "ready"
+        ? { status: "ready", OR: [{ scheduledAt: null }, { scheduledAt: { lte: now } }] }
+        : opts?.status
+          ? { status: opts.status }
+          : {};
   return prisma.socialPost.findMany({
     where: {
-      ...(opts?.status ? { status: opts.status } : {}),
+      ...statusWhere,
       ...(opts?.platform ? { platform: opts.platform } : {}),
     },
     orderBy: { updatedAt: "desc" },
@@ -89,7 +98,25 @@ export async function setSocialStatus(id: string, status: SocialStatus) {
     data: {
       status,
       ...(status === "published" ? { publishedAt: new Date() } : {}),
+      // Moving back to draft/ready clears any schedule + failure so the post
+      // can never auto-publish from a stale schedule (double-publish guard).
+      ...(status === "draft" || status === "ready" ? { scheduledAt: null, failureReason: null } : {}),
     },
+  });
+}
+
+/** Cancel a future schedule: back to ready, no auto-publish. */
+export async function cancelSocialSchedule(id: string) {
+  return prisma.socialPost.update({
+    where: { id },
+    data: { status: "ready", scheduledAt: null, publishConfig: {} },
+  });
+}
+
+export async function markSocialFailed(id: string, reason: string) {
+  return prisma.socialPost.update({
+    where: { id },
+    data: { status: "failed", failureReason: reason.slice(0, 500), scheduledAt: null },
   });
 }
 
@@ -106,29 +133,45 @@ export async function recordTiktokPublish(id: string, publishId: string) {
 export async function markSocialPublished(id: string, externalUrl?: string | null) {
   return prisma.socialPost.update({
     where: { id },
-    data: { status: "published", publishedAt: new Date(), ...(externalUrl ? { externalUrl } : {}) },
+    data: { status: "published", publishedAt: new Date(), failureReason: null, scheduledAt: null, ...(externalUrl ? { externalUrl } : {}) },
   });
 }
 
 /** Schedule a post to auto-publish at a future time (captures publish options). */
 export async function scheduleSocialPublish(id: string, scheduledAt: Date, config: Record<string, unknown>) {
+  // Wave 6: a future-scheduled post is "scheduled", never "ready" — ready
+  // offers publish-now, which is the double-publish path.
   return prisma.socialPost.update({
     where: { id },
-    data: { status: "ready", scheduledAt, publishConfig: config as any },
+    data: { status: "scheduled", scheduledAt, publishConfig: config as any, failureReason: null },
   });
 }
 
 /** Posts due for auto-publish now (ready + scheduledAt in the past). */
 export async function getDueScheduledPosts() {
   return prisma.socialPost.findMany({
-    where: { status: "ready", scheduledAt: { not: null, lte: new Date() } },
+    // scheduled (new) + legacy ready-with-due-time rows; externalId null so a
+    // post already submitted to TikTok is never submitted twice.
+    where: {
+      externalId: null,
+      scheduledAt: { not: null, lte: new Date() },
+      OR: [{ status: "scheduled" }, { status: "ready" }],
+    },
     orderBy: { scheduledAt: "asc" },
     take: 20,
   });
 }
 
 export async function getSocialCounts() {
-  const rows = await prisma.socialPost.groupBy({ by: ["status"], _count: { _all: true } });
-  const by = (s: string) => rows.find((r) => r.status === s)?._count._all ?? 0;
-  return { draft: by("draft"), ready: by("ready"), scheduled: by("scheduled"), published: by("published"), total: rows.reduce((a, r) => a + r._count._all, 0) };
+  const now = new Date();
+  const [draft, readyNow, scheduledFuture, processing, published, failed] = await Promise.all([
+    prisma.socialPost.count({ where: { status: "draft" } }),
+    prisma.socialPost.count({ where: { status: "ready", OR: [{ scheduledAt: null }, { scheduledAt: { lte: now } }] } }),
+    prisma.socialPost.count({ where: { scheduledAt: { gt: now }, status: { in: ["scheduled", "ready"] } } }),
+    prisma.socialPost.count({ where: { status: "scheduled", externalId: { not: null } } }),
+    prisma.socialPost.count({ where: { status: "published" } }),
+    prisma.socialPost.count({ where: { status: "failed" } }),
+  ]);
+  const scheduled = scheduledFuture + processing;
+  return { draft, ready: readyNow, scheduled, published, failed, total: draft + readyNow + scheduled + published + failed };
 }

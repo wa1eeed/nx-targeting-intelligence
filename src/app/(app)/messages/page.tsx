@@ -130,7 +130,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         icon={<Mail className="size-5" />}
         title="طابور الإرسال والمتابعة"
         description="مسارات قرار واضحة: راجِع المقتطف، حرّر أو ارفض أو أجّل من نفس الصف، اعتمِد ثم أرسِل — والمحجوبة والفاشلة لها مسارها الخاص لا تختبئ."
-        action={<Link href="/messages/threads" className="hidden sm:inline-flex"><span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><MessagesSquare className="size-4" />المحادثات</span></Link>}
+        action={<Link href="/inbox" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><MessagesSquare className="size-4" />صندوق الوارد</Link>}
       />
 
       {!providerReady ? (

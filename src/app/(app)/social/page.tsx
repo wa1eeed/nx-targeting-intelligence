@@ -8,7 +8,9 @@ import { PageHeader, EmptyState } from "@/components/page-header";
 import { Timestamp } from "@/components/ui/timestamp";
 import { cn } from "@/lib/utils";
 import { listSocialPosts, getSocialCounts, type SocialStatus, type SocialMedia } from "@/lib/services/social";
-import { setSocialStatusAction, deleteSocialPostAction, refreshTiktokStatusAction } from "@/lib/actions/social";
+import { setSocialStatusAction, deleteSocialPostAction, refreshTiktokStatusAction, cancelSocialScheduleAction, retrySocialPostAction } from "@/lib/actions/social";
+import { socialDisplayState, SOCIAL_STATE_LABEL } from "@/lib/social-state";
+import { formatDateTime } from "@/lib/utils";
 import { getTiktokStatus, queryCreatorInfo, listTiktokVideos } from "@/lib/services/tiktok";
 import { PostEditor } from "./post-editor";
 import { TiktokConnection } from "./tiktok-connection";
@@ -25,17 +27,15 @@ const PLATFORM: Record<string, { icon: any; label: string; color: string }> = {
   x: { icon: Twitter, label: "X", color: "#1d9bf0" },
 };
 const KIND_LABEL: Record<string, string> = { slideshow: "سلايدات", video: "فيديو", image: "صورة" };
-const STATUS_META: Record<SocialStatus, { label: string; variant: any }> = {
-  draft: { label: "مسودة", variant: "muted" },
-  ready: { label: "جاهز للنشر", variant: "info" },
-  scheduled: { label: "مجدول", variant: "info" },
-  published: { label: "منشور", variant: "success" },
-  failed: { label: "فشل", variant: "danger" },
+const STATUS_VARIANT: Record<string, any> = {
+  draft: "muted", ready: "info", scheduled: "info", processing: "warning", published: "success", failed: "danger",
 };
 const TABS: { key: string; label: string }[] = [
   { key: "all", label: "الكل" },
   { key: "draft", label: "مسودات" },
   { key: "ready", label: "جاهزة" },
+  { key: "scheduled", label: "مجدولة" },
+  { key: "failed", label: "فاشلة" },
   { key: "published", label: "منشورة" },
 ];
 
@@ -45,7 +45,8 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
   const media: SocialMedia[] = Array.isArray(p.media) ? p.media : [];
   const cover = media.find((m) => m.type === "image") ?? media[0];
   const hashtags: string[] = Array.isArray(p.hashtags) ? p.hashtags : [];
-  const sm = STATUS_META[p.status as SocialStatus] ?? STATUS_META.draft;
+  const state = socialDisplayState(p);
+  const sm = { label: SOCIAL_STATE_LABEL[state], variant: STATUS_VARIANT[state] };
 
   return (
     <div className="rounded-2xl border border-border/70 bg-card overflow-hidden card-elev flex flex-col">
@@ -84,16 +85,26 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
             ))}
           </div>
         ) : null}
-        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+        {state === "scheduled" && p.scheduledAt ? (
+          <p className="rounded-lg border border-primary/25 bg-primary/[0.05] px-2.5 py-1.5 text-xs font-semibold text-primary">
+            يُنشر تلقائياً: {formatDateTime(p.scheduledAt)} — لا زر نشر الآن منعاً للنشر المزدوج.
+          </p>
+        ) : null}
+        {state === "failed" ? (
+          <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/[0.06] px-2.5 py-1.5 text-xs font-semibold text-destructive">
+            سبب الفشل: {p.failureReason || "غير مسجّل (فشل قديم)"}
+          </p>
+        ) : null}
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
           <span className="text-[10px] text-muted-foreground"><Timestamp value={p.updatedAt} /></span>
           <div className="flex items-center gap-0.5">
-            {p.status === "draft" ? (
+            {state === "draft" ? (
               <form action={setSocialStatusAction}>
                 <input type="hidden" name="id" value={p.id} /><input type="hidden" name="status" value="ready" />
-                <Button type="submit" size="sm" variant="outline" className="h-7"><Rocket className="size-3.5" />جهّز</Button>
+                <Button type="submit" size="sm" variant="outline" className="min-h-11"><Rocket className="size-3.5" />جهّز</Button>
               </form>
             ) : null}
-            {p.status === "ready" ? (
+            {state === "ready" || state === "failed" ? (
               <>
                 {tk.connected && p.platform === "tiktok" ? (
                   <PublishToTiktok
@@ -105,24 +116,44 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
                     stitchDisabled={tk.stitchDisabled}
                   />
                 ) : (
-                  <form action={setSocialStatusAction}>
-                    <input type="hidden" name="id" value={p.id} /><input type="hidden" name="status" value="published" />
-                    <Button type="submit" size="sm" variant="outline" className="h-7"><CheckCircle2 className="size-3.5" />نُشر</Button>
-                  </form>
+                  <ConfirmAction
+                    action={setSocialStatusAction}
+                    fields={{ id: p.id, status: "published" }}
+                    title="تعليم كمنشور يدوياً"
+                    consequence="هذا لا ينشر شيئاً على أي منصة — يعلّم المنشور داخل iSales فقط بأنك نشرته بنفسك خارجها."
+                    confirmLabel="نعم، نشرته بنفسي"
+                    trigger={<Button type="button" size="sm" variant="outline" className="min-h-11"><CheckCircle2 className="size-3.5" />نشرته يدوياً</Button>}
+                  />
                 )}
                 <form action={setSocialStatusAction}>
                   <input type="hidden" name="id" value={p.id} /><input type="hidden" name="status" value="draft" />
-                  <Button type="submit" size="icon" variant="ghost" className="size-7 text-muted-foreground" aria-label="إرجاع لمسودة"><Undo2 className="size-3.5" /></Button>
+                  <Button type="submit" size="icon" variant="ghost" className="size-11 text-muted-foreground" aria-label="إرجاع لمسودة"><Undo2 className="size-3.5" /></Button>
                 </form>
               </>
             ) : null}
-            {p.status === "scheduled" && p.externalId ? (
+            {state === "processing" && p.externalId ? (
               <form action={refreshTiktokStatusAction}>
                 <input type="hidden" name="id" value={p.id} /><input type="hidden" name="publishId" value={p.externalId} />
-                <Button type="submit" size="sm" variant="outline" className="h-7"><RefreshCw className="size-3.5" />تحديث الحالة</Button>
+                <Button type="submit" size="sm" variant="outline" className="min-h-11"><RefreshCw className="size-3.5" />تحديث الحالة</Button>
               </form>
             ) : null}
-            <PostEditor post={p} trigger={<Button size="icon" variant="ghost" className="size-7 text-muted-foreground" aria-label="تعديل"><ImageIcon className="size-3.5" /></Button>} />
+            {state === "scheduled" ? (
+              <ConfirmAction
+                action={cancelSocialScheduleAction}
+                fields={{ id: p.id }}
+                title="إلغاء جدولة النشر"
+                consequence="لن يُنشر المنشور تلقائياً في موعده، ويرجع إلى «جاهزة» لتنشره بنفسك متى أردت."
+                confirmLabel="نعم، ألغِ الجدولة"
+                trigger={<Button type="button" size="sm" variant="outline" className="min-h-11"><Undo2 className="size-3.5" />إلغاء الجدولة</Button>}
+              />
+            ) : null}
+            {state === "failed" ? (
+              <form action={retrySocialPostAction}>
+                <input type="hidden" name="id" value={p.id} />
+                <Button type="submit" size="sm" variant="outline" className="min-h-11"><RefreshCw className="size-3.5" />إعادة محاولة</Button>
+              </form>
+            ) : null}
+            <PostEditor post={p} trigger={<Button size="icon" variant="ghost" className="size-11 text-muted-foreground" aria-label="تعديل"><ImageIcon className="size-3.5" /></Button>} />
             <ConfirmAction
               action={deleteSocialPostAction}
               fields={{ id: p.id }}
@@ -140,7 +171,7 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
 }
 
 export default async function SocialPage({ searchParams }: { searchParams: { status?: string; view?: string } }) {
-  const status = (["draft", "ready", "published"].includes(searchParams.status || "") ? searchParams.status : "all") as string;
+  const status = (["draft", "ready", "scheduled", "failed", "published"].includes(searchParams.status || "") ? searchParams.status : "all") as string;
   const [posts, counts, tiktok] = await Promise.all([
     listSocialPosts(status === "all" ? {} : { status: status as SocialStatus }),
     getSocialCounts(),
@@ -189,16 +220,17 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
         <TiktokInsights videos={insights?.ok ? insights.videos ?? [] : []} error={insights && !insights.ok ? (insights as any).error : null} />
       ) : (
       <>
-      <div className="mb-4 inline-flex items-center gap-1 rounded-xl border border-border/70 bg-card/60 p-1 card-elev">
+      <div className="mb-4 flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-xl border border-border/70 bg-card/60 p-1 card-elev" aria-label="حالات المنشورات">
         {TABS.map((t) => {
           const active = status === t.key;
           const count = t.key === "all" ? counts.total : (counts as any)[t.key] ?? 0;
           return (
             <Link
               key={t.key}
+              aria-current={active ? "page" : undefined}
               href={t.key === "all" ? "/social" : `/social?status=${t.key}`}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors",
                 active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground",
               )}
             >

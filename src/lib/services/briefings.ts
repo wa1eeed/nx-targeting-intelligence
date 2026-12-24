@@ -6,6 +6,7 @@ export async function publishBriefing(input: {
   content: string;
   highlights?: unknown[];
   period?: string;
+  campaignId?: string;
   createdBy?: OperationSource;
 }) {
   return prisma.briefing.create({
@@ -14,13 +15,17 @@ export async function publishBriefing(input: {
       content: input.content,
       highlights: (input.highlights ?? []) as any,
       period: input.period,
+      campaignId: input.campaignId ?? null,
       createdBy: input.createdBy ?? "mcp",
     },
   });
 }
 
-export async function getLatestBriefing() {
-  return prisma.briefing.findFirst({ orderBy: { createdAt: "desc" } });
+export async function getLatestBriefing(campaignId?: string) {
+  return prisma.briefing.findFirst({
+    where: campaignId ? { campaignId } : {},
+    orderBy: { createdAt: "desc" },
+  });
 }
 
 export async function listBriefings(take = 20) {

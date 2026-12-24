@@ -55,7 +55,6 @@ import { OutreachControl } from "@/components/outreach/outreach-control";
 import { AddContact } from "./add-contact";
 import { AddOpportunity } from "./add-opportunity";
 import { QualificationBar } from "@/components/qualification-bar";
-import { WhatsAppButton } from "@/components/whatsapp-button";
 import { WhatsAppComposer } from "@/components/whatsapp-composer";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
 import { MessageActions } from "@/app/(app)/messages/message-actions";
@@ -63,6 +62,8 @@ import { MessagePreview } from "@/app/(app)/messages/message-preview";
 import { EditCompany } from "./edit-company";
 import { DeleteCompany } from "./delete-company";
 import { archiveCompanyAction } from "@/lib/actions/companies";
+import { companyNextStep } from "@/lib/company-next-step";
+import { AlertTriangle, ArrowLeft } from "lucide-react";
 
 const actIcon: Record<string, React.ReactNode> = {
   created: <Sparkles className="size-3.5" />,
@@ -147,6 +148,15 @@ export default async function CompanyProfile({ params }: { params: { id: string 
   const stageCount = (s: string) => c.opportunities.filter((o) => o.status === s).length;
   const maxStage = Math.max(1, ...stages.map(stageCount));
 
+  const nextStep = companyNextStep({
+    archived: c.archived,
+    outreachStoppedAt: (c as any).outreachStoppedAt,
+    hasEmail: !!companyEmail,
+    hasWhatsapp: !!waHref,
+    opportunities: c.opportunities.map((o: any) => ({ status: o.status, nextAction: o.nextAction, followupAt: o.followupAt })),
+  });
+  const blocked = nextStep.kind === "archived" || nextStep.kind === "stopped";
+
   const RoundLink = ({ href, title, children, color }: { href: string; title: string; children: React.ReactNode; color?: string }) => (
     <a href={href} target="_blank" rel="noreferrer" title={title}
       className="flex size-9 items-center justify-center rounded-full border border-border bg-card hover:bg-accent transition-colors"
@@ -224,17 +234,8 @@ export default async function CompanyProfile({ params }: { params: { id: string 
 
           {/* Quick actions */}
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            {companyEmail ? (
-              <DraftEditor
-                mode="create"
-                initial={{ companyId: c.id, toEmail: companyEmail }}
-                trigger={<Button size="sm"><Mail className="size-4" />راسِل بريد</Button>}
-              />
-            ) : null}
-            {waHref ? (
-              <a href={waHref} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-white transition-all hover:brightness-110" style={{ background: "#25D366" }}>
-                <MessageCircle className="size-4" />واتساب
-              </a>
+            {!companyEmail && !blocked ? (
+              <EditCompany company={c} trigger={<Button size="sm" variant="outline" className="min-h-11"><Mail className="size-4" />أضف بريداً</Button>} />
             ) : null}
             {siteHref ? (
               <a href={siteHref} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-card px-3 py-2 text-sm font-medium hover:border-primary/40 hover:bg-accent transition-colors"><Globe className="size-4 text-primary" />الموقع</a>
@@ -252,6 +253,27 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Wave 6: one next step by state — owns the email/WhatsApp actions */}
+      <div role={blocked ? "alert" : undefined} className={`mb-5 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 ${nextStep.tone === "danger" ? "border-destructive/35 bg-destructive/[0.06]" : nextStep.tone === "warning" ? "border-amber-500/35 bg-amber-500/[0.07]" : nextStep.tone === "success" ? "border-emerald-500/35 bg-emerald-500/[0.06]" : "border-primary/25 bg-primary/[0.04]"}`}>
+        {blocked ? <AlertTriangle className="size-5 shrink-0 text-destructive" /> : <ArrowLeft className="size-5 shrink-0 text-primary" />}
+        <div className="min-w-0 flex-1">
+          <div className="font-bold">الخطوة التالية: {nextStep.title}</div>
+          <div className="text-sm text-muted-foreground">{nextStep.detail}</div>
+        </div>
+        {!blocked && companyEmail ? (
+          <DraftEditor mode="create" initial={{ companyId: c.id, toEmail: companyEmail }}
+            trigger={<Button size="sm" className="min-h-11"><Mail className="size-4" />راسِل بريد</Button>} />
+        ) : null}
+        {!blocked && !companyEmail ? (
+          <EditCompany company={c} trigger={<Button size="sm" className="min-h-11"><Mail className="size-4" />أضف بريداً</Button>} />
+        ) : null}
+        {!blocked && waHref ? (
+          <a href={waHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-white transition-all hover:brightness-110" style={{ background: "#25D366" }}>
+            <MessageCircle className="size-4" />واتساب
+          </a>
+        ) : null}
       </div>
 
       {/* Quick stats */}
@@ -286,14 +308,6 @@ export default async function CompanyProfile({ params }: { params: { id: string 
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><Phone className="size-4 text-primary" />قنوات التواصل</CardTitle></CardHeader>
             <CardContent>
-              {(c.whatsapp || c.mobile || c.phone) ? (
-                <div className="mb-3">
-                  <WhatsAppButton
-                    number={c.whatsapp || c.mobile || c.phone}
-                    text={`مرحباً${(c.nameAr || c.nameEn) ? ` ${c.nameAr || c.nameEn}` : ""}، معكم فريق NX Solutions. يسعدنا خدمتكم.`}
-                  />
-                </div>
-              ) : null}
               <div className="grid sm:grid-cols-2 gap-2.5">
                 <Channel icon={<Globe className="size-4" />} label="الموقع الإلكتروني" value={c.website} href={siteHref} />
                 <Channel icon={<MapPin className="size-4" />} label="الموقع على الخريطة" value={mapsHref ? "خرائط قوقل" : null} href={mapsHref} />
@@ -430,7 +444,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                                 trigger={<Button size="sm"><Mail className="size-4" />إنشاء مسودّة بريد</Button>}
                               />
                             ) : (
-                              <p className="text-xs text-muted-foreground">لا بريد مؤكّد — أضِف بريداً للشركة لتفعيل الصياغة.</p>
+                              <div className="space-y-2"><p className="text-xs text-muted-foreground">لا بريد مؤكّد — أضِف بريداً للشركة لتفعيل الصياغة.</p><EditCompany company={c} trigger={<Button size="sm" variant="outline" className="min-h-11"><Mail className="size-4" />أضف بريداً</Button>} /></div>
                             )}
                           </div>
                           <div className="rounded-xl border border-border p-4">
@@ -453,10 +467,20 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                                   </span>
                                   <div className="min-w-0 flex-1">
                                     <div className="text-sm font-medium truncate">{applyMergeTags(e.subject, mergeCtx)}</div>
-                                    <div className="text-[11px] text-muted-foreground truncate" dir="ltr">{e.direction === "Inbound" ? "وارد · " : ""}{e.toEmail} · {formatDateTime(e.createdAt)}</div>
+                                    <div className="text-[11px] text-muted-foreground truncate" dir="ltr">
+                                      {e.direction === "Inbound" ? `وارد من ${(e as any).fromEmail || "—"}` : `إلى ${e.toEmail}`} · {formatDateTime(e.createdAt)}
+                                    </div>
+                                    {e.direction === "Inbound" && e.body ? (
+                                      <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground" dir="auto">{e.body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180)}</p>
+                                    ) : null}
                                   </div>
                                   <div className="flex flex-col items-end gap-2 shrink-0">
                                     <EmailStatusBadge status={e.status} />
+                                    {e.direction === "Inbound" ? (
+                                      <Button asChild size="sm" variant="outline" className="min-h-11">
+                                        <Link href={`/inbox?q=${encodeURIComponent((e as any).fromEmail || e.subject || "")}`}><Reply className="size-4" />معالجة في الوارد</Link>
+                                      </Button>
+                                    ) : null}
                                     {e.direction === "Outbound" ? (
                                       <div className="flex items-center gap-1.5">
                                         <MessagePreview subject={applyMergeTags(e.subject, mergeCtx)} html={renderEmailHtml(applyMergeTags(e.body, mergeCtx), effectiveEmailAssets(e).media, { language: e.language, signature })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={effectiveEmailAssets(e).attachments} />

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { logOperation } from "./logger";
 import { defaultLandingHtml } from "@/lib/landing-template";
+import { landingPublishGate, validateLead, type LeadInput } from "@/lib/landing-gate";
 
 export function slugify(input: string): string {
   // URL-safe ASCII only: non-Latin titles (e.g. Arabic) fall back to a short random
@@ -25,11 +26,20 @@ async function uniqueSlug(desired: string, exceptId?: string): Promise<string> {
   return `${slugify(desired)}-${Date.now().toString(36)}`;
 }
 
-export async function listLandingPages() {
+export async function listLandingPages(opts?: { q?: string; status?: string }) {
+  const q = (opts?.q ?? "").trim();
   return prisma.landingPage.findMany({
+    where: {
+      ...(opts?.status && opts.status !== "all" ? { status: opts.status } : {}),
+      ...(q ? { OR: [{ title: { contains: q, mode: "insensitive" as const } }, { slug: { contains: q, mode: "insensitive" as const } }] } : {}),
+    },
     orderBy: { updatedAt: "desc" },
-    include: { campaign: { select: { id: true, name: true } } },
+    include: { campaign: { select: { id: true, name: true } }, _count: { select: { leads: true } } },
   });
+}
+
+export async function listLandingLeads(landingPageId: string, take = 20) {
+  return prisma.landingLead.findMany({ where: { landingPageId }, orderBy: { createdAt: "desc" }, take });
 }
 
 export function getLandingPage(id: string) {
@@ -62,6 +72,7 @@ export async function createLandingPage(input: {
   seoDescription?: string;
   campaignId?: string;
   guideVersion?: number;
+  ogImage?: string;
 }, source: "ui" | "mcp" = "ui") {
   const slug = await uniqueSlug(input.slug || input.title);
   const page = await prisma.landingPage.create({
@@ -75,6 +86,7 @@ export async function createLandingPage(input: {
       seoDescription: input.seoDescription ?? null,
       campaignId: input.campaignId ?? null,
       guideVersion: input.guideVersion ?? null,
+      ogImage: input.ogImage ?? null,
       status: "draft",
     },
   });
@@ -90,6 +102,7 @@ export async function updateLandingPage(id: string, patch: {
   seoDescription?: string | null;
   campaignId?: string | null;
   guideVersion?: number;
+  ogImage?: string | null;
 }, source: "ui" | "mcp" = "ui") {
   const data: any = {};
   if (patch.title !== undefined) data.title = patch.title;
@@ -99,12 +112,20 @@ export async function updateLandingPage(id: string, patch: {
   if (patch.seoDescription !== undefined) data.seoDescription = patch.seoDescription;
   if (patch.campaignId !== undefined) data.campaignId = patch.campaignId;
   if (patch.guideVersion !== undefined) data.guideVersion = patch.guideVersion;
+  if (patch.ogImage !== undefined) data.ogImage = patch.ogImage;
   const page = await prisma.landingPage.update({ where: { id }, data });
   await logOperation({ tool: `${source}.update_landing_page`, source, summary: `تعديل صفحة هبوط «${page.title}»`, detail: { id: page.id } });
   return page;
 }
 
 export async function setLandingStatus(id: string, status: "draft" | "published", source: "ui" | "mcp" = "ui") {
+  if (status === "published") {
+    // Publish gate (Wave 6): template/placeholder content never goes public,
+    // whoever asks (UI or MCP).
+    const existing = await prisma.landingPage.findUnique({ where: { id }, select: { title: true, html: true } });
+    const gate = landingPublishGate(existing ?? {});
+    if (!gate.ok) throw new Error(`لا يمكن النشر: ${gate.blockers.join(" ")}`);
+  }
   const page = await prisma.landingPage.update({
     where: { id },
     data: { status, publishedAt: status === "published" ? new Date() : null },
@@ -131,4 +152,56 @@ export async function incrementLandingViews(slug: string) {
   } catch {
     /* ignore counter errors */
   }
+}
+
+/** Duplicate a page as a fresh draft (new slug, zero views/leads). */
+export async function duplicateLandingPage(id: string) {
+  const src = await prisma.landingPage.findUnique({ where: { id } });
+  if (!src) throw new Error("الصفحة غير موجودة");
+  const page = await prisma.landingPage.create({
+    data: {
+      slug: await uniqueSlug(`${src.slug}-copy`),
+      title: `${src.title} (نسخة)`,
+      html: src.html,
+      seoTitle: src.seoTitle,
+      seoDescription: src.seoDescription,
+      ogImage: src.ogImage,
+      campaignId: src.campaignId,
+      guideVersion: src.guideVersion,
+      status: "draft",
+    },
+  });
+  await logOperation({ tool: "ui.duplicate_landing_page", source: "ui", summary: `تكرار صفحة هبوط «${src.title}» ← ${page.slug}`, detail: { id: page.id, from: id } });
+  return page;
+}
+
+/** Public lead capture: validate, dedupe same contact within a day, store,
+ *  and notify in-platform (operation log + bell via recent leads). No
+ *  outbound email is sent from the public form. */
+export async function captureLandingLead(slug: string, input: LeadInput) {
+  const v = validateLead(input);
+  if (!v.ok) return { ok: false as const, error: v.error };
+  const page = await prisma.landingPage.findFirst({ where: { slug, status: "published" }, select: { id: true, title: true } });
+  if (!page) return { ok: false as const, error: "الصفحة غير متاحة." };
+  const since = new Date(Date.now() - 86400000);
+  const dupe = await prisma.landingLead.findFirst({
+    where: {
+      landingPageId: page.id,
+      createdAt: { gte: since },
+      OR: [
+        ...(v.lead.email ? [{ email: v.lead.email }] : []),
+        ...(v.lead.phone ? [{ phone: v.lead.phone }] : []),
+      ],
+    },
+    select: { id: true },
+  });
+  if (dupe) return { ok: true as const, duplicate: true };
+  const lead = await prisma.landingLead.create({ data: { landingPageId: page.id, ...v.lead } });
+  await logOperation({
+    tool: "public.landing_lead",
+    source: "system",
+    summary: `عميل محتمل جديد من صفحة «${page.title}»: ${v.lead.name}`,
+    detail: { landingPageId: page.id, leadId: lead.id },
+  }).catch(() => {});
+  return { ok: true as const, duplicate: false };
 }

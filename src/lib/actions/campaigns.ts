@@ -88,7 +88,27 @@ export async function saveCampaignAction(formData: FormData) {
     followupEnabled: formData.get("followupEnabled") === "on",
     sendingPaused: formData.get("sendingPaused") === "on",
   };
-  if (!data.name) return;
+  if (!data.name) { setFlash("اسم الحملة إلزامي", "error"); return; }
+  // Wave 6: intent buttons + readiness/validation gate. Draft always saves;
+  // activation requires the required briefing fields.
+  {
+    const { missingRequired, validateCampaignNumbers } = await import("@/lib/campaign-readiness");
+    const intent = String(formData.get("intent") ?? "keep");
+    if (intent === "draft") data.status = "Draft";
+    if (intent === "activate") data.status = "Active";
+    const errors = validateCampaignNumbers({
+      minQualification: data.minQualification,
+      companiesPerRun: data.companiesPerRun,
+    });
+    if (errors.length) { setFlash(errors.join(" "), "error"); return; }
+    if (data.status === "Active") {
+      const missing = missingRequired(data);
+      if (missing.length) {
+        setFlash(`لا يمكن تفعيل الحملة — ناقص: ${missing.map((m) => m.label).join("، ")}. حُفظت كمسودة.`, "error");
+        data.status = "Draft";
+      }
+    }
+  }
   // Scheduling inheritance (Wave 2): only «مخصص» fields become overrides;
   // «يرث العام» keys are absent so global changes flow through. Legacy
   // columns mirror the effective values for older readers.
@@ -106,6 +126,16 @@ export async function saveCampaignAction(formData: FormData) {
     if (formData.get("sched_sendDays_mode") === "custom") {
       const days = formData.getAll("sched_sendDays").map((d) => Number(d)).filter((d) => d >= 0 && d <= 6);
       if (days.length) overrides.sendDays = days;
+    }
+    {
+      const { validateCampaignNumbers } = await import("@/lib/campaign-readiness");
+      const eff0 = resolveEffectiveScheduling(await getSchedulingConfig(), overrides);
+      const errs = validateCampaignNumbers({
+        windowStart: eff0.windowStart, windowEnd: eff0.windowEnd,
+        campaignDailyLimit: eff0.campaignDailyLimit, campaignHourlyLimit: eff0.campaignHourlyLimit,
+        spacingMinutes: eff0.spacingMinutes, cooldownHours: eff0.cooldownHours, bulkBatchSize: eff0.bulkBatchSize,
+      });
+      if (errs.length) { setFlash(errs.join(" "), "error"); return; }
     }
     (data as any).schedulingOverrides = overrides;
     const eff = resolveEffectiveScheduling(await getSchedulingConfig(), overrides);

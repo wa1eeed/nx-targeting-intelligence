@@ -11,7 +11,7 @@ export async function loginAction(_prev: unknown, formData: FormData) {
     return { error: "بيانات الدخول غير صحيحة." };
   }
   await createSessionCookie(email.trim().toLowerCase());
-  redirect(next.startsWith("/") ? next : "/");
+  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/");
 }
 
 export async function logoutAction() {

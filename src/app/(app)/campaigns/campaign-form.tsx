@@ -1,5 +1,8 @@
 "use client";
+import { useState } from "react";
 import { useFormStatus } from "react-dom";
+import { campaignReadiness, DEFAULT_MIN_QUALIFICATION } from "@/lib/campaign-readiness";
+import { CheckCircle2, Circle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field, Select } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,13 +10,36 @@ import { saveCampaignAction } from "@/lib/actions/campaigns";
 import { CampaignSchedulingFields } from "./campaign-scheduling-fields";
 import { SCHEDULING_DEFAULTS, type SchedulingConfig } from "@/lib/services/scheduling";
 
-function Save() {
+function SaveButtons({ canActivateNow, isNew }: { canActivateNow: boolean; isNew: boolean }) {
   const { pending } = useFormStatus();
-  return <Button type="submit" disabled={pending}>{pending ? "جارٍ الحفظ..." : "حفظ الحملة"}</Button>;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button type="submit" name="intent" value="draft" variant="outline" disabled={pending}>
+        {pending ? "جارٍ الحفظ..." : "حفظ كمسودة"}
+      </Button>
+      <Button type="submit" name="intent" value="activate" disabled={pending || !canActivateNow}
+        title={canActivateNow ? undefined : "أكمل البنود الإلزامية في قائمة الجاهزية أولاً"}>
+        {isNew ? "حفظ وتفعيل" : "حفظ وتفعيل الحملة"}
+      </Button>
+      <Button type="submit" name="intent" value="keep" variant="ghost" disabled={pending}>حفظ دون تغيير الحالة</Button>
+      {!canActivateNow ? <span className="text-xs text-amber-700 dark:text-amber-300">التفعيل مقفل حتى تكتمل البنود الإلزامية — الحفظ كمسودة متاح دائماً.</span> : null}
+    </div>
+  );
 }
 
 export function CampaignForm({ campaign, scheduling }: { campaign?: any; scheduling?: SchedulingConfig }) {
   const c = campaign ?? {};
+  const [fields, setFields] = useState({
+    name: c.name ?? "", objective: c.objective ?? "", product: c.product ?? "",
+    targetDescription: c.targetDescription ?? "", geoMarket: c.geoMarket ?? "",
+    targetingCriteria: c.targetingCriteria ?? "", exclusionCriteria: c.exclusionCriteria ?? "",
+  });
+  const readiness = campaignReadiness(fields);
+  const canActivateNow = readiness.every((i) => !i.required || i.done);
+  const bind = (k: keyof typeof fields) => ({
+    value: fields[k],
+    onChange: (e: any) => setFields((f) => ({ ...f, [k]: e.target.value })),
+  });
   return (
     <form action={saveCampaignAction} className="space-y-5">
       {c.id ? <input type="hidden" name="id" value={c.id} /> : null}
@@ -22,29 +48,29 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
         <CardHeader><CardTitle>الأساسيات</CardTitle></CardHeader>
         <CardContent className="grid md:grid-cols-2 gap-4">
           <div className="md:col-span-2">
-            <Field label="اسم الحملة"><Input name="name" defaultValue={c.name} required /></Field>
+            <Field label="اسم الحملة"><Input name="name" {...bind("name")} required /></Field>
           </div>
           <Field label="الهدف التجاري" hint="ماذا نريد تحقيقه من هذه الحملة؟">
-            <Textarea name="objective" defaultValue={c.objective} rows={2} />
+            <Textarea name="objective" {...bind("objective")} rows={2} />
           </Field>
           <Field label="المنتج أو الخدمة المراد تسويقها">
-            <Input name="product" defaultValue={c.product} />
+            <Input name="product" {...bind("product")} />
           </Field>
           <Field label="وصف الشركات المستهدفة">
-            <Textarea name="targetDescription" defaultValue={c.targetDescription} rows={2} />
+            <Textarea name="targetDescription" {...bind("targetDescription")} rows={2} />
           </Field>
-          <Field label="السوق الجغرافي"><Input name="geoMarket" defaultValue={c.geoMarket} /></Field>
+          <Field label="السوق الجغرافي"><Input name="geoMarket" {...bind("geoMarket")} /></Field>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader><CardTitle>معايير الاستهداف</CardTitle></CardHeader>
         <CardContent className="grid md:grid-cols-2 gap-4">
-          <Field label="معايير الاستهداف"><Textarea name="targetingCriteria" defaultValue={c.targetingCriteria} rows={2} /></Field>
+          <Field label="معايير الاستهداف"><Textarea name="targetingCriteria" {...bind("targetingCriteria")} rows={2} /></Field>
           <Field label="مؤشرات الاحتياج"><Textarea name="needSignals" defaultValue={c.needSignals} rows={2} /></Field>
-          <Field label="معايير الاستبعاد"><Textarea name="exclusionCriteria" defaultValue={c.exclusionCriteria} rows={2} /></Field>
+          <Field label="معايير الاستبعاد"><Textarea name="exclusionCriteria" {...bind("exclusionCriteria")} rows={2} /></Field>
           <Field label="مصادر البحث المفضلة"><Textarea name="preferredSources" defaultValue={c.preferredSources} rows={2} /></Field>
-          <Field label="الحد الأدنى للتأهيل (0-100)" hint="تعليمات لـ Claude يقرأها عند التأهيل، مو حد برمجي مفروض."><Input name="minQualification" type="number" min={0} max={100} defaultValue={c.minQualification ?? 50} /></Field>
+          <Field label="الحد الأدنى للتأهيل (0-100)" hint="تعليمات لـ Claude يقرأها عند التأهيل، مو حد برمجي مفروض."><Input name="minQualification" type="number" min={0} max={100} defaultValue={c.minQualification ?? DEFAULT_MIN_QUALIFICATION} /></Field>
           <Field label="عدد الشركات في كل جولة" hint="تعليمات لـ Claude (مو مفروض برمجياً). قلّل الرقم لتقليل استهلاك اشتراك Max.">
             <Input name="companiesPerRun" type="number" min={1} max={100} defaultValue={c.companiesPerRun ?? 10} />
           </Field>
@@ -94,9 +120,23 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
         </CardContent>
       </Card>
 
-      <div className="flex justify-start gap-2">
-        <Save />
-      </div>
+      <Card>
+        <CardHeader><CardTitle>جاهزية التفعيل</CardTitle></CardHeader>
+        <CardContent>
+          <ul className="grid gap-2 sm:grid-cols-2" aria-live="polite">
+            {readiness.map((i) => (
+              <li key={i.key} className="flex min-h-11 items-center gap-2 text-sm">
+                {i.done
+                  ? <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  : <Circle className={`size-4 shrink-0 ${i.required ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`} />}
+                <span className={i.done ? "" : "text-muted-foreground"}>{i.label}{i.required ? " (إلزامي للتفعيل)" : " (يُفضّل)"}</span>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+
+      <SaveButtons canActivateNow={canActivateNow} isNew={!c.id} />
     </form>
   );
 }

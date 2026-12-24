@@ -27,7 +27,7 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
   const soon = new Date(now.getTime() + 2 * 3600 * 1000);
   const recentSince = new Date(now.getTime() - 3 * 86400000);
 
-  const [replyRows, replyCount, draftRows, draftCount, followupRows, followupCount, scheduledSoon, health] = await Promise.all([
+  const [replyRows, replyCount, draftRows, draftCount, followupRows, followupCount, scheduledSoon, health, leadRows, leadCount] = await Promise.all([
     prisma.emailMessage.findMany({
       where: { direction: "Inbound", receivedAt: { gte: recentSince } },
       orderBy: { receivedAt: "desc" },
@@ -51,6 +51,8 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
     prisma.opportunity.count({ where: { status: { in: ACTIVE_STATUSES }, followupAt: { not: null, lte: now } } }),
     prisma.journeyAction.count({ where: { status: "pending", dueAt: { lte: soon } } }),
     getSendingHealth(),
+    prisma.landingLead.findMany({ where: { createdAt: { gte: recentSince } }, orderBy: { createdAt: "desc" }, take: 4, include: { landingPage: { select: { id: true, title: true } } } }).catch(() => []),
+    prisma.landingLead.count({ where: { createdAt: { gte: recentSince } } }).catch(() => 0),
   ]);
 
   const groups: NotifGroup[] = [];
@@ -159,6 +161,23 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
     });
   }
 
-  const total = replyCount + draftCount + followupCount + (health.bounceLevel !== "ok" || health.complaintLevel !== "ok" ? 1 : 0) + (autoStop ? 1 : 0);
+  if (leadCount > 0) {
+    groups.unshift({
+      key: "landing-leads",
+      label: "عملاء من صفحات الهبوط",
+      icon: "inbox",
+      tone: "emerald",
+      href: "/landing-pages",
+      count: leadCount,
+      items: leadRows.map((l: any) => ({
+        title: l.name,
+        subtitle: `من صفحة «${l.landingPage.title}»${l.email ? ` · ${l.email}` : l.phone ? ` · ${l.phone}` : ""}`,
+        href: `/landing-pages?leads=${l.landingPage.id}`,
+        ago: timeAgo(l.createdAt),
+      })),
+    });
+  }
+
+  const total = leadCount + replyCount + draftCount + followupCount + (health.bounceLevel !== "ok" || health.complaintLevel !== "ok" ? 1 : 0) + (autoStop ? 1 : 0);
   return { groups, total };
 }

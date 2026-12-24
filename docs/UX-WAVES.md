@@ -12,7 +12,7 @@ never as done.
 | 3 | Unified queue (timed/approved/failed), one scheduled home, URL tabs | **Done in this PR** |
 | 4 | Platform-wide metric/status truth layer, recoverable task failures, unified search | **Done — PR #9, merge `32872d0`** |
 | 5 | MCP permissions, masked/rotated token, health panel, confirm/flash everywhere, stop-request reply suppression, retarget confirm | **Done in this PR** |
-| 6 | Landing publish gate/SEO, social scheduled/failed, inbox done/reclassify, company next step, campaign readiness, public 404/titles | Deferred |
+| 6 | Landing publish gate/SEO, social scheduled/failed, inbox done/reclassify, company next step, campaign readiness, public 404/titles | **Done in this PR** |
 | 7 | Generalize 44px/AA/labels/tabs/loading-error/mobile parity after Wave 1 verdict | Deferred — blocked on owner visual verdict |
 
 ## Wave 0 — done
@@ -235,3 +235,63 @@ never as done.
   change + connector URL update (guidance in Settings).
 - Automatic inbound test send from the health panel — manual test only.
 - Wave 6/7 scopes unchanged (see table).
+
+## Wave 6 — done
+- **Landing**: publish gate enforced in the service (UI + MCP) — starter
+  template placeholder copy, the template's fixed WhatsApp number, or empty
+  content block publishing with Arabic blockers shown on the card and in the
+  confirm dialog. Copy public link + copy Claude request (carries page id,
+  slug, campaign id), search + status filter, created/published/updated
+  dates, SEO editor (title/description/OG image), duplicate-as-draft,
+  thumbnail (OG image or first HTML image), views + captured leads +
+  conversion %. Public page: absolute title (no internal «NX Targeting»
+  template), canonical + OG/Twitter, public Arabic 404 + error boundary,
+  view counting deduped per visitor (6h cookie) with bot-UA guard, and a
+  lead-capture form (honeypot, validation, same-contact-per-day dedupe)
+  storing `LandingLead` and notifying in-platform (operation log, landing
+  admin list, notification bell). No outbound email from the public form.
+- **Social**: scheduled/failed tabs with true counts; future-scheduled posts
+  are «مجدولة» with their time and a cancel-schedule action, never «جاهزة»
+  with publish-now (double-publish guard also server-side and in the cron
+  due-query: externalId must be null). Failed posts show `failureReason`
+  with retry-to-ready. Editor labels state only TikTok publishes from the
+  platform (others draft/manual); manual «نشرته يدوياً» confirms and says it
+  publishes nothing. Privacy defaults to private (SELF_ONLY), never public.
+  Confirmations and actions are 44px.
+- **Inbox**: done/open state (`_doneAt` in raw JSON, counts + filter),
+  owner reclassification (label only), search across subject/body/sender/
+  company. Threads merged into the inbox: `/messages/threads` redirects to
+  `/inbox`, the messages header links to the inbox; no message data deleted.
+- **Company**: one next-step strip by state (archived/stopped warning,
+  replied, follow-up due, add-email, first draft, create opportunity) owning
+  the email/WhatsApp actions — duplicates removed from hero and channels
+  card. Missing email is an «أضف بريداً» CTA (hero, strip, messages tab).
+  Inbound rows show the sender (not toEmail), a body preview, and a
+  «معالجة في الوارد» action.
+- **Campaign**: readiness checklist (live in the form, server-enforced on
+  activation; draft always saves), «حفظ كمسودة / حفظ وتفعيل / حفظ دون تغيير
+  الحالة», window/limit/qualification validation, one qualification default
+  (50) everywhere, briefing filtered by campaign (`Briefing.campaignId`,
+  MCP `publish_briefing` accepts it; global briefings stay on the
+  dashboard), exact money instead of rounded `k`, contacts slice labelled
+  «عرض X من N», empty Claude-brief fields shown as missing, resume already
+  in the paused banner (Wave 3).
+- **Settings**: templates editor + lessons viewer/editor (search, add,
+  edit, delete; saved explicitly) in a new «القوالب والدروس» section.
+- **Shell/public**: sticky sidebar (Wave 1) kept; one `NAV_ITEMS` source for
+  sidebar/bottom-nav/command palette (labels cannot drift; palette now
+  includes landing pages — search groups were completed in Wave 4); dead
+  `mobile-nav.tsx` removed; logout confirms; login/unsubscribe forced light
+  with the real NX logo, show-password toggle, `role=alert` errors, deep
+  link preserved with its full query through login; unsubscribe states its
+  scope (marketing only), offers undo via the same signed link, and gives a
+  contact path on invalid links; non-destructive confirm button.
+- Migration `20261224190000_wave6_pages` (additive: LandingLead, ogImage,
+  failureReason, Briefing.campaignId). Tests: `tests/wave6.test.ts`
+  (11 new; 59 total pass).
+
+## Wave 6 — deferred (explicitly not done)
+- Owner email notification for new landing leads — in-platform notification
+  only (bell/admin/log); no outbound email is sent from the public form.
+- Landing lead → company/opportunity auto-creation — leads are stored and
+  listed; converting one is still a manual owner decision.

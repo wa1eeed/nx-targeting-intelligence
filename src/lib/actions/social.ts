@@ -8,6 +8,8 @@ import {
   recordTiktokPublish,
   markSocialPublished,
   scheduleSocialPublish,
+  cancelSocialSchedule,
+  markSocialFailed,
   type SocialStatus,
 } from "@/lib/services/social";
 import { disconnectTiktok, publishToTiktok, fetchPublishStatus, type PublishOptions } from "@/lib/services/tiktok";
@@ -88,6 +90,16 @@ export async function publishToTiktokAction(formData: FormData) {
     setFlash("المنشور غير موجود", "error");
     return;
   }
+  // Double-publish guard: never publish-now a future-scheduled, processing,
+  // or already-published post.
+  const { socialDisplayState, canPublishNow } = await import("@/lib/social-state");
+  const state = socialDisplayState(post as any);
+  const wantsSchedule = !!String(formData.get("scheduledAt") ?? "").trim();
+  if (!wantsSchedule && !canPublishNow(state)) {
+    setFlash(state === "scheduled" ? "المنشور مجدول لموعد قادم — ألغِ الجدولة أولاً إن أردت النشر الآن (منعاً للنشر المزدوج)." : "هذا المنشور لا يمكن نشره الآن من حالته الحالية.", "error");
+    revalidatePath("/social");
+    return;
+  }
   const opts: PublishOptions = {
     mode: String(formData.get("mode") ?? "inbox") === "direct" ? "direct" : "inbox",
     privacyLevel: String(formData.get("privacyLevel") ?? "SELF_ONLY"),
@@ -125,7 +137,8 @@ export async function publishToTiktokAction(formData: FormData) {
     await recordTiktokPublish(id, res.publishId);
     setFlash(opts.mode === "inbox" ? "أُرسل إلى مسودات تيك توك — أكمِل النشر من التطبيق" : "أُرسل للنشر على تيك توك (قيد المعالجة)");
   } else {
-    setFlash(`تعذّر النشر: ${res.error ?? "خطأ"}`, "error");
+    await markSocialFailed(id, String(res.error ?? "publish_failed")).catch(() => {});
+    setFlash(`تعذّر النشر: ${res.error ?? "خطأ"} — صار في تبويب «فاشلة» مع سبب الفشل وإعادة محاولة.`, "error");
   }
   revalidatePath("/social");
 }
@@ -150,3 +163,22 @@ export async function refreshTiktokStatusAction(formData: FormData) {
   revalidatePath("/social");
 }
 
+
+export async function cancelSocialScheduleAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  await cancelSocialSchedule(id);
+  await logOperation({ tool: "ui.social_cancel_schedule", source: "ui", summary: `إلغاء جدولة منشور ${id}` });
+  setFlash("أُلغيت الجدولة — المنشور جاهز ولن يُنشر تلقائياً", "info");
+  revalidatePath("/social");
+}
+
+/** Retry a failed post: back to ready (owner then publishes explicitly). */
+export async function retrySocialPostAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  await setSocialStatus(id, "ready");
+  await logOperation({ tool: "ui.social_retry", source: "ui", summary: `إعادة محاولة منشور فاشل ${id} ← جاهز` });
+  setFlash("أُعيد المنشور إلى «جاهزة» لإعادة النشر");
+  revalidatePath("/social");
+}
