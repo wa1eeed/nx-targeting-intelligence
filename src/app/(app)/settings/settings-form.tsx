@@ -93,7 +93,7 @@ export function SettingsForm({ settings }: { settings: any }) {
               <Field label="عدد الشركات في كل جولة" hint="قلّله لتوفير استهلاك اشتراك Max.">
                 <Input name="limit_maxCompaniesPerRun" type="number" min={1} max={100} defaultValue={lim.maxCompaniesPerRun ?? 15} />
               </Field>
-              <Field label="الحد اليومي للرسائل" hint="سقف الإرسال في اليوم — حماية لسمعة النطاق.">
+              <Field label="الحد اليومي للرسائل" hint="سقف الإرسال في اليوم — حماية لسمعة النطاق. صفر يعني إيقاف الإرسال كلياً ويبقى صفراً.">
                 <Input name="limit_maxEmailsPerDay" type="number" min={0} max={500} defaultValue={lim.maxEmailsPerDay ?? 20} />
               </Field>
             </div>

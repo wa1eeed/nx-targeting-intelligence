@@ -39,7 +39,7 @@ export async function RevenueSection() {
         <StatCard label="الإيراد السنوي (قيمة العقود)" value={sar(r.annualRevenue)} icon={<Coins className="size-4" />} tone="primary" hint="شهري×12 + سنوي + مرة واحدة" />
         <StatCard label="الإيراد الشهري المتكرّر (MRR)" value={sar(r.mrr)} icon={<Repeat className="size-4" />} tone="success" hint={`سنوياً ≈ ${sar(r.arr)}`} />
         <StatCard label="متوسط حجم الصفقة" value={sar(r.avgDeal)} icon={<TrendingUp className="size-4" />} />
-        <StatCard label="معدل الفوز" value={`${r.winRate}٪`} icon={<Percent className="size-4" />} hint={`${r.wonCount} مكسوبة · ${r.lostCount} خاسرة`} />
+        <StatCard label="الفوز من المحسومة" value={`${r.winRate}٪`} icon={<Percent className="size-4" />} hint={`${r.wonCount} مكسوبة · ${r.lostCount} خاسرة`} />
       </div>
 
       {/* Monthly revenue trend (last 6 months) */}

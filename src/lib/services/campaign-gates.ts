@@ -138,18 +138,89 @@ export const HOLD_REASON_AR: Record<string, string> = {
   outside_send_window: "خارج نافذة الإرسال (توقيت الرياض)",
   closing_held: "رسالة ختامية محجوبة حتى يحين موعدها بعد المتابعة",
   held_until: "محجوبة حتى موعد الاستحقاق",
-  campaign_paused: "الحملة موقفة",
+  campaign_paused: "الحملة موقفة أو إرسالها متوقف مؤقتاً",
+  campaign_research_only: "الحملة في وضع بحث فقط",
   suppressed: "العنوان في قائمة المنع",
-  content_not_generated: "المحتوى غير مولّد",
-  not_approved: "غير معتمدة",
+  content_not_generated: "المحتوى غير مولّد بعد",
+  not_approved: "غير معتمدة بعد",
   journey_stopped: "توقف المسار (رد/ارتداد/شكوى/إلغاء اشتراك)",
   human_review_overdue: "تأخرت أكثر من ٧ أيام — تحتاج مراجعة بشرية",
+  daily_limit: "اكتمل الحد اليومي",
+  campaign_daily_limit_reached: "اكتمل الحد اليومي للحملة",
+  global_daily_limit_reached: "اكتمل الحد اليومي العام",
+  batch_cap: "خارج دفعة الإرسال الحالية (٢٠ كحد أقصى)",
+  one_per_company_per_batch: "رسالة أخرى لنفس الشركة في نفس الدفعة",
+  prior_step_unsent: "خطوة متابعة سابقة لم تُرسل بعد",
+  nothing_sent: "لا رسالة سابقة مُرسلة لهذه الفرصة",
+  delay_not_elapsed: "لم تنقضِ مهلة الانتظار بعد",
+  invalid_email: "عنوان المستلم غير صالح",
+  outreach_stopped: "التواصل موقوف يدوياً لهذه الفرصة/الشركة",
+  duplicate_message: "رسالة مطابقة أُرسلت لهذا المستلم من قبل",
+  provider_not_configured: "مزود البريد غير مهيأ",
+  no_from_address: "لا يوجد عنوان مُرسِل",
+  ineligible: "المستلم غير مؤهل للتواصل الآن",
+  followup_disabled: "المتابعة متوقفة في إعدادات الحملة",
 };
 
-/** A draft is held when it has a hold reason whose due date is still future,
- *  or a permanent-until-cleared reason (closing/journey stopped/review). */
+/** Arabic label for any hold/block reason code — never leak raw English codes
+ *  to the owner UI. Unknown codes get an honest generic Arabic label. */
+export function holdReasonAr(code: string | null | undefined): string {
+  if (!code) return "محجوبة لسبب غير مسجل";
+  return HOLD_REASON_AR[code] ?? "محجوبة — راجِع تفاصيل الرسالة";
+}
+
+/** Hold reasons the owner may release manually from the queue (decision list).
+ *  journey_stopped is NOT releasable: it means the customer replied / bounced /
+ *  complained / unsubscribed, so releasing could re-contact them. */
+export const RELEASABLE_HOLD_REASONS = ["closing_held", "human_review_overdue"] as const;
+
+export function canReleaseHold(input: { status?: string; sendHoldReason?: string | null }): boolean {
+  return (
+    (input.status === "Draft" || input.status === "Approved") &&
+    (RELEASABLE_HOLD_REASONS as readonly string[]).includes(input.sendHoldReason ?? "")
+  );
+}
+
+/** Sending is blocked when the campaign is not Active or its sending switch
+ *  is off. Single definition for stop/resume transitions everywhere. */
+export function isSendingBlocked(c?: { status?: string | null; sendingPaused?: boolean | null } | null): boolean {
+  if (!c) return false;
+  return !!c.sendingPaused || c.status !== "Active";
+}
+
+/** A resume transition: was blocked, now fully unblocked (Active AND the
+ *  sendingPaused switch off). Every resume path — status toggle, edit form,
+ *  MCP upsert, sendingPaused switch — must run the same rescheduling when
+ *  this is true, and must not reschedule while still blocked. */
+export function isResumeTransition(
+  before: { status?: string | null; sendingPaused?: boolean | null } | null | undefined,
+  after: { status?: string | null; sendingPaused?: boolean | null } | null | undefined,
+): boolean {
+  return !!before && isSendingBlocked(before) && !isSendingBlocked(after);
+}
+
+/** followupEnabled is enforced, not decorative: follow-ups run only when the
+ *  campaign switch is on AND the journey itself is enabled with steps. */
+export function isFollowupEnabled(campaign?: { followupEnabled?: boolean | null } | null, journeyEnabled?: boolean): boolean {
+  return campaign?.followupEnabled !== false && !!journeyEnabled;
+}
+
+/** Parse a daily limit preserving an explicit 0 (= sending off). The old
+ *  `Number(x) || 20` silently turned an owner's 0 back into 20. */
+export function parseDailyLimit(value: unknown, fallback = 20): number {
+  if (value === null || value === undefined || value === "") return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(0, Math.floor(n));
+}
+
+/** A draft is held while its holdUntil is still in the future. A closing
+ *  hold whose due date has passed is no longer held — it becomes a decision
+ *  item for the owner (approve / edit / reject), it does not stay buried
+ *  forever. journey_stopped and human_review_overdue stay held until a human
+ *  clears them (review via the release action; journey_stopped never). */
 export function isHeld(input: { sendHoldReason?: string | null; holdUntil?: Date | string | null }, now = new Date()): boolean {
-  if (input.holdUntil && new Date(input.holdUntil).getTime() > now.getTime()) return true;
+  if (input.holdUntil) return new Date(input.holdUntil).getTime() > now.getTime();
   return ["closing_held", "journey_stopped", "human_review_overdue"].includes(input.sendHoldReason ?? "");
 }
 

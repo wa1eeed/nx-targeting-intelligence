@@ -60,7 +60,10 @@ export default async function DashboardPage() {
       { label: "فرصة ← مؤهّلة", value: pct(s[1]?.count ?? 0, s[0]?.count ?? 0) },
       { label: "مؤهّلة ← تواصل", value: pct(s[2]?.count ?? 0, s[1]?.count ?? 0) },
       { label: "تواصل ← ردّ", value: pct(s[3]?.count ?? 0, s[2]?.count ?? 0) },
-      { label: "ردّ ← فوز", value: pct(s[4]?.count ?? 0, s[3]?.count ?? 0) },
+      // s[4] is Meeting (cumulative), not Won — the old label lied.
+      { label: "ردّ ← اجتماع", value: pct(s[4]?.count ?? 0, s[3]?.count ?? 0) },
+      { label: "اجتماع ← عرض سعر", value: pct(s[5]?.count ?? 0, s[4]?.count ?? 0) },
+      { label: "عرض سعر ← فوز", value: pct(s[6]?.count ?? 0, s[5]?.count ?? 0) },
     ];
   })();
 
@@ -92,9 +95,9 @@ export default async function DashboardPage() {
               {Math.round(funnel.pipelineValue).toLocaleString("en")} <span className="text-2xl font-bold text-white/80">ر.س</span>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-white/85">
-              <span className="inline-flex items-center gap-1.5"><Target className="size-4" />{stats.qualifiedOpportunities} فرصة مؤهّلة</span>
+              <span className="inline-flex items-center gap-1.5"><Target className="size-4" />{stats.qualifiedOpportunities} فرصة مؤهّلة نشطة (حتى عرض سعر)</span>
               <span className="inline-flex items-center gap-1.5"><Megaphone className="size-4" />{stats.activeCampaigns} حملة نشطة</span>
-              <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4" />{funnel.winRate}٪ معدل الفوز</span>
+              <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4" />{funnel.winRate}٪ فوز من كل الفرص</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -164,7 +167,7 @@ export default async function DashboardPage() {
               <Trophy className="size-4 text-muted-foreground" />
               <div>
                 <div className="text-[11px] text-muted-foreground">صفقات مكسوبة</div>
-                <div className="text-base font-bold tabular-nums">{revenue.wonCount} · فوز {revenue.winRate}٪</div>
+                <div className="text-base font-bold tabular-nums">{revenue.wonCount} · فوز {revenue.winRate}٪ من المحسومة</div>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -181,7 +184,7 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 mb-6">
         <StatCard href="/targeting" label="الشركات المكتشفة" value={stats.companies} icon={<Building2 className="size-4" />} />
-        <StatCard href="/opportunities?status=Qualified" label="الفرص المؤهلة" value={stats.qualifiedOpportunities} icon={<Target className="size-4" />} tone="primary" />
+        <StatCard href="/opportunities?status=Qualified" label="الفرص المؤهلة النشطة" hint="مؤهلة حتى عرض سعر" value={stats.qualifiedOpportunities} icon={<Target className="size-4" />} tone="primary" />
         <StatCard href="/targeting?order=recent" label="اكتشافات اليوم" value={stats.discoveredToday} icon={<Activity className="size-4" />} />
         <StatCard href="/campaigns" label="الحملات النشطة" value={stats.activeCampaigns} icon={<Megaphone className="size-4" />} />
         <StatCard href="/messages" label="مسودات ومعتمدة" value={stats.drafts} icon={<FileText className="size-4" />} />

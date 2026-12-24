@@ -340,7 +340,7 @@ export default async function CampaignDetail({ params }: { params: { id: string 
         <div className="rounded-lg border border-primary/25 bg-primary/5 px-4 py-2.5 text-xs text-foreground/80 leading-relaxed">
           الوضع «إرسال تلقائي مقيّد»: Claude يكتب ويعتمد ويرسل تلقائياً — <span className="font-medium">مقيّداً</span> بالحد اليومي ({c.dailyEmailLimit}) وفحص الأهلية وقائمة المنع ومنع التكرار والبريد المؤكّد فقط.
           <br />
-          ملاحظة: الإرسال يتم <span className="font-medium">فقط عند تشغيل Claude</span> (محادثة أو مهمة مجدولة في Claude) — لا يوجد مُجدوِل داخلي في المنصة. ونافذة الإرسال أعلاه هي الساعات المفضّلة التي يلتزم بها Claude.
+          ملاحظة: بحث Claude وكتابة المسودات يحدثان عند تشغيله، أما خطوات المتابعة المجدولة فينفّذها <span className="font-medium">مجدول داخلي كل دقيقة على مدار الساعة</span>. ونافذة الإرسال أعلاه <span className="font-medium">مفروضة فعلياً</span> (توقيت الرياض): لا تخرج رسالة خارجها.
         </div>
       ) : null}
 
@@ -351,7 +351,7 @@ export default async function CampaignDetail({ params }: { params: { id: string 
             campaignId={c.id}
             campaignName={c.name}
             minQualification={c.minQualification ?? 60}
-            counts={{ companies: c._count.companies, qualified: c._count.opportunities, drafts: draftsPending, sent: metrics.sent, replied: repliedStage }}
+            counts={{ companies: c._count.companies, qualified: metrics.oppStages.find((s: { key: string }) => s.key === "qualified")?.count ?? 0, drafts: draftsPending, sent: metrics.sent, replied: repliedStage }}
           />
         </CardContent>
       </Card>
@@ -368,7 +368,7 @@ export default async function CampaignDetail({ params }: { params: { id: string 
         </CardHeader>
         <CardContent>
           <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
-            خطوات متابعة تُشغَّل بأحداث الرسالة. لكل خطوة محفّز (فتح/نقر/لم تُفتح/لم يُرد) ومهلة قبل الإرسال (فوراً أو بعد دقائق/ساعات/أيام) وإجراء (إرسال آلي أو مسودة للمراجعة) ونصّ. مجدول داخلي يُرسِل في موعدها بدقّة ٢٤/٧ بمعزل عن تشغيل Claude. ردّ العميل أو الارتداد يوقف المسار تلقائياً.
+            خطوات متابعة تُشغَّل بأحداث الرسالة. لكل خطوة محفّز (فتح/نقر/لم تُفتح/لم يُرد) ومهلة قبل الإرسال (فوراً أو بعد دقائق/ساعات/أيام) وإجراء (إرسال آلي أو مسودة للمراجعة) ونصّ. مجدول داخلي ينفّذها كل دقيقة على مدار الساعة بمعزل عن تشغيل Claude، والإرسال نفسه محكوم بنافذة الإرسال والحد اليومي وفترة التهدئة. وإطفاء «المتابعة» في إعدادات الحملة يوقف هذه الخطوات فعلياً. ردّ العميل أو الارتداد يوقف المسار تلقائياً.
           </p>
           <JourneyEditor
             campaignId={c.id}
@@ -466,7 +466,7 @@ export default async function CampaignDetail({ params }: { params: { id: string 
         <StatCard label="الشركات" value={c._count.companies} icon={<Building2 className="size-4" />} />
         <StatCard label="الفرص" value={c._count.opportunities} icon={<Target className="size-4" />} tone="primary" />
         <StatCard label="رسائل مُرسلة" value={metrics.sent} icon={<Mail className="size-4" />} />
-        <StatCard label="نسبة الرد" value={`${metrics.replyRate}٪`} icon={<TrendingUp className="size-4" />} tone="success" hint={`${metrics.winRate}٪ فوز`} />
+        <StatCard label="نسبة الرد" value={`${metrics.replyRate}٪`} icon={<TrendingUp className="size-4" />} tone="success" hint={`${metrics.winRate}٪ فوز من كل فرص الحملة`} />
         <StatCard label="قيمة الـ pipeline" value={`${Math.round(metrics.pipelineValue / 1000)}k`} hint="ر.س" />
         <StatCard label="قيمة مكسوبة" value={`${Math.round(metrics.wonValue / 1000)}k`} hint="ر.س" tone="success" />
       </div>

@@ -21,7 +21,8 @@ import { MessageActions } from "./message-actions";
 import { MessagePreview } from "./message-preview";
 import { QueueFilters } from "./queue-filters";
 import { BulkSend } from "./bulk-send";
-import { removeSuppressionAction } from "@/lib/actions/emails";
+import { removeSuppressionAction, releaseHoldAction } from "@/lib/actions/emails";
+import { holdReasonAr, canReleaseHold, isHeld } from "@/lib/services/campaign-gates";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Pagination, parsePage } from "@/components/ui/pagination";
 
@@ -61,7 +62,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
   else if (statusFilter === "sent") where.status = { in: ["Sent", "Delivered", "Opened", "Clicked"] };
 
   const QUEUE_PAGE_SIZE = 40;
-  const [outbound, outboundTotal, inboundCount, suppressions, campaignOptions, pendingCount, pendingTotal, ungeneratedTotal] = await Promise.all([
+  const [outbound, outboundTotal, inboundCount, suppressions, campaignOptions, pendingCount, pendingTotal, ungeneratedTotal, heldTotal] = await Promise.all([
     prisma.emailMessage.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -79,6 +80,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     // One trusted queue number: ALL pending outbound, not the current page.
     prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] } } }),
     prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] }, contentGenerated: false } }),
+    // Held decision list: closing/overdue holds awaiting an owner decision.
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] }, sendHoldReason: { in: ["closing_held", "human_review_overdue"] } } }),
   ]);
   const [signature, scheduledSends, health] = await Promise.all([getEmailSignature(), getScheduledSends(), getSendingHealth()]);
   const groups = view === "campaigns" ? await getCampaignMessageGroups() : [];
@@ -224,6 +227,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                   <span className="rounded-full bg-primary/10 text-primary px-2.5 py-1 font-semibold tabular-nums">بانتظار الإرسال: {pendingTotal}</span>
                   {ungeneratedTotal ? <span className="rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-400 px-2.5 py-1 font-semibold tabular-nums">منها بانتظار توليد المحتوى: {ungeneratedTotal} — لا تُعتمد ولا تُرسل قبل التوليد</span> : null}
                   {pendingTotal - ungeneratedTotal > 0 ? <span className="rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 px-2.5 py-1 font-semibold tabular-nums">مولّدة تنتظر اعتمادك أو إرسالك: {pendingTotal - ungeneratedTotal}</span> : null}
+                  {heldTotal ? <span className="rounded-full bg-destructive/10 text-destructive px-2.5 py-1 font-semibold tabular-nums">محجوبة تنتظر قرارك (ختامية/متأخرة): {heldTotal} — حرّر الحجز من بطاقة الرسالة</span> : null}
                 </div>
               ) : null}
               {outbound.length ? (
@@ -252,12 +256,25 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                           </div>
                           <div className="flex flex-col items-end gap-2 shrink-0">
                             <EmailStatusBadge status={e.status} />
-                            {!e.contentGenerated && ["Draft","Approved"].includes(e.status) ? (
-                              <span className="rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-400 px-2 py-0.5 text-[10px] font-bold">بانتظار توليد المحتوى</span>
+                            {/* Hold wins over every other badge: a held approved
+                                message must never read «جاهزة للإرسال». */}
+                            {isHeld(e) && ["Draft","Approved"].includes(e.status) ? (
+                              <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-[11px] font-bold">محجوبة: {holdReasonAr(e.sendHoldReason)}{e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · حتى ${formatDateTime(e.holdUntil)}` : ""}</span>
+                            ) : !e.contentGenerated && ["Draft","Approved"].includes(e.status) ? (
+                              <span className="rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-400 px-2 py-0.5 text-[11px] font-bold">بانتظار توليد المحتوى</span>
                             ) : e.status === "Approved" && e.contentGenerated ? (
-                              <span className="rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 text-[10px] font-bold">جاهزة للإرسال</span>
-                            ) : e.sendHoldReason ? (
-                              <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-[10px] font-bold">محجوبة: {e.sendHoldReason}</span>
+                              <span className="rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 text-[11px] font-bold">جاهزة للإرسال</span>
+                            ) : null}
+                            {canReleaseHold(e) ? (
+                              <ConfirmAction
+                                action={releaseHoldAction}
+                                fields={{ id: e.id }}
+                                title="تحرير حجز الرسالة"
+                                description={subject}
+                                consequence="ستعود الرسالة مسودة غير معتمدة في الطابور بانتظار قرارك (اعتماد/تعديل/رفض). التحرير لا يرسل شيئاً بنفسه."
+                                confirmLabel="حرّر الحجز"
+                                trigger={<button type="button" className="inline-flex min-h-11 items-center rounded-lg border border-destructive/30 px-3 text-xs font-semibold text-destructive hover:bg-destructive/5">تحرير الحجز</button>}
+                              />
                             ) : null}
                             <div className="flex items-center gap-1.5">
                               <MessagePreview subject={subject} html={renderEmailHtml(applyMergeTags(e.body, ctx), media, { language: e.language, signature, unsubscribeUrl: unsubscribeUrl(e.toEmail) })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={attachments} />

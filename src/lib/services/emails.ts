@@ -9,7 +9,7 @@ import { unsubscribeUrl, unsubscribePostUrl } from "@/lib/unsubscribe";
 import { toSafeEmailHtml, htmlToPlainText, plainTextToHtml } from "@/lib/sanitize-html";
 import { env } from "@/lib/env";
 import type { OperationSource, Prisma } from "@prisma/client";
-import { assertCampaignNotStopped, evaluateSendGate, resolveContentGenerated, evaluateCooldown, isWithinSendWindow, isHeld, riyadhDayStartUtc, shouldApplyDeliveryStatus } from "./campaign-gates";
+import { assertCampaignNotStopped, evaluateSendGate, resolveContentGenerated, evaluateCooldown, isWithinSendWindow, isHeld, canReleaseHold, holdReasonAr, riyadhDayStartUtc, shouldApplyDeliveryStatus } from "./campaign-gates";
 import { logOperation } from "./logger";
 
 export type Eligibility = {
@@ -356,7 +356,7 @@ export async function approveEmail(id: string, by: string, source: OperationSour
     throw new Error("content_not_generated: محتوى الرسالة غير مولّد بعد (قالب مؤقت) — ولّد المحتوى الحقيقي أولاً ثم اعتمد.");
   }
   if (isHeld(email as any)) {
-    throw new Error(`held: ${(email as any).sendHoldReason ?? "held_until"} — الرسالة محجوبة حتى يحين موعدها أو تُحرَّر يدوياً.`);
+    throw new Error(`held: ${holdReasonAr((email as any).sendHoldReason)} — حرّر الحجز من الطابور أولاً إن كان قرارك الإرسال.`);
   }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.toEmail)) throw new Error("invalid_email: عنوان المستلم غير صالح.");
   const suppressedAtApproval = await prisma.suppression.findUnique({ where: { email: email.toEmail.trim().toLowerCase() }, select: { id: true } });
@@ -370,8 +370,30 @@ export async function approveEmail(id: string, by: string, source: OperationSour
 
   return prisma.emailMessage.update({
     where: { id },
-    data: { status: "Approved", approvedAt: new Date(), approvedBy: by },
+    data: { status: "Approved", approvedAt: new Date(), approvedBy: by, sendHoldReason: null, holdUntil: null } as any,
   });
+}
+
+/** Release a held draft back to the decision queue (owner action, Wave 0).
+ *  Only closing_held / human_review_overdue are releasable; the message
+ *  returns to Draft unapproved, so release never sends anything by itself. */
+export async function releaseEmailHold(id: string, by: string) {
+  const email = await prisma.emailMessage.findUnique({ where: { id } });
+  if (!email) throw new Error("email not found");
+  if (!canReleaseHold(email as any)) {
+    throw new Error(`not_releasable: ${holdReasonAr((email as any).sendHoldReason)}`);
+  }
+  const updated = await prisma.emailMessage.update({
+    where: { id },
+    data: { status: "Draft", approvedAt: null, approvedBy: null, sendHoldReason: null, holdUntil: null } as any,
+  });
+  await logOperation({
+    tool: "email.release_hold",
+    source: "ui",
+    summary: `تحرير حجز رسالة إلى ${email.toEmail} (${holdReasonAr((email as any).sendHoldReason)}) بواسطة ${by} — عادت مسودة بانتظار قرار`,
+    detail: { emailId: id, releasedReason: (email as any).sendHoldReason, by },
+  }).catch(() => {});
+  return updated;
 }
 
 /**

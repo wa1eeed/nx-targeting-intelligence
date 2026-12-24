@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { logOperation } from "./logger";
+import { isResumeTransition } from "./campaign-gates";
 
 export async function getActiveCampaigns() {
   return prisma.campaign.findMany({
@@ -91,8 +92,10 @@ export async function getCampaignMetrics(id: string) {
     .reduce((s, e) => s + e._count._all, 0);
   // Reply rate is measured within the funnel (of contacted, how many replied) so
   // it stays in one unit and can never exceed 100%.
-  const contacted = count(["Contacted", "Replied", "Won"]);
-  const replied = count(["Replied", "Won"]);
+  // Same cumulative definition as oppStages above (Meeting/Quote included),
+  // otherwise replyRate silently drops the most advanced opportunities.
+  const contacted = count(["Contacted", "Replied", ...post]);
+  const replied = count(["Replied", ...post]);
 
   return {
     oppStages,
@@ -100,7 +103,9 @@ export async function getCampaignMetrics(id: string) {
     pipelineValue: sum(open),
     wonValue: opps.filter((o) => o.status === "Won").reduce((s, o) => s + dealSar(o), 0),
     wonDeals,
+    // Denominator is ALL campaign opportunities — label it that way in UI.
     winRate: opps.length ? Math.round((won / opps.length) * 100) : 0,
+    winRateDecided: won + count(["Lost"]) > 0 ? Math.round((won / (won + count(["Lost"]))) * 100) : 0,
     replyRate: contacted ? Math.round((replied / contacted) * 100) : 0,
     sent,
     tasks,
@@ -140,14 +145,32 @@ export async function upsertCampaign(input: Record<string, unknown> & { id?: str
   for (const k of EDITABLE) if (k in input) data[k] = input[k];
 
   if (input.id) {
-    return prisma.campaign.update({ where: { id: input.id }, data });
+    // Unified resume (Wave 0): the edit form and MCP upsert resume through
+    // here, so they must reschedule exactly like the status toggle does —
+    // a resume that skips rescheduling burst-fires overdue journey steps.
+    const before = await prisma.campaign.findUnique({
+      where: { id: input.id },
+      select: { status: true, sendingPaused: true, name: true },
+    });
+    const campaign = await prisma.campaign.update({ where: { id: input.id }, data });
+    if (isResumeTransition(before, campaign)) {
+      const { rescheduleOnResume } = await import("./journey");
+      const resumePlan = await rescheduleOnResume(input.id).catch(() => undefined);
+      await logOperation({
+        tool: "campaign.resume",
+        source: "system",
+        summary: `استئناف حملة «${campaign.name}» عبر تحديث — أُعيدت جدولة المعلّقات داخل النافذة والحد اليومي`,
+        detail: { campaignId: input.id, from: before, ...(resumePlan ? { resumePlan } : {}) },
+      }).catch(() => {});
+    }
+    return campaign;
   }
   if (!data.name) throw new Error("name is required");
   return prisma.campaign.create({ data: data as Prisma.CampaignUncheckedCreateInput });
 }
 
 export async function setCampaignStatus(id: string, status: string, by?: string) {
-  const before = await prisma.campaign.findUnique({ where: { id }, select: { status: true, name: true } });
+  const before = await prisma.campaign.findUnique({ where: { id }, select: { status: true, sendingPaused: true, name: true } });
   const data: Record<string, unknown> = { status: status as any };
   if (status === "Paused" || status === "Archived") {
     data.pausedAt = new Date();
@@ -161,8 +184,12 @@ export async function setCampaignStatus(id: string, status: string, by?: string)
   const campaign = await prisma.campaign.update({ where: { id }, data });
   // Audit every stop/resume; on resume record the queue composition so it is
   // provable that templates/suppressed were held, not burst-sent (gate C).
+  // Reschedule only on a full resume: Active while sendingPaused is still on
+  // is still blocked, so the rescheduling waits for the switch to go off
+  // (that transition is caught in upsertCampaign).
+  const resumed = isResumeTransition(before, campaign);
   let queue: Record<string, number> | undefined;
-  if (status === "Active" && before && before.status !== "Active") {
+  if (resumed) {
     const [generatedApproved, templates, drafts] = await Promise.all([
       prisma.emailMessage.count({ where: { campaignId: id, direction: "Outbound", status: "Approved", contentGenerated: true } }),
       prisma.emailMessage.count({ where: { campaignId: id, direction: "Outbound", status: { in: ["Draft", "Approved"] }, contentGenerated: false } }),
@@ -171,7 +198,7 @@ export async function setCampaignStatus(id: string, status: string, by?: string)
     queue = { generatedApproved, templatesHeld: templates, draftsAwaitingApproval: drafts };
   }
   let resumePlan: { rescheduled: number; review: number } | undefined;
-  if (status === "Active" && before && before.status !== "Active") {
+  if (resumed) {
     const { rescheduleOnResume } = await import("./journey");
     resumePlan = await rescheduleOnResume(id).catch(() => undefined);
   }

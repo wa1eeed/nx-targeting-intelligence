@@ -3,7 +3,7 @@ import { createEmailDraft, approveEmail, sendApprovedEmail } from "./emails";
 import { createTask } from "./tasks";
 import { logActivity } from "./activity";
 import { logOperation } from "./logger";
-import { evaluateStepSequencing, planResumeReschedule, isWithinSendWindow, nextSendWindowStart } from "./campaign-gates";
+import { evaluateStepSequencing, planResumeReschedule, isWithinSendWindow, nextSendWindowStart, isFollowupEnabled } from "./campaign-gates";
 
 /**
  * Event-driven marketing journey engine.
@@ -12,9 +12,10 @@ import { evaluateStepSequencing, planResumeReschedule, isWithinSendWindow, nextS
  * trigger and an action:
  *   - trigger.on: "clicked" | "opened"  → fired immediately by the Resend
  *     webhook (applyDeliveryEvent) when that event lands.
- *   - trigger.on: "no_open" | "no_reply" (+ afterDays) → time-based; computed on
- *     demand by getJourneyDue() and executed on Claude's scheduled run (the
- *     platform has no internal timer).
+ *   - trigger.on: "no_open" | "no_reply" (+ afterDays) → time-based; computed by
+ *     getJourneyDue() and executed by the internal journey worker every minute
+ *     (24/7, inside the campaign send window / daily limits at send time).
+ *     Claude's runs do research/drafting; this engine is internal.
  *   - action "auto_send": the platform drafts → approves (system) → sends the
  *     step immediately, but ONLY when the campaign is RestrictedAutoSend and not
  *     paused; otherwise it degrades to "queue".
@@ -226,7 +227,8 @@ export async function evaluateEventTrigger(opts: {
   // pre-existing pause check in runJourneyStep.
   if (["Won", "Lost"].includes(opp.status)) return;
   const journey = parseJourney(opp.campaign.journey);
-  if (!journey.enabled || !journey.steps?.length) return;
+  // followupEnabled is enforced: switch off = no follow-up steps fire.
+  if (!isFollowupEnabled(opp.campaign, journey.enabled) || !journey.steps?.length) return;
 
   const matches = journey.steps.filter((s) => s.trigger?.on === opts.eventType);
   for (const step of matches) {
@@ -325,7 +327,7 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
   const out: JourneyDueItem[] = [];
   for (const opp of opps) {
     const journey = parseJourney((opp as any).campaign?.journey);
-    if (!journey.enabled || !journey.steps?.length) continue;
+    if (!isFollowupEnabled((opp as any).campaign, journey.enabled) || !journey.steps?.length) continue;
 
     const outbound = (opp as any).emails as any[];
     const lastSent = outbound.find((e) => e.sentAt);
@@ -411,6 +413,7 @@ export async function runJourneyStep(
   if (isCampaignSendingPaused(opp.campaign)) return { ok: false, skipped: true };
   if (opp.outreachStoppedAt || (opp.company as any)?.outreachStoppedAt) return { ok: false, skipped: true };
   const journey = parseJourney(opp.campaign.journey);
+  if (!isFollowupEnabled(opp.campaign, journey.enabled)) return { ok: false, skipped: true, error: "followup_disabled" };
   const step = journey.steps?.find((s) => s.id === stepId);
   if (!step) return { ok: false, error: "step_not_found" };
   await executeStep(opp as any, step);

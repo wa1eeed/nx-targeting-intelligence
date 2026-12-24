@@ -23,8 +23,11 @@ const COLUMNS: { key: string; label: string; accent: string }[] = [
   { key: "Qualified", label: "مؤهلة", accent: "bg-primary" },
   { key: "Contacted", label: "تم التواصل", accent: "bg-blue-600" },
   { key: "Replied", label: "ردّ وارد", accent: "bg-emerald-500" },
+  { key: "Meeting", label: "اجتماع", accent: "bg-sky-500" },
+  { key: "Quote", label: "عرض سعر", accent: "bg-violet-500" },
   { key: "Won", label: "مكسوبة", accent: "bg-emerald-600" },
   { key: "Lost", label: "خاسرة", accent: "bg-rose-500" },
+  { key: "OnHold", label: "معلقة", accent: "bg-amber-500" },
 ];
 
 export function Board({ initial }: { initial: Record<string, Card[]> }) {

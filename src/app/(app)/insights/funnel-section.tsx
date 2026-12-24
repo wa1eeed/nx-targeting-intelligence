@@ -23,7 +23,7 @@ export async function FunnelSection() {
         <StatCard label="قيمة الـ pipeline (مفتوحة)" value={money(f.pipelineValue)} icon={<Wallet className="size-4" />} tone="primary" />
         <StatCard label="القيمة المرجّحة (تأهيل×قيمة)" value={money(f.weightedValue)} icon={<Scale className="size-4" />} hint="توقّع واقعي" />
         <StatCard label="قيمة الصفقات المكسوبة" value={money(f.wonValue)} icon={<Trophy className="size-4" />} tone="success" />
-        <StatCard label="معدل الفوز" value={`${f.winRate}٪`} icon={<Percent className="size-4" />} />
+        <StatCard label="الفوز من كل الفرص" value={`${f.winRate}٪`} icon={<Percent className="size-4" />} hint="المقام: كل الفرص المسجلة" />
       </div>
 
       <Card className="overflow-hidden">

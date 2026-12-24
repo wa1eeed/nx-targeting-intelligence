@@ -4,6 +4,29 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-24 — UX Wave 0: truth fixes
+
+### Fixed
+- **Held closings are releasable and expire into a decision**: a
+  `closing_held` draft whose due date passed is no longer held forever;
+  `closing_held`/`human_review_overdue` can be released from the queue
+  (back to Draft, never auto-sent); `journey_stopped` stays unreleasable.
+  Hold badge now wins over «جاهزة للإرسال» and reasons render in Arabic.
+- **`followupEnabled` enforced** in the journey engine (event/due/manual).
+- **Unified resume**: edit form, MCP upsert, status toggle, and switching
+  `sendingPaused` off all run the same resume rescheduling, only on full
+  unblock (Active + switch off).
+- **Scheduler/window copy truth**: internal journey worker every minute
+  24/7; send window enforced in Asia/Riyadh, not a preference.
+- **Global daily limit 0 stays 0** (sending off) instead of resetting to 20.
+- **Metric labels tell the truth**: «ردّ ← اجتماع» (was «ردّ ← فوز»),
+  win rates labelled by denominator, qualified labelled by definition,
+  run-path qualified count fixed, Meeting/Quote included in
+  contacted/replied.
+- **Opportunity board/edit**: all nine statuses (Meeting/Quote/OnHold no
+  longer displayed as «جديدة» or unselectable in edit).
+- Wave tracking in `docs/UX-WAVES.md` (Waves 2–7 deferred, documented).
+
 ## 2026-12-24 — Journey sequencing, holds, stop/resume rescheduling
 
 ### Fixed
