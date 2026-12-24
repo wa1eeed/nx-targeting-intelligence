@@ -11,7 +11,7 @@ const METRICS = [
 
 function Funnel({ r }: { r: RoundStat }) {
   return (
-    <div className="grid grid-cols-4 gap-1.5">
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
       {METRICS.map((m) => {
         const Icon = m.icon;
         return (
@@ -42,7 +42,7 @@ export function RoundsBreakdown({ summary, showHistory = true }: { summary: Roun
             <div className="text-xs text-muted-foreground">جولة مكتملة</div>
           </div>
         </div>
-        <div className="flex-1 min-w-[14rem]">
+        <div className="flex-1 min-w-0 sm:min-w-[14rem]">
           <div className="mb-1 text-xs font-semibold text-muted-foreground">الجولة الحالية</div>
           <Funnel r={summary.current} />
         </div>

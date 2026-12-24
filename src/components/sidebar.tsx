@@ -12,7 +12,7 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
   const pathname = usePathname();
   const Badge = ({ href }: { href: string }) =>
     badges[href] ? (
-      <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-white tabular-nums">
+      <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-white tabular-nums" dir="ltr">
         {badges[href] > 99 ? "99+" : badges[href]}
       </span>
     ) : null;
@@ -41,8 +41,8 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
               )}
             >
               {active ? <span className="absolute inset-y-1.5 right-0 w-1 rounded-full grad-bg" /> : null}
-              <Icon className={cn("size-[18px] transition-transform", !active && "group-hover:scale-110")} />
-              {item.label}
+              <Icon className={cn("size-[18px] shrink-0 transition-transform", !active && "group-hover:scale-110")} />
+              <span className="min-w-0 leading-tight">{item.label}{"hint" in item && item.hint ? <span className="block truncate text-xs font-normal text-muted-foreground">{item.hint}</span> : null}</span>
               <Badge href={item.href} />
             </Link>
           );

@@ -167,7 +167,7 @@ export function TargetingList({
 
       {/* Sticky bulk action bar */}
       {selected.size ? (
-        <div className="sticky bottom-3 z-20 mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-primary/30 bg-card/95 px-3.5 py-2.5 shadow-pop backdrop-blur card-elev">
+        <div className="sticky bottom-20 md:bottom-3 z-20 mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-primary/30 bg-card/95 px-3.5 py-2.5 shadow-pop backdrop-blur card-elev">
           <span className="text-sm font-semibold">محدّد {selected.size}</span>
           <span className="h-5 w-px bg-border" />
           <Button size="sm" variant="outline" disabled={pending} onClick={() => setConfirmArchive(true)} className="min-h-11">

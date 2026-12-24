@@ -396,15 +396,30 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
       campaignId: { not: null },
     },
     include: {
-      company: true,
+      company: { select: { nameAr: true, nameEn: true } },
       campaign: true,
-      emails: { where: { direction: "Outbound" }, orderBy: { sentAt: "desc" } },
+      // Only the fields the due computation reads — never full bodies.
+      emails: {
+        where: { direction: "Outbound" },
+        orderBy: { sentAt: "desc" },
+        select: { status: true, sentAt: true, journeyStepId: true },
+      },
     },
     take: 500,
   });
 
   const now = Date.now();
   const cfg = await getSchedulingConfig();
+  // Batched inbound counts (was one count query per opportunity — N+1 that
+  // made /followups time out in production with hundreds of active opps).
+  const inboundCounts = opps.length
+    ? await prisma.emailMessage.groupBy({
+        by: ["opportunityId"],
+        where: { opportunityId: { in: opps.map((o) => o.id) }, direction: "Inbound" },
+        _count: { _all: true },
+      }).catch(() => [])
+    : [];
+  const inboundByOpp = new Map(inboundCounts.map((r: any) => [r.opportunityId, r._count._all]));
   const out: JourneyDueItem[] = [];
   for (const opp of opps) {
     const journey = parseJourney((opp as any).campaign?.journey);
@@ -418,9 +433,7 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
     if (journeyCapReached({ sentToClient: sentRows.length, firstSentAt: firstSent, eff: cfg })) continue;
     const daysSince = Math.floor((now - new Date(lastSent.sentAt).getTime()) / 86400000);
 
-    const anyInbound = await prisma.emailMessage.count({
-      where: { opportunityId: opp.id, direction: "Inbound" },
-    });
+    const anyInbound = inboundByOpp.get(opp.id) ?? 0;
     const anyOpened = outbound.some((e) => ["Opened", "Clicked"].includes(e.status));
 
     for (const [stepIdx, step] of journey.steps.entries()) {
@@ -439,7 +452,8 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
       if (!seq.due) continue;
       if (on === "no_open" && anyOpened) continue;
       if (on === "no_reply" && anyInbound > 0) continue;
-      if (await stepFired(opp.id, step.id)) continue;
+      // Fired = an outbound email already carries this step id (already loaded).
+      if (outbound.some((e) => e.journeyStepId === step.id)) continue;
       out.push({
         opportunityId: opp.id,
         company: (opp as any).company?.nameAr || (opp as any).company?.nameEn || opp.id,

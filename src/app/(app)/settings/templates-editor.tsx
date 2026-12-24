@@ -20,7 +20,7 @@ export function TemplatesEditor({ initial }: { initial: Template[] }) {
     <form action={saveEmailTemplatesAction} className="space-y-4">
       <input type="hidden" name="emailTemplates" value={JSON.stringify(list)} />
       <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-[14rem] flex-1">
+        <div className="min-w-0 sm:min-w-[14rem] flex-1">
           <Field label="بحث في القوالب" htmlFor="tpl-q"><Input id="tpl-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم أو الموضوع…" /></Field>
         </div>
         <Button type="button" variant="outline" onClick={() => setList((l) => [{ id: `tpl-${Date.now()}`, name: "", subject: "", body: "", language: "ar" }, ...l])}>
@@ -59,7 +59,7 @@ export function LessonsEditor({ initial }: { initial: Lesson[] }) {
     <form action={saveLearningsAction} className="space-y-4">
       <input type="hidden" name="learnings" value={JSON.stringify(list)} />
       <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-[14rem] flex-1">
+        <div className="min-w-0 sm:min-w-[14rem] flex-1">
           <Field label="بحث في الدروس" htmlFor="lesson-q"><Input id="lesson-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث…" /></Field>
         </div>
         <Button type="button" variant="outline" onClick={() => setList((l) => [{ note: "", context: null, at: new Date().toISOString() }, ...l])}>

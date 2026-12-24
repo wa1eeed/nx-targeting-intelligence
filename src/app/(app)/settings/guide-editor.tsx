@@ -115,7 +115,7 @@ export function GuideEditor({
             <div className="text-3xl font-extrabold tracking-tight tabular-nums">الإصدار {initial.version}</div>
             <div className="text-xs text-muted-foreground mt-0.5">{initial.updatedBy ? <>آخر حفظ: <span dir="ltr">{initial.updatedBy}</span></> : "النسخة المدمجة في المنصة"}</div>
           </div>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5">
             {(["mandatory", "forbidden", "recommended"] as RType[]).map((t) => (
               <div key={t} className={cn("rounded-xl px-4 py-3 text-center ring-1", TYPE_META[t].tile)}>
                 <div className="text-2xl font-extrabold tabular-nums leading-none">{counts[t]}</div>
@@ -147,7 +147,7 @@ export function GuideEditor({
             <span className="mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-sm font-bold text-primary tabular-nums">{si + 1}</span>
             <div className="flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Input value={sec.title} onChange={(e) => setSection(si, { title: e.target.value })} className="flex-1 min-w-[12rem] font-semibold" placeholder="عنوان القسم" />
+                <Input value={sec.title} onChange={(e) => setSection(si, { title: e.target.value })} className="flex-1 min-w-0 sm:min-w-[12rem] font-semibold" placeholder="عنوان القسم" />
                 {channels ? (
                   <Select value={sec.channel ?? "all"} onChange={(e) => setSection(si, { channel: e.target.value })} className="w-32 text-xs">
                     {channels.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}

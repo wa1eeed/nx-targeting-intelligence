@@ -79,7 +79,11 @@
   }
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
+  body { overflow-x: clip; }
+  /* Mobile: media/embeds never force horizontal scroll */
+  img, video, iframe { max-width: 100%; }
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "cv11", "ss01";

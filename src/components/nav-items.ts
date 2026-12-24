@@ -7,8 +7,8 @@ import {
  *  labels can never drift apart again. */
 export const NAV_ITEMS = [
   { href: "/", label: "مركز القيادة", icon: LayoutDashboard, primary: true },
-  { href: "/targeting", label: "الشركات", icon: Crosshair, primary: true },
-  { href: "/opportunities", label: "الفرص", icon: Target, primary: true },
+  { href: "/targeting", label: "الشركات", hint: "الكيان وبيانات تواصله", icon: Crosshair, primary: true },
+  { href: "/opportunities", label: "فرص البيع", hint: "مسعى بيع لشركة في حملة", icon: Target, primary: true },
   { href: "/campaigns", label: "الحملات", icon: Megaphone, primary: true },
   { href: "/messages", label: "المراسلات", icon: Mail, primary: true },
   { href: "/inbox", label: "صندوق الوارد", icon: Inbox, primary: true },

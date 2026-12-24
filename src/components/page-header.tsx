@@ -12,8 +12,8 @@ export function PageHeader({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4 mb-7">
-      <div className="flex items-start gap-3.5">
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-4 mb-7">
+      <div className="flex min-w-0 items-start gap-3.5">
         {icon ? (
           <div className="sheen flex size-12 shrink-0 items-center justify-center rounded-2xl grad-bg text-white shadow-card ring-1 ring-white/10 mt-0.5">
             {icon}
@@ -26,7 +26,7 @@ export function PageHeader({
           ) : null}
         </div>
       </div>
-      {action ? <div className="flex items-center gap-2">{action}</div> : null}
+      {action ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{action}</div> : null}
     </div>
   );
 }

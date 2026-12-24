@@ -29,7 +29,7 @@ export function MediaEditor({
     <div className="space-y-2">
       <input type="hidden" name={name} value={JSON.stringify(clean)} />
       {rows.map((row, i) => (
-        <div key={i} className="flex items-center gap-2">
+        <div key={i} className="flex flex-wrap items-center gap-2">
           <Select value={row.type} onChange={(e) => upd(i, { type: e.target.value as any })} className="w-24 shrink-0">
             <option value="image">صورة</option>
             <option value="video">فيديو</option>
@@ -70,7 +70,7 @@ export function AttachmentsEditor({
     <div className="space-y-2">
       <input type="hidden" name={name} value={JSON.stringify(clean)} />
       {rows.map((row, i) => (
-        <div key={i} className="flex items-center gap-2">
+        <div key={i} className="flex flex-wrap items-center gap-2">
           <Input value={row.filename} onChange={(e) => upd(i, { filename: e.target.value })} placeholder="اسم الملف (report.pdf)" className="w-40" />
           <Input value={row.url} onChange={(e) => upd(i, { url: e.target.value })} placeholder="رابط الملف (https://…)" dir="ltr" className="flex-1" />
           <Button type="button" variant="ghost" size="icon" onClick={() => del(i)} className="shrink-0 text-muted-foreground hover:text-destructive">

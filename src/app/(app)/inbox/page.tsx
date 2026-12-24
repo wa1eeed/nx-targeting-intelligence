@@ -65,7 +65,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
 
       <form method="get" role="search" className="mb-4 flex flex-wrap items-end gap-3">
         {active !== "all" ? <input type="hidden" name="class" value={active} /> : null}
-        <div className="min-w-[14rem] flex-1">
+        <div className="min-w-0 sm:min-w-[14rem] flex-1">
           <Field label="بحث في الردود (موضوع/نص/مرسل/شركة)" htmlFor="inbox-q"><Input id="inbox-q" name="q" defaultValue={q} placeholder="ابحث…" /></Field>
         </div>
         <Field label="حالة المعالجة" htmlFor="inbox-state">

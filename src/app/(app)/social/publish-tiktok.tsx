@@ -76,7 +76,7 @@ export function PublishToTiktok({
                   {privacyOptions.map((p) => <option key={p} value={p}>{PRIVACY_LABEL[p] ?? p}</option>)}
                 </Select>
               </Field>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2">
                 <Toggle name="disableComment" label="إيقاف التعليق" disabled={commentDisabled} defaultChecked={commentDisabled} />
                 <Toggle name="disableDuet" label="إيقاف Duet" disabled={duetDisabled} defaultChecked={duetDisabled} />
                 <Toggle name="disableStitch" label="إيقاف Stitch" disabled={stitchDisabled} defaultChecked={stitchDisabled} />

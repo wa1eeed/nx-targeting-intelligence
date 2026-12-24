@@ -4,6 +4,30 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-24 — Post-deploy fix: followups page, mobile, companies vs opportunities clarity
+
+### Fixed
+- **/followups errored entirely in production**: `getJourneyDue` ran one
+  inbound-count query per active opportunity plus one step-fired query per
+  step (N+1 over up to 500 opportunities, full email bodies loaded), on top
+  of the live-status and unified-queue query sets — the page timed out.
+  Inbound counts are now one `groupBy`, step-fired reads already-loaded
+  emails, and only needed email fields are selected. Each followups section
+  now fails independently with an Arabic notice instead of taking the page
+  down; tab counts degrade to 0 on error.
+- **Mobile**: no horizontal overflow (overflow-x clip guard), filter forms
+  stack as a 2-column grid on phones (search full width), bucket/view tabs
+  scroll horizontally at 44px, dialogs inset from screen edges with 44px
+  close, email pipeline stages flex instead of fixed 356px, asset editor
+  rows wrap, bulk bar sits above the bottom nav, hover-only card actions
+  visible on touch, inputs 16px on mobile (no iOS zoom), header wordmark
+  hides on narrow screens, badge cap renders `99+` LTR with readable size.
+- **Companies vs opportunities clarity** (no data merge): company = entity,
+  opportunity = one sales pursuit of a company in a campaign/product. Nav
+  «فرص البيع» with hints, page subtitles and empty states explain the
+  difference, company tab «فرص بيع هذه الشركة», qualification wording no
+  longer says the company becomes an opportunity.
+
 ## 2026-12-24 — UX Wave 7: generalize the standard (44px / AA / labels / tabs / route states / mobile)
 
 ### Changed

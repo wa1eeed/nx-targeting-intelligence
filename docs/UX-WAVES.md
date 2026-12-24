@@ -339,3 +339,15 @@ remains the acceptance check — nothing here claims it.
   wave generalized on his «fix everything» approval, not on a pilot verdict.
 - Full screen-reader pass with a real AT/browser — semantics were fixed in
   code (labels, tabs, roles, focus ring) but not AT-verified.
+
+## Post-deploy fix (2026-12-24, after owner deploy + mobile screenshot)
+- /followups whole-page error root cause: N+1 in getJourneyDue (per-opportunity
+  inbound count + per-step fired query, full bodies) stacked with live-status
+  and unified-queue queries. Fixed by batching (groupBy), fired-check from
+  loaded emails, field selection, and per-section failure isolation.
+- Mobile pass: overflow guard, stacking filter grids, scrolling 44px tabs,
+  dialog inset/close, flexible pipeline, wrapping asset rows, bulk bar above
+  bottom nav, touch-visible actions, 16px mobile inputs, header de-crowding,
+  LTR 99+ badges.
+- Companies vs opportunities: wording/hierarchy clarity only, no schema merge.
+  Company = entity; opportunity (فرصة بيع) = one pursuit in a campaign/product.

@@ -73,8 +73,8 @@ export default async function OpportunitiesPage({
     <div className="animate-in">
       <PageHeader
         icon={<Target className="size-5" />}
-        title="الفرص"
-        description="كل الفرص المؤهّلة في مكان واحد — افرز، صفِّ، وافتح أي فرصة لإدارتها بالتفصيل."
+        title="فرص البيع"
+        description="الفرصة هي مسعى بيع واحد لشركة داخل حملة أو منتج، ولها مرحلتها ومتابعتها. الشركة نفسها وبيانات تواصلها في صفحة الشركات، وشركة واحدة قد يكون لها أكثر من فرصة."
         action={
           <div className="flex items-center gap-2">
             <ExportButton kind="opportunities" />
@@ -130,9 +130,9 @@ export default async function OpportunitiesPage({
       {/* Filter toolbar */}
       <Card className="mb-5">
         <CardContent className="pt-4">
-          <form method="get" className="flex flex-wrap items-end gap-2">
+          <form method="get" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end">
             {searchParams.companyId ? <input type="hidden" name="companyId" value={searchParams.companyId} /> : null}
-            <div className="relative flex-1 min-w-[200px]">
+            <div className="relative col-span-2 flex-1 min-w-0 sm:col-span-1 sm:min-w-[200px]">
               <label htmlFor="opp-q" className="mb-1 block text-xs font-semibold">بحث</label>
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
               <Input id="opp-q" name="q" defaultValue={searchParams.q} placeholder="ابحث بالاحتياج أو اسم الشركة" className="min-h-11 pr-9" />
@@ -144,20 +144,20 @@ export default async function OpportunitiesPage({
                 {OPPORTUNITY_STATUSES.map((v) => <option key={v} value={v}>{OPPORTUNITY_STATUS_LABEL[v]}</option>)}
               </Select>
             </label>
-            <label className="block"><span className="mb-1 block text-xs font-semibold">الأولوية</span><Select name="priority" defaultValue={searchParams.priority ?? ""} className="w-auto">
+            <label className="block"><span className="mb-1 block text-xs font-semibold">الأولوية</span><Select name="priority" defaultValue={searchParams.priority ?? ""} className="w-full min-w-0 sm:w-auto">
               <option value="">كل الأولويات</option>
               <option value="Urgent">عاجلة</option>
               <option value="High">عالية</option>
               <option value="Medium">متوسطة</option>
               <option value="Low">منخفضة</option>
             </Select></label>
-            <label className="block"><span className="mb-1 block text-xs font-semibold">الحملة</span><Select name="campaignId" defaultValue={searchParams.campaignId ?? ""} className="w-auto">
+            <label className="block"><span className="mb-1 block text-xs font-semibold">الحملة</span><Select name="campaignId" defaultValue={searchParams.campaignId ?? ""} className="w-full min-w-0 sm:w-auto">
               <option value="">كل الحملات</option>
               {campaigns.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </Select></label>
-            <label className="block"><span className="mb-1 block text-xs font-semibold">الترتيب</span><Select name="sort" defaultValue={searchParams.sort ?? "priority"} className="w-auto">
+            <label className="block"><span className="mb-1 block text-xs font-semibold">الترتيب</span><Select name="sort" defaultValue={searchParams.sort ?? "priority"} className="w-full min-w-0 sm:w-auto">
               <option value="priority">الأولوية</option>
               <option value="score">الأعلى تأهيلاً</option>
               <option value="value">الأعلى قيمة</option>
@@ -243,7 +243,7 @@ export default async function OpportunitiesPage({
             <EmptyState
               icon={<Target className="size-6" />}
               title="لا توجد فرص مطابقة"
-              description="غيّر الفلاتر، أو كلّف Claude بجولة بحث لتسجيل فرص مؤهلة جديدة."
+              description="غيّر الفلاتر، أو كلّف Claude بجولة بحث. تذكير: الفرصة مسعى بيع لشركة في حملة، والشركة نفسها في صفحة الشركات."
             />
           </CardContent>
         </Card>

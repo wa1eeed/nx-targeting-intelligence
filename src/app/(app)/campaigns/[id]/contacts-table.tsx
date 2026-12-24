@@ -141,7 +141,7 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
               <OpportunityStatusBadge status={r.status as any} />
             </div>
             <div className="mt-1 text-xs text-muted-foreground">الجولة {r.round}</div>
-            <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
+            <div className="mt-2.5 grid grid-cols-1 min-[420px]:grid-cols-3 gap-2 text-center">
               <Metric icon={<Send className="size-3.5" />} label="مُرسل" value={r.sent} />
               <Metric icon={<MailOpen className="size-3.5" />} label="فُتح" value={r.opened} tone={r.opened ? "amber" : undefined} />
               <Metric icon={<Reply className="size-3.5" />} label="ردّ" value={r.replied} tone={r.replied ? "emerald" : undefined} />
