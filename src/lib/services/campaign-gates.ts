@@ -92,6 +92,43 @@ export function evaluateSendGate(input: SendGateInput): SendGateResult {
   return { ok: reasons.length === 0, reasons };
 }
 
+/**
+ * Exceptional owner send (2026-12-25): an explicit, per-message owner
+ * authorization to dispatch an already-approved message outside the normal
+ * schedule — e.g. approved follow-ups on a Friday. It bypasses ONLY the
+ * timing/throughput reasons below: send days, send window, hourly caps
+ * (global + campaign), automated spacing, and the master auto-send switch.
+ *
+ * Everything else still blocks, exactly as a normal send: not approved,
+ * content not generated, campaign paused/archived/draft or sending-paused,
+ * research-only, suppression, outreach stop, contact ineligible/
+ * unsubscribed, invalid email, daily caps (global + campaign), cooldown,
+ * health auto-stop, holds, and the duplicate guard. This list is the single
+ * source of truth for what may be bypassed — never add a safety reason here.
+ */
+export const EXCEPTIONAL_OWNER_SEND_BYPASSED_REASONS = [
+  "outside_send_days",
+  "outside_send_window",
+  "hourly_limit_reached",
+  "campaign_hourly_limit_reached",
+  "send_spacing",
+  "auto_send_disabled",
+] as const;
+
+/** Split eligibility reasons into what an exceptional owner send bypasses
+ *  and what still blocks. Without the flag nothing is bypassed. */
+export function applyExceptionalOwnerSend(
+  reasons: string[],
+  exceptionalOwnerSend?: boolean,
+): { reasons: string[]; bypassedReasons: string[] } {
+  if (!exceptionalOwnerSend) return { reasons: [...reasons], bypassedReasons: [] };
+  const bypassable = new Set<string>(EXCEPTIONAL_OWNER_SEND_BYPASSED_REASONS);
+  return {
+    reasons: reasons.filter((r) => !bypassable.has(r)),
+    bypassedReasons: reasons.filter((r) => bypassable.has(r)),
+  };
+}
+
 export type ResumeCandidate = {
   id: string;
   status: string;

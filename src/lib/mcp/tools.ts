@@ -512,9 +512,14 @@ export const tools: McpTool[] = [
   {
     name: "send_approved_email",
     description:
-      "أرسل رسالة معتمدة فقط. يتحقق Backend من الاعتماد والأهلية والحدود ويستخدم Idempotency Key. لا يمكن تجاوز هذه الضوابط.",
-    schema: z.object({ emailId: z.string(), idempotencyKey: z.string().optional() }),
-    handler: async (a) => sendApprovedEmail({ id: a.emailId, idempotencyKey: a.idempotencyKey }),
+      "أرسل رسالة معتمدة فقط. يتحقق Backend من الاعتماد والأهلية والحدود ويستخدم Idempotency Key. لا يمكن تجاوز هذه الضوابط. الاستثناء الوحيد: exceptionalOwnerSend=true — إرسال استثنائي بتصريح صريح من المالك لهذه الرسالة بعينها (مثلاً متابعات معتمدة يوم الجمعة)؛ يتجاوز فقط أيام/نافذة الإرسال والحدود الساعية وتباعد الإرسال الآلي والمفتاح الرئيسي للإرسال الآلي، ويبقى خاضعاً للاعتماد والمحتوى المولّد ونشاط الحملة وعدم إيقافها وقائمة المنع وإيقاف التواصل وأهلية جهة الاتصال والحدود اليومية وفترة التهدئة ومنع التكرار، ويُسجَّل في سجل العمليات. لا تضبطه أبداً دون تصريح صريح من المالك بهذا الإرسال.",
+    schema: z.object({
+      emailId: z.string(),
+      idempotencyKey: z.string().optional(),
+      exceptionalOwnerSend: z.boolean().optional(),
+    }),
+    handler: async (a) =>
+      sendApprovedEmail({ id: a.emailId, idempotencyKey: a.idempotencyKey, exceptionalOwnerSend: a.exceptionalOwnerSend === true }),
   },
   {
     name: "get_email_history",

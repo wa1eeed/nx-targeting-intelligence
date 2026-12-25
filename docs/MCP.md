@@ -71,6 +71,13 @@ All 36 tools share the UI's business logic and are written to `OperationLog`.
   eligibility, campaign status, limits).
 - `approve_email` — approve a draft (only permitted over MCP in `RestrictedAutoSend` mode).
 - `send_approved_email` — dispatch an approved, eligible email within limits.
+  Optional `exceptionalOwnerSend: true` is the owner-authorized exceptional
+  send: per-message, only on the owner's explicit authorization for that
+  send. It bypasses only send days/window, hourly caps, spacing and the
+  master auto-send switch; approved/generated, campaign active/not paused,
+  suppression, outreach stop, contact eligibility, daily caps, cooldown and
+  de-dup still apply, and the attempt is audit-logged
+  (`email.exceptional_owner_send`). See [EMAIL.md](EMAIL.md).
 - `get_email_history` — outbound/inbound history with filters.
 - `get_inbound_emails` — recorded inbound replies, each with the customer's **new** text
   (quote stripped), its current classification + source, and a `needsReview` flag.
