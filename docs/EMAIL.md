@@ -34,6 +34,36 @@ draft ──▶ approve ──▶ eligibility check ──▶ send (Resend) ─�
 5. **Track** — Resend delivery webhooks append to `deliveryEvents` and advance
    `status` through `Sent → Delivered → Opened → Clicked` (or `Bounced` / `Complained`).
 
+## Exceptional owner send (2026-12-25)
+
+`sendApprovedEmail({ exceptionalOwnerSend: true })` — exposed over MCP as
+`send_approved_email` with `exceptionalOwnerSend: true` — is an explicit,
+per-message, owner-authorized dispatch outside the normal schedule (the
+trigger case: 27 approved contractors follow-ups blocked on a Friday by
+`outside_send_days`, with scheduling-limit changes forbidden over MCP and the
+manual send blocked by the same eligibility check). It exists so the owner
+never has to weaken the standing schedule to send already-approved mail once.
+
+- **Bypasses only** (`EXCEPTIONAL_OWNER_SEND_BYPASSED_REASONS` in
+  `campaign-gates.ts`, applied by `applyExceptionalOwnerSend` inside
+  `checkEligibility`): send days (`outside_send_days`), send window
+  (`outside_send_window`), hourly caps (`hourly_limit_reached`,
+  `campaign_hourly_limit_reached`), automated spacing (`send_spacing`), and
+  the master auto-send switch (`auto_send_disabled`).
+- **Still enforces everything else**: approved + content generated (send
+  gate), campaign Active and not sending-paused (Paused/Archived/Draft and
+  ResearchOnly block), suppression, outreach stop, contact
+  ineligible/unsubscribed, invalid email, **daily caps** (global + campaign),
+  48h cooldown, health auto-stop, message holds, and the duplicate guard.
+  The standing scheduling settings are not read or changed by this path.
+- **Audit**: every exceptional attempt — sent or blocked — is logged to the
+  operation log as `email.exceptional_owner_send` with the email/campaign,
+  the reasons bypassed, and the blocking reasons or provider message id.
+  The send result also returns `exceptionalOwnerSend` + `bypassedReasons`.
+- The flag is per call and per message; it is never stored, never applies to
+  journey/bulk/automated dispatch, and must only be set on the owner's
+  explicit authorization for that send.
+
 ## Suppression (permanent do-not-contact)
 
 The `Suppression` table is the permanent block list, keyed by email.

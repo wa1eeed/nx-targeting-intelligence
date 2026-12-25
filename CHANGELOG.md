@@ -4,6 +4,36 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-25 — Exceptional owner send (approved mail outside the schedule)
+
+### Added
+- **Owner-authorized exceptional send path.** The 27 approved contractors
+  follow-ups were blocked on Friday by `outside_send_days`; scheduling-limit
+  changes are forbidden over MCP without the owner's settings permission,
+  and the manual send hit the same eligibility block — there was no way to
+  send already-approved mail once without weakening the standing schedule.
+  `sendApprovedEmail` now accepts an explicit `exceptionalOwnerSend` flag,
+  exposed on MCP `send_approved_email`, for a per-message dispatch the owner
+  explicitly authorized.
+- **Bypasses only** send days/window, hourly caps (global + campaign),
+  automated spacing and the master auto-send switch
+  (`EXCEPTIONAL_OWNER_SEND_BYPASSED_REASONS` /
+  `applyExceptionalOwnerSend` in `campaign-gates.ts`, applied inside
+  `checkEligibility`, which now also returns `bypassedReasons`).
+- **Still enforces** approved + content generated, campaign Active/not
+  sending-paused, suppression, outreach stop, contact eligibility, daily
+  caps (global + campaign — so a batch larger than the remaining daily
+  allowance still splits across days), 48h cooldown, health auto-stop,
+  holds and de-dup. Scheduling settings are neither read for change nor
+  modified; journey/bulk/automated dispatch never sets the flag.
+- **Audit**: every exceptional attempt (sent or blocked) is operation-logged
+  as `email.exceptional_owner_send` with bypassed/blocking reasons; the
+  result returns `exceptionalOwnerSend` + `bypassedReasons`.
+- Docs: `docs/EMAIL.md`, `docs/MCP.md`, `docs/JOURNEY-SENDING-RULES.md`
+  (rule 9). Tests: `tests/exceptional-owner-send.test.ts` (9 new, bypass
+  list pinned); full suite 87/87. Nothing sent; insurance untouched.
+  Owner deploy in Coolify required before use.
+
 ## 2026-12-25 — Build fix: form action must return void
 
 ### Fixed

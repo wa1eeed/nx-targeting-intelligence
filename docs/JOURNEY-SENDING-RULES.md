@@ -1,6 +1,6 @@
 # Journey & Sending Rules
 
-Last updated: 2026-12-24. This document must match the implemented code
+Last updated: 2026-12-25. This document must match the implemented code
 (`src/lib/services/campaign-gates.ts`, `journey.ts`, `emails.ts`,
 `src/lib/actions/emails.ts`, `outreach-journey.ts`). Deferred items are
 labelled deferred, never described as done.
@@ -53,6 +53,18 @@ labelled deferred, never described as done.
    only when existing data has no duplicates, so production deploy cannot
    fail on legacy duplicates. Deferred: hard Prisma-level `@@unique`
    (partial indexes are not expressible in the Prisma schema).
+
+9. **Exceptional owner send (2026-12-25).** `sendApprovedEmail` accepts an
+   explicit `exceptionalOwnerSend` flag (MCP `send_approved_email` exposes
+   it) for an owner-authorized, per-message dispatch outside the schedule.
+   It bypasses only send days/window, hourly caps, automated spacing and
+   the master auto-send switch
+   (`EXCEPTIONAL_OWNER_SEND_BYPASSED_REASONS`); approved/generated,
+   campaign active/not paused, suppression, outreach stop, contact
+   eligibility, daily caps, cooldown, holds and de-dup still block.
+   Journey/bulk/automated dispatch never sets it, scheduling settings are
+   unchanged, and every exceptional attempt is audit-logged as
+   `email.exceptional_owner_send`. See [EMAIL.md](EMAIL.md).
 
 ## Current live state (2026-12-24, before this change is deployed)
 
