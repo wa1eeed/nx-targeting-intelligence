@@ -17,12 +17,21 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
   // URL tabs (Wave 3): ?tab=queue|retarget|schedule — deep links land right,
   // only the active panel renders. Legacy ?tab=automation maps to the queue.
   const tab = resolveTab(searchParams.tab === "automation" ? "queue" : searchParams.tab, [...TABS], "queue");
-  const [queueCount, retargetCount, scheduleDue] = await Promise.all([
+  // Counts, live panel and the active tab load CONCURRENTLY (2026-12-25:
+  // sequential awaits stacked three heavy query sets and the page timed
+  // out into the route error boundary despite section isolation).
+  const [queueCount, retargetCount, scheduleDue, livePanel, tabSection] = await Promise.all([
     countUnifiedQueue().catch(() => 0),
     countRetargetAttention().catch(() => 0),
     prisma.opportunity.count({
       where: { followupAt: { not: null, lte: new Date() }, status: { notIn: ["Won", "Lost"] } },
     }).catch(() => 0),
+    safeSection("حالة الجدولة", () => LiveStatusPanel({})),
+    tab === "queue"
+      ? safeSection("الطابور الموحد", () => UnifiedQueue({}))
+      : tab === "retarget"
+        ? safeSection("إعادة الاستهداف", () => RetargetSection())
+        : safeSection("الجدول الزمني", () => ScheduleSection()),
   ]);
 
   return (
@@ -32,7 +41,7 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
         title="المتابعات والجدولة"
         description="الطابور الموحد هو بيت كل المجدول: خطوات ومعتمدة وإعادة محاولات بترتيب التنفيذ، وإعادة الاستهداف والجدول الزمني جنبه."
       />
-      {await safeSection("حالة الجدولة", () => LiveStatusPanel({}))}
+      {livePanel}
       <UrlTabs
         basePath="/followups"
         active={tab}
@@ -42,7 +51,7 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
           { key: "schedule", label: "الجدول الزمني", icon: <CalendarClock className="size-4" />, count: scheduleDue },
         ]}
       />
-      {tab === "queue" ? await safeSection("الطابور الموحد", () => UnifiedQueue({})) : tab === "retarget" ? await safeSection("إعادة الاستهداف", () => RetargetSection()) : await safeSection("الجدول الزمني", () => ScheduleSection())}
+      {tabSection}
     </div>
   );
 }

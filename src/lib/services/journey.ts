@@ -394,10 +394,16 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
       journeyStatus: "active",
       status: { notIn: ["Won", "Lost"] },
       campaignId: { not: null },
+      // A stopped/paused campaign contributes NO due steps (2026-12-25:
+      // the paused insurance campaign alone surfaced 44 due steps in the
+      // unified queue + retarget tab with send-now buttons, and made every
+      // /followups load compute them). runJourneyStep already skipped them;
+      // the due list must agree. They reappear on resume.
+      campaign: { status: "Active", sendingPaused: false, followupEnabled: true },
     },
     include: {
       company: { select: { nameAr: true, nameEn: true } },
-      campaign: true,
+      campaign: { select: { name: true, journey: true, status: true, sendingPaused: true, followupEnabled: true } },
       // Only the fields the due computation reads — never full bodies.
       emails: {
         where: { direction: "Outbound" },

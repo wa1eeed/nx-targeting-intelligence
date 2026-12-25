@@ -11,10 +11,12 @@ import { startJourneyStepAction } from "@/lib/actions/opportunities";
 import { sendEmailAction } from "@/lib/actions/emails";
 
 const fmt = (d: Date) =>
-  new Intl.DateTimeFormat("ar-SA-u-nu-latn", {
-    timeZone: "Asia/Riyadh", weekday: "short", day: "numeric", month: "short",
-    hour: "2-digit", minute: "2-digit", hour12: false,
-  }).format(d);
+  Number.isFinite(new Date(d).getTime())
+    ? new Intl.DateTimeFormat("ar-SA-u-nu-latn", {
+        timeZone: "Asia/Riyadh", weekday: "short", day: "numeric", month: "short",
+        hour: "2-digit", minute: "2-digit", hour12: false,
+      }).format(d)
+    : "—";
 
 function RowActions({ it }: { it: UnifiedQueueItem }) {
   if (it.kind === "held_step") {
@@ -37,6 +39,7 @@ function RowActions({ it }: { it: UnifiedQueueItem }) {
     );
   }
   if (it.kind === "scheduled_step" || it.kind === "time_step") {
+    if (it.paused) return null; // stopped campaign: visible, never sendable
     return (
       <div className="flex flex-wrap gap-1.5">
         <form action={startJourneyStepAction}>

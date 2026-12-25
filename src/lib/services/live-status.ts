@@ -53,10 +53,12 @@ export type LiveStatus = {
 };
 
 const fmtWhen = (d: Date) =>
-  new Intl.DateTimeFormat("ar-SA-u-nu-latn", {
-    timeZone: "Asia/Riyadh", weekday: "short", day: "numeric", month: "short",
-    hour: "2-digit", minute: "2-digit", hour12: false,
-  }).format(d);
+  Number.isFinite(new Date(d).getTime())
+    ? new Intl.DateTimeFormat("ar-SA-u-nu-latn", {
+        timeZone: "Asia/Riyadh", weekday: "short", day: "numeric", month: "short",
+        hour: "2-digit", minute: "2-digit", hour12: false,
+      }).format(d)
+    : "—";
 
 export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
   const now = new Date();
@@ -72,46 +74,46 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
     scheduledCount, heldActions, approvedCount, draftCount,
     pendingActions, approvedMsgs, retryMsgs, heldMsgs, awaitingCount, heartbeatAt, lastSent,
   ] = await Promise.all([
-    countSentToday(),
-    campaignId ? countSentToday(campaignId) : Promise.resolve(null),
-    countSentSince(new Date(now.getTime() - 3600000)),
-    campaignId ? countSentSince(new Date(now.getTime() - 3600000), campaignId) : Promise.resolve(undefined),
-    prisma.journeyAction.count({ where: { status: "pending", ...(campaignId ? { campaignId } : {}) } }),
-    prisma.journeyAction.count({ where: { status: "held", ...(campaignId ? { campaignId } : {}) } }),
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Approved", ...scopeWhere } }),
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Draft", ...scopeWhere } }),
+    countSentToday().catch(() => 0),
+    campaignId ? countSentToday(campaignId).catch(() => null) : Promise.resolve(null),
+    countSentSince(new Date(now.getTime() - 3600000)).catch(() => 0),
+    campaignId ? countSentSince(new Date(now.getTime() - 3600000), campaignId).catch(() => undefined) : Promise.resolve(undefined),
+    prisma.journeyAction.count({ where: { status: "pending", ...(campaignId ? { campaignId } : {}) } }).catch(() => 0),
+    prisma.journeyAction.count({ where: { status: "held", ...(campaignId ? { campaignId } : {}) } }).catch(() => 0),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Approved", ...scopeWhere } }).catch(() => 0),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Draft", ...scopeWhere } }).catch(() => 0),
     prisma.journeyAction.findMany({
       where: { status: "pending", ...(campaignId ? { campaignId } : {}) },
       orderBy: { dueAt: "asc" }, take: 20,
-    }),
+    }).catch(() => []),
     prisma.emailMessage.findMany({
       where: { direction: "Outbound", status: "Approved", contentGenerated: true, ...scopeWhere },
       orderBy: { approvedAt: "asc" }, take: 20,
       include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true } } },
-    }),
+    }).catch(() => []),
     prisma.emailMessage.findMany({
       where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", ...scopeWhere },
       orderBy: { holdUntil: "asc" }, take: 20,
       include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true } } },
-    }),
+    }).catch(() => []),
     prisma.emailMessage.findMany({
       where: {
         direction: "Outbound", status: { in: ["Draft", "Approved"] }, ...scopeWhere,
         OR: [{ sendHoldReason: { not: null } }, { holdUntil: { gt: now } }],
       },
       select: { status: true, sendHoldReason: true, holdUntil: true }, take: 500,
-    }),
+    }).catch(() => []),
     prisma.emailMessage.count({
       where: {
         direction: "Outbound", status: "Draft", contentGenerated: true, ...scopeWhere,
         NOT: { OR: [{ sendHoldReason: { in: ["closing_held", "human_review_overdue", "journey_stopped", "deferred_by_owner"] } }, { holdUntil: { gt: now } }] },
       },
-    }),
-    getSchedulerHeartbeat(),
+    }).catch(() => 0),
+    getSchedulerHeartbeat().catch(() => null),
     prisma.emailMessage.findFirst({
       where: { direction: "Outbound", sentAt: { not: null }, status: { in: ["Sent", "Delivered", "Opened", "Clicked"] } },
       orderBy: { sentAt: "desc" }, select: { sentAt: true },
-    }),
+    }).catch(() => null),
   ]);
 
   const heldMessages = heldMsgs.filter((m: any) => isHeld(m, now) || canReleaseHold(m)).length;
@@ -140,7 +142,7 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
     ? await prisma.opportunity.findMany({
         where: { id: { in: oppIds } },
         include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true, journey: true, status: true, sendingPaused: true } } },
-      })
+      }).catch(() => [])
     : [];
   const oppById = new Map(opps.map((o: any) => [o.id, o]));
 

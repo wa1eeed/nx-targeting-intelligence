@@ -31,7 +31,10 @@ labelled deferred, never described as done.
    Daily caps count from Riyadh midnight.
 5. **Stopped campaign scheduled actions + resume.** Scheduled sends of a
    stopped/paused campaign display «محتجزة بسبب إيقاف الحملة» with no
-   countdown and no run-now button. On resume to Active,
+   countdown and no run-now button. Time-trigger due steps
+   (`getJourneyDue`) are only computed for Active, unpaused,
+   followup-enabled campaigns — a stopped campaign contributes no due
+   steps to the queue/retarget/MCP until it resumes (2026-12-25). On resume to Active,
    `rescheduleOnResume` reschedules pending actions from the resume moment,
    preserving order, distributing by daily cap inside the send window;
    actions overdue more than 7 days move to `held` /
