@@ -4,6 +4,24 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-25 — Mobile UX audit fixes (owner screenshots)
+
+### Fixed
+- **Queue filters/cards on mobile:** decision-lane chips are a 2-column grid
+  (no cut chips), view tabs stack, message cards stack vertically with
+  wrapping hold badges and start-aligned actions — the held badge no longer
+  overflows the card in RTL.
+- **Needs-decision deep link:** «افتح يحتاج قرارك» now opens the lane that
+  actually holds the decisions (held vs awaiting), not the empty awaiting lane.
+- **Sales path clarity:** stage / bar / count in fixed columns with an
+  explanation line; zero stages read as zero.
+- **Platform-wide mobile safeguards:** long strings wrap anywhere, 16px
+  inputs prevent iOS focus zoom, cards `min-w-0` with tighter mobile padding,
+  bottom-nav labels truncate, board columns fit the viewport, live-status
+  next list and blocker button stack on mobile.
+- Tests: `tests/mobile-ux.test.ts`. Nothing sent; insurance untouched.
+  Owner deploy in Coolify + visual verdict pending.
+
 ## 2026-12-25 — Exceptional owner send (approved mail outside the schedule)
 
 ### Added

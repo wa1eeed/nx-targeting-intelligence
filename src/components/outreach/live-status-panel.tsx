@@ -91,7 +91,7 @@ export async function LiveStatusPanel({ campaignId }: { campaignId?: string }) {
             <span className="font-semibold">{s.blocker.label}</span>
             <Link
               href={s.blocker.fixHref}
-              className="ms-auto inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground hover:opacity-90 sm:ms-auto sm:w-auto"
             >
               {s.blocker.fixLabel}
               <ArrowLeft className="size-4" />
@@ -104,9 +104,9 @@ export async function LiveStatusPanel({ campaignId }: { campaignId?: string }) {
             <h3 className="mb-2 text-sm font-bold">التالي بالترتيب</h3>
             <ol className="divide-y divide-border/60 rounded-xl border border-border/70 bg-background/70">
               {s.nextFive.map((it, idx) => (
-                <li key={`${it.kind}-${it.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2.5 text-sm">
+                <li key={`${it.kind}-${it.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2.5 text-sm">
                   <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary tabular-nums">{idx + 1}</span>
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1 basis-[calc(100%-2.5rem)] break-words sm:basis-auto">
                     <span className="font-semibold">{it.company ?? "—"}</span>
                     <span className="text-muted-foreground"> — {it.title}</span>
                     {!campaignId && it.campaignName ? <span className="text-muted-foreground"> · {it.campaignName}</span> : null}

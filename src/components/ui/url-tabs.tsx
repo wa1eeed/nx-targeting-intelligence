@@ -25,16 +25,16 @@ export function UrlTabs({
   param?: string;
 }) {
   return (
-    <nav aria-label="تبويبات" className="mb-4 flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-xl bg-muted/60 p-1 w-fit">
+    <nav aria-label="تبويبات" className="mb-4 grid w-full max-w-full grid-cols-3 items-center gap-1 rounded-xl bg-muted/60 p-1 sm:flex sm:w-fit sm:overflow-x-auto sm:no-scrollbar">
       {tabs.map((t) => {
         const on = active === t.key;
         return (
-          <Link
+          <Link scroll={false}
             key={t.key}
             href={`${basePath}?${param}=${t.key}`}
             aria-current={on ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold transition-colors",
+              "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-center text-[13px] font-semibold leading-tight transition-colors sm:shrink-0 sm:px-3.5 sm:text-sm",
               on
                 ? "bg-background text-foreground shadow-sm ring-1 ring-border"
                 : "text-muted-foreground hover:text-foreground",

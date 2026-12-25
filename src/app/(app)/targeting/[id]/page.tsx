@@ -358,19 +358,19 @@ export default async function CompanyProfile({ params }: { params: { id: string 
               <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />مسار البيع</CardTitle></CardHeader>
               <CardContent>
                 {c.opportunities.length ? (
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
+                    <p className="text-xs leading-relaxed text-muted-foreground">كل مرحلة بعدد الفرص فيها الآن، من التأهيل حتى الإغلاق. الصفر يعني لا فرصة في هذه المرحلة بعد.</p>
                     {stages.map((s) => {
                       const n = stageCount(s);
                       const cls = s === "Won" ? "grad-bg" : s === "Replied" ? "bg-emerald-500/75" : s === "Contacted" ? "bg-primary/70" : "bg-foreground/25";
                       const pct = n ? Math.max(14, (n / maxStage) * 100) : 0;
                       return (
-                        <div key={s} className="flex items-center gap-2.5">
-                          <span className="w-16 text-xs text-muted-foreground shrink-0">{opportunityStatusLabel[s]}</span>
-                          <div className="flex-1 h-6 rounded-lg bg-muted overflow-hidden">
-                            <div className={`h-full rounded-lg ${cls} transition-all flex items-center justify-end px-2`} style={{ width: `${pct}%` }}>
-                              {n ? <span className="text-xs font-bold text-white tabular-nums">{n}</span> : null}
-                            </div>
+                        <div key={s} className="grid grid-cols-[5.5rem_1fr_2rem] items-center gap-2">
+                          <span className="text-xs font-semibold text-muted-foreground">{opportunityStatusLabel[s]}</span>
+                          <div className="h-6 min-w-0 overflow-hidden rounded-lg bg-muted" role="img" aria-label={`${opportunityStatusLabel[s]}: ${n}`}>
+                            <div className={`h-full rounded-lg ${cls} transition-all`} style={{ width: `${pct}%` }} />
                           </div>
+                          <span className="text-center text-sm font-extrabold tabular-nums">{n}</span>
                         </div>
                       );
                     })}

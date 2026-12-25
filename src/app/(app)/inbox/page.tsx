@@ -85,7 +85,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
           const on = active === f.key;
           const n = counts[f.key] ?? 0;
           return (
-            <Link
+            <Link scroll={false}
               key={f.key}
               href={`/inbox?${new URLSearchParams({ ...(f.key !== "all" ? { class: f.key } : {}), ...(q ? { q } : {}), ...(state !== "all" ? { state } : {}) }).toString()}`}
               className={cn(

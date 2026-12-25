@@ -8,7 +8,7 @@ import { NAV_ITEMS, isNavActive } from "@/components/nav-items";
 import { cn } from "@/lib/utils";
 
 const TAB_HREFS = ["/", "/targeting", "/opportunities", "/messages"];
-const TABS = NAV_ITEMS.filter((i) => TAB_HREFS.includes(i.href)).map((i) => ({ ...i, label: i.href === "/" ? "مركز القيادة" : i.label, exact: i.href === "/" }));
+const TABS = NAV_ITEMS.filter((i) => TAB_HREFS.includes(i.href)).map((i) => ({ ...i, label: i.href === "/" ? "القيادة" : i.label, exact: i.href === "/" }));
 const MORE = NAV_ITEMS.filter((i) => !TAB_HREFS.includes(i.href));
 
 /** App-style bottom tab bar for mobile; a "More" sheet holds the rest. */
@@ -46,7 +46,7 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
                     </span>
                   ) : null}
                 </span>
-                {t.label}
+                <span className="max-w-full truncate px-0.5">{t.label}</span>
               </Link>
             );
           })}
@@ -68,7 +68,7 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
         <Dialog.Portal>
           <Dialog.Overlay className="md:hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
           <Dialog.Content
-            className="md:hidden fixed inset-x-0 bottom-0 z-50 rounded-t-3xl border-t border-border/70 bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-pop data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom focus:outline-none"
+            className="md:hidden fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-3xl border-t border-border/70 bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-pop data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom focus:outline-none"
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border" />
             <div className="flex items-center justify-between mb-2">

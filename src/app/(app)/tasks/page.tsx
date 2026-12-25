@@ -99,7 +99,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
           </div>
           <nav aria-label="مسارات المهام" className="mt-4 flex flex-wrap gap-2">
             {LANES.map((l) => (
-              <Link
+              <Link scroll={false}
                 key={l.key}
                 href={`/tasks?lane=${l.key}`}
                 aria-current={lane.key === l.key ? "page" : undefined}

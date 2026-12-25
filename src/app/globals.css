@@ -84,6 +84,12 @@
   body { overflow-x: clip; }
   /* Mobile: media/embeds never force horizontal scroll */
   img, video, iframe { max-width: 100%; }
+  /* Mobile audit: long Arabic/Latin strings wrap inside cards, never clip */
+  p, span, a, button, label, td, th { overflow-wrap: anywhere; }
+  @media (max-width: 767px) {
+    input, select, textarea { font-size: 16px; } /* prevent iOS focus zoom */
+    main { overflow-x: clip; }
+  }
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "cv11", "ss01";
