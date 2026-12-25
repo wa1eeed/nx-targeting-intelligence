@@ -46,7 +46,7 @@ export function StatCard({
           <span className={cn("flex size-9 items-center justify-center rounded-xl", t.chip)}>{icon}</span>
         ) : null}
       </div>
-      <div className={cn("relative mt-3 text-3xl font-extrabold tabular-nums tracking-tight", t.num)}>{value}</div>
+      <div className={cn("relative mt-3 break-words text-2xl font-extrabold tabular-nums tracking-tight sm:text-3xl", t.num)}>{value}</div>
       {hint ? <div className="relative mt-1 text-xs text-muted-foreground">{hint}</div> : null}
     </div>
   );

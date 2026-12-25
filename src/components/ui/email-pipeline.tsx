@@ -18,7 +18,7 @@ const RANK: Record<string, number> = { Sent: 0, Delivered: 1, Opened: 2, Clicked
 
 function compact(at: string | Date): string {
   return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Riyadh",
+    day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Riyadh",
   }).format(new Date(at));
 }
 function full(at: string | Date): string {
@@ -71,13 +71,13 @@ export function EmailPipeline({
   };
 
   return (
-    <div className={cn("flex items-start", className)} dir="rtl">
+    <div className={cn("grid grid-cols-4 items-start gap-1", className)} dir="rtl">
       {STAGES.map((st, i) => {
         const on = i <= reached;
         const t = on ? timeFor(st.event, i === 0) : null;
         const Icon = st.icon;
         return (
-          <div key={st.key} className="flex items-start">
+          <div key={st.key} className="relative min-w-0">
             <div className="flex flex-1 min-w-0 flex-col items-center gap-1 text-center">
               <span
                 className={cn(
@@ -87,7 +87,7 @@ export function EmailPipeline({
               >
                 <Icon className="size-3.5" />
               </span>
-              <span className={cn("text-xs font-semibold leading-none", on ? "text-foreground" : "text-muted-foreground")}>{st.label}</span>
+              <span className={cn("text-xs font-semibold leading-none", on ? "text-foreground" : "text-muted-foreground")}>{st.label}{(() => { const n = evList.filter((e) => e.type === st.event).length; return n > 1 ? ` ×${n}` : ""; })()}</span>
               <span
                 className="text-xs leading-tight text-muted-foreground tabular-nums"
                 dir="ltr"
@@ -97,7 +97,7 @@ export function EmailPipeline({
               </span>
             </div>
             {i < STAGES.length - 1 ? (
-              <span className={cn("mt-3.5 h-0.5 w-3 sm:w-8 sm:w-8 shrink-0 rounded-full", i < reached ? "bg-emerald-500/40" : "bg-border")} />
+              <span aria-hidden className={cn("absolute top-3.5 -left-1 h-0.5 w-2 rounded-full", i < reached ? "bg-emerald-500/40" : "bg-border")} />
             ) : null}
           </div>
         );

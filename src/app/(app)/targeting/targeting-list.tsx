@@ -145,7 +145,7 @@ export function TargetingList({
               </div>
 
               {/* Hover actions */}
-              <div className="absolute bottom-3 left-3 z-10 flex items-center rounded-lg bg-card/90 opacity-0 shadow-sm ring-1 ring-border/60 backdrop-blur transition-opacity group-hover:opacity-100">
+              <div className="absolute bottom-3 left-3 z-10 flex items-center rounded-lg bg-card/90 opacity-100 shadow-sm ring-1 ring-border/60 backdrop-blur transition-opacity focus-within:opacity-100 md:opacity-0 md:group-hover:opacity-100">
                 <form action={archiveCompanyAction}>
                   <input type="hidden" name="id" value={c.id} />
                   <input type="hidden" name="archived" value={archived ? "false" : "true"} />
