@@ -71,3 +71,9 @@ test("queue order: 27 approved stay visible after held closings", () => {
   assert.equal(sorted[0].id, "held-closing");
   assert.equal(sorted.filter((i) => i.kind === "approved").length, 27);
 });
+
+test("approved/retry row: server action passed directly, no inline wrapper", () => {
+  const ui = readFileSync("src/components/outreach/unified-queue.tsx", "utf8");
+  assert.doesNotMatch(ui, /<form action=\{async/);
+  assert.match(ui, /<form action=\{sendEmailAction\}>/);
+});

@@ -4,6 +4,22 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-25 — Followups load error, third fix (approved-row form action)
+
+### Fixed
+- **«تعذّر تحميل المتابعات والجدولة» persisted after PR #15.** Live data
+  proved PR #15's backend logic was running (`get_journey_actions`:
+  timeDue 0, was 44 paused-insurance steps), so the remaining throw was at
+  render: the approved/retry row in the unified queue wrapped
+  `sendEmailAction` in an inline async function inside a server component.
+  That wrapper is not a server action; RSC serialization threw whenever an
+  approved/retry row existed (27 approved contractors) and the route error
+  boundary replaced the page — section isolation could not catch it because
+  serialization happens after the section returns its JSX. The server action
+  is now passed directly, like every other form in the queue. Insurance
+  untouched, nothing sent.
+- Tests: `tests/followups-load.test.ts` (1 new, guards the inline wrapper).
+
 ## 2026-12-25 — Followups/scheduling load error, second fix (owner screenshot)
 
 ### Fixed
