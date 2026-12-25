@@ -69,8 +69,12 @@ function RowActions({ it }: { it: UnifiedQueueItem }) {
   }
   // approved / retry: manual send now (bypasses spacing + retry backoff,
   // never window/caps/cooldown/suppression).
+  // Pass the server action DIRECTLY: an inline async wrapper in this server
+  // component is not a server action, and RSC serialization of that function
+  // threw at render — taking /followups to its route error boundary whenever
+  // an approved/retry row existed (27 approved, 2026-12-25, after PR #15).
   return (
-    <form action={async (fd) => { await sendEmailAction(fd); }}>
+    <form action={sendEmailAction}>
       <input type="hidden" name="id" value={it.emailId ?? ""} />
       <Button type="submit" size="sm" variant="outline" className="min-h-11">
         <Send className="size-4" />{it.kind === "retry" ? "أعد الآن" : "أرسل الآن"}
