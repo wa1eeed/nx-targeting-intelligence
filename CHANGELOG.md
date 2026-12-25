@@ -4,6 +4,23 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-25 — Exceptional owner send path removed (owner decision)
+
+### Removed
+- **Exceptional send path (PR #18) removed entirely at the owner's explicit
+  order.** The owner declined a deploy for exceptional sending and directed
+  that sending follow platform rules only; PR #18 had already merged before
+  the mobile fixes (PR #19/#20), so it rode along in the deployed build
+  without ever being used — nothing was sent exceptionally. The
+  `exceptionalOwnerSend` flag, its MCP exposure on `send_approved_email`,
+  the bypass logic in `campaign-gates.ts`, the audit event and its tests
+  are deleted. Approved mail now sends only inside the standing schedule
+  (send days/window, hourly/daily caps, spacing, cooldown, suppression and
+  every other gate unchanged). The 27 approved contractors follow-ups are
+  unaffected and still dispatch automatically under normal rules on Sunday
+  2026-12-27 from 10:00 Riyadh. Insurance campaign untouched; nothing sent.
+  No extra deploy requested now — removal takes effect with the next deploy.
+
 ## 2026-12-25 — Mobile UX round 2 (all-routes audit P0s)
 
 ### Fixed
@@ -30,36 +47,6 @@ semver tags, so entries are grouped by date.
   next list and blocker button stack on mobile.
 - Tests: `tests/mobile-ux.test.ts`. Nothing sent; insurance untouched.
   Owner deploy in Coolify + visual verdict pending.
-
-## 2026-12-25 — Exceptional owner send (approved mail outside the schedule)
-
-### Added
-- **Owner-authorized exceptional send path.** The 27 approved contractors
-  follow-ups were blocked on Friday by `outside_send_days`; scheduling-limit
-  changes are forbidden over MCP without the owner's settings permission,
-  and the manual send hit the same eligibility block — there was no way to
-  send already-approved mail once without weakening the standing schedule.
-  `sendApprovedEmail` now accepts an explicit `exceptionalOwnerSend` flag,
-  exposed on MCP `send_approved_email`, for a per-message dispatch the owner
-  explicitly authorized.
-- **Bypasses only** send days/window, hourly caps (global + campaign),
-  automated spacing and the master auto-send switch
-  (`EXCEPTIONAL_OWNER_SEND_BYPASSED_REASONS` /
-  `applyExceptionalOwnerSend` in `campaign-gates.ts`, applied inside
-  `checkEligibility`, which now also returns `bypassedReasons`).
-- **Still enforces** approved + content generated, campaign Active/not
-  sending-paused, suppression, outreach stop, contact eligibility, daily
-  caps (global + campaign — so a batch larger than the remaining daily
-  allowance still splits across days), 48h cooldown, health auto-stop,
-  holds and de-dup. Scheduling settings are neither read for change nor
-  modified; journey/bulk/automated dispatch never sets the flag.
-- **Audit**: every exceptional attempt (sent or blocked) is operation-logged
-  as `email.exceptional_owner_send` with bypassed/blocking reasons; the
-  result returns `exceptionalOwnerSend` + `bypassedReasons`.
-- Docs: `docs/EMAIL.md`, `docs/MCP.md`, `docs/JOURNEY-SENDING-RULES.md`
-  (rule 9). Tests: `tests/exceptional-owner-send.test.ts` (9 new, bypass
-  list pinned); full suite 87/87. Nothing sent; insurance untouched.
-  Owner deploy in Coolify required before use.
 
 ## 2026-12-25 — Build fix: form action must return void
 
