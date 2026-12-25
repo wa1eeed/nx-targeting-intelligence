@@ -54,17 +54,12 @@ labelled deferred, never described as done.
    fail on legacy duplicates. Deferred: hard Prisma-level `@@unique`
    (partial indexes are not expressible in the Prisma schema).
 
-9. **Exceptional owner send (2026-12-25).** `sendApprovedEmail` accepts an
-   explicit `exceptionalOwnerSend` flag (MCP `send_approved_email` exposes
-   it) for an owner-authorized, per-message dispatch outside the schedule.
-   It bypasses only send days/window, hourly caps, automated spacing and
-   the master auto-send switch
-   (`EXCEPTIONAL_OWNER_SEND_BYPASSED_REASONS`); approved/generated,
-   campaign active/not paused, suppression, outreach stop, contact
-   eligibility, daily caps, cooldown, holds and de-dup still block.
-   Journey/bulk/automated dispatch never sets it, scheduling settings are
-   unchanged, and every exceptional attempt is audit-logged as
-   `email.exceptional_owner_send`. See [EMAIL.md](EMAIL.md).
+9. **No exceptional send path (owner decision, 2026-12-25).** An exceptional
+   owner-send bypass added in PR #18 was removed the same day at the owner's
+   explicit order: sending follows platform rules only, with no flag or MCP
+   parameter that bypasses send days/window, caps or spacing. It was never
+   used and nothing was sent through it. Approved mail dispatches only
+   inside the standing schedule.
 
 ## Current live state (2026-12-24, before this change is deployed)
 

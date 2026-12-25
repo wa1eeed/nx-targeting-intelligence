@@ -9,7 +9,7 @@ import { unsubscribeUrl, unsubscribePostUrl } from "@/lib/unsubscribe";
 import { toSafeEmailHtml, htmlToPlainText, plainTextToHtml } from "@/lib/sanitize-html";
 import { env } from "@/lib/env";
 import type { OperationSource, Prisma } from "@prisma/client";
-import { assertCampaignNotStopped, evaluateSendGate, applyExceptionalOwnerSend, resolveContentGenerated, evaluateCooldown, isHeld, canReleaseHold, holdReasonAr, riyadhDayStartUtc, shouldApplyDeliveryStatus } from "./campaign-gates";
+import { assertCampaignNotStopped, evaluateSendGate, resolveContentGenerated, evaluateCooldown, isHeld, canReleaseHold, holdReasonAr, riyadhDayStartUtc, shouldApplyDeliveryStatus } from "./campaign-gates";
 import { logOperation } from "./logger";
 import {
   resolveEffectiveScheduling,
@@ -21,9 +21,6 @@ import {
 export type Eligibility = {
   eligible: boolean;
   reasons: string[];
-  /** Timing/throughput reasons an exceptional owner send bypassed (empty
-   *  unless exceptionalOwnerSend was set). Recorded for the audit log. */
-  bypassedReasons: string[];
 };
 
 /** Is this email address allowed to be contacted right now? */
@@ -37,18 +34,12 @@ export async function checkEligibility(opts: {
    *  additionally governed by the master switch + spacing. A manual owner
    *  send is never blocked by those two. */
   automated?: boolean;
-  /** Explicit per-message owner authorization to send outside the normal
-   *  schedule. Bypasses ONLY send days/window, hourly caps, spacing and the
-   *  master auto-send switch (see EXCEPTIONAL_OWNER_SEND_BYPASSED_REASONS).
-   *  Suppression, outreach stop, contact eligibility, campaign state,
-   *  daily caps, cooldown and health auto-stop still block. */
-  exceptionalOwnerSend?: boolean;
 }): Promise<Eligibility> {
   const reasons: string[] = [];
   const email = opts.toEmail.trim().toLowerCase();
 
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    return { eligible: false, reasons: ["invalid_email"], bypassedReasons: [] };
+    return { eligible: false, reasons: ["invalid_email"] };
   }
 
   const suppressed = await prisma.suppression.findUnique({ where: { email } });
@@ -145,10 +136,7 @@ export async function checkEligibility(opts: {
     if (stop) reasons.push(stop);
   }
 
-  // Exceptional owner send: drop only the bypassable timing/throughput
-  // reasons; every safety reason above survives untouched.
-  const applied = applyExceptionalOwnerSend(reasons, opts.exceptionalOwnerSend);
-  return { eligible: applied.reasons.length === 0, reasons: applied.reasons, bypassedReasons: applied.bypassedReasons };
+  return { eligible: reasons.length === 0, reasons };
 }
 
 export async function countSentToday(campaignId?: string) {
@@ -501,48 +489,14 @@ export async function deferEmailDraft(id: string, by: string, days = 3) {
 /**
  * Send an approved email. Enforces: must be Approved, must pass eligibility,
  * idempotency key prevents duplicate sends. MCP can never bypass these checks.
- *
- * exceptionalOwnerSend is the one explicit exception, and it is narrow: an
- * owner-authorized, per-message dispatch outside the normal schedule. It
- * bypasses ONLY send days/window, hourly caps, spacing and the master
- * auto-send switch. Approved + generated, campaign active/not paused,
- * suppression, outreach stop, contact eligibility, daily caps, cooldown,
- * holds and de-dup are all still enforced below, and every exceptional
- * attempt (sent or blocked) is audit-logged as email.exceptional_owner_send.
  */
-export async function sendApprovedEmail(opts: {
-  id: string;
-  idempotencyKey?: string;
-  automated?: boolean;
-  manual?: boolean;
-  exceptionalOwnerSend?: boolean;
-}) {
+export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: string; automated?: boolean; manual?: boolean }) {
   const email = await prisma.emailMessage.findUnique({
     where: { id: opts.id },
     include: { campaign: true, company: true, contact: true, opportunity: true },
   });
   if (!email) throw new Error("email not found");
   if (email.direction !== "Outbound") throw new Error("not an outbound email");
-
-  const exceptional = opts.exceptionalOwnerSend === true;
-  let bypassedReasons: string[] = [];
-  const logExceptional = async (status: "ok" | "error", outcome: string, extra?: Record<string, unknown>) => {
-    if (!exceptional) return;
-    await logOperation({
-      tool: "email.exceptional_owner_send",
-      source: opts.manual ? "ui" : opts.automated ? "system" : "mcp",
-      status,
-      summary: `إرسال استثنائي بتصريح المالك إلى ${email.toEmail}: ${outcome}`,
-      detail: {
-        emailId: email.id,
-        campaignId: email.campaignId,
-        toEmail: email.toEmail,
-        exceptionalOwnerSend: true,
-        bypassedReasons,
-        ...extra,
-      },
-    }).catch(() => {});
-  };
 
   // Idempotency: if already sent, return existing result.
   if (["Sent", "Delivered", "Opened", "Clicked", "Queued"].includes(email.status)) {
@@ -556,9 +510,7 @@ export async function sendApprovedEmail(opts: {
     select: { id: true },
   });
   if (isHeld(email as any) && !(opts.manual && (email as any).sendHoldReason === "temporary_failure")) {
-    const holdReason = (email as any).sendHoldReason ?? "held_until";
-    await logExceptional("error", `محجوب (${holdReason})`, { reasons: [holdReason] });
-    return { ok: false as const, error: holdReason, reasons: [holdReason], exceptionalOwnerSend: exceptional, bypassedReasons };
+    return { ok: false as const, error: (email as any).sendHoldReason ?? "held_until", reasons: [(email as any).sendHoldReason ?? "held_until"] };
   }
   const gate = evaluateSendGate({
     status: email.status === "Failed" && email.approvedAt ? "Approved" : email.status, // Failed retry path
@@ -575,10 +527,9 @@ export async function sendApprovedEmail(opts: {
       source: "system",
       status: "error",
       summary: `حُجز إرسال رسالة ${email.id} إلى ${email.toEmail}: ${gate.reasons.join(", ")}`,
-      detail: { emailId: email.id, campaignId: email.campaignId, reasons: gate.reasons, exceptionalOwnerSend: exceptional },
+      detail: { emailId: email.id, campaignId: email.campaignId, reasons: gate.reasons },
     });
-    await logExceptional("error", `محجوب عند بوابة الإرسال (${gate.reasons.join(", ")})`, { reasons: gate.reasons });
-    return { ok: false as const, error: reason, reasons: gate.reasons, exceptionalOwnerSend: exceptional, bypassedReasons };
+    return { ok: false as const, error: reason, reasons: gate.reasons };
   }
 
   const elig = await checkEligibility({
@@ -588,12 +539,9 @@ export async function sendApprovedEmail(opts: {
     opportunityId: email.opportunityId,
     companyId: email.companyId,
     automated: opts.automated,
-    exceptionalOwnerSend: exceptional,
   });
-  bypassedReasons = elig.bypassedReasons;
   if (!elig.eligible) {
-    await logExceptional("error", `غير مؤهل (${elig.reasons.join(", ")})`, { reasons: elig.reasons });
-    return { ok: false as const, error: "ineligible", reasons: elig.reasons, exceptionalOwnerSend: exceptional, bypassedReasons };
+    return { ok: false as const, error: "ineligible", reasons: elig.reasons };
   }
 
   // De-dup: never send the exact same message (same recipient + subject + body)
@@ -609,15 +557,11 @@ export async function sendApprovedEmail(opts: {
     },
   });
   if (duplicate) {
-    await logExceptional("error", "محجوب: رسالة مطابقة أُرسلت من قبل (duplicate_message)", { reasons: ["duplicate_message"], duplicateOf: duplicate.id });
-    return { ok: false as const, error: "duplicate_message", exceptionalOwnerSend: exceptional, bypassedReasons };
+    return { ok: false as const, error: "duplicate_message" };
   }
 
   const from = email.fromEmail || (await getResendFrom());
-  if (!from) {
-    await logExceptional("error", "لا يوجد عنوان مُرسِل (no_from_address)", { reasons: ["no_from_address"] });
-    return { ok: false as const, error: "no_from_address", exceptionalOwnerSend: exceptional, bypassedReasons };
-  }
+  if (!from) return { ok: false as const, error: "no_from_address" };
   // Per-message Reply-To on the inbound subdomain (reply.nx.sa) when configured, so a
   // reply resolves straight to this message/opportunity; else the global Reply-To.
   const replyDomain = await getReplyDomain();
@@ -634,8 +578,7 @@ export async function sendApprovedEmail(opts: {
 
   const provider = getEmailProvider();
   if (!provider.configured) {
-    await logExceptional("error", "مزود البريد غير مهيأ (provider_not_configured)", { reasons: ["provider_not_configured"] });
-    return { ok: false as const, error: "provider_not_configured", exceptionalOwnerSend: exceptional, bypassedReasons };
+    return { ok: false as const, error: "provider_not_configured" };
   }
 
   // Merge the campaign's default assets (brochure, catalogue, …) into this
@@ -697,20 +640,14 @@ export async function sendApprovedEmail(opts: {
         holdUntil: willRetry ? new Date(Date.now() + retryDelayMinutes(attempt, cfg.retryBackoffMinutes) * 60000) : null,
       } as any,
     });
-    await logExceptional("error", `فشل المزود (${res.error})`, { reasons: [res.error], attempt, willRetry });
-    return { ok: false as const, error: res.error, willRetry, attempt, exceptionalOwnerSend: exceptional, bypassedReasons };
+    return { ok: false as const, error: res.error, willRetry, attempt };
   }
 
   await prisma.emailMessage.update({
     where: { id: email.id },
     data: { status: "Sent", sentAt: new Date(), providerMessageId: res.providerMessageId, sendHoldReason: null, holdUntil: null } as any,
   });
-  await logExceptional(
-    "ok",
-    bypassedReasons.length ? `أُرسلت متجاوزةً ${bypassedReasons.join(", ")}` : "أُرسلت (لم يكن هناك ما يُتجاوز)",
-    { providerMessageId: res.providerMessageId },
-  );
-  return { ok: true as const, providerMessageId: res.providerMessageId, exceptionalOwnerSend: exceptional, bypassedReasons };
+  return { ok: true as const, providerMessageId: res.providerMessageId };
 }
 
 /**
