@@ -69,7 +69,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
           <Field label="بحث في الردود (موضوع/نص/مرسل/شركة)" htmlFor="inbox-q"><Input id="inbox-q" name="q" defaultValue={q} placeholder="ابحث…" /></Field>
         </div>
         <Field label="حالة المعالجة" htmlFor="inbox-state">
-          <Select id="inbox-state" name="state" defaultValue={state} className="w-44">
+          <Select id="inbox-state" name="state" defaultValue={state} className="w-full min-w-0 sm:w-44">
             <option value="all">الكل ({counts.all ?? 0})</option>
             <option value="open">مفتوحة ({counts.open ?? 0})</option>
             <option value="done">منجزة ({counts.done ?? 0})</option>
@@ -190,7 +190,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                             {(m as any).doneAt ? <><Undo2 className="size-4" />إعادة فتح</> : <><CheckCircle2 className="size-4" />تعليم كمنجز</>}
                           </Button>
                         </form>
-                        <form action={reclassifyInboxAction} className="flex items-end gap-1.5">
+                        <form action={reclassifyInboxAction} className="flex flex-wrap items-end gap-1.5">
                           <input type="hidden" name="id" value={m.id} />
                           <Field label="إعادة تصنيف" htmlFor={`reclass-${m.id}`}>
                             <Select id={`reclass-${m.id}`} name="classification" defaultValue={cls} className="w-44">

@@ -37,13 +37,13 @@ export function TestSendButton({ emailId }: { emailId: string }) {
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="flex items-center gap-2">
+      <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
         <Input
           value={to}
           onChange={(e) => setTo(e.target.value)}
           placeholder="بريدك (اتركه فارغاً لبريد الدخول)"
           dir="ltr"
-          className="w-56"
+          className="w-full min-w-0 sm:w-56"
         />
         <Button type="button" variant="secondary" size="sm" onClick={send} disabled={pending}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}

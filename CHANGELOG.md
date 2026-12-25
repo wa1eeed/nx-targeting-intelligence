@@ -4,6 +4,15 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-25 — Mobile UX round 2 (all-routes audit P0s)
+
+### Fixed
+- Notification panel anchors inside the viewport in RTL on mobile;
+  test-send and inbox reclassify rows stack instead of overflowing dialogs;
+  company-card actions visible on touch (were hover-only); StatCard money
+  values wrap at a smaller mobile size; email pipeline is a 4-column grid
+  with short times and open/click counts.
+
 ## 2026-12-25 — Mobile UX audit fixes (owner screenshots)
 
 ### Fixed
