@@ -28,7 +28,7 @@ export function QueueFilters({
     if (qq) params.set("q", qq);
     if (lane) params.set("lane", lane);
     const qs = params.toString();
-    router.push(`/messages${qs ? `?${qs}` : ""}`);
+    router.push(`/messages${qs ? `?${qs}` : ""}`, { scroll: false });
   }
 
   return (
@@ -44,13 +44,13 @@ export function QueueFilters({
           className="h-11 w-full rounded-xl border border-border/80 bg-background/60 pr-9 pl-8 text-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/25"
         />
         {text ? (
-          <button type="button" onClick={() => { setText(""); build({ q: null }); }} className="absolute left-0.5 bottom-0.5 inline-flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground" aria-label="مسح البحث">
+          <button type="button" onClick={() => { setText(""); build({ q: null }); }} className="absolute left-0.5 bottom-0.5 inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground" aria-label="مسح البحث">
             <X className="size-3.5" />
           </button>
         ) : null}
       </form>
 
-      <div className="relative">
+      <div className="relative w-full min-w-0 sm:w-[260px] sm:shrink-0">
         <label htmlFor="queue-campaign" className="mb-1.5 block text-[12px] font-semibold text-muted-foreground">الحملة</label>
         <Megaphone className="pointer-events-none absolute right-3 bottom-3.5 size-4 text-muted-foreground" />
         <select

@@ -102,7 +102,7 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
             onDragLeave={() => setOver((o) => (o === col.key ? null : o))}
             onDrop={() => drop(col.key)}
             className={cn(
-              "w-[18rem] shrink-0 rounded-2xl border bg-muted/25 transition-all",
+              "w-[82vw] max-w-[18rem] shrink-0 sm:w-[18rem] rounded-2xl border bg-muted/25 transition-all",
               active ? "border-primary/50 bg-primary/[0.06] ring-4 ring-primary/10" : "border-border/70",
             )}
           >

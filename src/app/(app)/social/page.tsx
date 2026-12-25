@@ -207,10 +207,10 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
 
       {tiktok.connected ? (
         <div className="mb-4 inline-flex items-center gap-1 rounded-xl border border-border/70 bg-card/60 p-1 card-elev">
-          <Link href="/social" className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors", view === "posts" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent")}>
+          <Link scroll={false} href="/social" className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors", view === "posts" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent")}>
             <Layers className="size-4" />المنشورات
           </Link>
-          <Link href="/social?view=insights" className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors", view === "insights" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent")}>
+          <Link scroll={false} href="/social?view=insights" className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors", view === "insights" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent")}>
             <BarChart3 className="size-4" />أداء الحساب
           </Link>
         </div>
@@ -225,7 +225,7 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
           const active = status === t.key;
           const count = t.key === "all" ? counts.total : (counts as any)[t.key] ?? 0;
           return (
-            <Link
+            <Link scroll={false}
               key={t.key}
               aria-current={active ? "page" : undefined}
               href={t.key === "all" ? "/social" : `/social?status=${t.key}`}

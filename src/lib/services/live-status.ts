@@ -213,7 +213,7 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
   } else if (heartbeatStale) {
     blocker = { label: "المجدول الداخلي ما أعطى نبضة من أكثر من ١٠ دقائق", fixLabel: "راجِع حالة المجدول", fixHref: "/settings#scheduling" };
   } else if (counts.needsDecision > 0) {
-    blocker = { label: `${counts.needsDecision} رسالة تحتاج قرارك`, fixLabel: "افتح الطابور", fixHref: "/messages?lane=awaiting" };
+    blocker = { label: `${counts.needsDecision} رسالة تحتاج قرارك`, fixLabel: "افتح يحتاج قرارك", fixHref: `/messages?lane=decision${campaignId ? `&campaignId=${campaignId}` : ""}` };
   }
 
   return {

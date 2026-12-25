@@ -86,7 +86,7 @@ export default async function TargetingPage({
               const active = bucket === b.key;
               const count = facets.counts[b.key];
               return (
-                <Link
+                <Link scroll={false}
                   key={b.key}
                   href={bucketHref(b.key)}
                   className={cn(

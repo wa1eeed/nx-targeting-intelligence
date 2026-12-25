@@ -38,7 +38,7 @@ test("company + campaign cards: full-card navigation with hint", () => {
 test("message card: stretched link to opportunity, actions raised", () => {
   const s = read("src/app/(app)/messages/page.tsx");
   assert.match(s, /aria-label=\{`فتح الفرصة: \$\{subject\}`\} className="absolute inset-0 z-0/);
-  assert.match(s, /relative z-10 flex flex-col items-end/); // actions column
+  assert.match(s, /relative z-10 flex min-w-0 flex-col items-stretch/); // actions column
   assert.match(s, /<details className="relative z-10/);
 });
 

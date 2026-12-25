@@ -41,16 +41,21 @@ function Rationale({ icon, label, value }: { icon: React.ReactNode; label: strin
 
 export const dynamic = "force-dynamic";
 
-const LANE_KEYS = QUEUE_LANES.map((l) => l.key) as string[];
+const LANE_KEYS = [...QUEUE_LANES.map((l) => l.key), "decision"] as string[];
+type PageLane = QueueLane | "decision";
 
 /** Prisma where for one decision lane — mirrors classifyQueueLane exactly,
  *  hold precedence first, so lane counts and lane rows always agree. */
-function laneWhere(lane: QueueLane, now: Date): Prisma.EmailMessageWhereInput {
+function laneWhere(lane: PageLane, now: Date): Prisma.EmailMessageWhereInput {
   const heldOr: Prisma.EmailMessageWhereInput[] = [
     { sendHoldReason: { in: ["closing_held", "human_review_overdue", "journey_stopped", "deferred_by_owner"] } },
     { holdUntil: { gt: now } },
   ];
   const notHeld: Prisma.EmailMessageWhereInput = { NOT: { OR: heldOr } };
+  if (lane === "decision") return { OR: [
+    { status: "Draft", contentGenerated: true, ...notHeld },
+    { status: { in: ["Draft", "Approved"] }, sendHoldReason: { in: ["closing_held", "human_review_overdue"] } },
+  ] };
   switch (lane) {
     case "failed": return { status: { in: ["Failed", "Bounced", "Complained"] } };
     case "sent": return { status: { in: ["Sent", "Delivered", "Opened", "Clicked", "Queued"] } };
@@ -72,8 +77,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
   const page = parsePage(searchParams.page);
   // Decision lane (Wave 1). Legacy ?status=pending/sent links still land
   // somewhere truthful: pending → awaiting, sent → sent.
-  const lane: QueueLane = LANE_KEYS.includes(searchParams.lane ?? "")
-    ? (searchParams.lane as QueueLane)
+  const lane: PageLane = LANE_KEYS.includes(searchParams.lane ?? "")
+    ? (searchParams.lane as PageLane)
     : searchParams.status === "sent" ? "sent" : "awaiting";
   // One home for scheduled work (Wave 3): the unified queue in Followups.
   // The old duplicate scheduled list here is gone; deep links redirect there.
@@ -143,7 +148,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       ) : null}
 
       {/* View tabs */}
-      <div className="mb-4 flex flex-wrap items-center gap-1 rounded-xl border border-border/70 bg-card/60 p-1 card-elev w-fit">
+      <div className="mb-4 grid w-full grid-cols-1 gap-1 rounded-xl border border-border/70 bg-card/60 p-1 card-elev min-[480px]:grid-cols-3 sm:w-fit">
         {[
           { key: "scheduled", href: "/followups?tab=queue", label: "الطابور الموحد (المجدول)", icon: <Send className="size-4" />, count: unifiedCount, tone: "amber" },
           { key: "queue", href: "/messages", label: "طابور المراجعة والإرسال", icon: <FileEdit className="size-4" />, count: pendingTotal, tone: "primary" },
@@ -151,10 +156,10 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         ].map((t) => {
           const on = view === t.key && !campaignId;
           return (
-            <Link
+            <Link scroll={false}
               key={t.key}
               href={t.href}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${on ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent"}`}
+              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-center text-sm font-medium transition-colors ${on ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent"}`}
             >
               {t.icon}
               {t.label}
@@ -231,23 +236,23 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       <>
       <QueueFilters campaigns={campaignOptions} campaignId={campaignId} q={q} lane={lane} />
       {/* Decision lanes — one lane per message, counts from the same where */}
-      <nav aria-label="مسارات قرار الطابور" className="mb-4 flex flex-wrap gap-1.5">
-        {QUEUE_LANES.map((l) => {
+      <nav aria-label="مسارات قرار الطابور" className="mb-4 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
+        {[{ key: "decision" as PageLane, label: "يحتاج قرارك", hint: "تنتظر اعتمادك أو محجوبة تنتظر تحريرك" }, ...QUEUE_LANES].map((l) => {
           const params = new URLSearchParams();
           if (campaignId) params.set("campaignId", campaignId);
           if (q) params.set("q", q);
           params.set("lane", l.key);
           const on = lane === l.key;
           return (
-            <Link
+            <Link scroll={false}
               key={l.key}
               href={`/messages?${params.toString()}`}
               aria-current={on ? "page" : undefined}
               title={l.hint}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition-colors ${on ? "border-primary bg-primary/10 text-primary" : "border-border/70 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
+              className={`inline-flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors sm:justify-start sm:px-3.5 ${on ? "border-primary bg-primary/10 text-primary" : "border-border/70 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
             >
-              {l.label}
-              <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${on ? "bg-primary/15" : "bg-muted"}`}>{laneCounts[l.key] ?? 0}</span>
+              <span className="min-w-0 leading-tight">{l.label}</span>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${on ? "bg-primary/15" : "bg-muted"}`}>{l.key === "decision" ? (laneCounts.awaiting ?? 0) + heldTotal : laneCounts[l.key as QueueLane] ?? 0}</span>
             </Link>
           );
         })}
@@ -257,17 +262,17 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between gap-3 flex-wrap">
-                <CardTitle className="flex items-center gap-2"><FileEdit className="size-4 text-primary" />{QUEUE_LANES.find((l) => l.key === lane)?.label} <span className="text-xs font-medium text-muted-foreground">{QUEUE_LANES.find((l) => l.key === lane)?.hint}</span></CardTitle>
+                <CardTitle className="flex items-center gap-2"><FileEdit className="size-4 text-primary" />{lane === "decision" ? "يحتاج قرارك" : QUEUE_LANES.find((l) => l.key === lane)?.label} <span className="text-xs font-medium text-muted-foreground">{lane === "decision" ? "تنتظر اعتمادك أو محجوبة تنتظر تحريرك" : QUEUE_LANES.find((l) => l.key === lane)?.hint}</span></CardTitle>
                 {campaignId && campaignId !== "__none__" && pendingCount ? <BulkSend campaignId={campaignId} count={pendingCount} /> : null}
               </div>
             </CardHeader>
             <CardContent>
               {pendingTotal ? (
                 <div className="mb-3 flex flex-wrap items-center gap-2 text-[12px]">
-                  <span className="rounded-full bg-primary/10 text-primary px-2.5 py-1 font-semibold tabular-nums">بانتظار الإرسال: {pendingTotal}</span>
-                  {ungeneratedTotal ? <span className="rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-400 px-2.5 py-1 font-semibold tabular-nums">منها بانتظار توليد المحتوى: {ungeneratedTotal} — لا تُعتمد ولا تُرسل قبل التوليد</span> : null}
-                  {pendingTotal - ungeneratedTotal > 0 ? <span className="rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 px-2.5 py-1 font-semibold tabular-nums">مولّدة تنتظر اعتمادك أو إرسالك: {pendingTotal - ungeneratedTotal}</span> : null}
-                  {heldTotal ? <span className="rounded-full bg-destructive/10 text-destructive px-2.5 py-1 font-semibold tabular-nums">محجوبة تنتظر قرارك (ختامية/متأخرة): {heldTotal} — حرّر الحجز من بطاقة الرسالة</span> : null}
+                  <span className="rounded-full bg-primary/10 text-primary px-2.5 py-1 font-semibold leading-relaxed tabular-nums">بانتظار الإرسال: {pendingTotal}</span>
+                  {ungeneratedTotal ? <span className="rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-400 px-2.5 py-1 font-semibold leading-relaxed tabular-nums">منها بانتظار توليد المحتوى: {ungeneratedTotal} — لا تُعتمد ولا تُرسل قبل التوليد</span> : null}
+                  {pendingTotal - ungeneratedTotal > 0 ? <span className="rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 px-2.5 py-1 font-semibold leading-relaxed tabular-nums">مولّدة تنتظر اعتمادك أو إرسالك: {pendingTotal - ungeneratedTotal}</span> : null}
+                  {heldTotal ? <span className="rounded-full bg-destructive/10 text-destructive px-2.5 py-1 font-semibold leading-relaxed tabular-nums">محجوبة تنتظر قرارك (ختامية/متأخرة): {heldTotal} — حرّر الحجز من بطاقة الرسالة</span> : null}
                 </div>
               ) : null}
               {outbound.length ? (
@@ -285,7 +290,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                         {e.opportunityId ? (
                           <Link href={`/opportunities/${e.opportunityId}`} aria-label={`فتح الفرصة: ${subject}`} className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none" />
                         ) : null}
-                        <div className="flex items-start justify-between gap-3">
+                        <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
                           <div className="relative min-w-0 flex-1">
                             <div className="relative z-10"><CompanyCardHead
                               companyId={e.companyId}
@@ -295,20 +300,20 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                               campaignId={e.campaignId}
                               campaignName={e.campaign?.name}
                             /></div>
-                            <div className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground" dir="ltr"><span className="truncate">{e.toEmail}</span><span>·</span><Timestamp value={e.createdAt} /><span>·</span><span>{e.language === "en" ? "EN" : "عربي"}</span></div>
+                            <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1 text-xs text-muted-foreground" dir="ltr"><span className="truncate">{e.toEmail}</span><span>·</span><Timestamp value={e.createdAt} /><span>·</span><span>{e.language === "en" ? "EN" : "عربي"}</span></div>
                             <p className="pointer-events-none mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{bodySnippet(applyMergeTags(e.body, ctx)) || "لا محتوى بعد"}</p>
                             {e.opportunityId ? <span className="pointer-events-none mt-1.5 flex items-center gap-1 text-xs font-semibold text-primary">فتح الفرصة<ArrowRight className="size-3.5 -scale-x-100" /></span> : null}
                           </div>
-                          <div className="relative z-10 flex flex-col items-end gap-2 shrink-0">
+                          <div className="relative z-10 flex min-w-0 flex-col items-stretch gap-2 xl:w-[340px] xl:shrink-0 xl:items-end">
                             <EmailStatusBadge status={e.status} />
                             {/* Hold wins over every other badge: a held approved
                                 message must never read «جاهزة للإرسال». */}
                             {isHeld(e) && ["Draft","Approved"].includes(e.status) ? (
-                              <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-xs font-bold">محجوبة: {holdReasonAr(e.sendHoldReason)}{e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · حتى ${formatDateTime(e.holdUntil)}` : ""}</span>
+                              <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-destructive/10 text-destructive">محجوبة: {holdReasonAr(e.sendHoldReason)}{e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · حتى ${formatDateTime(e.holdUntil)}` : ""}</span>
                             ) : !e.contentGenerated && ["Draft","Approved"].includes(e.status) ? (
-                              <span className="rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-400 px-2 py-0.5 text-xs font-bold">بانتظار توليد المحتوى</span>
+                              <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-amber-500/12 text-amber-700 dark:text-amber-400">بانتظار توليد المحتوى</span>
                             ) : e.status === "Approved" && e.contentGenerated ? (
-                              <span className="rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 text-xs font-bold">جاهزة للإرسال</span>
+                              <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-emerald-500/12 text-emerald-700 dark:text-emerald-400">جاهزة للإرسال</span>
                             ) : null}
                             {canReleaseHold(e) ? (
                               <ConfirmAction
@@ -321,7 +326,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                                 trigger={<button type="button" className="inline-flex min-h-11 items-center rounded-lg border border-destructive/30 px-3 text-xs font-semibold text-destructive hover:bg-destructive/5">تحرير الحجز</button>}
                               />
                             ) : null}
-                            <div className="flex flex-wrap items-center justify-end gap-1.5">
+                            <div className="flex flex-wrap items-center justify-start gap-1.5 xl:justify-end">
                               <MessagePreview subject={subject} html={renderEmailHtml(applyMergeTags(e.body, ctx), media, { language: e.language, signature, unsubscribeUrl: unsubscribeUrl(e.toEmail) })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={attachments} />
                               {["Draft", "Approved"].includes(e.status) ? (
                                 <>
@@ -408,7 +413,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
               ) : (
                 <EmptyState
                   icon={<Mail className="size-6" />}
-                  title={`لا شيء في مسار «${QUEUE_LANES.find((l) => l.key === lane)?.label}»`}
+                  title={`لا شيء في مسار «${lane === "decision" ? "يحتاج قرارك" : QUEUE_LANES.find((l) => l.key === lane)?.label}»`}
                   description={lane === "awaiting" ? "يعدّ Claude المسودات المخصصة بعد تأهيل الفرص. تظهر هنا للمراجعة والاعتماد." : "هذا المسار فارغ الآن — جرّب مساراً آخر أو امسح البحث/فلتر الحملة."}
                 />
               )}
