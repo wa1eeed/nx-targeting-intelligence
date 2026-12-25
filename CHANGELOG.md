@@ -4,6 +4,17 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-25 — Build fix: form action must return void
+
+### Fixed
+- **Coolify deploy failed at `npm run build` (commit 3605aec, PR #16).**
+  Passing `sendEmailAction` directly to `<form action>` fixed RSC
+  serialization but broke type checking: it returns a result object for
+  client callers, while React form actions must return `void | Promise<void>`
+  (TS2322 in unified-queue.tsx). Added `sendEmailFormAction(): Promise<void>`
+  server-action wrapper and used it in the queue; feedback still via flash +
+  revalidation. Tests 78/78.
+
 ## 2026-12-25 — Followups load error, third fix (approved-row form action)
 
 ### Fixed

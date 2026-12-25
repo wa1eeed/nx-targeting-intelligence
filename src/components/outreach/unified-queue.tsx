@@ -8,7 +8,7 @@ import { getUnifiedQueue, type UnifiedQueueItem } from "@/lib/services/unified-q
 import { UNIFIED_KIND_LABEL } from "@/lib/services/scheduling";
 import { releaseHeldStepAction, cancelStepAction, deferStepAction } from "@/lib/actions/queue";
 import { startJourneyStepAction } from "@/lib/actions/opportunities";
-import { sendEmailAction } from "@/lib/actions/emails";
+import { sendEmailFormAction } from "@/lib/actions/emails";
 
 const fmt = (d: Date) =>
   Number.isFinite(new Date(d).getTime())
@@ -69,12 +69,12 @@ function RowActions({ it }: { it: UnifiedQueueItem }) {
   }
   // approved / retry: manual send now (bypasses spacing + retry backoff,
   // never window/caps/cooldown/suppression).
-  // Pass the server action DIRECTLY: an inline async wrapper in this server
+  // Pass a void server action DIRECTLY: an inline async wrapper in this server
   // component is not a server action, and RSC serialization of that function
   // threw at render — taking /followups to its route error boundary whenever
   // an approved/retry row existed (27 approved, 2026-12-25, after PR #15).
   return (
-    <form action={sendEmailAction}>
+    <form action={sendEmailFormAction}>
       <input type="hidden" name="id" value={it.emailId ?? ""} />
       <Button type="submit" size="sm" variant="outline" className="min-h-11">
         <Send className="size-4" />{it.kind === "retry" ? "أعد الآن" : "أرسل الآن"}

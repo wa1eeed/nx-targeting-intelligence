@@ -75,5 +75,7 @@ test("queue order: 27 approved stay visible after held closings", () => {
 test("approved/retry row: server action passed directly, no inline wrapper", () => {
   const ui = readFileSync("src/components/outreach/unified-queue.tsx", "utf8");
   assert.doesNotMatch(ui, /<form action=\{async/);
-  assert.match(ui, /<form action=\{sendEmailAction\}>/);
+  assert.match(ui, /<form action=\{sendEmailFormAction\}>/);
+  const actions = readFileSync("src/lib/actions/emails.ts", "utf8");
+  assert.match(actions, /export async function sendEmailFormAction\(formData: FormData\): Promise<void>/);
 });
