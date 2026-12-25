@@ -4,21 +4,28 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
-## 2026-12-24 — Card clickability fix (owner mobile tap)
+## 2026-12-25 — Followups/scheduling load error, second fix (owner screenshot)
 
 ### Fixed
-- **Opportunity cards were inert**: tapping a card in «فرص البيع» list or
-  Pipeline board did nothing; only small inner links opened
-  `/opportunities/[id]`. Both now use a stretched primary link over the
-  whole card with a visible «فتح الفرصة» hint, press state and 44px
-  target; company link, delete and board move-select stay clickable above
-  the overlay (relative z-10), no nested anchors.
-- **Same audit**: company cards already stretched — added «فتح الشركة»
-  hint + labelled link; campaign cards already whole-card links — added
-  «فتح الحملة» hint, press state and aria-label; message queue cards now
-  open their opportunity via stretched link with actions/preview/editor/
-  media/details raised above it.
-- Tests: `tests/card-clickability.test.ts` (5 new).
+- **«تعذّر تحميل المتابعات والجدولة» recurred after PR #13** with new data
+  (27 approved contractors scheduled Sunday, 99+ badge). Remaining causes:
+  `getJourneyDue` surfaced due steps from paused campaigns (44 steps from
+  the paused insurance campaign alone, with send-now buttons) — due steps
+  now only come from Active, unpaused, followup-enabled campaigns and
+  reappear on resume; pending scheduled actions of a stopped campaign stay
+  visible with the paused reason but lose the send-now button.
+  `countRetargetAttention` loaded full email bodies for 300 opportunities
+  on every /followups load for a tab badge — slim field selects in badge
+  and retarget section. The page awaited counts, live panel and tab
+  section sequentially — now concurrent. Every source inside the unified
+  queue and live status degrades independently instead of killing its
+  section. Invalid dates are ignored in `plannedSendAt` and guarded in
+  date formatting so they can never crash render.
+- Approved messages unchanged: still listed in the unified queue (take
+  100) with planned Sunday opening; held closings still first, held.
+  Insurance campaign untouched — its pending actions remain pending/paused,
+  nothing sent.
+- Tests: `tests/followups-load.test.ts` (6 new).
 
 ## 2026-12-24 — Post-deploy fix: followups page, mobile, companies vs opportunities clarity
 

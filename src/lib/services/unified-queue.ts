@@ -30,6 +30,7 @@ export type UnifiedQueueItem = {
   plannedAt: Date;
   deferReason: string | null;
   actionLabel: string; // auto_send / queue / approved / retry, in Arabic
+  paused: boolean; // campaign paused/stopped: visible with reason, no send-now
 };
 
 export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueueItem[]> {
@@ -44,26 +45,26 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
       prisma.journeyAction.findMany({
         where: { status: { in: ["pending", "held"] }, ...(campaignId ? { campaignId } : {}) },
         orderBy: { dueAt: "asc" }, take: 200,
-      }),
+      }).catch(() => []),
       prisma.emailMessage.findMany({
         where: { direction: "Outbound", status: "Approved", contentGenerated: true, ...scopeWhere },
         orderBy: { approvedAt: "asc" }, take: 100,
         include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true } } },
-      }),
+      }).catch(() => []),
       prisma.emailMessage.findMany({
         where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", ...scopeWhere },
         orderBy: { holdUntil: "asc" }, take: 100,
         include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true } } },
-      }),
+      }).catch(() => []),
       getJourneyDue().catch(() => []),
-      countSentToday(),
-      campaignId ? countSentToday(campaignId) : Promise.resolve(undefined),
-      countSentSince(new Date(now.getTime() - 3600000)),
-      campaignId ? countSentSince(new Date(now.getTime() - 3600000), campaignId) : Promise.resolve(undefined),
+      countSentToday().catch(() => 0),
+      campaignId ? countSentToday(campaignId).catch(() => undefined) : Promise.resolve(undefined),
+      countSentSince(new Date(now.getTime() - 3600000)).catch(() => 0),
+      campaignId ? countSentSince(new Date(now.getTime() - 3600000), campaignId).catch(() => undefined) : Promise.resolve(undefined),
       prisma.emailMessage.findFirst({
         where: { direction: "Outbound", sentAt: { not: null }, status: { in: ["Sent", "Delivered", "Opened", "Clicked"] } },
         orderBy: { sentAt: "desc" }, select: { sentAt: true },
-      }),
+      }).catch(() => null),
     ]);
 
   const cap = capReadyAt({
@@ -83,7 +84,7 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
           company: { select: { nameAr: true, nameEn: true } },
           campaign: { select: { name: true, journey: true, status: true, sendingPaused: true } },
         },
-      })
+      }).catch(() => [])
     : [];
   const oppById = new Map(opps.map((o: any) => [o.id, o]));
 
@@ -110,6 +111,7 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
           ? holdReasonAr("campaign_paused")
           : planned.deferReason ? holdReasonAr(planned.deferReason) : null,
       actionLabel: step?.action === "auto_send" ? "إرسال آلي" : "مسودة للمراجعة",
+      paused: !!paused,
     });
   }
 
@@ -128,6 +130,7 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
       dueAt: null, plannedAt: planned.at,
       deferReason: planned.deferReason ? holdReasonAr(planned.deferReason) : `مستحقة: ${d.reason} منذ ${d.daysSince} يوم`,
       actionLabel: d.step.action === "auto_send" ? "إرسال آلي" : "مسودة للمراجعة",
+      paused: false, // getJourneyDue only returns Active, unpaused campaigns
     });
   }
 
@@ -146,6 +149,7 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
         ? "معتمدة وتنتظر إرسالك اليدوي"
         : planned.deferReason ? holdReasonAr(planned.deferReason) : null,
       actionLabel: autoEligible ? "تطلع تلقائياً" : "بانتظار إرسالك",
+      paused: false,
     });
   }
 
@@ -159,6 +163,7 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
       dueAt: m.holdUntil, plannedAt: planned.at,
       deferReason: holdReasonAr("temporary_failure"),
       actionLabel: "إعادة محاولة آلية",
+      paused: false,
     });
   }
 
@@ -168,9 +173,9 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
 /** Cheap exact count for tab badges (same sources as the queue, no due scan). */
 export async function countUnifiedQueue(): Promise<number> {
   const [actions, approved, retries] = await Promise.all([
-    prisma.journeyAction.count({ where: { status: { in: ["pending", "held"] } } }),
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Approved", contentGenerated: true } }),
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure" } }),
+    prisma.journeyAction.count({ where: { status: { in: ["pending", "held"] } } }).catch(() => 0),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Approved", contentGenerated: true } }).catch(() => 0),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure" } }).catch(() => 0),
   ]);
   return actions + approved + retries;
 }

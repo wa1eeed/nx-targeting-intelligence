@@ -296,10 +296,17 @@ export function plannedSendAt(input: {
 }): PlannedSend {
   const now = input.now ?? new Date();
   const constraints: Array<{ at: number; reason: string }> = [{ at: now.getTime(), reason: "" }];
-  if (input.dueAt) constraints.push({ at: new Date(input.dueAt).getTime(), reason: "held_until" });
-  if (input.cooldownUntil) constraints.push({ at: new Date(input.cooldownUntil).getTime(), reason: "cooldown" });
-  if (input.capReadyAt) constraints.push({ at: new Date(input.capReadyAt).getTime(), reason: "cap" });
-  if (input.spacingReadyAt) constraints.push({ at: new Date(input.spacingReadyAt).getTime(), reason: "spacing" });
+  // Invalid dates are ignored, never propagated: a NaN plannedAt crashes
+  // Intl formatting at render and takes the whole section/page down.
+  const push = (v: Date | string | null | undefined, reason: string) => {
+    if (!v) return;
+    const t = new Date(v).getTime();
+    if (Number.isFinite(t)) constraints.push({ at: t, reason });
+  };
+  push(input.dueAt, "held_until");
+  push(input.cooldownUntil, "cooldown");
+  push(input.capReadyAt, "cap");
+  push(input.spacingReadyAt, "spacing");
   const binding = constraints.reduce((a, b) => (b.at > a.at ? b : a));
   const raw = new Date(Math.max(binding.at, now.getTime()));
   const at = nextScheduleOpen(input.eff, raw);

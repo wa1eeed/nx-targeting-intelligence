@@ -26,9 +26,16 @@ const GROUPS: { key: GroupKey; label: string; desc: string; icon: any; dot: stri
 export async function countRetargetAttention(): Promise<number> {
   const [journeyDue, opps] = await Promise.all([
     getJourneyDue(),
+    // Slim select only: this badge count runs on EVERY /followups load.
+    // Full email bodies for 300 opportunities (the old include) made the
+    // queue tab time out in production (2026-12-25) even though the count
+    // only reads direction/status/sentAt.
     prisma.opportunity.findMany({
       where: { status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] } },
-      include: { emails: { orderBy: { createdAt: "desc" } } },
+      select: {
+        status: true, followupAt: true,
+        emails: { orderBy: { createdAt: "desc" }, select: { direction: true, status: true, sentAt: true, createdAt: true } },
+      },
       orderBy: { updatedAt: "desc" },
       take: 300,
     }),
@@ -46,7 +53,12 @@ export async function RetargetSection() {
     getJourneyDue(),
     prisma.opportunity.findMany({
       where: { status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] } },
-      include: { company: true, campaign: true, emails: { orderBy: { createdAt: "desc" } } },
+      select: {
+        id: true, need: true, status: true, priority: true, followupAt: true,
+        company: { select: { nameAr: true, nameEn: true } },
+        campaign: { select: { name: true, journey: true } },
+        emails: { orderBy: { createdAt: "desc" }, select: { direction: true, status: true, sentAt: true, createdAt: true } },
+      },
       orderBy: { updatedAt: "desc" },
       take: 300,
     }),

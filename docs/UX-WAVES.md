@@ -352,9 +352,13 @@ remains the acceptance check — nothing here claims it.
 - Companies vs opportunities: wording/hierarchy clarity only, no schema merge.
   Company = entity; opportunity (فرصة بيع) = one pursuit in a campaign/product.
 
-## Card clickability fix (2026-12-24, owner mobile tap)
-- Opportunity list + board cards: stretched-link whole-card navigation to
-  detail, «فتح الفرصة» affordance, press state; inner company/delete/move
-  controls raised (z-10), no nested anchors. Company/campaign cards
-  audited (already navigable) and given visible open hints; message cards
-  open their opportunity the same way with actions raised.
+## Post-deploy fix 2 (2026-12-25, owner screenshot after PR #13)
+- /followups errored again («تعذّر تحميل المتابعات والجدولة») with 27 approved
+  contractors + 99+ badge. Causes beyond the PR #13 N+1: due steps from the
+  PAUSED insurance campaign (44) computed/shown on every load, retarget
+  badge count loading full email bodies for 300 opportunities, sequential
+  section awaits, all-or-nothing query sets in queue/live-status, and
+  unguarded invalid dates. All fixed; sections now load concurrently and
+  each data source degrades alone. Stopped-campaign pending actions stay
+  visible with paused reason, no send-now; approved/held items unchanged.
+- Tests: `tests/followups-load.test.ts` (6 new).
