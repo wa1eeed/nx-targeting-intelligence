@@ -210,6 +210,16 @@ export async function sendEmailAction(formData: FormData) {
   return res;
 }
 
+/** Form-action wrapper: React form actions must return void/Promise<void>.
+ *  sendEmailAction returns a result object for client callers, so passing it
+ *  directly to <form action> fails `next build` type checking (TS2322,
+ *  Coolify deploy 2026-12-25). This server action discards the result;
+ *  feedback still arrives via flash + revalidation inside sendEmailAction. */
+export async function sendEmailFormAction(formData: FormData): Promise<void> {
+  await sendEmailAction(formData);
+  revalidatePath("/followups");
+}
+
 function parseJsonArray(fd: FormData, key: string) {
   const raw = fd.get(key);
   if (!raw) return undefined;
