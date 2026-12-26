@@ -43,6 +43,9 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
         <span className="mt-1 block text-xs text-muted-foreground">
           المنطقة الزمنية ثابتة: Asia/Riyadh (توقيت الرياض). كل قيمة هنا مفروضة فعلياً في المحرك، والحملة ترثها أو تخصصها من نموذج تعديل الحملة.
         </span>
+        <span className="mt-2 block text-xs leading-relaxed text-muted-foreground">
+          <b className="text-foreground">أساس الاعتماد هو وضع الحملة، لا إعدادات هذه الصفحة:</b> «اعتمادك قبل الإرسال» يعني كل مسودة تنتظر اعتمادك أنت، و«إرسال آلي مقيّد» يعني خطوات المتابعة الآلية والختامية ترسل وحدها عند استحقاقها ويقدر Claude يعتمد عبر MCP، و«بحث فقط» لا مسودات ولا إرسال. مفاتيح هذه الصفحة تضبط متى تطلع الرسالة المؤهلة وحدودها، ولا تغيّر من يعتمدها.
+        </span>
       </div>
 
       <Card>
@@ -50,7 +53,7 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
         <CardContent className="space-y-4">
           <div className="grid gap-3 md:grid-cols-2">
             <Toggle name="masterAutoSend" label="المفتاح الرئيسي للإرسال الآلي" defaultChecked={cfg.masterAutoSend}
-              hint="شغال = خطوات المسار الآلية والمعتمدة تطلع تلقائياً داخل النافذة والحدود. موقف = ما يطلع شي تلقائي، والإرسال اليدوي من الطابور شغال. الافتراضي: شغال." />
+              hint="شغال = ما صار مؤهلاً للإرسال حسب وضع حملته يطلع تلقائياً داخل النافذة والحدود: المعتمدة منك، وخطوات المسار الآلية في حملات الإرسال الآلي المقيّد فقط. موقف = ما يطلع شي تلقائي، والإرسال اليدوي من الطابور شغال. لا يحوّل حملة اعتماد يدوي إلى آلية. الافتراضي: شغال." />
             <Toggle name="autoSendApproved" label="إرسال الرسائل المعتمدة تلقائياً" defaultChecked={cfg.autoSendApproved}
               hint="المعتمدة تطلع بالتباعد والحدود بدون ضغطة إرسال ثانية. تبدأ من لحظة حفظك هنا — المعتمدة قبلها ما تطلع تلقائياً أبداً. الافتراضي: شغال." />
           </div>
@@ -153,7 +156,7 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
           </div>
           <div className="grid gap-3 md:grid-cols-2">
             <Toggle name="bulkApprovedOnly" label="الدفعة للمعتمدة فقط" defaultChecked={cfg.bulkApprovedOnly}
-              hint="شغال = الجماعي ما يعتمد مسودات عنك؛ المعتمدة بس تدخل الدفعة. موقف = يعتمد ويرسل المسودات المولّدة. الافتراضي: شغال." />
+              hint="شغال = الجماعي ما يعتمد مسودات عنك؛ المعتمدة بس تدخل الدفعة. موقف = ضغطتك على إرسال الدفعة بعد المعاينة هي فعل الاعتماد نفسه للمسودات المولّدة الداخلة فيها، أياً كان وضع الحملة، ولا يعتمد شيئاً وحده دون ضغطتك. الافتراضي: شغال." />
             <Toggle name="bulkOnePerCompany" label="رسالة وحدة لكل شركة بالدفعة" defaultChecked={cfg.bulkOnePerCompany}
               hint="يمنع رسالتين لنفس الشركة بنفس الدفعة. الافتراضي: شغال." />
           </div>
