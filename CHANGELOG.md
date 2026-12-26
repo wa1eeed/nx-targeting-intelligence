@@ -4,6 +4,22 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-26 — Comprehensive UX audit round (web/mobile, counters, settings, knowledge)
+
+### Added
+- Weekly result card on command center (interested replies, meetings, won
+  first; sent/opened/clicked second, last 7 days, each number linked).
+- Approved activity-image library in Settings (images actually used in
+  messages, with use counts; new activity image shown to owner first).
+- CI workflow: tests + typecheck + full build on every PR.
+
+### Changed
+- Daily nav reduced to six doors + settings; TikTok and landing pages move
+  behind More.
+- Messages nav badge counts decision-ready drafts only; scheduled-later
+  closings no longer inflate it.
+- Nothing sent; insurance untouched.
+
 ## 2026-12-26 — Platform critique + owner message approach in guide
 
 ### Changed

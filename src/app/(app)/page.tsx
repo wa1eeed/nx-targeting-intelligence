@@ -30,6 +30,7 @@ import {
   getFunnel,
   getActivitySeries,
   getRevenue,
+  getWeeklyResult,
 } from "@/lib/services/stats";
 import { getLatestBriefing, getRoundsSummary } from "@/lib/services/briefings";
 import { RoundsBreakdown } from "@/components/rounds-breakdown";
@@ -41,7 +42,7 @@ import { AlertTriangle, Filter, ArrowLeft, Coins, Trophy, Repeat, CalendarCheck 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const [stats, briefing, priority, ops, campaigns, funnel, series, revenue, rounds] = await Promise.all([
+  const [stats, briefing, priority, ops, campaigns, funnel, series, revenue, rounds, weekly] = await Promise.all([
     getDashboardStats(),
     getLatestBriefing(),
     getPriorityOpportunities(6),
@@ -51,6 +52,7 @@ export default async function DashboardPage() {
     getActivitySeries(14),
     getRevenue(),
     getRoundsSummary(),
+    getWeeklyResult(),
   ]);
   const sar = (halalas: number) => `${Math.round(halalas / 100).toLocaleString("en")} ر.س`;
 
@@ -70,7 +72,7 @@ export default async function DashboardPage() {
 
   const attention = [
     { icon: Inbox, count: stats.repliesReceived, label: "ردّ وارد (كل الوقت) — المعالجة من الوارد", href: "/inbox", chip: "bg-emerald-500/15 text-emerald-500" },
-    { icon: FileText, count: stats.drafts, label: "مسودّة بانتظار الاعتماد والإرسال", href: "/messages", chip: "grad-bg text-white" },
+    { icon: FileText, count: stats.drafts, label: "مسودّة ومعتمدة في الطابور (شاملة مجدولة لاحقاً)", href: "/messages?campaignId=__all__", chip: "grad-bg text-white" },
     { icon: CalendarClock, count: stats.followupsDue, label: "متابعة مستحقّة", href: "/opportunities?followupDue=1", chip: "bg-amber-500/15 text-amber-500" },
     { icon: ListChecks, count: stats.pendingTasks, label: "مهمة معلّقة لـ Claude", href: "/tasks?lane=pending", chip: "bg-muted text-muted-foreground" },
   ].filter((a) => a.count > 0);
@@ -102,15 +104,40 @@ export default async function DashboardPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/followups" className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 h-10 text-sm font-semibold backdrop-blur-sm ring-1 ring-white/20 hover:bg-white/25 transition-colors press">
+            <Link href="/followups" className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 h-11 text-sm font-semibold backdrop-blur-sm ring-1 ring-white/20 hover:bg-white/25 transition-colors press">
               <CalendarClock className="size-4" />المتابعات
             </Link>
-            <Link href="/opportunities" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 h-10 text-sm font-semibold text-primary shadow-sm hover:bg-white/90 transition-colors press">
+            <Link href="/opportunities" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 h-11 text-sm font-semibold text-primary shadow-sm hover:bg-white/90 transition-colors press">
               <Target className="size-4" />الفرص
             </Link>
           </div>
         </div>
       </div>
+
+      <Card className="mb-6" aria-label="نتيجة آخر 7 أيام">
+        <CardContent className="pt-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-bold">نتيجة آخر 7 أيام</span>
+            <span className="text-xs text-muted-foreground">النتائج أولاً، والنشاط ثانياً</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {[
+              { label: "ردود مهتمة", value: weekly.interestedReplies, href: "/inbox", strong: true },
+              { label: "اجتماعات جديدة", value: weekly.meetings, href: "/opportunities?stage=meeting", strong: true },
+              { label: "صفقات مكسوبة", value: weekly.won, href: "/insights?tab=revenue", strong: true },
+              { label: "كل الردود", value: weekly.replies, href: "/inbox", strong: false },
+              { label: "أُرسلت", value: weekly.sent, href: "/messages?lane=sent", strong: false },
+              { label: "فُتحت", value: weekly.opened, href: "/messages?lane=sent", strong: false },
+              { label: "نُقرت", value: weekly.clicked, href: "/messages?lane=sent", strong: false },
+            ].map((m) => (
+              <Link key={m.label} href={m.href} className="rounded-xl border border-border p-3 transition-colors hover:border-primary/40 hover:bg-accent/40">
+                <div className={m.strong ? "text-2xl font-extrabold tabular-nums text-primary" : "text-xl font-bold tabular-nums"}>{m.value}</div>
+                <div className="mt-0.5 text-xs text-muted-foreground">{m.label}</div>
+              </Link>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       <Card className="mb-6">
         <CardContent className="pt-5">
@@ -188,8 +215,8 @@ export default async function DashboardPage() {
         <StatCard href="/opportunities?stage=qualifiedActive" label="الفرص المؤهلة النشطة" hint="مؤهلة حتى عرض سعر" value={stats.qualifiedOpportunities} icon={<Target className="size-4" />} tone="primary" />
         <StatCard href="/targeting?discovered=today" label="اكتشافات اليوم" hint="مكتشفة اليوم" value={stats.discoveredToday} icon={<Activity className="size-4" />} />
         <StatCard href="/campaigns?status=Active" label="الحملات النشطة" hint="بحالة نشطة" value={stats.activeCampaigns} icon={<Megaphone className="size-4" />} />
-        <StatCard href="/messages" label="مسودات ومعتمدة" hint="مجموع مسارات الطابور" value={stats.drafts} icon={<FileText className="size-4" />} />
-        <StatCard href="/messages?lane=sent" label="رسائل مُرسلة" hint="كل الوقت، شاملة في الطابور" value={stats.sentTotal} icon={<Mail className="size-4" />} />
+        <StatCard href="/messages?campaignId=__all__" label="مسودات ومعتمدة" hint="كل المسارات شاملة مجدولة لاحقاً" value={stats.drafts} icon={<FileText className="size-4" />} />
+        <StatCard href="/messages?campaignId=__all__&lane=sent" label="رسائل مُرسلة" hint="كل الوقت، شاملة في الطابور" value={stats.sentTotal} icon={<Mail className="size-4" />} />
         <StatCard href="/inbox" label="ردود واردة" hint="كل الوقت" value={stats.repliesReceived} icon={<Inbox className="size-4" />} tone="success" />
         <StatCard href="/tasks?lane=pending" label="مهام معلقة" hint="بانتظار Claude" value={stats.pendingTasks} icon={<ListChecks className="size-4" />} tone="warning" />
         <StatCard href="/opportunities?followupDue=1" label="متابعات مستحقة" hint="موعدها اليوم أو فات" value={stats.followupsDue} icon={<CalendarClock className="size-4" />} tone="warning" />

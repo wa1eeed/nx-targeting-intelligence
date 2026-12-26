@@ -178,6 +178,6 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
     });
   }
 
-  const total = leadCount + replyCount + draftCount + followupCount + (health.bounceLevel !== "ok" || health.complaintLevel !== "ok" ? 1 : 0) + (autoStop ? 1 : 0);
+  const total = leadCount + replyCount + draftCount + followupCount + scheduledSoon + (health.bounceLevel !== "ok" || health.complaintLevel !== "ok" ? 1 : 0) + (autoStop ? 1 : 0);
   return { groups, total };
 }

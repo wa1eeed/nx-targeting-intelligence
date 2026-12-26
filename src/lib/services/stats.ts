@@ -14,7 +14,7 @@ function startOfToday() {
  *  follow-ups that are due now. */
 export async function getNavBadges() {
   const [drafts, dueFollowups, inbound] = await Promise.all([
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] } } }), // same pending number as queue tab/dashboard
+    prisma.emailMessage.count({ where: { direction: "Outbound", OR: [{ status: "Approved" }, { status: "Draft", contentGenerated: true, sendHoldReason: null, OR: [{ holdUntil: null }, { holdUntil: { lte: new Date() } }] }] } }), // badge = decision-ready only; scheduled-later closings never inflate it
     prisma.opportunity.count({
       where: { status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] }, followupAt: { not: null, lte: new Date() } },
     }),
@@ -183,12 +183,14 @@ export async function getFunnel() {
 /** Timeline/schedule: due + upcoming follow-ups, and recently sent messages. */
 export async function getSchedule() {
   const now = new Date();
-  const [followups, recentSent] = await Promise.all([
+  const [dueList, upcomingList, recentSent] = await Promise.all([
     prisma.opportunity.findMany({
-      where: { followupAt: { not: null }, status: { notIn: ["Won", "Lost"] } },
-      orderBy: { followupAt: "asc" },
-      take: 50,
-      include: { company: true },
+      where: { followupAt: { lte: now }, status: { in: [...ACTIVE_STATUSES] as any } },
+      orderBy: { followupAt: "asc" }, take: 50, include: { company: true },
+    }),
+    prisma.opportunity.findMany({
+      where: { followupAt: { gt: now }, status: { in: [...ACTIVE_STATUSES] as any } },
+      orderBy: { followupAt: "asc" }, take: 50, include: { company: true },
     }),
     prisma.emailMessage.findMany({
       where: { direction: "Outbound", sentAt: { not: null } },
@@ -197,8 +199,8 @@ export async function getSchedule() {
       include: { company: true },
     }),
   ]);
-  const due = followups.filter((o) => o.followupAt && new Date(o.followupAt) <= now);
-  const upcoming = followups.filter((o) => o.followupAt && new Date(o.followupAt) > now);
+  const due = dueList;
+  const upcoming = upcomingList;
   // True totals — the lists above are capped (50 follow-ups / 30 sent), the
   // KPI numbers must not be capped lengths.
   const [dueTotal, upcomingTotal, sentTotal] = await Promise.all([
@@ -482,4 +484,20 @@ export async function getTaskQueueHealth() {
     oldestPendingAgeHours: health.oldestPendingAgeHours,
     stuck,
   };
+}
+
+/** Weekly result card: outcomes first (interested replies, meetings, won),
+ *  activity second (sent/opened/clicked) — last 7 days. */
+export async function getWeeklyResult(now = new Date()) {
+  const from = new Date(now.getTime() - 7 * 86400000);
+  const [interestedReplies, replies, meetings, won, sent, opened, clicked] = await Promise.all([
+    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: from }, raw: { path: ["_classification"], equals: "interested" } } }),
+    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: from } } }),
+    prisma.activity.count({ where: { type: "status_change", createdAt: { gte: from }, summary: { contains: "← Meeting" } } }),
+    prisma.opportunity.count({ where: { status: "Won", dealClosedAt: { gte: from } } }),
+    prisma.emailMessage.count({ where: { direction: "Outbound", sentAt: { gte: from } } }),
+    prisma.emailMessage.count({ where: { direction: "Outbound", openedAt: { gte: from } } }),
+    prisma.emailMessage.count({ where: { direction: "Outbound", clickedAt: { gte: from } } }),
+  ]);
+  return { from, interestedReplies, replies, meetings, won, sent, opened, clicked };
 }

@@ -44,7 +44,7 @@ export function QueueFilters({
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="ابحث بالموضوع أو البريد أو الشركة…"
-          className="h-11 w-full rounded-xl border border-border/80 bg-background/60 pr-9 pl-8 text-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/25"
+          className="h-11 w-full rounded-xl border border-border/80 bg-background/60 pr-9 pl-8 text-base sm:text-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/25"
         />
         {text ? (
           <button type="button" onClick={() => { setText(""); build({ q: null }); }} className="absolute left-0.5 bottom-0.5 inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground" aria-label="مسح البحث">
@@ -62,7 +62,7 @@ export function QueueFilters({
           id="queue-campaign"
           value={campaignId ?? "__all__"}
           onChange={(e) => build({ campaignId: e.target.value })}
-          className="h-11 w-full appearance-none rounded-xl border border-border/80 bg-background/60 pr-9 pl-8 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/25 sm:max-w-[260px]"
+          className="h-11 w-full appearance-none rounded-xl border border-border/80 bg-background/60 pr-9 pl-8 text-base sm:text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/25 sm:max-w-[260px]"
         >
           <option value="__all__">كل الحملات</option>
           <option value="__none__">بدون حملة</option>

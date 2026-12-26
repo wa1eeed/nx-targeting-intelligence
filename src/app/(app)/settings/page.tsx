@@ -33,7 +33,8 @@ import { getSchedulingConfig } from "@/lib/services/settings";
 import { CalendarClock } from "lucide-react";
 import { ResendDomains } from "./resend-domains";
 import { TemplatesEditor, LessonsEditor } from "./templates-editor";
-import { LayoutTemplate } from "lucide-react";
+import { LayoutTemplate, Images } from "lucide-react";
+import { collectActivityImages } from "@/lib/activity-images";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,7 @@ const SECTIONS = [
   { id: "landing", label: "دليل الهبوط", icon: <Globe /> },
   { id: "sending", label: "الإرسال والردود", icon: <Mail /> },
   { id: "connect", label: "ربط Claude", icon: <Plug /> },
-  { id: "storage", label: "التخزين", icon: <HardDrive /> },
+  { id: "storage", label: "التخزين وصور الأنشطة", icon: <HardDrive /> },
   { id: "tools", label: "الاختبار والأمان", icon: <Stethoscope /> },
   { id: "templates", label: "القوالب والدروس", icon: <LayoutTemplate /> },
   { id: "danger", label: "منطقة الخطر", icon: <Trash2 /> },
@@ -93,6 +94,7 @@ function Section({
 export default async function SettingsPage() {
   const [settings, campaignCount, signature, tiktok, guide, landingGuide, scheduling, mcpPerms, mcpActivity] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature(), getTiktokStatus(), getMessageGuide(), getLandingGuide(), getSchedulingConfig(), getMcpPermissions(), getMcpLastActivity()]);
   const providerReady = getEmailProvider().configured;
+  const activityImages = collectActivityImages(await prisma.emailMessage.findMany({ where: { direction: "Outbound" }, select: { media: true }, orderBy: { createdAt: "desc" }, take: 500 }));
   const r2Ready = r2Configured();
   const r2Missing = r2MissingKeys();
   const base = env.appUrl.replace(/\/$/, "");
@@ -434,6 +436,21 @@ export default async function SettingsPage() {
                     ينقصه: <span dir="ltr" className="font-mono">{r2Missing.join("، ")}</span>
                   </p>
                 )}
+                <div className="border-t border-border pt-3">
+                  <div className="mb-2 flex items-center gap-2 text-sm font-bold"><Images className="size-4 text-primary" />مكتبة صور الأنشطة المعتمدة ({activityImages.length})</div>
+                  <p className="mb-3 text-xs leading-relaxed text-muted-foreground">الصور المستعملة فعلاً في الرسائل، يختار منها الوكيل صورة تناسب نشاط كل شركة. نشاط جديد بلا صورة: تولد صورة بهوية الحملة وتعرض عليك قبل أول استعمال، ولا تفرض صورة نشاط آخر.</p>
+                  {activityImages.length ? (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      {activityImages.map((img) => (
+                        <figure key={img.url} className="min-w-0 overflow-hidden rounded-xl border border-border">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={img.url} alt={img.caption} loading="lazy" className="aspect-[16/10] w-full object-cover" />
+                          <figcaption className="truncate px-2 py-1.5 text-[11px] text-muted-foreground" title={img.caption}>{img.caption} · استعملت {img.uses}</figcaption>
+                        </figure>
+                      ))}
+                    </div>
+                  ) : <p className="text-xs text-muted-foreground">لا صور أنشطة بعد في الرسائل.</p>}
+                </div>
                 <p className="text-xs text-muted-foreground leading-relaxed border-t border-border pt-2.5">
                   اضبط في البيئة: <code className="font-mono">R2_ACCOUNT_ID</code>، <code className="font-mono">R2_ACCESS_KEY_ID</code>، <code className="font-mono">R2_SECRET_ACCESS_KEY</code>، <code className="font-mono">R2_BUCKET</code>، <code className="font-mono">R2_PUBLIC_URL</code> (كلها سرّية، لا تُدار من هنا).
                 </p>

@@ -1,0 +1,51 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { collectActivityImages } from "../src/lib/activity-images";
+import { weeklyWindow, ratePct } from "../src/lib/weekly-result";
+const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+
+test("weekly result card: outcomes first on dashboard", () => {
+  const page = read("src/app/(app)/page.tsx");
+  assert.match(page, /نتيجة آخر 7 أيام/);
+  assert.match(page, /ردود مهتمة/);
+  assert.ok(page.indexOf("نتيجة آخر 7 أيام") < page.indexOf("ما يحتاج انتباهك اليوم"));
+  const stats = read("src/lib/services/stats.ts");
+  assert.match(stats, /getWeeklyResult/);
+  assert.match(stats, /_classification.*interested/);
+  assert.equal(ratePct(1, 4), 25);
+  assert.equal(weeklyWindow(new Date("2026-12-26T00:00:00Z")).from.toISOString(), "2026-12-19T00:00:00.000Z");
+});
+
+test("activity image library dedupes and counts uses", () => {
+  const imgs = collectActivityImages([
+    { media: [{ type: "image", url: "https://x/a.webp", caption: "إنشاءات" }] },
+    { media: [{ type: "image", url: "https://x/a.webp", caption: "إنشاءات" }, { type: "video", url: "https://x/v.mp4" }] },
+    { media: "bad" },
+  ]);
+  assert.deepEqual(imgs, [{ url: "https://x/a.webp", caption: "إنشاءات", uses: 2 }]);
+  assert.match(read("src/app/(app)/settings/page.tsx"), /مكتبة صور الأنشطة المعتمدة/);
+});
+
+test("daily nav is six doors; occasional surfaces behind more", () => {
+  const nav = read("src/components/nav-items.ts");
+  assert.equal((nav.match(/primary: true/g) ?? []).length, 7); // 6 daily + settings
+  assert.match(nav, /"\/social".*primary: false/);
+  assert.match(nav, /"\/landing-pages".*primary: false/);
+});
+
+test("CI builds and tests before merge", () => {
+  const ci = read(".github/workflows/ci.yml");
+  assert.match(ci, /tsx --test/);
+  assert.match(ci, /typecheck/);
+  assert.match(ci, /next build/);
+});
+
+test("counter scope fixes: global links, held excluded, bell total, schedule split", () => {
+  assert.match(read("src/app/(app)/page.tsx"), /campaignId=__all__/);
+  const uq = read("src/lib/services/unified-queue.ts");
+  assert.equal((uq.match(/sendHoldReason: null/g) ?? []).length, 2);
+  assert.match(read("src/lib/services/notifications.ts"), /followupCount \+ scheduledSoon/);
+  assert.match(read("src/lib/services/stats.ts"), /dueList, upcomingList/);
+  assert.match(read("src/lib/services/stats.ts"), /decision-ready only/);
+});

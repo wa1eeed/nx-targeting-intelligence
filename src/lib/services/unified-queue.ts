@@ -47,7 +47,7 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
         orderBy: { dueAt: "asc" }, take: 200,
       }).catch(() => []),
       prisma.emailMessage.findMany({
-        where: { direction: "Outbound", status: "Approved", contentGenerated: true, ...scopeWhere },
+        where: { direction: "Outbound", status: "Approved", contentGenerated: true, sendHoldReason: null, OR: [{ holdUntil: null }, { holdUntil: { lte: now } }], ...scopeWhere },
         orderBy: { approvedAt: "asc" }, take: 100,
         include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true } } },
       }).catch(() => []),
@@ -174,7 +174,7 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
 export async function countUnifiedQueue(): Promise<number> {
   const [actions, approved, retries] = await Promise.all([
     prisma.journeyAction.count({ where: { status: { in: ["pending", "held"] } } }).catch(() => 0),
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Approved", contentGenerated: true } }).catch(() => 0),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Approved", contentGenerated: true, sendHoldReason: null, OR: [{ holdUntil: null }, { holdUntil: { lte: new Date() } }] } }).catch(() => 0),
     prisma.emailMessage.count({ where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure" } }).catch(() => 0),
   ]);
   return actions + approved + retries;
