@@ -71,7 +71,7 @@ test("bulk approve action approves via approveEmail and never sends", () => {
   const ui = read("src/app/(app)/messages/bulk-approve.tsx");
   assert.match(ui, /اعتماد كل الجاهزة/);
   assert.match(ui, /اعتماد فقط، لا إرسال فوري/);
-  assert.match(ui, /المحجوبة لموعدها/);
+  assert.match(ui, /المجدولة لاحقاً|محجوبة/);
   const page = read("src/app/(app)/messages/page.tsx");
   assert.match(page, /lane === "awaiting" && campaignId && bulkApproveCount/);
 });
@@ -102,7 +102,7 @@ test("journey next step: awaiting draft, scheduled step, held closing, reply", (
   });
   assert.equal(held.kind, "held");
   assert.equal(held.dueAt, "2027-01-05T07:00:00.000Z");
-  assert.match(held.conditionLabel, /لا تُعتمد وهي محجوبة/);
+  assert.match(held.conditionLabel, /تحتاج اعتمادك، لا ترسل آلياً/);
 
   const replied = opportunityJourneyNextStep({
     status: "Contacted", now,

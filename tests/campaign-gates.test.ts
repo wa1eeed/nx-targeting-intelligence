@@ -173,7 +173,11 @@ import { classifyQueueLane, summarizeBulkPreview } from "../src/lib/services/cam
 
 test("wave1: lane precedence — held approved is held, never ready", () => {
   const now = new Date("2026-12-24T12:00:00Z");
-  assert.equal(classifyQueueLane({ status: "Approved", contentGenerated: true, sendHoldReason: "closing_held", holdUntil: "2026-12-27T12:00:00Z" }, now), "held");
+  // Closing not yet due -> scheduled later, not a decision item.
+  assert.equal(classifyQueueLane({ status: "Approved", contentGenerated: true, sendHoldReason: "closing_held", holdUntil: "2026-12-27T12:00:00Z" }, now), "scheduled_later");
+  // Pre-written closing with no stamped due date is also scheduled later.
+  assert.equal(classifyQueueLane({ status: "Draft", contentGenerated: true, sendHoldReason: "closing_held" }, now), "scheduled_later");
+  assert.equal(classifyQueueLane({ status: "Draft", contentGenerated: true, sendHoldReason: "deferred_by_owner", holdUntil: "2026-12-27T12:00:00Z" }, now), "scheduled_later");
   // Expired closing stays a decision item until released.
   assert.equal(classifyQueueLane({ status: "Draft", contentGenerated: true, sendHoldReason: "closing_held", holdUntil: "2026-12-20T12:00:00Z" }, now), "held");
   assert.equal(classifyQueueLane({ status: "Approved", contentGenerated: true }, now), "ready");

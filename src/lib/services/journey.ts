@@ -172,8 +172,13 @@ async function executeStep(opp: OppWithRels, step: JourneyStep): Promise<void> {
 
   const isClosing = step.trigger.on === "no_reply";
   if (isClosing) {
+    // Sequencing already waited afterDays from the prior sent step before
+    // this step became due, so the closing is due NOW: stamp holdUntil=now
+    // (decision lane, owner approval required) instead of adding a second
+    // afterDays wait. Pre-written closings are different: they exist before
+    // their follow-up sends, so they sit in «مجدولة لاحقاً» until due.
     await prisma.emailMessage.update({ where: { id: draft.id },
-      data: { sendHoldReason: "closing_held", holdUntil: new Date(Date.now() + (step.trigger.afterDays ?? 7) * 86400000) } as any }).catch(() => {});
+      data: { sendHoldReason: "closing_held", holdUntil: new Date() } as any }).catch(() => {});
   }
   if (canAutoSend && !isClosing) {
     try {
