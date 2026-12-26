@@ -4,6 +4,39 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-26 — Message cards: labeled lifecycle dates (owner screenshot)
+
+### Fixed
+- **A bare «8 days ago» next to the recipient read as the send date** when it
+  was the draft-creation date; the actual send time sat unlabeled in the
+  pipeline below. Message cards (queue + email-journey panel) now carry a
+  labeled dates strip (`src/lib/message-card-dates.ts` +
+  `MessageDates`): the date that matters for the current state leads and is
+  emphasised — «أُرسلت» for sent mail, «تستحق الإرسال» for a future closing,
+  «أُنشئت المسودة» for a draft — followed by every other lifecycle date
+  named (created / last edit / approved / due / sent / delivered / first
+  opened / first clicked / bounced), each with the exact Riyadh datetime and
+  an Arabic relative label. No unlabeled date remains on a message card;
+  delivery-event chips show exact datetimes instead of relative times.
+- **Journey position on every card** (owner, same day): «الرسالة N من M ·
+  الأولى/متابعة/ختامية» for this opportunity in this campaign, «أُرسلت حتى
+  الآن X من M», and the steps remaining after it by name, with progress
+  dots. Totals vary per opportunity/campaign: clicked/opened/no-open are
+  alternative branches of one follow-up slot, pending journey actions and
+  pre-written held closings count as remaining, a stopped journey shows no
+  remaining steps. (`src/lib/message-journey-position.ts`)
+- Tests: `tests/message-card-dates.test.ts` (dates + journey position).
+  Nothing sent; insurance untouched.
+
+### Documentation audit (owner: is every change documented as it happens?)
+- Audited merged PRs #13–#34 against this changelog: nearly every change was
+  documented in the same change. Two gaps found and backfilled below:
+  PR #29 had no entry, and PR #33's entry was deleted by its own revert
+  (PR #34). `docs/README.md` index was stale and linked a missing
+  `CLAUDE.md`; index completed and the documentation rule + checklist now
+  live there. `docs/FEATURES.md` Messages section rewritten to the current
+  lane model.
+
 ## 2026-12-26 — Visual identity PR #33 reverted at owner direction
 
 - Reverted the Signal Swiss visual identity (PR #33) in full and restored
@@ -11,6 +44,14 @@ semver tags, so entries are grouped by date.
   retained untouched.
 - No new visual identity is applied until the owner approves a tryable
   concept first. Nothing sent; insurance untouched.
+
+## 2026-12-26 — Visual identity from ui-ux-pro-max (PR #33, reverted same day)
+
+- Applied a new Signal Swiss visual identity generated with the
+  ui-ux-pro-max design system across the platform. The owner rejected it on
+  sight before deploying and directed a revert; PR #34 restored the prior
+  design exactly (entry above). Recorded here because the revert deleted
+  this entry along with the design — history stays complete.
 
 ## 2026-12-26 — Audit follow-up: decision counts and labels tell the truth
 
@@ -52,6 +93,17 @@ semver tags, so entries are grouped by date.
 - One outreach door strip on messages/followups/inbox.
 - One sent vocabulary (lane / dispatched / engaged status sets).
 - Nothing sent; insurance untouched.
+
+## 2026-12-26 — Scheduled-later cards: preview only (PR #29, backfilled)
+
+### Fixed
+- Scheduled-later closing cards showed edit/reject actions and red
+  «محجوبة حتى يحين موعدها» copy, implying a decision was needed now.
+  Cards are now preview-only with an explicit «ليست مستحقة الآن · تستحق
+  [date] · لا إجراء منك الآن» label; edit/reject/defer/approve actions are
+  hidden until due. (Entry backfilled 2026-12-26 documentation audit; the
+  change itself shipped in PR #29 with docs/JOURNEY-SENDING-RULES.md updated
+  but no changelog entry.)
 
 ## 2026-12-26 — Settings next-order truth + tabs scroll + UI/UX Pro Max
 
