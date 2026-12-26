@@ -275,9 +275,11 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         <b>مسار كل رسالة:</b> ١ يحتاج اعتمادك ← ٢ معتمدة ترسل آلياً في نافذة الإرسال ← ٣ مُرسلة.
         كل رسالة في تاب واحد فقط، فلا تجمع الأعداد. «مجدولة لاحقاً» ختاميات لم يحن موعدها فلا إجراء منك، وعند استحقاقها ترسل آلياً إن لم يرد العميل، و«محجوبة» و«ناقصها محتوى» و«مرتدة» حالات جانبية سببها مكتوب على بطاقة الرسالة.
       </p>
-      {/* Seven mutually exclusive lanes — one lane per message, no overlap */}
+      {/* Mutually exclusive lanes — one lane per message, no overlap. Side
+          lanes (held/ungenerated/failed) hide at zero: no tab for a scenario
+          that does not currently exist (owner 2026-12-26). */}
       <nav aria-label="مسارات قرار الطابور" className="mb-4 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
-        {QUEUE_LANES.map((l) => {
+        {QUEUE_LANES.filter((l) => ["awaiting", "ready", "sent", "scheduled_later"].includes(l.key) || lane === l.key || (laneCounts[l.key] ?? 0) > 0).map((l) => {
           const params = new URLSearchParams();
           if (campaignId) params.set("campaignId", campaignId);
           if (q) params.set("q", q);

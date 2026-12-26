@@ -76,7 +76,9 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
             <Input name="companiesPerRun" type="number" min={1} max={100} defaultValue={c.companiesPerRun ?? 10} />
           </Field>
           <div className="md:col-span-2">
-            <Field label="تعليمات إضافية"><Textarea name="extraInstructions" defaultValue={c.extraInstructions} rows={2} /></Field>
+            <Field label="نهج صياغة رسائل هذه الحملة (تعليمات للوكيل)" hint="يقرأها أي وكيل ذكاء اصطناعي عبر MCP مع دليل الصياغة العام قبل كتابة أي رسالة، ولها الأولوية عند التعارض. النهج المعتمد افتراضياً: وضع العميل الفعلي الموثق وكلفة مشكلته بأسلوب لبق، عربي كامل ثم إنجليزي كامل، صورة تناسب نشاطه، رابط تتبع UTM، بلا سعر. اكتب هنا ما يخص هذه الحملة فقط: العرض، ممنوعات، زاوية الرسالة، صورة النشاط. الدليل العام يعدل من الإعدادات.">
+              <Textarea name="extraInstructions" defaultValue={c.extraInstructions} rows={4} placeholder="مثال: سوق Business Hub لشركات مقاول مهما كان نشاطها. ابدأ بوضع كل شركة الفعلي من موقعها أو سجل مقاول، صورة حسب نشاطها، رابط utm_campaign لهذه الحملة، لا سعر في الرسالة الأولى." />
+            </Field>
           </div>
         </CardContent>
       </Card>
