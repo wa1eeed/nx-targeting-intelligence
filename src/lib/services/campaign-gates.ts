@@ -381,13 +381,17 @@ export function planResumeReschedule(
 
 export type QueueLane = "ready" | "awaiting" | "ungenerated" | "held" | "failed" | "sent";
 
+// Six mutually exclusive lanes — every message is in exactly ONE lane, so
+// counts never double-count. Owner flow: awaiting (his approval) -> ready
+// (sends automatically in the window) -> sent. Held/ungenerated/failed are
+// off-flow states with their own reason on each card.
 export const QUEUE_LANES: Array<{ key: QueueLane; label: string; hint: string }> = [
-  { key: "awaiting", label: "تنتظر اعتمادك", hint: "مسودات مولّدة جاهزة للمراجعة والاعتماد" },
-  { key: "ready", label: "جاهزة للإرسال", hint: "معتمدة ومولّدة وغير محجوبة" },
-  { key: "held", label: "محجوبة — قرارك", hint: "ختامية/متأخرة/مؤجلة تنتظر تحريراً أو قراراً" },
-  { key: "ungenerated", label: "غير مولّدة", hint: "قوالب مؤقتة لا تُعتمد ولا تُرسل قبل توليد المحتوى" },
-  { key: "failed", label: "فاشلة/مرتدة", hint: "فشل إرسال أو ارتداد أو شكوى — تحتاج معالجة" },
-  { key: "sent", label: "مُرسلة", hint: "خرجت فعلاً وتُتابَع تسليماً وردوداً" },
+  { key: "awaiting", label: "١ · يحتاج اعتمادك", hint: "مسودات جاهزة — قرارك هنا: اعتمد أو عدّل أو ارفض" },
+  { key: "ready", label: "٢ · معتمدة، ترسل آلياً", hint: "اعتمدتها — تخرج وحدها في نافذة الإرسال وضمن الحد اليومي، لا إجراء منك" },
+  { key: "sent", label: "٣ · مُرسلة", hint: "خرجت فعلاً — هنا تتابع التسليم والفتح والردود" },
+  { key: "held", label: "محجوبة لموعدها", hint: "ختامية/مؤجلة تنتظر موعدها — لا تعتمدها الآن، وبطاقة كل رسالة تقول السبب والموعد" },
+  { key: "ungenerated", label: "ناقصها محتوى", hint: "لا تُعتمد ولا تُرسل حتى يكتمل محتواها أو صورتها" },
+  { key: "failed", label: "مرتدة/فاشلة", hint: "فشل إرسال أو ارتداد أو شكوى — للمعالجة، لا ترسل وحدها" },
 ];
 
 /** One lane per message, hold precedence first: a held message is never

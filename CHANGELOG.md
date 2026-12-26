@@ -4,6 +4,24 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-26 — Queue tabs simplified + approval mode explained (owner confusion)
+
+### Changed
+- **Six mutually exclusive queue tabs, no overlap.** The composite
+  «يحتاج قرارك» lane (which double-counted awaiting + held) is removed.
+  Tabs are now the message flow: ١ يحتاج اعتمادك ← ٢ معتمدة، ترسل آلياً
+  ← ٣ مُرسلة, plus side states محجوبة لموعدها / ناقصها محتوى /
+  مرتدة/فاشلة. Every message is in exactly one tab; a flow strip on the
+  page says so. Legacy `?lane=decision` links land on awaiting. Duplicate
+  summary chips removed.
+- **Approval vs auto-send is a campaign setting, now asked plainly.**
+  Campaign create/edit asks «من يعتمد الإرسال في هذه الحملة؟» as three
+  explained radio cards (اعتمادك قبل الإرسال = ManualApproval, إرسال آلي
+  مقيّد = RestrictedAutoSend, بحث فقط = ResearchOnly) instead of a vague
+  «وضع التشغيل» select. No behaviour change: the mode already lived in
+  campaign settings, not code; only its presentation was unclear.
+  Insurance campaign untouched; nothing sent.
+
 ## 2026-12-25 — Exceptional owner send path removed (owner decision)
 
 ### Removed

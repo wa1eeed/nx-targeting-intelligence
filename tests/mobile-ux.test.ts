@@ -8,8 +8,26 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "u
 // lane while 27 held messages needed his decision, sales path unreadable.
 test("needs-decision button deep-links to the lane holding the decisions", () => {
   const s = read("src/lib/services/live-status.ts");
-  assert.match(s, /fixLabel: "افتح يحتاج قرارك"/);
-  assert.match(s, /lane=decision/);
+  assert.match(s, /fixLabel: "افتح ما يحتاج قرارك"/);
+  assert.match(s, /lane=\$\{awaitingCount > 0 \? "awaiting" : "held"\}/);
+});
+
+test("queue lanes are six mutually exclusive tabs, no composite decision lane", () => {
+  const page = read("src/app/(app)/messages/page.tsx");
+  assert.doesNotMatch(page, /key: "decision"/);
+  assert.match(page, /كل رسالة في تاب واحد فقط/);
+  const gates = read("src/lib/services/campaign-gates.ts");
+  for (const label of ["١ · يحتاج اعتمادك", "٢ · معتمدة، ترسل آلياً", "٣ · مُرسلة", "محجوبة لموعدها", "ناقصها محتوى", "مرتدة/فاشلة"]) {
+    assert.match(gates, new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  }
+});
+
+test("campaign form asks who approves sending, as a campaign setting", () => {
+  const s = read("src/app/(app)/campaigns/campaign-form.tsx");
+  assert.match(s, /من يعتمد الإرسال في هذه الحملة؟/);
+  assert.match(s, /اعتمادك قبل الإرسال/);
+  assert.match(s, /إرسال آلي مقيّد/);
+  assert.match(s, /type="radio" name="mode"/);
 });
 
 test("queue lane filters are a 2-column grid on mobile, never cut chips", () => {
