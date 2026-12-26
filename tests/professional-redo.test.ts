@@ -131,3 +131,17 @@ test("global style: focus, scroll padding, Arabic word wrap, forced colors", () 
   assert.doesNotMatch(css, /p, span, a, button, label, td, th \{ overflow-wrap: anywhere/);
   assert.match(css, /\[data-settings-shell\] \{ overflow-anchor: none/);
 });
+
+test("audit follow-up: scheduled-later never inflates held/needs-decision; caps count dispatched", () => {
+  const live = read("src/lib/services/live-status.ts");
+  assert.match(live, /queueLaneWhere\("held", now\)/);
+  assert.doesNotMatch(live, /canReleaseHold/);
+  assert.match(live, /scheduledLaterUnstampedCount/);
+  assert.match(live, /ليست إرسالاً آلياً مضموناً/);
+  assert.match(live, /مسودة لمراجعتك، ليست إرسالاً مباشراً/);
+  const emails = read("src/lib/services/emails.ts");
+  assert.match(emails, /DISPATCHED_STATUSES/);
+  const tools = read("src/lib/mcp/tools.ts");
+  assert.match(tools, /campaign_not_found/);
+  assert.equal((tools.match(/checkLandingGuideRead\(\)/g) || []).length >= 3, true);
+});

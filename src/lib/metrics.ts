@@ -151,7 +151,7 @@ export const METRIC_DICTIONARY: MetricDef[] = [
   { key: "awaitingReply", label: "بانتظار الرد", definition: "فرص أُرسل لها بريد (في الطابور/مُرسل/وصل/فُتح/نُقر) ولم يصلها أي رد وارد بعد.", scope: "الحالة الحالية", href: "/opportunities?awaiting=1" },
   { key: "followupDue", label: "متابعات مستحقة", definition: "فرص نشطة (غير محسومة وغير معلقة) موعد متابعتها اليوم أو فات.", scope: "حتى الآن", href: "/opportunities?followupDue=1" },
   { key: "drafts", label: "مسودات ومعتمدة", definition: "رسائل صادرة بحالة مسودة أو معتمدة لم تُرسل بعد — مجموع مسارات تنتظر اعتمادك/جاهزة/محجوبة/غير مولّدة في الطابور.", scope: "الحالة الحالية", href: "/messages" },
-  { key: "sent", label: "رسائل مُرسلة", definition: "رسائل صادرة خرجت من الطابور (في الطابور/مُرسلة/وصلت/فُتحت/نُقر عليها) — لا تشمل المرتدة أو الشكاوى أو الفاشلة.", scope: "كل الوقت", href: "/messages?lane=sent" },
+  { key: "sent", label: "رسائل مُرسلة", definition: "رسائل صادرة خرجت من الطابور (في الطابور/مُرسلة/وصلت/فُتحت/نُقر عليها) — لا تشمل المرتدة أو الشكاوى أو الفاشلة.", scope: "كل الوقت", href: "/messages?campaignId=__all__&lane=sent" },
   { key: "replies", label: "ردود واردة", definition: "كل الرسائل الواردة المسجلة. ليست «بانتظار المعالجة» — المعالجة تُتابَع من صندوق الوارد.", scope: "كل الوقت", href: "/inbox" },
   { key: "annualRevenue", label: "الإيراد السنوي (قيمة العقود)", definition: "قيم الصفقات المكسوبة موحّدة سنوياً: الشهري×12 + السنوي + مرة واحدة. قيمة عقود، ليست محصّلاً نقدياً.", scope: "كل الصفقات المكسوبة", href: "/insights?tab=revenue" },
   { key: "arr", label: "المتكرّر السنوي (ARR)", definition: "الاشتراكات الشهرية المكسوبة ×12 فقط.", scope: "كل الصفقات المكسوبة", href: "/insights?tab=revenue" },

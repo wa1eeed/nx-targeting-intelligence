@@ -126,9 +126,9 @@ export default async function DashboardPage() {
               { label: "اجتماعات جديدة", value: weekly.meetings, href: "/opportunities?stage=meeting", strong: true },
               { label: "صفقات مكسوبة", value: weekly.won, href: "/insights?tab=revenue", strong: true },
               { label: "كل الردود", value: weekly.replies, href: "/inbox", strong: false },
-              { label: "أُرسلت", value: weekly.sent, href: "/messages?lane=sent", strong: false },
-              { label: "فُتحت", value: weekly.opened, href: "/messages?lane=sent", strong: false },
-              { label: "نُقرت", value: weekly.clicked, href: "/messages?lane=sent", strong: false },
+              { label: "أُرسلت", value: weekly.sent, href: "/messages?campaignId=__all__&lane=sent", strong: false },
+              { label: "فُتحت", value: weekly.opened, href: "/messages?campaignId=__all__&lane=sent", strong: false },
+              { label: "نُقرت", value: weekly.clicked, href: "/messages?campaignId=__all__&lane=sent", strong: false },
             ].map((m) => (
               <Link key={m.label} href={m.href} className="rounded-xl border border-border p-3 transition-colors hover:border-primary/40 hover:bg-accent/40">
                 <div className={m.strong ? "text-2xl font-extrabold tabular-nums text-primary" : "text-xl font-bold tabular-nums"}>{m.value}</div>

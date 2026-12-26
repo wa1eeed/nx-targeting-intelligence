@@ -4,6 +4,21 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-26 — Audit follow-up: decision counts and labels tell the truth
+
+- Held / needs-decision counts use the held lane only; future
+  scheduled-later closings no longer inflate «يحتاج قرارك».
+- Unstamped closings counted by query, not from a truncated list.
+- Next-five labels are honest: draft-producing steps say so; scheduled-later
+  only claims auto-send for generated Draft closings in RestrictedAutoSend
+  with the master switch on.
+- Daily/hourly caps and spacing count DISPATCHED (incl. Bounced/Complained).
+- publish_landing_page now checks the landing guide gate;
+  get_writing_guidelines refuses unknown campaignId instead of recording
+  a receipt for a phantom campaign.
+- Weekly/stat sent links land on campaignId=__all__ scope.
+- Nothing sent; insurance untouched.
+
 ## 2026-12-26 — Professional redo: lane truth, tabs, ui-ux-pro-max properly run
 
 ### Fixed
