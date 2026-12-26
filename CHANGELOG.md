@@ -4,6 +4,35 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-27 — Claim-evidence gate + approval-basis labels (Alariaf incident)
+
+### Fixed
+- A draft told Al-Aryaf Arab Contracting "no official website located" while
+  alariafco.com was live: the claim was inferred from an empty `website`
+  field and a Muqawil profile. All 43 awaiting contractor drafts were
+  audited against their companies' actual websites (37 HTTP 200, 1 HTTP 406
+  bot-protection, 5 unreachable), dated website-check evidence was recorded
+  on every company, and five false/unproven claims were corrected live
+  (Alariaf rewritten from its verified site; Biar "site is live", MEP
+  "under construction", TTAM "raw code", Arbrock "outdated look" removed).
+  Nothing was approved or sent. See docs/CLAIM-EVIDENCE-AUDIT-2026-12-27.md.
+- Settings implied every send needs the owner's approval while the actual
+  approval basis is the campaign mode. Scheduling settings now state that
+  basis explicitly (ManualApproval / RestrictedAutoSend / ResearchOnly),
+  the master switch does not convert a manual campaign to automatic, bulk
+  with approved-only off is labelled as the owner's preview-confirm click
+  being the approval act, and the campaign page matches the campaign form
+  on first drafts in RestrictedAutoSend.
+
+### Added
+- `src/lib/claim-evidence.ts` gate at approval (bulk inherits) and at send
+  time (journey auto-send inherits): a no-website claim contradicted by a
+  recorded website is rejected; a no-website claim without dated
+  website-check evidence is rejected; website-defect claims need dated
+  evidence from the company's own site; any personalised claim needs at
+  least one dated http(s) evidence source. The writing guide now mandates
+  recording that evidence before drafting.
+
 ## 2026-12-27 — «يحتاج اعتمادك» showed 0 while 43 drafts waited (NULL-hold lane bug)
 
 ### Fixed

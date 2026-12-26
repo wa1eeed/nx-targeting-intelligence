@@ -12,6 +12,7 @@ import { env } from "@/lib/env";
 import type { OperationSource, Prisma } from "@prisma/client";
 import { assertCampaignNotStopped, evaluateSendGate, resolveContentGenerated, evaluateCooldown, isHeld, canReleaseHold, holdReasonAr, riyadhDayStartUtc, shouldApplyDeliveryStatus } from "./campaign-gates";
 import { logOperation } from "./logger";
+import { evaluateClaimEvidence } from "@/lib/claim-evidence";
 import {
   resolveEffectiveScheduling,
   closedReason,
@@ -418,7 +419,7 @@ function toProviderAttachments(raw: unknown) {
  * mode — otherwise approval stays a human action (ManualApproval / ResearchOnly).
  */
 export async function approveEmail(id: string, by: string, source: OperationSource) {
-  const email = await prisma.emailMessage.findUnique({ where: { id }, include: { campaign: true } });
+  const email = await prisma.emailMessage.findUnique({ where: { id }, include: { campaign: true, company: true, opportunity: { select: { evidence: true } } } });
   if (!email) throw new Error("email not found");
   if (email.direction !== "Outbound") throw new Error("only outbound emails can be approved");
   // Re-approving Sent/Bounced/Queued mail would re-arm it for a second send.
@@ -444,6 +445,15 @@ export async function approveEmail(id: string, by: string, source: OperationSour
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.toEmail)) throw new Error("invalid_email: عنوان المستلم غير صالح.");
   const suppressedAtApproval = await prisma.suppression.findUnique({ where: { email: email.toEmail.trim().toLowerCase() }, select: { id: true } });
   if (suppressedAtApproval) throw new Error("suppressed: العنوان في قائمة المنع — لا يمكن اعتماد الرسالة.");
+  // Claim-evidence gate (2026-12-27): no approval for a factual claim about
+  // the company (above all "no website") without dated evidence, and never
+  // when the record itself contradicts the claim. Bulk approve inherits this.
+  const claimGate = evaluateClaimEvidence({
+    subject: email.subject, body: email.body,
+    targetingReason: email.targetingReason, companyAnalysis: email.companyAnalysis,
+    company: email.company, opportunityEvidence: email.opportunity?.evidence,
+  });
+  if (!claimGate.ok) throw new Error(claimGate.reasons.join(" "));
   if (source === "mcp") {
     const mode = email.campaign?.mode;
     if (mode !== "RestrictedAutoSend") {
@@ -573,6 +583,22 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
       detail: { emailId: email.id, campaignId: email.campaignId, reasons: gate.reasons },
     });
     return { ok: false as const, error: reason, reasons: gate.reasons };
+  }
+
+  // Claim-evidence gate re-checked at send time: evidence recorded after
+  // approval can contradict the claim (or approval predates the gate).
+  const claimGate = evaluateClaimEvidence({
+    subject: email.subject, body: email.body,
+    targetingReason: email.targetingReason, companyAnalysis: email.companyAnalysis,
+    company: email.company, opportunityEvidence: email.opportunity?.evidence,
+  });
+  if (!claimGate.ok) {
+    await logOperation({
+      tool: "email.claim_evidence_gate", source: "system", status: "error",
+      summary: `حُجز إرسال رسالة ${email.id} إلى ${email.toEmail}: ادعاء بلا دليل كافٍ`,
+      detail: { emailId: email.id, campaignId: email.campaignId, reasons: claimGate.reasons, claims: claimGate.claims },
+    }).catch(() => {});
+    return { ok: false as const, error: "claim_evidence_missing", reasons: claimGate.reasons };
   }
 
   const elig = await checkEligibility({

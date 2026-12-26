@@ -358,7 +358,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       ) : null}
       {c.mode === "RestrictedAutoSend" ? (
         <div className="rounded-lg border border-primary/25 bg-primary/5 px-4 py-2.5 text-xs text-foreground/80 leading-relaxed">
-          الوضع «إرسال آلي مقيّد»: لا اعتماد لكل رسالة — خطوات المتابعة الآلية ترسل وحدها، وClaude يقدر يعتمد ويرسل عبر MCP، — <span className="font-medium">مقيّداً</span> بالحد اليومي الفعلي ({eff.campaignDailyLimit}) وفحص الأهلية وقائمة المنع ومنع التكرار والبريد المؤكّد فقط.
+          الوضع «إرسال آلي مقيّد»: خطوات المتابعة الآلية والختامية ترسل وحدها عند استحقاقها، وClaude يقدر يعتمد ويرسل عبر MCP، والمسودات الأولى تبقى بانتظار اعتمادك أو اعتماد Claude عبر MCP — — <span className="font-medium">مقيّداً</span> بالحد اليومي الفعلي ({eff.campaignDailyLimit}) وفحص الأهلية وقائمة المنع ومنع التكرار والبريد المؤكّد فقط.
           <br />
           ملاحظة: بحث Claude وكتابة المسودات يحدثان عند تشغيله، أما خطوات المتابعة المجدولة فينفّذها <span className="font-medium">مجدول داخلي كل دقيقة على مدار الساعة</span>. ونافذة الإرسال أعلاه <span className="font-medium">مفروضة فعلياً</span> (توقيت الرياض): لا تخرج رسالة خارجها.
         </div>
