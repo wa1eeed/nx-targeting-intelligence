@@ -111,9 +111,9 @@ export function GuideEditor({
       <div className="rounded-2xl border bg-card p-5 sheen">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="text-xs text-muted-foreground">الإصدار المعتمد الآن</div>
+            <div className="text-xs text-muted-foreground">النسخة اللي نمشي عليها الحين</div>
             <div className="text-3xl font-extrabold tracking-tight tabular-nums">الإصدار {initial.version}</div>
-            <div className="text-xs text-muted-foreground mt-0.5">{initial.updatedBy ? <>آخر حفظ: <span dir="ltr">{initial.updatedBy}</span></> : "النسخة المدمجة في المنصة"}</div>
+            <div className="text-xs text-muted-foreground mt-0.5">{initial.updatedBy ? <>آخر حفظ: <span dir="ltr">{initial.updatedBy}</span></> : "النسخة الأصلية"}</div>
           </div>
           <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5">
             {(["mandatory", "forbidden", "recommended"] as RType[]).map((t) => (
@@ -128,16 +128,16 @@ export function GuideEditor({
           هذا الدليل هو المرجع الوحيد. أي محادثة Claude متصلة بالمنصة تقرؤه قبل العمل؛ والإنشاء/التعديل مرفوض قبل قراءته. أي تعديل تحفظه يصل لـ Claude فوراً مع رقم إصدار جديد.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary"><span className="size-2 rounded-full bg-primary" />إلزامي: يُطبَّق دائماً</span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 font-semibold text-sky-600 dark:text-sky-300"><span className="size-2 rounded-full bg-sky-500" />موصى به: إلا لسبب يُذكر</span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 font-semibold text-red-600 dark:text-red-300"><span className="size-2 rounded-full bg-red-500" />ممنوع: لا يحدث أبداً</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary"><span className="size-2 rounded-full bg-primary" />إلزامي: يمشي دايم</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 font-semibold text-sky-600 dark:text-sky-300"><span className="size-2 rounded-full bg-sky-500" />يفضل: إلا إذا فيه سبب</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 font-semibold text-red-600 dark:text-red-300"><span className="size-2 rounded-full bg-red-500" />ممنوع: ما يصير أبد</span>
         </div>
       </div>
 
       {/* Intro */}
       <div className="rounded-2xl border bg-card p-4">
-        <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-primary" />المقدمة — ما يجب أن يعرفه Claude أولاً</div>
-        <Textarea value={intro} onChange={(e) => { setIntro(e.target.value); touch(); }} rows={3} dir="auto" className="text-xs" placeholder="تظهر في أعلى الدليل قبل القواعد." />
+        <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-primary" />المقدمة — أول شي يقراه</div>
+        <Textarea value={intro} onChange={(e) => { setIntro(e.target.value); touch(); }} rows={3} dir="auto" className="text-xs" placeholder="تنكتب فوق، قبل القواعد." />
       </div>
 
       {/* Sections */}
@@ -215,14 +215,14 @@ export function GuideEditor({
 
       {/* Actions */}
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" onClick={doSave} disabled={pending || !dirty}><Save className="size-4" />{pending ? "جارٍ الحفظ…" : "حفظ وإصدار جديد"}</Button>
+        <Button type="button" onClick={doSave} disabled={pending || !dirty}><Save className="size-4" />{pending ? "جارٍ الحفظ…" : "احفظ كنسخة جديدة"}</Button>
         <Dialog>
           <DialogTrigger asChild>
-            <Button type="button" variant="secondary"><Eye className="size-4" />معاينة ما يقرؤه Claude</Button>
+            <Button type="button" variant="secondary"><Eye className="size-4" />شوف وش يقرا</Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle>معاينة ما يقرؤه Claude</DialogTitle>
+              <DialogTitle>شوف وش يقرا</DialogTitle>
               <DialogDescription>النصّ المُجمّع من القواعد المفعّلة، كما تصل إلى Claude عبر <code className="font-mono">{toolName}</code>.</DialogDescription>
             </DialogHeader>
             {previewTabs ? (
@@ -238,7 +238,7 @@ export function GuideEditor({
       {/* Version history */}
       {initial.history.length ? (
         <div className="rounded-2xl border bg-card p-4">
-          <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><History className="size-4 text-primary" />سجل الإصدارات</div>
+          <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><History className="size-4 text-primary" />النسخ السابقة</div>
           <ul className="divide-y text-xs">
             {initial.history.map((h) => (
               <li key={h.version} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -271,7 +271,7 @@ function IconBtn({ children, title, onClick, disabled, danger }: { children: Rea
 function PreviewText({ text }: { text: string }) {
   return (
     <pre dir="auto" className="mt-2 max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-xl bg-muted/50 p-3 text-xs leading-relaxed">
-      {text || "لا توجد قواعد مفعّلة بعد."}
+      {text || "ما فيه قواعد شغالة للحين."}
     </pre>
   );
 }

@@ -42,7 +42,7 @@ test("draft card leads with creation; future closing leads with due date", () =>
     NOW,
   );
   assert.equal(closing[0].key, "due");
-  assert.equal(closing[0].label, "تستحق الإرسال");
+  assert.equal(closing[0].label, "موعد خروجها");
   assert.match(closing[0].relative, /أيام|يوم|أسبوع/);
 });
 
@@ -100,7 +100,7 @@ test("journey position: sent follow-up is 2 of 3, closing remains", () => {
   assert.equal(pos.position, 2);
   assert.equal(pos.total, 3);
   assert.equal(pos.sentCount, 2);
-  assert.deepEqual(pos.remaining, ["رسالة ختامية"]);
+  assert.deepEqual(pos.remaining, ["رسالة أخيرة"]);
 });
 
 test("journey position: new first draft counts branch slot + closing as remaining", () => {

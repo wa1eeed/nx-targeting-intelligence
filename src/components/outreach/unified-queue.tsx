@@ -30,7 +30,7 @@ function RowActions({ it }: { it: UnifiedQueueItem }) {
         <ConfirmAction
           action={cancelStepAction}
           fields={{ id: it.id }}
-          title="إلغاء الخطوة المحجوبة"
+          title="إلغاء الخطوة الواقفة"
           consequence="الخطوة تنلغي نهائياً وما تطلع للعميل. تقدر تنشئ متابعة جديدة يدوياً متى ما بغيت."
           confirmLabel="نعم، ألغِ"
           variant="destructive"
@@ -118,7 +118,7 @@ function FrozenCounter({ frozen, page = 1, baseParams = {} }: { frozen: FrozenQu
                   )}
                   <Badge variant="muted">{f.kindLabel}</Badge>
                   <span className="min-w-0 flex-1 truncate text-muted-foreground">{f.title}</span>
-                  <span className="text-xs text-muted-foreground">مجمّدة حتى الاستئناف</span>
+                  <span className="text-xs text-muted-foreground">واقفة لين تشغل الحملة</span>
                 </li>
               ))}
             </ul>
@@ -142,7 +142,7 @@ export async function UnifiedQueue({ campaignId, searchParams = {} }: { campaign
         <FrozenCounter frozen={frozen} page={parsePage(searchParams.frozenPage)} baseParams={{ tab: "queue" }} />
         <EmptyState
           icon={<CalendarClock className="size-6" />}
-          title="الطابور الموحد فاضي"
+          title="كل اللي بيطلع فاضي"
           description="ما فيه خطوات مجدولة ولا معتمدة ولا إعادة محاولات في الحملات النشطة. خطوات الحملات الموقوفة مجمّدة خارج الطابور ولا موعد إرسال لها حتى تستأنف الحملة فتُعاد جدولتها من لحظة الاستئناف."
         />
       </div>
@@ -159,7 +159,7 @@ export async function UnifiedQueue({ campaignId, searchParams = {} }: { campaign
     <div>
       <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
         كل اللي بيطلع بمكان واحد وبترتيب التنفيذ الفعلي: خطوات مجدولة ومستحقة، معتمدة، وإعادة محاولات فشل مؤقت.
-        {held ? <> و<b className="text-foreground">{held} محجوبة تحتاج قرارك</b> فوق.</> : null}
+        {held ? <> و<b className="text-foreground">{held} واقفة تحتاج قرارك</b> فوق.</> : null}
         {" "}الموعد محسوب بمعادلة الإرسال (نافذة/أيام/حدود/تهدئة/تباعد). خطوات الحملات الموقوفة لا تظهر هنا: مجمّدة بلا موعد حتى الاستئناف.
       </p>
       <FrozenCounter frozen={frozen} page={parsePage(searchParams.frozenPage)} baseParams={pagerParams} />

@@ -26,7 +26,7 @@ export function PostEditor({ post, trigger }: { post?: Post; trigger?: React.Rea
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{mode === "edit" ? "تعديل المنشور" : "منشور سوشال جديد"}</DialogTitle>
+          <DialogTitle>{mode === "edit" ? "تعديل المنشور" : "منشور جديد"}</DialogTitle>
           <DialogDescription>
             النشر من المنصة متاح لتيك توك فقط؛ بقية المنصات تُحفظ كمسودات للتنظيم وتنشرها يدوياً. يُحفظ كمسودة للمراجعة.
           </DialogDescription>
@@ -51,7 +51,7 @@ export function PostEditor({ post, trigger }: { post?: Post; trigger?: React.Rea
             </Field>
           </div>
           <Field label="عنوان داخلي (اختياري)"><Input name="title" defaultValue={post?.title ?? ""} placeholder="للتنظيم الداخلي فقط" /></Field>
-          <Field label="النص (caption)"><Textarea name="caption" defaultValue={post?.caption ?? ""} rows={5} dir="auto" placeholder="اكتب نص المنشور الجذّاب…" /></Field>
+          <Field label="نص المنشور"><Textarea name="caption" defaultValue={post?.caption ?? ""} rows={5} dir="auto" placeholder="اكتب النص…" /></Field>
           <Field label="الهاشتاقات (مفصولة بمسافة)"><Input name="hashtags" defaultValue={hashtags} dir="ltr" placeholder="#نقل #لوجستيك #السعودية" /></Field>
           <div>
             <div className="text-sm font-medium mb-1.5">الوسائط (صور السلايدات بالترتيب / الفيديو)</div>
@@ -61,7 +61,7 @@ export function PostEditor({ post, trigger }: { post?: Post; trigger?: React.Rea
           {post?.opportunityId ? <input type="hidden" name="opportunityId" value={post.opportunityId} /> : null}
           {post?.campaignId ? <input type="hidden" name="campaignId" value={post.campaignId} /> : null}
           <div className="flex items-center gap-2 pt-1">
-            <Button type="submit">{mode === "edit" ? "حفظ" : "إنشاء المسودة"}</Button>
+            <Button type="submit">{mode === "edit" ? "حفظ" : "احفظ كمسودة"}</Button>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>إلغاء</Button>
           </div>
         </form>

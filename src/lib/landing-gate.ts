@@ -49,7 +49,7 @@ export function claudeLandingRequest(page: { id: string; slug: string; title: st
     `معرف الصفحة: ${page.id}`,
     `الرابط: /landing/${page.slug}`,
     page.campaignId ? `معرف الحملة المرتبطة: ${page.campaignId}` : "غير مرتبطة بحملة.",
-    "اقرأ دليل تصميم صفحات الهبوط أولاً، واكتب محتوى حقيقياً موثّقاً بلا نص نائب وبلا رقم واتساب افتراضي، واملأ seoTitle وseoDescription، واتركها مسودة لمراجعتي قبل النشر.",
+    "اقرأ دليل تصميم صفحات العرض أولاً، واكتب محتوى حقيقياً موثّقاً بلا نص نائب وبلا رقم واتساب افتراضي، واملأ seoTitle وseoDescription، واتركها مسودة لمراجعتي قبل النشر.",
   ].join("\n");
 }
 

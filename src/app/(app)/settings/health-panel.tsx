@@ -20,7 +20,7 @@ export async function HealthPanel() {
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
           <Stethoscope className="size-4 text-primary" />
-          الجاهزية والصحة
+          وش شغال ووش ناقص
           <span className="text-xs font-medium text-muted-foreground">
             فُحص فعلياً {formatDateTime(checkedAt)} — {bad === 0 ? "كل البنود سليمة" : `${bad} بند يحتاج انتباهك`}
           </span>
@@ -40,7 +40,7 @@ export async function HealthPanel() {
                     <Badge variant={s.variant}>{s.label}</Badge>
                     {it.href && it.state !== "ok" ? (
                       <Link href={it.href} className="inline-flex min-h-11 items-center text-xs font-semibold text-primary hover:underline">
-                        افتح مكان الإصلاح
+                        روح صلحه
                       </Link>
                     ) : null}
                   </div>

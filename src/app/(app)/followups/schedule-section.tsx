@@ -14,7 +14,7 @@ import { OpportunityMessagePreview } from "@/components/outreach/opportunity-mes
 const companyName = (c: any) => c?.nameAr || c?.nameEn || "—";
 
 /**
- * «الجدول الزمني» clarified (owner 2026-12-27): three different things were
+ * «المواعيد» clarified (owner 2026-12-27): three different things were
  * sharing one ambiguous «قادمة» number. Now each group names its unit,
  * scope and who acts:
  *  1. Manual follow-up reminders — opportunity.followupAt, owner's decision.
@@ -47,9 +47,9 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
   );
 
   const kpis = [
-    { label: "متابعات يدوية مستحقّة الآن", sub: "تذكيرات فرص ضبطتها — قرارك", value: s.dueTotal, cls: "text-amber-800 dark:text-amber-300", icon: Hand },
-    { label: "متابعات يدوية قادمة", sub: "تذكيرات فرص لم يحن موعدها", value: s.upcomingTotal, cls: "text-primary", icon: Hand },
-    { label: "رسائل آلية مجدولة لاحقاً", sub: `لا إجراء منك · منها ختامية ${s.closingTotal} · مؤجلة بقرارك ${s.deferredTotal}`, value: s.scheduledLaterTotal, cls: "text-violet-700 dark:text-violet-300", icon: Bot },
+    { label: "متابعاتك اللي جاء وقتها", sub: "تذكيرات فرص ضبطتها — قرارك", value: s.dueTotal, cls: "text-amber-800 dark:text-amber-300", icon: Hand },
+    { label: "متابعاتك الجاية", sub: "تذكيرات فرص لم يحن موعدها", value: s.upcomingTotal, cls: "text-primary", icon: Hand },
+    { label: "رسائل بتطلع لحالها", sub: `لا إجراء منك · منها رسالة أخيرة ${s.closingTotal} · مؤجلة بقرارك ${s.deferredTotal}`, value: s.scheduledLaterTotal, cls: "text-violet-700 dark:text-violet-300", icon: Bot },
     { label: "أُرسلت (كل الحملات)", sub: "خرجت للمزود فعلاً، شاملة المرتدة", value: s.sentTotal, cls: "text-emerald-700 dark:text-emerald-300", icon: History },
   ];
 
@@ -75,7 +75,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
     <div>
       <p className="mb-4 rounded-2xl border border-border/70 bg-muted/20 px-5 py-4 text-[13px] leading-relaxed text-muted-foreground">
         هذه الصفحة تجمع ثلاثة أشياء مختلفة لا تُجمع أعدادها: <b className="text-foreground">متابعات يدوية</b> هي تذكيرات فرص ضبطتها أنت وقرارها عندك،
-        و<b className="text-foreground"> رسائل آلية مجدولة لاحقاً</b> كالختاميات ترسل وحدها عند الاستحقاق إن لم يرد العميل أو يرتد أو يلغِ الاشتراك ولا إجراء منك،
+        و<b className="text-foreground"> رسائل بتطلع لحالها</b> كالختاميات ترسل وحدها عند الاستحقاق إن لم يرد العميل أو يرتد أو يلغِ الاشتراك ولا إجراء منك،
         و<b className="text-foreground"> سجل ما أُرسل</b>. رسائل الحملات الموقوفة مجمّدة ولا تظهر هنا ولا موعد إرسال لها حتى الاستئناف.
       </p>
 
@@ -101,19 +101,19 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
         <div className="space-y-5">
           <Card className="border-amber-500/25">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><Clock className="size-4 text-amber-500" />متابعات يدوية مستحقّة الآن ({s.dueTotal})</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Clock className="size-4 text-amber-500" />متابعاتك اللي جاء وقتها ({s.dueTotal})</CardTitle>
               <p className="text-xs text-muted-foreground">تذكيرات فرص حان موعدها — قرارك: تابع، أجّل، أو أعد الاستهداف من تبويب إعادة الاستهداف.</p>
             </CardHeader>
             <CardContent className="pt-0">
               {s.due.length ? <div className="space-y-0.5">{s.due.map((o: any) => oppRow(o, "bg-amber-500"))}</div>
-                : <EmptyState icon={<Clock className="size-6" />} title="لا متابعات يدوية مستحقّة" description="كل تذكيرات الفرص ضمن مواعيدها — أحسنت." />}
+                : <EmptyState icon={<Clock className="size-6" />} title="ما فيه متابعة حان وقتها" description="ما فيه متابعة حان وقتها الحين." />}
               {pager(s.dueTotal, s.duePage, "duePage")}
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><CalendarClock className="size-4 text-primary" />متابعات يدوية قادمة ({s.upcomingTotal})</CardTitle>
+              <CardTitle className="flex items-center gap-2"><CalendarClock className="size-4 text-primary" />متابعاتك الجاية ({s.upcomingTotal})</CardTitle>
               <p className="text-xs text-muted-foreground">تذكيرات فرص ضبطتها لموعد قادم — ليست رسائل مجدولة للإرسال.</p>
             </CardHeader>
             <CardContent className="pt-0">
@@ -125,9 +125,9 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
 
           <Card className="border-violet-500/25">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><Bot className="size-4 text-violet-500" />رسائل آلية مجدولة لاحقاً ({s.scheduledLaterTotal})</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Bot className="size-4 text-violet-500" />رسائل بتطلع لحالها ({s.scheduledLaterTotal})</CardTitle>
               <p className="text-xs text-muted-foreground">
-                ختامية {s.closingTotal} · مؤجلة بقرارك {s.deferredTotal} — لا إجراء منك الآن؛ الختامية ترسل آلياً عند الاستحقاق إن لم يرد العميل أو يرتد أو يلغِ الاشتراك.{" "}
+                رسالة أخيرة {s.closingTotal} · مؤجلة بقرارك {s.deferredTotal} — لا إجراء منك الآن؛ الرسالة أخيرة ترسل آلياً عند الاستحقاق إن لم يرد العميل أو يرتد أو يلغِ الاشتراك.{" "}
                 <Link href="/messages?lane=scheduled_later&campaignId=__active__" className="font-semibold text-primary hover:underline">كلها في صفحة الرسائل</Link>
               </p>
             </CardHeader>
@@ -142,7 +142,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
                           <div className="text-xs text-muted-foreground truncate">{e.subject}</div>
                           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                             <span className="rounded-full bg-violet-500/10 px-2 py-0.5 font-semibold text-violet-700 dark:text-violet-300">
-                              {e.sendHoldReason === "deferred_by_owner" ? "مؤجلة بقرارك" : "ختامية"}
+                              {e.sendHoldReason === "deferred_by_owner" ? "مؤجلة بقرارك" : "رسالة أخيرة"}
                             </span>
                             {e.campaign?.name ? <span>{e.campaign.name}</span> : null}
                             <OpportunityMessagePreview next={e} signature={signature} />
@@ -151,7 +151,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
                         <div className="shrink-0 text-left">
                           {e.holdUntil ? <Countdown dueAt={e.holdUntil} />
                             : <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">بلا تاريخ مختوم</span>}
-                          <div className="text-xs text-muted-foreground">تستحق الإرسال</div>
+                          <div className="text-xs text-muted-foreground">موعد خروجها</div>
                         </div>
                       </div>
                       {e.opportunityId ? (
@@ -162,7 +162,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
                     </div>
                   ))}
                 </div>
-              ) : <EmptyState icon={<Bot className="size-6" />} title="لا رسائل آلية مجدولة لاحقاً" description="عند جدولة ختامية أو تأجيل رسالة ستظهر هنا بموعد استحقاقها." />}
+              ) : <EmptyState icon={<Bot className="size-6" />} title="ما فيه رسالة تنتظر موعدها" description="ما فيه رسالة تنتظر موعدها للحين." />}
               {pager(s.scheduledLaterTotal, s.autoPage, "autoPage")}
             </CardContent>
           </Card>
@@ -199,7 +199,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
                   </div>
                 ))}
               </div>
-            ) : <EmptyState icon={<Inbox className="size-6" />} title="لم تُرسَل رسائل بعد" description="ستظهر الرسائل المُرسلة بتوقيتها فور إرسال أول رسالة." />}
+            ) : <EmptyState icon={<Inbox className="size-6" />} title="ما أرسلنا شيء للحين" description="ما أرسلنا شيء للحين. أول رسالة تطلع بتظهر هنا بوقتها." />}
             {pager(s.sentTotal, s.sentPage, "sentPage")}
           </CardContent>
         </Card>

@@ -33,8 +33,8 @@ export async function JourneyAnalytics({ campaignId }: { campaignId: string }) {
     return (
       <EmptyState
         icon={<BarChart3 className="size-6" />}
-        title="لا مسار مفعّل"
-        description="فعّل مسار التسويق لهذه الحملة وأضف خطواته، لتظهر هنا أرقام أداء كل خطوة."
+        title="المتابعة التلقائية موقفة"
+        description="شغل المتابعة التلقائية لهذي الحملة عشان تظهر أرقامها هنا."
       />
     );
   }

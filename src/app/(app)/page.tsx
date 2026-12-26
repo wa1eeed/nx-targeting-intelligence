@@ -71,9 +71,9 @@ export default async function DashboardPage() {
   })();
 
   const attention = [
-    { icon: Inbox, count: stats.repliesReceived, label: "ردّ وارد (كل الوقت) — المعالجة من الوارد", href: "/inbox", chip: "bg-emerald-500/15 text-emerald-500" },
-    { icon: FileText, count: stats.drafts, label: "مسودّة ومعتمدة في الطابور (شاملة مجدولة لاحقاً)", href: "/messages?campaignId=__all__", chip: "grad-bg text-white" },
-    { icon: CalendarClock, count: stats.followupsDue, label: "متابعة مستحقّة", href: "/opportunities?followupDue=1", chip: "bg-amber-500/15 text-amber-500" },
+    { icon: Inbox, count: stats.repliesReceived, label: "ردود وصلت من البداية — عالجها من ردود العملاء", href: "/inbox", chip: "bg-emerald-500/15 text-emerald-500" },
+    { icon: FileText, count: stats.drafts, label: "مسودات ومعتمدة تنتظر الإرسال، ومنها المجدولة", href: "/messages?campaignId=__all__", chip: "grad-bg text-white" },
+    { icon: CalendarClock, count: stats.followupsDue, label: "جاء وقت متابعتها", href: "/opportunities?followupDue=1", chip: "bg-amber-500/15 text-amber-500" },
     { icon: ListChecks, count: stats.pendingTasks, label: "مهمة معلّقة لـ Claude", href: "/tasks?lane=pending", chip: "bg-muted text-muted-foreground" },
   ].filter((a) => a.count > 0);
 
@@ -81,8 +81,8 @@ export default async function DashboardPage() {
     <div className="animate-in">
       <PageHeader
         icon={<LayoutDashboard className="size-5" />}
-        title="مركز القيادة"
-        description="نظرة حية على الاستهداف والتسويق وتطوير الأعمال. كل الأرقام من قاعدة البيانات الفعلية."
+        title="الرئيسية"
+        description="وش صاير اليوم، ووش يحتاج قرارك."
       />
 
       <OnboardingCard />
@@ -93,7 +93,7 @@ export default async function DashboardPage() {
         <div className="pointer-events-none absolute -left-10 bottom-0 size-48 rounded-full bg-black/10 blur-2xl" />
         <div className="relative flex flex-wrap items-end justify-between gap-6 p-6 md:p-7">
           <div className="min-w-0">
-            <div className="text-xs font-semibold uppercase tracking-widest text-white/70">Pipeline مفتوح (قيم تقديرية، غير محسومة)</div>
+            <div className="text-xs font-semibold uppercase tracking-widest text-white/70">قيمة الفرص المفتوحة (تقديرية، ما انحسمت بعد)</div>
             <div className="mt-1 text-4xl md:text-5xl font-extrabold tabular-nums leading-none">
               {Math.round(funnel.pipelineValue).toLocaleString("en")} <span className="text-2xl font-bold text-white/80">ر.س</span>
             </div>
@@ -118,13 +118,13 @@ export default async function DashboardPage() {
         <CardContent className="pt-5 sm:pt-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-bold">نتيجة آخر 7 أيام</span>
-            <span className="text-xs text-muted-foreground">النتائج أولاً، والنشاط ثانياً</span>
+            <span className="text-xs text-muted-foreground">وش يحتاجك، ثم وش صار</span>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {[
               { label: "ردود مهتمة", value: weekly.interestedReplies, href: "/inbox", strong: true },
               { label: "اجتماعات جديدة", value: weekly.meetings, href: "/opportunities?stage=meeting", strong: true },
-              { label: "صفقات مكسوبة", value: weekly.won, href: "/insights?tab=revenue", strong: true },
+              { label: "صفقات رابحة", value: weekly.won, href: "/insights?tab=revenue", strong: true },
               { label: "كل الردود", value: weekly.replies, href: "/inbox", strong: false },
               { label: "أُرسلت", value: weekly.sent, href: "/messages?campaignId=__all__&lane=sent", strong: false },
               { label: "فُتحت", value: weekly.opened, href: "/messages?campaignId=__all__&lane=sent", strong: false },
@@ -143,7 +143,7 @@ export default async function DashboardPage() {
         <CardContent className="pt-5 sm:pt-6">
           <div className="flex items-center gap-2 mb-3">
             <AlertTriangle className="size-4 text-amber-500" />
-            <span className="text-sm font-bold">ما يحتاج انتباهك الآن</span>
+            <span className="text-sm font-bold">وش يحتاجك الحين</span>
           </div>
           {attention.length ? (
             <div className="grid sm:grid-cols-2 gap-2.5">
@@ -167,7 +167,7 @@ export default async function DashboardPage() {
             </div>
           ) : (
             <div className="flex items-center gap-2 text-sm text-muted-foreground py-1.5">
-              <CheckCircle2 className="size-4 text-emerald-500" />لا مهام عاجلة الآن — كل شيء تحت السيطرة.
+              <CheckCircle2 className="size-4 text-emerald-500" />ما فيه شيء عاجل الحين.
             </div>
           )}
         </CardContent>
@@ -179,7 +179,7 @@ export default async function DashboardPage() {
             <div className="flex items-center gap-3">
               <span className="flex size-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"><Coins className="size-5" /></span>
               <div>
-                <div className="text-xs font-medium text-muted-foreground">قيمة صفقات مكسوبة موحّدة سنوياً (شاملة مرة واحدة وتقديرات، ليست محصّلاً)</div>
+                <div className="text-xs font-medium text-muted-foreground">قيمة الصفقات اللي كسبناها محسوبة بالسنة (تشمل اللي مرة وحدة والتقديرات، ومو مبلغ انقبض)</div>
                 <div className="text-2xl font-extrabold tabular-nums leading-tight">{sar(revenue.annualRevenue)}</div>
               </div>
             </div>
@@ -187,14 +187,14 @@ export default async function DashboardPage() {
             <div className="flex items-center gap-2">
               <Repeat className="size-4 text-muted-foreground" />
               <div>
-                <div className="text-xs text-muted-foreground">ARR (الشهري ×12 فقط، عدا السنوي)</div>
+                <div className="text-xs text-muted-foreground">الدخل السنوي المتكرر (الشهري ×12 بس، بدون السنوي)</div>
                 <div className="text-base font-bold tabular-nums">{sar(revenue.arr)}</div>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Trophy className="size-4 text-muted-foreground" />
               <div>
-                <div className="text-xs text-muted-foreground">صفقات مكسوبة</div>
+                <div className="text-xs text-muted-foreground">صفقات رابحة</div>
                 <div className="text-base font-bold tabular-nums">{revenue.wonCount} · فوز {revenue.winRate}٪ من المحسومة</div>
               </div>
             </div>
@@ -213,13 +213,13 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 mb-6">
         <StatCard href="/targeting" label="الشركات المكتشفة" hint="كل الوقت" value={stats.companies} icon={<Building2 className="size-4" />} />
         <StatCard href="/opportunities?stage=qualifiedActive" label="الفرص المؤهلة النشطة" hint="مؤهلة حتى عرض سعر" value={stats.qualifiedOpportunities} icon={<Target className="size-4" />} tone="primary" />
-        <StatCard href="/targeting?discovered=today" label="اكتشافات اليوم" hint="مكتشفة اليوم" value={stats.discoveredToday} icon={<Activity className="size-4" />} />
+        <StatCard href="/targeting?discovered=today" label="شركات اليوم" hint="مكتشفة اليوم" value={stats.discoveredToday} icon={<Activity className="size-4" />} />
         <StatCard href="/campaigns?status=Active" label="الحملات النشطة" hint="بحالة نشطة" value={stats.activeCampaigns} icon={<Megaphone className="size-4" />} />
-        <StatCard href="/messages?campaignId=__all__" label="مسودات ومعتمدة" hint="في الحملات الشغالة عدا المجمّدة، شاملة مجدولة لاحقاً" value={stats.drafts} icon={<FileText className="size-4" />} />
+        <StatCard href="/messages?campaignId=__all__" label="مسودات ومعتمدة" hint="في الحملات الشغالة بس، وتشمل المجدولة" value={stats.drafts} icon={<FileText className="size-4" />} />
         <StatCard href="/messages?campaignId=__all__&lane=sent" label="رسائل مُرسلة" hint="كل الوقت، شاملة في الطابور" value={stats.sentTotal} icon={<Mail className="size-4" />} />
         <StatCard href="/inbox" label="ردود واردة" hint="كل الوقت" value={stats.repliesReceived} icon={<Inbox className="size-4" />} tone="success" />
         <StatCard href="/tasks?lane=pending" label="مهام معلقة" hint="بانتظار Claude" value={stats.pendingTasks} icon={<ListChecks className="size-4" />} tone="warning" />
-        <StatCard href="/opportunities?followupDue=1" label="متابعات مستحقة" hint="موعدها اليوم أو فات" value={stats.followupsDue} icon={<CalendarClock className="size-4" />} tone="warning" />
+        <StatCard href="/opportunities?followupDue=1" label="متابعات لازم تسويها" hint="موعدها اليوم أو فات" value={stats.followupsDue} icon={<CalendarClock className="size-4" />} tone="warning" />
       </div>
 
       <div className="mb-6">
@@ -234,9 +234,9 @@ export default async function DashboardPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <span className="flex size-7 items-center justify-center rounded-lg grad-bg text-white shadow-card"><Sparkles className="size-4" /></span>
-                <span className="grad-text">تكليف سريع لـ Claude</span>
+                <span className="grad-text">اطلب شغل من الذكاء الاصطناعي</span>
               </CardTitle>
-              <p className="text-xs text-muted-foreground mt-1">اكتب بلغتك الطبيعية ما تريده من Claude — يقرأه ويبدأ تنفيذه في جولته القادمة.</p>
+              <p className="text-xs text-muted-foreground mt-1">اكتب وش تبغى بكلامك العادي، وبيبدأ فيه في جولته الجاية.</p>
             </CardHeader>
             <CardContent>
               <QuickTask campaigns={campaigns.map((c) => ({ id: c.id, name: c.name }))} />
@@ -248,7 +248,7 @@ export default async function DashboardPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Activity className="size-4 text-primary" />
-                النشاط · آخر ١٤ يوماً
+                وش صار في آخر ١٤ يوم
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -260,7 +260,7 @@ export default async function DashboardPage() {
                   { label: "ردود", color: "#10b981", values: series.map((d) => d.replies) },
                 ]}
               />
-              <p className="mt-4 pt-4 border-t border-border text-xs font-bold">تحويل القمع التراكمي — كل الوقت (ليس آخر ١٤ يوماً)</p>
+              <p className="mt-4 pt-4 border-t border-border text-xs font-bold">كم فرصة كملت من مرحلة للي بعدها — من البداية للحين</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
                 {conv.map((c) => (
                   <div key={c.label} className="text-center">
@@ -277,7 +277,7 @@ export default async function DashboardPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <FileText className="size-4 text-primary" />
-                الإحاطة التنفيذية
+                ملخص اليوم
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -302,7 +302,7 @@ export default async function DashboardPage() {
               ) : (
                 <div className="rounded-xl border border-dashed border-border p-5 text-center">
                   <FileText className="size-6 text-muted-foreground mx-auto mb-2" />
-                  <p className="text-sm text-muted-foreground leading-relaxed">لم يكتب Claude إحاطة بعد. ستظهر هنا أحدث إحاطة تنفيذية ينشرها بعد كل جولة عمل.</p>
+                  <p className="text-sm text-muted-foreground leading-relaxed">الذكاء الاصطناعي ما كتب ملخص للحين. آخر ملخص يكتبه بعد كل جولة يظهر هنا.</p>
                 </div>
               )}
             </CardContent>
@@ -313,7 +313,7 @@ export default async function DashboardPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Target className="size-4 text-primary" />
-                الفرص ذات الأولوية
+                أهم الفرص
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -342,8 +342,8 @@ export default async function DashboardPage() {
                 </div>
               ) : (
                 <EmptyState
-                  title="لا توجد فرص بعد"
-                  description="ستظهر الفرص المؤهلة هنا بعد أن يسجّلها Claude من خلال مهام البحث."
+                  title="ما فيه فرص للحين"
+                  description="ما فيه فرص للحين. إذا بحث الذكاء الاصطناعي ولقى شركات مناسبة، تظهر هنا."
                 />
               )}
             </CardContent>
@@ -356,7 +356,7 @@ export default async function DashboardPage() {
             <CardHeader className="flex-row items-center justify-between">
               <CardTitle className="flex items-center gap-2">
                 <Filter className="size-4 text-primary" />
-                قمع المبيعات
+                الفرص حسب المرحلة
               </CardTitle>
               <Link href="/insights" className="text-xs text-primary hover:underline">التفاصيل</Link>
             </CardHeader>
@@ -365,7 +365,7 @@ export default async function DashboardPage() {
                 {funnel.stages.map((s, i) => {
                   const first = Math.max(1, funnel.stages[0].count);
                   return (
-                    <Link key={s.key} href={s.href} className="flex min-h-11 items-center gap-2.5 rounded-lg px-1 hover:bg-accent/50" title="افتح قائمة هذه المرحلة — نفس الرقم">
+                    <Link key={s.key} href={s.href} className="flex min-h-11 items-center gap-2.5 rounded-lg px-1 hover:bg-accent/50" title="افتح فرص هذي المرحلة">
                       <span className="w-24 text-xs text-muted-foreground shrink-0">{s.label}</span>
                       <div className="flex-1 h-4 rounded bg-muted overflow-hidden">
                         <div className="h-full rounded bg-primary" style={{ width: `${s.count === 0 ? 0 : Math.max(2, (s.count / first) * 100)}%`, opacity: 1 - i * 0.12 }} />
@@ -376,7 +376,7 @@ export default async function DashboardPage() {
                 })}
               </div>
               <div className="mt-3 pt-3 border-t border-border text-xs text-muted-foreground flex justify-between">
-                <span>قيمة الـ pipeline المفتوح (تقديرية)</span>
+                <span>قيمة الفرص المفتوحة (تقديرية)</span>
                 <span className="text-foreground tabular-nums">{Math.round(funnel.pipelineValue).toLocaleString("en")} ر.س</span>
               </div>
             </CardContent>
@@ -386,7 +386,7 @@ export default async function DashboardPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Activity className="size-4 text-primary" />
-                آخر عمليات Claude الفعلية
+                آخر شغل تنفذ
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -410,7 +410,7 @@ export default async function DashboardPage() {
                 </ul>
               ) : (
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  لم تُسجَّل عمليات بعد. تظهر هنا العمليات الحقيقية التي تمت عبر MCP أو الواجهة.
+                  ما فيه شغل مسجل للحين. اللي يسويه الذكاء الاصطناعي أو تسويه من هنا يظهر في هالمكان.
                 </p>
               )}
             </CardContent>

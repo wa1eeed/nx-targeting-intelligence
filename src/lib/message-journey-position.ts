@@ -40,7 +40,7 @@ const TRIGGER_AR: Record<string, string> = {
   clicked: "متابعة النقر",
   opened: "متابعة الفتح دون رد",
   no_open: "متابعة عدم الفتح",
-  no_reply: "ختامية عند عدم الرد",
+  no_reply: "رسالة أخيرة عند عدم الرد",
 };
 
 function time(v: Date | string | null | undefined): number {
@@ -63,7 +63,7 @@ function kindOf(e: SiblingEmail, steps: JourneyStepLike[], position: number): Me
   return "followup";
 }
 
-const KIND_AR = { first: "الرسالة الأولى", followup: "متابعة", closing: "رسالة ختامية", standalone: "رسالة مستقلة" } as const;
+const KIND_AR = { first: "الرسالة الأولى", followup: "متابعة", closing: "رسالة أخيرة", standalone: "رسالة مستقلة" } as const;
 
 export function journeyPositionFor(args: {
   email: SiblingEmail & { opportunityId?: string | null };
@@ -124,7 +124,7 @@ export function journeyPositionFor(args: {
       for (const s of steps.filter((x) => x.trigger.on === "no_reply")) {
         const closingExists = siblings.some((x) => isClosingEmail(x, steps));
         if (!fired.has(s.id) && !pendingIds.has(s.id) && !closingExists && kind !== "closing") {
-          remaining.push("رسالة ختامية");
+          remaining.push("رسالة أخيرة");
         }
       }
     }

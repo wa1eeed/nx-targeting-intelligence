@@ -246,7 +246,7 @@ export async function createEmailDraft(input: DraftInput, source: OperationSourc
     const campaign = await prisma.campaign.findUnique({ where: { id: campaignId }, select: { status: true, mode: true } });
     assertCampaignNotStopped(campaign?.status);
     if (campaign?.mode === "ResearchOnly") {
-      throw new Error("campaign_research_only: حملة بحث فقط — لا مسودات ولا إرسال.");
+      throw new Error("campaign_research_only: هذي الحملة بحث بس، بدون رسائل — ما نكتب ولا نرسل.");
     }
   }
   return prisma.emailMessage.create({
@@ -427,7 +427,7 @@ export async function approveEmail(id: string, by: string, source: OperationSour
     throw new Error(`not_approvable: الرسالة بحالة ${email.status} — الاعتماد للمسودات فقط.`);
   }
   if (email.campaign?.mode === "ResearchOnly") {
-    throw new Error("campaign_research_only: حملة بحث فقط — لا اعتماد ولا إرسال.");
+    throw new Error("campaign_research_only: هذي الحملة بحث بس، بدون رسائل — ما فيها اعتماد ولا إرسال.");
   }
 
   // Stop + send gates: a stopped campaign approves nothing, and ungenerated
@@ -444,7 +444,7 @@ export async function approveEmail(id: string, by: string, source: OperationSour
   }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.toEmail)) throw new Error("invalid_email: عنوان المستلم غير صالح.");
   const suppressedAtApproval = await prisma.suppression.findUnique({ where: { email: email.toEmail.trim().toLowerCase() }, select: { id: true } });
-  if (suppressedAtApproval) throw new Error("suppressed: العنوان في قائمة المنع — لا يمكن اعتماد الرسالة.");
+  if (suppressedAtApproval) throw new Error("suppressed: العنوان في الممنوعين من المراسلة — لا يمكن اعتماد الرسالة.");
   // Claim-evidence gate (2026-12-27): no approval for a factual claim about
   // the company (above all "no website") without dated evidence, and never
   // when the record itself contradicts the claim. Bulk approve inherits this.

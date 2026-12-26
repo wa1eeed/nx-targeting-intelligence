@@ -15,24 +15,24 @@ test("needs-decision button deep-links to the lane holding the decisions", () =>
 test("queue lanes are mutually exclusive tabs, no composite decision lane", () => {
   const page = read("src/app/(app)/messages/page.tsx");
   assert.doesNotMatch(page, /key: "decision"/);
-  assert.match(page, /كل رسالة في تاب واحد فقط/);
+  assert.match(page, /كل رسالة تلقاها في قسم واحد بس/);
   const gates = read("src/lib/services/campaign-gates.ts");
-  for (const label of ["١ · يحتاج اعتمادك", "٢ · معتمدة، ترسل آلياً", "٣ · مُرسلة", "مجدولة لاحقاً", "ناقصها محتوى", "مرتدة/فاشلة"]) {
+  for (const label of ["١ · يحتاج اعتمادك", "٢ · معتمدة، بتطلع لحالها", "٣ · طلعت", "مجدولة لاحقاً", "ناقصها محتوى", "ما وصلت"]) {
     assert.match(gates, new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
 });
 
 test("campaign form asks who approves sending, as a campaign setting", () => {
   const s = read("src/app/(app)/campaigns/campaign-form.tsx");
-  assert.match(s, /من يعتمد الإرسال في هذه الحملة؟/);
-  assert.match(s, /اعتمادك قبل الإرسال/);
-  assert.match(s, /إرسال آلي مقيّد/);
+  assert.match(s, /CAMPAIGN_MODE_QUESTION/);
+  assert.match(s, /CAMPAIGN_MODE_COPY\.ManualApproval/);
+  assert.match(s, /CAMPAIGN_MODE_COPY\.RestrictedAutoSend/);
   assert.match(s, /type="radio" name="mode"/);
 });
 
 test("queue lane filters are a 2-column grid on mobile, never cut chips", () => {
   const s = read("src/app/(app)/messages/page.tsx");
-  assert.match(s, /aria-label="مسارات قرار الطابور" className="mb-4 grid grid-cols-2/);
+  assert.match(s, /aria-label="أقسام الرسائل حسب حالتها" className="mb-4 grid grid-cols-2/);
   assert.match(s, /flex flex-col gap-3 xl:flex-row/); // card stacks on mobile
   assert.match(s, /max-w-full whitespace-normal break-words rounded-full/); // held badge wraps
 });

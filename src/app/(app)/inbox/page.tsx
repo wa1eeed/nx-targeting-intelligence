@@ -27,7 +27,7 @@ import { CheckCircle2, Undo2, Archive, ArchiveRestore, Trash2, RotateCcw } from 
 import { ShieldAlert } from "lucide-react";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "صندوق الوارد" };
+export const metadata = { title: "ردود العملاء" };
 
 type Cls = "interested" | "requested_stop" | "auto_reply" | "other";
 function fmtSize(bytes?: number): string {
@@ -67,8 +67,8 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
     <div className="animate-in">
       <PageHeader
         icon={<InboxIcon className="size-5" />}
-        title="صندوق الوارد"
-        description="ردود العملاء على رسائلنا، مع معلومات العميل والرسالة المرسلة والفرصة المرتبطة. الردّ هو أهمّ إشارة في الحلقة."
+        title="ردود العملاء"
+        description="ردود العملاء على رسائلنا، مع رسالتنا الأصلية وبيانات الشركة."
       />
       <OutreachTabs active="inbox" />
 
@@ -77,9 +77,9 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
           the filter chips use — one truth. */}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="ملخص فرز الردود">
         {[
-          { label: "مفتوحة تنتظر معالجتك", value: counts.open ?? 0, hint: "ابدأ من هنا", cls: "text-amber-800 dark:text-amber-300", href: "/inbox?state=open" },
-          { label: "مهتم مفتوح", value: counts.open_interested ?? 0, hint: "ردّ وحرّك الفرصة", cls: "text-emerald-700 dark:text-emerald-300", href: "/inbox?class=interested&state=open" },
-          { label: "يحتاج مراجعة مفتوح", value: counts.open_other ?? 0, hint: "صنّف ثم قرّر", cls: "text-primary", href: "/inbox?class=other&state=open" },
+          { label: "تنتظرك", value: counts.open ?? 0, hint: "ابدأ من هنا", cls: "text-amber-800 dark:text-amber-300", href: "/inbox?state=open" },
+          { label: "مهتم ولسا ما خلصت منه", value: counts.open_interested ?? 0, hint: "ردّ وحرّك الفرصة", cls: "text-emerald-700 dark:text-emerald-300", href: "/inbox?class=interested&state=open" },
+          { label: "يحتاج تراجعه ولسا ما خلصت منه", value: counts.open_other ?? 0, hint: "صنّف ثم قرّر", cls: "text-primary", href: "/inbox?class=other&state=open" },
           { label: "طلب إيقاف المراسلة", value: counts.requested_stop ?? 0, hint: "لا تردّ — راجِع وأضف للمنع إن تأكدت", cls: "text-destructive", href: "/inbox?class=requested_stop" },
         ].map((k) => (
           <Link key={k.label} href={k.href} className="rounded-2xl border border-border/70 bg-card px-5 py-4 card-elev transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
@@ -97,7 +97,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
       {/* Boxes: inbox / archive / trash — one box per reply, counts match lists */}
       <div className="mb-4 flex flex-wrap items-center gap-1.5" role="tablist" aria-label="صناديق الردود">
         {[
-          { key: "inbox", label: "صندوق الوارد", count: counts.all ?? 0, icon: InboxIcon },
+          { key: "inbox", label: "ردود العملاء", count: counts.all ?? 0, icon: InboxIcon },
           { key: "archive", label: "الأرشيف", count: counts.archive ?? 0, icon: Archive },
           { key: "trash", label: "السلة", count: counts.trash ?? 0, icon: Trash2 },
         ].map((b) => (
@@ -114,7 +114,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
             action={emptyInboxTrashAction}
             fields={{}}
             title={`إفراغ السلة (${counts.trash} رد)`}
-            consequence="سيُحذف كل ما في السلة نهائياً ولا يمكن استرجاعه. ردود صندوق الوارد والأرشيف لا تتأثر."
+            consequence="بينحذف كل اللي في السلة نهائي وما تقدر ترجعه. الردود اللي برا السلة والأرشيف ما بتتأثر."
             confirmLabel="نعم، احذف الكل نهائياً"
             variant="destructive"
             trigger={<Button type="button" size="sm" variant="outline" className="ms-auto min-h-11 text-destructive"><Trash2 className="size-4" />إفراغ السلة — حذف الكل نهائياً</Button>}
@@ -124,8 +124,8 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
       {box !== "inbox" ? (
         <p className="mb-4 text-[13px] leading-relaxed text-muted-foreground">
           {box === "archive"
-            ? "الأرشيف: ردود محفوظة خارج صندوق الوارد. أعد أي رد للصندوق، أو انقله للسلة."
-            : "السلة: لم يُحذف شيء نهائياً بعد. أعد أي رد لصندوق الوارد، أو احذفه نهائياً واحداً واحداً، أو أفرغ السلة كلها."}
+            ? "هذي ردود شلتها من قائمتك وحفظتها هنا. رجّع أي رد لقائمتك، أو انقله للسلة."
+            : "لسا ما انحذف شيء نهائي. رجّع أي رد لقائمتك، أو احذفه نهائي لحاله، أو افرغ السلة كلها."}
         </p>
       ) : null}
 
@@ -133,9 +133,9 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
         {active !== "all" ? <input type="hidden" name="class" value={active} /> : null}
         {box !== "inbox" ? <input type="hidden" name="box" value={box} /> : null}
         <div className="min-w-0 sm:min-w-[14rem] flex-1">
-          <Field label="بحث في الردود (موضوع/نص/مرسل/شركة)" htmlFor="inbox-q"><Input id="inbox-q" name="q" defaultValue={q} placeholder="ابحث…" /></Field>
+          <Field label="دور في الردود بالموضوع أو النص أو المرسل أو الشركة" htmlFor="inbox-q"><Input id="inbox-q" name="q" defaultValue={q} placeholder="ابحث…" /></Field>
         </div>
-        <Field label="حالة المعالجة" htmlFor="inbox-state">
+        <Field label="خلصت منها؟" htmlFor="inbox-state">
           <Select id="inbox-state" name="state" defaultValue={state} className="w-full min-w-0 sm:w-44">
             <option value="all">الكل ({counts.all ?? 0})</option>
             <option value="open">مفتوحة ({counts.open ?? 0})</option>
@@ -253,12 +253,12 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           <ConfirmAction
                             action={suppressAction}
                             fields={{ email: m.fromEmail }}
-                            title="إضافة العنوان إلى قائمة المنع"
+                            title="إضافة العنوان إلى الممنوعين من المراسلة"
                             description={m.fromEmail}
                             consequence="لن تصله أي رسائل من المنصة بعدها في أي حملة أو متابعة. هذا قرارك المؤكد بعد قراءة رده — التصنيف وحده لا يمنع تلقائياً."
                             confirmLabel="نعم، امنع العنوان"
                             variant="destructive"
-                            trigger={<Button type="button" size="sm" variant="outline" className="min-h-11 text-destructive"><ShieldAlert className="size-4" />إضافة لقائمة المنع</Button>}
+                            trigger={<Button type="button" size="sm" variant="outline" className="min-h-11 text-destructive"><ShieldAlert className="size-4" />إضافة للممنوعين</Button>}
                           />
                         ) : null}
                         {m.opportunityId ? (
@@ -288,7 +288,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           <>
                             <form action={restoreFromArchiveAction}>
                               <input type="hidden" name="id" value={m.id} />
-                              <Button type="submit" size="sm" className="min-h-11"><ArchiveRestore className="size-4" />إعادة لصندوق الوارد</Button>
+                              <Button type="submit" size="sm" className="min-h-11"><ArchiveRestore className="size-4" />إعادة لردود العملاء</Button>
                             </form>
                             <form action={trashInboxAction}>
                               <input type="hidden" name="id" value={m.id} />
@@ -299,7 +299,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           <>
                             <form action={restoreFromTrashAction}>
                               <input type="hidden" name="id" value={m.id} />
-                              <Button type="submit" size="sm" className="min-h-11"><RotateCcw className="size-4" />استعادة لصندوق الوارد</Button>
+                              <Button type="submit" size="sm" className="min-h-11"><RotateCcw className="size-4" />استعادة لردود العملاء</Button>
                             </form>
                             <ConfirmAction
                               action={deleteInboxPermanentlyAction}
@@ -324,7 +324,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                             </Select>
                           </Field>
                           <Button type="submit" size="sm" variant="ghost" className="min-h-11">حفظ التصنيف</Button>
-                          <span className="text-xs text-muted-foreground">التصنيف وحده لا يمنع ولا يرسل</span>
+                          <span className="text-xs text-muted-foreground">تغيير التصنيف لحاله ما يمنع العميل ولا يرسل له شيء</span>
                         </form>
                         ) : null}
                       </div>
@@ -372,7 +372,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           ) : null}
                         </div>
                       ) : (
-                        <div className="text-xs text-muted-foreground">لا فرصة مرتبطة بهذا الردّ.</div>
+                        <div className="text-xs text-muted-foreground">هالرد مو مربوط بفرصة.</div>
                       )}
                     </div>
                   </div>
@@ -384,8 +384,8 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
       ) : (
         <EmptyState
           icon={<InboxIcon className="size-6" />}
-          title={box === "archive" ? "الأرشيف فارغ" : box === "trash" ? "السلة فارغة" : q || state !== "all" || active !== "all" ? "لا ردود مطابقة للتصفية" : "لا ردود بعد"}
-          description="تظهر هنا ردود العملاء فور وصولها (عند تهيئة استقبال البريد في Resend). كل ردّ يوقف المسار ويحوّل الفرصة إلى «تم الرد»."
+          title={box === "archive" ? "الأرشيف فارغ" : box === "trash" ? "السلة فارغة" : q || state !== "all" || active !== "all" ? "ما فيه ردود تطابق بحثك" : "ما جاءت ردود للحين"}
+          description="إذا رد عميل يظهر رده هنا، وتوقف المتابعة التلقائية عنه."
         />
       )}
 

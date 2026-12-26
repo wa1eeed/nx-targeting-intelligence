@@ -32,8 +32,8 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
     <div>
       <PageHeader
         icon={<Globe className="size-6" />}
-        title="صفحات الهبوط"
-        description={`صفحات يصمّمها Claude وفق «دليل تصميم صفحات الهبوط» (الإصدار ${guide.version}). بوابة نشر تمنع نشر القالب التجريبي، وكل صفحة منشورة تلتقط عملاء بنموذج أسفلها.`}
+        title="صفحات العرض"
+        description={`صفحات يصمّمها Claude وفق «دليل تصميم صفحات العرض» (الإصدار ${guide.version}). بوابة نشر تمنع نشر القالب التجريبي، وكل صفحة منشورة تلتقط عملاء بنموذج أسفلها.`}
       />
 
       <Card className="mb-5">
@@ -119,7 +119,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-bold">{p.title}</h3>
                       <Badge variant={published ? "success" : "muted"}>{published ? "منشورة" : "مسودة"}</Badge>
-                      {!published && !gate.ok ? <Badge variant="warning"><AlertTriangle className="size-3" />بوابة النشر: ناقص</Badge> : null}
+                      {!published && !gate.ok ? <Badge variant="warning"><AlertTriangle className="size-3" />ما تصلح للنشر للحين</Badge> : null}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <Link href={`/landing/${p.slug}`} target="_blank" className="inline-flex min-h-11 items-center gap-1 font-mono text-primary hover:underline" dir="ltr">
@@ -133,7 +133,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
                       {p.publishedAt ? <span>نُشرت {formatDate(p.publishedAt)}</span> : null}
                       <span>آخر تحديث {formatDate(p.updatedAt)}</span>
                       {p.campaign ? <span>الحملة: {p.campaign.name}</span> : null}
-                      {p.seoTitle ? <span>SEO: {p.seoTitle}</span> : <span>بلا عنوان SEO</span>}
+                      {p.seoTitle ? <span>SEO: {p.seoTitle}</span> : <span>ما فيه عنوان بحث</span>}
                     </div>
                     {!published && !gate.ok ? (
                       <ul className="mt-1.5 list-disc space-y-0.5 ps-5 text-xs text-amber-700 dark:text-amber-300">
@@ -161,8 +161,8 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
       ) : (
         <EmptyState
           icon={<Globe className="size-6" />}
-          title={q || status !== "all" ? "لا نتائج لهذه التصفية" : "لا توجد صفحات هبوط بعد"}
-          description={q || status !== "all" ? "جرّب بحثاً آخر أو امسح التصفية." : "أنشئ مسودة ثم انسخ طلب Claude من بطاقتها ليصمّمها عبر MCP."}
+          title={q || status !== "all" ? "ما لقينا شي" : "لا توجد صفحات هبوط بعد"}
+          description={q || status !== "all" ? "جرب بحث ثاني أو امسح الفلتر." : "أنشئ مسودة ثم اانسخ طلب التصميم من بطاقتها ليصمّمها عبر MCP."}
         />
       )}
       <Pagination total={pagesTotal} page={page} pageSize={12} basePath="/landing-pages" params={{ q: q || undefined, status: status !== "all" ? status : undefined, leads: searchParams.leads, leadsPage: leadsPage > 1 ? String(leadsPage) : undefined }} />

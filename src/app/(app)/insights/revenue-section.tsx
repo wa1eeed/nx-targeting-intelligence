@@ -19,9 +19,9 @@ export async function RevenueSection() {
       <Card>
         <CardContent className="py-14 text-center">
           <Coins className="mx-auto mb-3 size-8 text-muted-foreground" />
-          <p className="text-sm font-medium">لا توجد صفقات مسجّلة بعد</p>
+          <p className="text-sm font-medium">ما سجلت أي صفقة للحين</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            سجّل صفقة رابحة من صفحة الفرصة (زر «تسجيل صفقة») لتظهر هنا قيمة الإيراد والعائد.
+            سجّل صفقة رابحة من صفحة الفرصة (زر «تسجيل صفقة») لتظهر هنا قيمة الفلوس والصفقات.
           </p>
         </CardContent>
       </Card>
@@ -33,20 +33,20 @@ export async function RevenueSection() {
   return (
     <div>
       <div className="mb-4 flex justify-start">
-        <ExportButton kind="deals" label="تصدير الصفقات CSV" />
+        <ExportButton kind="deals" label="نزل الصفقات ملف CSV" />
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        <StatCard href="/opportunities?status=Won" label="الإيراد السنوي (قيمة عقود، ليست محصّلاً)" value={sar(r.annualRevenue)} icon={<Coins className="size-4" />} tone="primary" hint="شهري×12 + سنوي + مرة واحدة" />
-        <StatCard label="الإيراد الشهري المتكرّر (MRR)" value={sar(r.mrr)} icon={<Repeat className="size-4" />} tone="success" hint={`سنوياً ≈ ${sar(r.arr)}`} />
-        <StatCard label="متوسط حجم الصفقة" value={sar(r.avgDeal)} icon={<TrendingUp className="size-4" />} />
-        <StatCard href="/opportunities?stage=decided" label="الفوز من المحسومة" value={`${r.winRate}٪`} icon={<Percent className="size-4" />} hint={`${r.wonCount} مكسوبة · ${r.lostCount} خاسرة`} />
+        <StatCard href="/opportunities?status=Won" label="قيمة العقود بالسنة (مو فلوس انقبضت)" value={sar(r.annualRevenue)} icon={<Coins className="size-4" />} tone="primary" hint="شهري×12 + سنوي + مرة واحدة" />
+        <StatCard label="الدخل الشهري الثابت" value={sar(r.mrr)} icon={<Repeat className="size-4" />} tone="success" hint={`سنوياً ≈ ${sar(r.arr)}`} />
+        <StatCard label="متوسط قيمة الصفقة" value={sar(r.avgDeal)} icon={<TrendingUp className="size-4" />} />
+        <StatCard href="/opportunities?stage=decided" label="نسبة الفوز من اللي انتهت" value={`${r.winRate}٪`} icon={<Percent className="size-4" />} hint={`${r.wonCount} رابحة · ${r.lostCount} خاسرة`} />
       </div>
 
       {/* Monthly revenue trend (last 6 months) */}
       <Card className="mb-6">
         <CardHeader className="flex-row items-center justify-between border-b border-border/60">
-          <CardTitle className="flex items-center gap-2"><LineChart className="size-4 text-primary" />اتجاه الإيراد الشهري</CardTitle>
+          <CardTitle className="flex items-center gap-2"><LineChart className="size-4 text-primary" />الصفقات كل شهر</CardTitle>
           <span className="text-xs text-muted-foreground">آخر 6 أشهر · قيمة سنوية للصفقات المُغلقة</span>
         </CardHeader>
         <CardContent className="pt-5 sm:pt-6">
@@ -72,12 +72,12 @@ export async function RevenueSection() {
         {/* Revenue composition + this month */}
         <Card>
           <CardHeader className="border-b border-border/60">
-            <CardTitle className="flex items-center gap-2"><Coins className="size-4 text-primary" />تركيب الإيراد</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Coins className="size-4 text-primary" />من وين تجي الفلوس</CardTitle>
           </CardHeader>
           <CardContent className="pt-5 sm:pt-6 space-y-4">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <div>
-                <div className="text-xs text-muted-foreground">إيراد لمرة واحدة</div>
+                <div className="text-xs text-muted-foreground">صفقات مرة وحدة</div>
                 <div className="text-lg font-extrabold tabular-nums">{sar(r.oneTime)}</div>
               </div>
               <div>
@@ -85,7 +85,7 @@ export async function RevenueSection() {
                 <div className="text-lg font-extrabold tabular-nums">{sar(r.yearly)}</div>
               </div>
               <div>
-                <div className="text-xs text-muted-foreground">متكرّر سنوي (ARR)</div>
+                <div className="text-xs text-muted-foreground">دخل ثابت بالسنة</div>
                 <div className="text-lg font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">{sar(r.arr)}</div>
               </div>
             </div>
@@ -104,7 +104,7 @@ export async function RevenueSection() {
         {/* Revenue by campaign (attribution) */}
         <Card>
           <CardHeader className="flex-row items-center justify-between border-b border-border/60">
-            <CardTitle className="flex items-center gap-2"><Megaphone className="size-4 text-primary" />الإيراد حسب الحملة</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Megaphone className="size-4 text-primary" />الصفقات حسب الحملة</CardTitle>
             <Link href="/campaigns" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors">
               الحملات <ArrowLeft className="size-3" />
             </Link>
@@ -129,7 +129,7 @@ export async function RevenueSection() {
       {/* Recent wins */}
       <Card className="mt-6">
         <CardHeader className="border-b border-border/60">
-          <CardTitle className="flex items-center gap-2"><Trophy className="size-4 text-emerald-500" />آخر الصفقات المكسوبة</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Trophy className="size-4 text-emerald-500" />آخر الصفقات</CardTitle>
         </CardHeader>
         <CardContent className="pt-5 sm:pt-6">
           <ul className="divide-y divide-border/60">

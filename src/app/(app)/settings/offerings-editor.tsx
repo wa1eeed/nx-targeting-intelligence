@@ -46,17 +46,17 @@ export function OfferingsEditor({ initial }: { initial: Offering[] }) {
             value={row.description}
             onChange={(e) => update(i, { description: e.target.value })}
             rows={3}
-            placeholder="وصف حر: ماذا يقدّم، لمن يناسب، الأسعار/الباقات، أي ملاحظات معتمدة…"
+            placeholder="وش الخدمة، ولمن، وكم سعرها…"
           />
         </div>
       ))}
       <Button type="button" variant="outline" size="sm" onClick={add}>
         <Plus className="size-4" />
-        إضافة عرض
+        أضف خدمة أو منتج
       </Button>
       <p className="text-xs text-muted-foreground leading-relaxed">
         قائمة مرنة لكل ما تقدّمه NX. اكتب كل خدمة أو منتج بوصفٍ حرّ يشمل السعر والفئة المناسبة. يقرأها
-        Claude كمرجع عند الاستهداف وإعداد المراسلات.
+        Claude كمرجع عند الاستهداف وإعداد الرسائل.
       </p>
     </div>
   );

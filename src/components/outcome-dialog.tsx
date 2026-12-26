@@ -33,11 +33,11 @@ export function OutcomeDialog({
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{won ? "تسجيل صفقة مكسوبة" : "تسجيل خسارة"}</DialogTitle>
+          <DialogTitle>{won ? "تسجيل صفقة رابحة" : "تسجيل خسارة"}</DialogTitle>
           <DialogDescription>
             {won
               ? "قيمة الصفقة إلزامية — تدخل في أرقام الإيراد، وبدونها تفسد."
-              : "سبب الخسارة إلزامي — يدخل في تحليل أسباب الخسارة، وبدونه يفسد."}
+              : "سبب الخسارة إلزامي — يدخل في تحليل ليش خسرنا، وبدونه يفسد."}
           </DialogDescription>
         </DialogHeader>
         <form

@@ -37,14 +37,14 @@ export function BulkApprove({ campaignId, count, scopeLabel }: { campaignId: str
       ) : null}
       {res ? (
         res.error ? (
-          <span role="alert" className="text-xs text-destructive">تعذّر الاعتماد الجماعي: {holdReasonAr(res.error)}</span>
+          <span role="alert" className="text-xs text-destructive">ما قدرنا نعتمدها كلها: {holdReasonAr(res.error)}</span>
         ) : (
           <span className="text-xs text-muted-foreground inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-semibold">
-              <CheckCircle2 className="size-3.5" />اعتُمدت {res.approved}
+              <CheckCircle2 className="size-3.5" />اعتمدنا {res.approved}
             </span>
             {res.skipped ? (
-              <span>· تُخطّيت {res.skipped}{Object.keys(res.reasons).length ? `: ${Object.entries(res.reasons).map(([k, v]) => `${holdReasonAr(k)} ${v}`).join("، ")}` : ""}</span>
+              <span>· تخطينا {res.skipped}{Object.keys(res.reasons).length ? `: ${Object.entries(res.reasons).map(([k, v]) => `${holdReasonAr(k)} ${v}`).join("، ")}` : ""}</span>
             ) : null}
             {res.remaining ? <span>· باقي {res.remaining} فوق حد الدفعة — كرّر الاعتماد</span> : null}
           </span>
@@ -56,16 +56,16 @@ export function BulkApprove({ campaignId, count, scopeLabel }: { campaignId: str
           <DialogHeader>
             <DialogTitle>اعتماد كل المسودات الجاهزة؟</DialogTitle>
             <DialogDescription>
-              النطاق: {scopeLabel}. سيُعتمد {count} مسودة مولّدة المحتوى وغير محجوبة فقط.
+              بنعتمد {count} رسالة جاهزة من {scopeLabel}، بس اللي نصها مكتمل ومو واقفة. 
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 text-sm leading-relaxed">
             <p className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-3 py-2.5 text-[13px] text-amber-700 dark:text-amber-300">
-              <span className="font-semibold">ما سيحدث: </span>
-              اعتماد فقط، لا إرسال فوري من هذا الزر. المعتمدة ترسل آلياً بعدها في أيام/نافذة الإرسال وضمن الحد اليومي والتباعد والتهدئة.
+              <span className="font-semibold">وش بيصير: </span>
+              هذا الزر يعتمد بس، ما يرسل الحين. بعد الاعتماد بتطلع الرسائل لحالها في أيام ووقت الإرسال، وضمن حد اليوم، وبين كل رسالة والثانية وقت.
             </p>
             <p className="text-muted-foreground">
-              مستبعدة تلقائياً: المجدولة لاحقاً والمحجوبة (ختامية/مؤجلة/متوقف مسارها)، ناقصة المحتوى، ومسودات الحملات الموقوفة أو «بحث فقط» — تبقى كما هي بانتظار قرار منفصل.
+              ما بتدخل: اللي تنتظر موعدها، والواقفة، واللي ناقصها نص، ورسائل الحملات الموقوفة أو «بحث بس، بدون رسائل». هذي تبقى مثل ما هي لين تقرر فيها لحالها.
             </p>
             <div className="flex gap-2 pt-1">
               <Button onClick={run} disabled={pending} className="min-h-11">

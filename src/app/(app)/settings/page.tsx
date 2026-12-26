@@ -43,18 +43,18 @@ import { approveActivityImageFormAction, removeActivityImageFormAction } from "@
 export const dynamic = "force-dynamic";
 
 const SECTIONS = [
-  { id: "setup", label: "الإعداد والتكاملات", icon: <SettingsIcon /> },
-  { id: "scheduling", label: "الجدولة والإرسال الآلي", icon: <CalendarClock /> },
-  { id: "business", label: "المعرفة التجارية", icon: <Building2 /> },
+  { id: "setup", label: "الربط والإعداد", icon: <SettingsIcon /> },
+  { id: "scheduling", label: "وقت الإرسال وحدوده", icon: <CalendarClock /> },
+  { id: "business", label: "وش تبيع NX ولمن", icon: <Building2 /> },
   { id: "writing", label: "دليل الرسائل", icon: <PenLine /> },
   { id: "landing", label: "دليل الهبوط", icon: <Globe /> },
   { id: "sending", label: "الإرسال والردود", icon: <Mail /> },
   { id: "connect", label: "ربط Claude", icon: <Plug /> },
   { id: "storage", label: "التخزين وصور الأنشطة", icon: <HardDrive /> },
-  { id: "tools", label: "الاختبار والأمان", icon: <Stethoscope /> },
+  { id: "tools", label: "الاختبار والصلاحيات", icon: <Stethoscope /> },
   { id: "sounds", label: "الأصوات والتنبيهات", icon: <Volume2 /> },
   { id: "templates", label: "القوالب والدروس", icon: <LayoutTemplate /> },
-  { id: "danger", label: "منطقة الخطر", icon: <Trash2 /> },
+  { id: "danger", label: "حذف كل البيانات", icon: <Trash2 /> },
 ];
 
 /** A titled settings section with an icon chip, heading, and one-line description. */
@@ -131,8 +131,8 @@ export default async function SettingsPage() {
               <SettingsIcon className="size-6" />
             </span>
             <div>
-              <h1 className="text-2xl font-extrabold leading-tight">الإعدادات والمعرفة التجارية</h1>
-              <p className="mt-0.5 max-w-xl text-[13px] text-white/80">المصدر الذي يقرأ منه Claude معلومات NX وسياساتها وحدودها — حدّثها لتوجيه عمله.</p>
+              <h1 className="text-2xl font-extrabold leading-tight">الإعدادات ووش تبيع NX ولمن</h1>
+              <p className="mt-0.5 max-w-xl text-[13px] text-white/80">من هنا يعرف الذكاء الاصطناعي وش تبيع NX ووش حدودها. حدثها ويمشي عليها.</p>
             </div>
           </div>
           {/* Setup progress ring */}
@@ -145,7 +145,7 @@ export default async function SettingsPage() {
               <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold tabular-nums">{pct}%</span>
             </div>
             <div className="text-[12px] leading-tight">
-              <div className="font-bold">اكتمال الإعداد</div>
+              <div className="font-bold">كم خلصت من الإعداد</div>
               <div className="text-white/75 tabular-nums">{doneCount} من {checklist.length} خطوات</div>
             </div>
           </div>
@@ -157,12 +157,12 @@ export default async function SettingsPage() {
       {/* Settings shell: NX Admin Hub-style pill nav, one section at a time */}
       <SettingsShell sections={SECTIONS} initialId="setup">
           {/* ── Setup & integrations ─────────────────────────────── */}
-          <Section id="setup" icon={<Plug className="size-5" />} title="الإعداد والتكاملات" desc="حالة القنوات التي تربطها بحسابك، وخطوات الإعداد الأولي.">
+          <Section id="setup" icon={<Plug className="size-5" />} title="الربط والإعداد" desc="وش مربوط عندك، ووش باقي يحتاج إعداد.">
             {doneCount < checklist.length ? (
               <Card className="border-primary/20 bg-primary/[0.02]">
                 <CardContent className="pt-5 sm:pt-6">
                   <div className="flex items-center justify-between mb-2.5">
-                    <span className="text-sm font-bold">قائمة الإعداد الأولي</span>
+                    <span className="text-sm font-bold">خطوات الإعداد</span>
                     <span className="text-xs font-semibold text-muted-foreground tabular-nums">{doneCount} من {checklist.length}</span>
                   </div>
                   <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -189,15 +189,15 @@ export default async function SettingsPage() {
             ) : null}
 
             <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2"><Plug className="size-4 text-primary" />التكاملات والقنوات</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Plug className="size-4 text-primary" />وش مربوط عندك</CardTitle></CardHeader>
               <CardContent>
                 <div className="grid sm:grid-cols-2 gap-3">
                   {[
-                    { name: "بريد الإرسال (Resend)", icon: Mail, color: "text-primary", badge: providerReady ? { v: "success", t: "متّصل" } : { v: "danger", t: "غير مهيأ" }, detail: providerReady ? effectiveFrom || "جاهز للإرسال" : "أضف RESEND_API_KEY" },
-                    { name: "تيك توك", icon: Music2, wa: false, badge: tiktok.connected ? { v: "success", t: "مربوط" } : { v: "muted", t: tiktok.configured ? "غير مربوط" : "غير مهيأ" }, detail: tiktok.connected ? tiktok.nickname || "حساب مربوط" : "اربط من صفحة TikTok", href: "/social" },
-                    { name: "واتساب", icon: MessageCircle, wa: true, badge: { v: "info", t: "يدوي" }, detail: "wa.me يدوي — الإرسال الآلي عبر Business API لاحقاً" },
+                    { name: "بريد الإرسال (Resend)", icon: Mail, color: "text-primary", badge: providerReady ? { v: "success", t: "متّصل" } : { v: "danger", t: "ما انضبط للحين" }, detail: providerReady ? effectiveFrom || "جاهز للإرسال" : "أضف RESEND_API_KEY" },
+                    { name: "تيك توك", icon: Music2, wa: false, badge: tiktok.connected ? { v: "success", t: "مربوط" } : { v: "muted", t: tiktok.configured ? "غير مربوط" : "ما انضبط للحين" }, detail: tiktok.connected ? tiktok.nickname || "حساب مربوط" : "اربط من صفحة TikTok", href: "/social" },
+                    { name: "واتساب", icon: MessageCircle, wa: true, badge: { v: "info", t: "يدوي" }, detail: "الإرسال يدوي من واتساب. الإرسال التلقائي ما انربط للحين." },
                     { name: "ربط Claude (MCP)", icon: Plug, color: "text-primary", badge: env.mcpToken ? { v: "success", t: "جاهز" } : { v: "danger", t: "غير مُعد" }, detail: "الموصّل في بطاقة «ربط Claude»" },
-                    { name: "تخزين الوسائط (R2)", icon: HardDrive, badge: r2Ready ? { v: "success", t: "متّصل" } : { v: "muted", t: "غير مهيأ" }, detail: r2Ready ? "جاهز للصور والمرفقات" : "أضف مفاتيح R2" },
+                    { name: "حفظ الصور والمرفقات", icon: HardDrive, badge: r2Ready ? { v: "success", t: "متّصل" } : { v: "muted", t: "ما انضبط للحين" }, detail: r2Ready ? "جاهز للصور والمرفقات" : "أضف مفاتيح R2" },
                   ].map((it: any) => {
                     const Icon = it.icon;
                     const body = (
@@ -227,17 +227,17 @@ export default async function SettingsPage() {
           {/* ── Readiness/health (Wave 5) — inside setup section ── */}
 
           {/* ── Scheduling & auto-send (Wave 2) ──────────────────── */}
-          <Section id="scheduling" icon={<CalendarClock className="size-5" />} title="الجدولة والإرسال الآلي" desc="القيم العامة الافتراضية لكل الحملات: المفتاح الرئيسي، الأيام والنافذة، الحدود، التهدئة، الاستئناف، الردود، والجماعي. الحملة ترث أو تخصص.">
+          <Section id="scheduling" icon={<CalendarClock className="size-5" />} title="وقت الإرسال وحدوده" desc="هذي الإعدادات تمشي على كل الحملات، إلا إذا غيرتها داخل حملة معينة.">
             <SchedulingForm cfg={scheduling} />
           </Section>
 
           {/* ── Business knowledge ───────────────────────────────── */}
-          <Section id="business" icon={<Building2 className="size-5" />} title="المعرفة التجارية" desc="هوية NX وعروضها وسياساتها وحدودها — الأساس الذي يبني عليه Claude كل استهداف ورسالة.">
+          <Section id="business" icon={<Building2 className="size-5" />} title="وش تبيع NX ولمن" desc="وش تبيع NX، ولمن، ووش الممنوع. الذكاء الاصطناعي يرجع لها قبل الاستهداف وكتابة الرسائل.">
             <SettingsForm settings={settings} />
           </Section>
 
           {/* ── Message writing guide (MCP-enforced rules engine) ──────── */}
-          <Section id="writing" icon={<PenLine className="size-5" />} title="دليل صياغة الرسائل" desc="القواعد المُلزِمة لكل رسالة بريد وواتساب يكتبها Claude — إلزامي / موصى به / ممنوع، مُصدَّرة، يقرؤها قبل كل مسودة.">
+          <Section id="writing" icon={<PenLine className="size-5" />} title="دليل صياغة الرسائل" desc="القواعد اللي يمشي عليها الذكاء الاصطناعي قبل ما يكتب أي رسالة.">
             <GuideEditor
               initial={guide}
               save={saveMessageGuideAction}
@@ -250,7 +250,7 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Landing page design guide (MCP-enforced rules engine) ───── */}
-          <Section id="landing" icon={<Globe className="size-5" />} title="دليل تصميم صفحات الهبوط" desc="القواعد المُلزِمة لكل صفحة هبوط يصمّمها Claude — بنية، مصداقية، هوية، SEO، أداء. يقرؤها قبل إنشاء أو نشر أي صفحة.">
+          <Section id="landing" icon={<Globe className="size-5" />} title="دليل تصميم صفحات العرض" desc="القواعد اللي يمشي عليها الذكاء الاصطناعي قبل ما يصمم أو ينشر صفحة هبوط.">
             <GuideEditor
               initial={landingGuide}
               save={saveLandingGuideAction}
@@ -261,7 +261,7 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Sending & replies ────────────────────────────────── */}
-          <Section id="sending" icon={<Mail className="size-5" />} title="الإرسال والردود" desc="مزوّد البريد، عنوان الإرسال والردّ، توجيه ردود العملاء، والتوقيع الموحّد.">
+          <Section id="sending" icon={<Mail className="size-5" />} title="الإرسال والردود" desc="من أي بريد نرسل، ووين توصل الردود، وشكل التوقيع.">
             <div className="grid gap-5 xl:grid-cols-2">
               <Card>
                 <CardHeader>
@@ -270,40 +270,40 @@ export default async function SettingsPage() {
                 <CardContent className="space-y-3 text-sm">
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-muted-foreground">الحالة:</span>
-                    {providerReady ? <Badge variant="success">مهيأ</Badge> : <Badge variant="warning">غير مهيأ</Badge>}
+                    {providerReady ? <Badge variant="success">مهيأ</Badge> : <Badge variant="warning">ما انضبط للحين</Badge>}
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground">المُرسِل الفعّال:</span>
+                      <span className="text-xs text-muted-foreground">نرسل من:</span>
                       <span dir="ltr" className="text-xs">{effectiveFrom || "—"}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground">عنوان الردّ الفعّال:</span>
+                      <span className="text-xs text-muted-foreground">الردود توصل إلى:</span>
                       <span dir="ltr" className="text-xs">{effectiveReplyTo || "—"}</span>
                     </div>
                   </div>
                   <form action={saveResendFromAction} className="space-y-2">
                     <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">عنوان المُرسِل (From)</label>
+                      <label className="text-xs text-muted-foreground">بريد الإرسال</label>
                       <Input name="from" defaultValue={rs.from ?? ""} dir="ltr" placeholder="NX <sales@nx.sa>" disabled={!!env.resendFrom} className="text-xs" />
-                      {env.resendFrom ? <p className="text-xs text-muted-foreground">مضبوط من RESEND_FROM.</p> : null}
+                      {env.resendFrom ? <p className="text-xs text-muted-foreground">محطوط من إعدادات الخادم (RESEND_FROM)، ما يتغير من هنا.</p> : null}
                     </div>
                     <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">عنوان الردّ (Reply-To) — إليه تصل ردود العملاء</label>
+                      <label className="text-xs text-muted-foreground">بريد الردود — ردود العملاء توصل هنا</label>
                       <Input name="replyTo" defaultValue={rs.replyTo ?? ""} dir="ltr" placeholder="sales@nx.sa" disabled={!!env.resendReplyTo} className="text-xs" />
                       {env.resendReplyTo ? <p className="text-xs text-muted-foreground">مضبوط من RESEND_REPLY_TO.</p> : null}
                     </div>
                     <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">نطاق الإرسال — النطاق الموثّق في Resend (للـSPF/DKIM)</label>
+                      <label className="text-xs text-muted-foreground">نطاق الإرسال الموثق في Resend</label>
                       <Input name="sendingDomain" defaultValue={(rs as any).sendingDomain ?? ""} dir="ltr" placeholder="nx.sa" className="text-xs" />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">نطاق استقبال الردود — نطاق فرعي بسجلات MX في Resend</label>
+                      <label className="text-xs text-muted-foreground">نطاق استقبال الردود</label>
                       <Input name="replyDomain" defaultValue={(rs as any).replyDomain ?? ""} dir="ltr" placeholder="reply.nx.sa" className="text-xs" />
                       <p className="text-xs text-muted-foreground">عند ضبطه، كل رسالة تحصل على عنوان ردّ فريد <code className="font-mono">r-…@{(rs as any).replyDomain || "reply.nx.sa"}</code> يربط الردّ بالفرصة.</p>
                     </div>
                     <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">توجيه نسخة من كل ردّ إلى (بريد المؤسس)</label>
+                      <label className="text-xs text-muted-foreground">ارسل نسخة من كل رد إلى</label>
                       <Input name="forwardEmail" defaultValue={(rs as any).forwardEmail ?? ""} dir="ltr" placeholder="founder@nx.sa" className="text-xs" />
                     </div>
                     <Button type="submit" size="sm" variant="secondary">حفظ</Button>
@@ -320,7 +320,7 @@ export default async function SettingsPage() {
                   <CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />توقيع الرسائل</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
-                  <p className="text-xs text-muted-foreground leading-relaxed">تضيفه المنصة تلقائياً في نهاية كل رسالة — موحّد واحترافي بدل أن يكتب Claude توقيعاً مختلفاً في كل مسودّة.</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">ينحط تحت كل رسالة من نفسه، عشان التوقيع يكون واحد دايم.</p>
                   <form action={saveSignatureAction} className="space-y-2.5">
                     <label className="flex items-center gap-2 text-xs cursor-pointer">
                       <input type="checkbox" name="enabled" defaultChecked={signature.enabled} className="size-4 accent-[hsl(var(--primary))]" />
@@ -329,7 +329,7 @@ export default async function SettingsPage() {
                     <div className="space-y-1"><label className="text-xs text-muted-foreground">الختام</label><Input name="closing" defaultValue={signature.closing} placeholder="مع التحية،" className="text-xs" /></div>
                     <div className="space-y-1"><label className="text-xs text-muted-foreground">اسم الفريق</label><Input name="team" defaultValue={signature.team} placeholder="فريق إن إكس سولوشنز" className="text-xs" /></div>
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1"><label className="text-xs text-muted-foreground">تسمية التواصل</label><Input name="contactLabel" defaultValue={signature.contactLabel} placeholder="للاستفسار والتواصل" className="text-xs" /></div>
+                      <div className="space-y-1"><label className="text-xs text-muted-foreground">كلمة قبل رقم التواصل</label><Input name="contactLabel" defaultValue={signature.contactLabel} placeholder="للاستفسار والتواصل" className="text-xs" /></div>
                       <div className="space-y-1"><label className="text-xs text-muted-foreground">رقم التواصل</label><Input name="phone" defaultValue={signature.phone} dir="ltr" placeholder="0570009449" className="text-xs" /></div>
                     </div>
                     <div className="space-y-1"><label className="text-xs text-muted-foreground">الاسم التجاري</label><Input name="brand" defaultValue={signature.brand} dir="ltr" placeholder="NX Solutions" className="text-xs" /></div>
@@ -350,7 +350,7 @@ export default async function SettingsPage() {
             {/* DNS setup guide (sending + receiving) */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />نطاقات Resend وسجلات DNS</CardTitle>
+                <CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />نطاقات الإرسال وسجلات DNS</CardTitle>
               </CardHeader>
               <CardContent>
                 <ResendDomains sendingDomain={(rs as any).sendingDomain} replyDomain={(rs as any).replyDomain} />
@@ -359,36 +359,36 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Connect Claude (MCP) ─────────────────────────────── */}
-          <Section id="connect" icon={<Plug className="size-5" />} title="ربط Claude (MCP)" desc="الموصّل الذي يمنح Claude أدوات المنصة — انسخ الرابط وأضِفه كموصّل مخصّص في Claude.">
+          <Section id="connect" icon={<Plug className="size-5" />} title="ربط Claude (MCP)" desc="انسخ الرابط وحطه في Claude عشان يقدر يشتغل على المنصة.">
             <Card>
               <CardContent className="space-y-4 pt-5 sm:pt-6 text-sm">
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs text-muted-foreground">رابط الموصّل (انسخه كما هو)</span>
-                    {env.mcpToken ? <Badge variant="success">جاهز</Badge> : <Badge variant="danger">الرمز غير مُعد</Badge>}
+                    <span className="text-xs text-muted-foreground">رابط الربط — انسخه مثل ما هو</span>
+                    {env.mcpToken ? <Badge variant="success">جاهز</Badge> : <Badge variant="danger">الرمز ما انحط للحين</Badge>}
                   </div>
                   <MaskedCopyField value={connectorUrl} masked={maskedConnectorUrl} />
                 </div>
                 <div>
-                  <div className="text-xs font-medium mb-1.5">خطوات الربط في Claude</div>
+                  <div className="text-xs font-medium mb-1.5">كيف تربطه</div>
                   <ol className="text-xs text-muted-foreground space-y-1.5 leading-relaxed list-decimal pr-4">
                     <li>في Claude: <span className="text-foreground">Settings → Connectors → Add custom connector</span>.</li>
                     <li>الاسم: <span className="text-foreground">NX Targeting</span>، والرابط: الصق الرابط أعلاه كاملاً.</li>
                     <li><span className="text-foreground">بدون</span> إضافة أي Header و<span className="text-foreground">بدون</span> OAuth.</li>
                     <li>اضغط Add. إن ظهر «Couldn't determine sign-in» فاضغط <span className="text-foreground">Continue anyway</span>.</li>
-                    <li>لا تضغط زر Connect الأسود — يُفترض أن يظهر متّصلاً مباشرة.</li>
+                    <li>لا تضغط زر Connect الأسود. المفروض يطلع مربوط على طول.</li>
                   </ol>
                 </div>
                 <div className="border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
                   <p>
                     الرمز مقنّع أعلاه ({maskToken(env.mcpToken)}) — الإظهار والنسخ بضغطك فقط.
-                    {mcpActivity.last ? <> آخر نشاط MCP: <b className="text-foreground">{formatDateTime(mcpActivity.last.createdAt)}</b> ({mcpActivity.last.tool}).</> : " لا نشاط MCP مسجل بعد."}
+                    {mcpActivity.last ? <> آخر نشاط MCP: <b className="text-foreground">{formatDateTime(mcpActivity.last.createdAt)}</b> ({mcpActivity.last.tool}).</> : " ما فيه نشاط مسجل للحين."}
                   </p>
                   <p className="mt-1.5"><span className="font-bold text-foreground">تدوير الرمز: </span>{TOKEN_ROTATION_GUIDANCE}</p>
                 </div>
                 <form action={saveMcpPermissionsAction} className="space-y-3 border-t border-border pt-4">
                   <div>
-                    <div className="text-sm font-bold">صلاحيات Claude عبر MCP</div>
+                    <div className="text-sm font-bold">وش يقدر الذكاء الاصطناعي يغير</div>
                     <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                       افتراضياً ممنوع على Claude تغيير ما يلي — المنع يُفرض على الخادم وكل محاولة تُسجَّل. فعّل فقط ما تريده، ويمكنك إيقافه أي وقت.
                     </p>
@@ -425,12 +425,12 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Storage (R2) ─────────────────────────────────────── */}
-          <Section id="storage" icon={<HardDrive className="size-5" />} title="تخزين الوسائط (R2)" desc="صور الرسائل ومرفقاتها تُرفع إلى Cloudflare R2 برابط عام قابل للتضمين والتتبّع.">
+          <Section id="storage" icon={<HardDrive className="size-5" />} title="حفظ الصور والمرفقات" desc="مكان حفظ صور الرسائل ومرفقاتها وروابطها.">
             <Card>
               <CardContent className="space-y-3 pt-5 sm:pt-6 text-sm">
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">الحالة:</span>
-                  {r2Ready ? <Badge variant="success">مهيأ</Badge> : <Badge variant="warning">غير مهيأ</Badge>}
+                  {r2Ready ? <Badge variant="success">مهيأ</Badge> : <Badge variant="warning">ما انضبط للحين</Badge>}
                 </div>
                 {r2Ready ? (
                   <div className="flex items-center gap-2">
@@ -443,7 +443,7 @@ export default async function SettingsPage() {
                   </p>
                 )}
                 <div className="border-t border-border pt-3">
-                  <div className="mb-2 flex items-center gap-2 text-sm font-bold"><Images className="size-4 text-primary" />سجل صور الأنشطة المعتمدة ({approvedImages.length})</div>
+                  <div className="mb-2 flex items-center gap-2 text-sm font-bold"><Images className="size-4 text-primary" />صور الأنشطة اللي اعتمدتها ({approvedImages.length})</div>
                   <p className="mb-3 text-xs leading-relaxed text-muted-foreground">هذه فقط ما يختار منه الوكيل عبر MCP، كل صورة موسومة بنشاطها ومعتمدة منك. الصور المستعملة أدناه مرشحة فقط حتى تعتمدها بنشاطها. نشاط جديد بلا صورة معتمدة: تولد صورة بهوية الحملة وتعرض عليك قبل أول استعمال، ولا تفرض صورة نشاط آخر.</p>
                   {approvedImages.length ? (
                     <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -462,7 +462,7 @@ export default async function SettingsPage() {
                       ))}
                     </div>
                   ) : <p className="mb-4 text-xs text-amber-700 dark:text-amber-300">لا صورة معتمدة بعد — اعتمد من المرشحة أدناه بنشاط كل صورة حتى يختار الوكيل منها.</p>}
-                  <div className="mb-2 text-sm font-bold">صور مستعملة مرشحة للاعتماد ({activityImages.length})</div>
+                  <div className="mb-2 text-sm font-bold">صور استخدمناها — اعتمدها إذا تناسبك ({activityImages.length})</div>
                   {activityImages.length ? (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                       {activityImages.map((img) => (
@@ -486,7 +486,7 @@ export default async function SettingsPage() {
                         </figure>
                       ))}
                     </div>
-                  ) : <p className="text-xs text-muted-foreground">لا صور أنشطة بعد في الرسائل.</p>}
+                  ) : <p className="text-xs text-muted-foreground">ما فيه صور أنشطة في الرسائل للحين.</p>}
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed border-t border-border pt-2.5">
                   اضبط في البيئة: <code className="font-mono">R2_ACCOUNT_ID</code>، <code className="font-mono">R2_ACCESS_KEY_ID</code>، <code className="font-mono">R2_SECRET_ACCESS_KEY</code>، <code className="font-mono">R2_BUCKET</code>، <code className="font-mono">R2_PUBLIC_URL</code> (كلها سرّية، لا تُدار من هنا).
@@ -496,20 +496,20 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Diagnostics & security ───────────────────────────── */}
-          <Section id="tools" icon={<Stethoscope className="size-5" />} title="الاختبار والأمان" desc="تشخيص سريع للقنوات، وملخّص ضوابط الأمان التي تحكم عمل Claude.">
+          <Section id="tools" icon={<Stethoscope className="size-5" />} title="الاختبار والصلاحيات" desc="اختبر الربط، وشوف وش يقدر الذكاء الاصطناعي يسوي ووش ما يقدر.">
             <div className="grid gap-5 xl:grid-cols-2">
               <Card>
-                <CardHeader><CardTitle className="flex items-center gap-2"><Stethoscope className="size-4 text-primary" />اختبار وتشخيص</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="flex items-center gap-2"><Stethoscope className="size-4 text-primary" />اختبار الربط</CardTitle></CardHeader>
                 <CardContent><Diagnostics /></CardContent>
               </Card>
               <Card>
-                <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" />ضوابط الأمان</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" />وش يقدر الذكاء الاصطناعي يسوي ووش ما يقدر</CardTitle></CardHeader>
                 <CardContent>
                   <ul className="text-xs text-muted-foreground space-y-1.5 leading-relaxed list-disc pr-4">
-                    <li>لا يملك Claude وصولاً مباشراً لقاعدة البيانات.</li>
-                    <li>أساس الاعتماد هو وضع الحملة: اعتمادك قبل الإرسال، أو إرسال آلي مقيّد لخطوات المسار والختامية واعتماد Claude عبر MCP، أو بحث فقط بلا إرسال. وكل إرسال يتحقق من الأهلية والحدود وبوابة أدلة الادعاءات.</li>
+                    <li>الذكاء الاصطناعي ما يوصل لقاعدة البيانات مباشرة.</li>
+                    <li>من يقرر إن الرسالة تطلع؟ اختيارك في الحملة: «أنا أعتمد كل رسالة»، أو «الذكاء الاصطناعي يعتمد ويرسل»، أو «بحث بس، بدون رسائل». وقبل أي إرسال، المنصة تتأكد من العنوان والحدود ودليل الكلام المكتوب عن الشركة.</li>
                     <li>لا يمكن تجاوز ضوابط الإرسال عبر MCP، ولا تغيير الحدود/الوضع/الحالة/قواعد المسار إلا بإذنك أعلاه.</li>
-                    <li>كل عمليات MCP تُسجَّل تلقائياً.</li>
+                    <li>كل شي يسويه الذكاء الاصطناعي ينسجل.</li>
                   </ul>
                 </CardContent>
               </Card>
@@ -517,11 +517,11 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Danger zone ──────────────────────────────────────── */}
-          <Section id="sounds" icon={<Volume2 className="size-5" />} title="الأصوات والتنبيهات" desc="أصوات تفاعلية هادئة للإرسال والاستقبال وردود العملاء والتنبيهات المستحقة، وكتمها.">
+          <Section id="sounds" icon={<Volume2 className="size-5" />} title="الأصوات والتنبيهات" desc="صوت خفيف عند الإرسال ووصول رد، وتقدر تكتمه.">
             <Card><CardContent className="pt-5 sm:pt-6"><SoundSettings /></CardContent></Card>
           </Section>
 
-          <Section id="templates" icon={<LayoutTemplate className="size-5" />} title="قوالب البريد والدروس" desc="قوالب يقرأها Claude ويستخدمها في المسودات، ودروس متراكمة من الجولات — عدّلها أو احذف القديم منها.">
+          <Section id="templates" icon={<LayoutTemplate className="size-5" />} title="قوالب الرسائل وملاحظات سابقة" desc="قوالب جاهزة للرسائل، وملاحظات تعلمناها من الشغل السابق.">
             <Card>
               <CardHeader><CardTitle>قوالب البريد</CardTitle></CardHeader>
               <CardContent>
@@ -536,7 +536,7 @@ export default async function SettingsPage() {
             </Card>
           </Section>
 
-          <Section id="danger" icon={<Trash2 className="size-5" />} title="منطقة الخطر" desc="إجراء لا رجعة فيه — تصفير بيانات المنصة." tone="danger">
+          <Section id="danger" icon={<Trash2 className="size-5" />} title="حذف كل البيانات" desc="حذف كل بيانات المنصة. ما تقدر ترجعها بعد الحذف." tone="danger">
             <Card className="border-destructive/30">
               <CardContent className="pt-5 sm:pt-6"><ResetData /></CardContent>
             </Card>

@@ -16,10 +16,10 @@ import { EditTask, DeleteTask, CancelTask, RetryTask, RecoverStuckTask } from ".
 export const dynamic = "force-dynamic";
 
 const typeLabel: Record<string, string> = {
-  Research: "بحث واستهداف",
-  Marketing: "تسويق ومراسلات",
-  Followup: "متابعة وتحليل",
-  Enrichment: "إثراء بيانات",
+  Research: "بحث عن شركات",
+  Marketing: "كتابة وإرسال رسائل",
+  Followup: "متابعة وقراءة نتائج",
+  Enrichment: "تكملة بيانات الشركات",
   Custom: "مخصص",
 };
 
@@ -45,8 +45,8 @@ const statusAccent: Record<string, string> = {
 const LANES = [
   { key: "pending", label: "معلقة", statuses: ["Pending"] },
   { key: "running", label: "قيد التنفيذ", statuses: ["Running"] },
-  { key: "failed", label: "فاشلة — تحتاج قرارك", statuses: ["Failed"] },
-  { key: "done", label: "منتهية", statuses: ["Completed", "Cancelled"] },
+  { key: "failed", label: "فشلت — تحتاجك", statuses: ["Failed"] },
+  { key: "done", label: "خلصت", statuses: ["Completed", "Cancelled"] },
   { key: "all", label: "الكل", statuses: ["Pending", "Running", "Failed", "Completed", "Cancelled"] },
 ] as const;
 
@@ -66,8 +66,8 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
     <div className="animate-in">
       <PageHeader
         icon={<ListChecks className="size-5" />}
-        title="المهام وسجل العمليات"
-        description="كلّف Claude بلغة طبيعية، وتابِع ما نُفِّذ فعلاً — لا مجرد وصف."
+        title="المهام ووش تنفذ"
+        description="اطلب الشغل بكلامك العادي، وشوف وش تنفذ فعلاً."
       />
 
       {/* How tasks work */}
@@ -92,7 +92,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
       <Card className="mb-5">
         <CardContent className="pt-5 sm:pt-6">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-            <span className="font-bold">صحة الطابور</span>
+            <span className="font-bold">وضع المهام</span>
             <span>معلقة <b className="tabular-nums">{health.counts.Pending}</b></span>
             <span>قيد التنفيذ <b className="tabular-nums">{health.counts.Running}</b></span>
             <span className={health.counts.Failed ? "font-bold text-destructive" : ""}>فاشلة <b className="tabular-nums">{health.counts.Failed}</b></span>
@@ -123,7 +123,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <span className="flex size-7 items-center justify-center rounded-lg grad-bg text-white shadow-card"><Sparkles className="size-4" /></span>
-                <span className="grad-text">تكليف جديد لـ Claude</span>
+                <span className="grad-text">اطلب شغل جديد</span>
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -143,7 +143,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
               {tasks.length ? (
                 <div className="space-y-2.5">{tasks.map((t) => <TaskRow key={t.id} t={t} />)}</div>
               ) : (
-                <EmptyState icon={<CheckCircle2 className="size-6" />} title="لا مهام في هذا المسار" description={lane.key === "failed" ? "لا فشل يحتاج قرارك — ممتاز." : "أضف تكليفاً أعلاه ليقرأه Claude في التشغيل التالي."} />
+                <EmptyState icon={<CheckCircle2 className="size-6" />} title="ما فيه مهام هنا" description={lane.key === "failed" ? "لا فشل يحتاج قرارك — ممتاز." : "أضف تكليفاً أعلاه ليقرأه Claude في التشغيل التالي."} />
               )}
               <Pagination total={tasks.total} page={clampPage(pageReq, tasks.total, 25)} pageSize={25} basePath="/tasks" params={{ lane: lane.key !== "pending" ? lane.key : undefined, opsPage: opsPageReq > 1 ? String(opsPageReq) : undefined }} />
             </CardContent>
@@ -153,7 +153,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
         <div>
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />سجل العمليات الفعلية <span className="text-xs font-medium text-muted-foreground">({(ops as any).total ?? ops.length} عملية)</span></CardTitle>
+              <CardTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />وش تنفذ فعلاً <span className="text-xs font-medium text-muted-foreground">({(ops as any).total ?? ops.length} عملية)</span></CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
               {ops.length ? (
@@ -169,7 +169,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-muted-foreground">لا عمليات مسجّلة بعد.</p>
+                <p className="text-sm text-muted-foreground">ما تنفذ شي للحين.</p>
               )}
               <Pagination total={(ops as any).total ?? ops.length} page={clampPage(opsPageReq, (ops as any).total ?? ops.length, 20)} pageSize={20} basePath="/tasks" params={{ lane: lane.key !== "pending" ? lane.key : undefined, page: pageReq > 1 ? String(pageReq) : undefined }} paramName="opsPage" />
             </CardContent>

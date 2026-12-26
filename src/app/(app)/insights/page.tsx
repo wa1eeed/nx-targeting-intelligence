@@ -7,7 +7,7 @@ import { FunnelSection } from "./funnel-section";
 import { RevenueSection } from "./revenue-section";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "التحليلات والقمع" };
+export const metadata = { title: "الأرقام والنتائج" };
 
 const TABS = ["performance", "funnel", "revenue"] as const;
 
@@ -23,16 +23,16 @@ export default async function InsightsPage({ searchParams }: { searchParams: { t
     <div className="animate-in">
       <PageHeader
         icon={<LineChart className="size-5" />}
-        title="التحليلات والقمع"
-        description="أداء النشاط والحملات، ورحلة التحويل من الاكتشاف إلى الصفقة — كل الأرقام من البيانات الفعلية."
+        title="الأرقام والنتائج"
+        description="أرقام الحملات والرسائل والردود والصفقات."
       />
       <UrlTabs
         basePath="/insights"
         active={tab}
         tabs={[
           { key: "performance", label: "الأداء", icon: <BarChart3 className="size-4" />, count: campaigns },
-          { key: "funnel", label: "القمع", icon: <Filter className="size-4" />, count: opportunities },
-          { key: "revenue", label: "الإيراد والعائد", icon: <Coins className="size-4" />, count: won },
+          { key: "funnel", label: "الفرص حسب المرحلة", icon: <Filter className="size-4" />, count: opportunities },
+          { key: "revenue", label: "الفلوس والصفقات", icon: <Coins className="size-4" />, count: won },
         ]}
       />
       {tab === "performance" ? <AnalyticsSection /> : tab === "funnel" ? <FunnelSection /> : <RevenueSection />}

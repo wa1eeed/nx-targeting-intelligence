@@ -61,7 +61,7 @@ test("MCP send respects automated controls; bulk send refuses ResearchOnly", () 
 
 test("frozen counter covers drafts and groups by campaign id", () => {
   const s = read("src/lib/services/unified-queue.ts");
-  assert.match(s, /ختامية مجمّدة/);
+  assert.match(s, /خطوة واقفة/);
   assert.match(s, /campaignId: string \| null/);
   const ui = read("src/components/outreach/unified-queue.tsx");
   assert.match(ui, /f\.campaignId \?\? f\.campaignName/);

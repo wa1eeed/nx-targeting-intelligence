@@ -74,12 +74,12 @@ export default async function OpportunitiesPage({
       <PageHeader
         icon={<Target className="size-5" />}
         title="فرص البيع"
-        description="الفرصة هي مسعى بيع واحد لشركة داخل حملة أو منتج، ولها مرحلتها ومتابعتها. الشركة نفسها وبيانات تواصلها في صفحة الشركات، وشركة واحدة قد يكون لها أكثر من فرصة."
+        description="كل فرصة هي محاولة بيع لشركة وحدة. الشركة الوحدة ممكن يكون عندها أكثر من فرصة."
         action={
           <div className="flex items-center gap-2">
             <ExportButton kind="opportunities" />
             <Button asChild variant="outline">
-              <Link href="/opportunities/board"><Columns3 className="size-4" />لوحة Pipeline</Link>
+              <Link href="/opportunities/board"><Columns3 className="size-4" />الفرص حسب المرحلة</Link>
             </Button>
           </div>
         }
@@ -97,11 +97,11 @@ export default async function OpportunitiesPage({
         </Link>
         <Link href="/opportunities?followupDue=1" className="rounded-2xl border border-border/70 bg-card p-3.5 card-elev card-hover press">
           <div className="text-2xl font-extrabold tabular-nums text-primary">{dueCount}</div>
-          <div className="text-xs text-muted-foreground mt-0.5 inline-flex items-center gap-1"><CalendarClock className="size-3" />متابعات مستحقة (كل الفرص)</div>
+          <div className="text-xs text-muted-foreground mt-0.5 inline-flex items-center gap-1"><CalendarClock className="size-3" />متابعات لازم تسويها (كل الفرص)</div>
         </Link>
         <Link href="/opportunities?stage=open" className="rounded-2xl border border-border/70 bg-card p-3.5 card-elev card-hover press" title="مجموع القيم التقديرية للفرص غير المحسومة">
           <div className="text-2xl font-extrabold tabular-nums">{Math.round(pipelineValue).toLocaleString("en")}<span className="text-sm font-bold text-muted-foreground"> ر.س</span></div>
-          <div className="text-xs text-muted-foreground mt-0.5">pipeline مفتوح تقديري ({cardCounts.openCount} فرصة)</div>
+          <div className="text-xs text-muted-foreground mt-0.5">قيمة الفرص المفتوحة بالتقدير ({cardCounts.openCount} فرصة)</div>
         </Link>
       </div>
 
@@ -249,7 +249,7 @@ export default async function OpportunitiesPage({
             <EmptyState
               icon={<Target className="size-6" />}
               title="لا توجد فرص مطابقة"
-              description="غيّر الفلاتر، أو كلّف Claude بجولة بحث. تذكير: الفرصة مسعى بيع لشركة في حملة، والشركة نفسها في صفحة الشركات."
+              description="غير البحث أو الفلاتر، أو خلي الذكاء الاصطناعي يدور شركات جديدة."
             />
           </CardContent>
         </Card>

@@ -134,54 +134,54 @@ export function selectResumeQueue(
 
 export const COOLDOWN_HOURS = 48;
 export const HOLD_REASON_AR: Record<string, string> = {
-  cooldown_48h: "فترة تهدئة ٤٨ ساعة بين رسالتين لنفس الشركة",
-  outside_send_window: "خارج نافذة الإرسال (توقيت الرياض)",
-  closing_held: "رسالة ختامية محجوبة حتى يحين موعدها بعد المتابعة",
-  held_until: "محجوبة حتى موعد الاستحقاق",
-  campaign_paused: "الحملة موقفة أو إرسالها متوقف مؤقتاً",
-  campaign_research_only: "الحملة في وضع بحث فقط",
-  suppressed: "العنوان في قائمة المنع",
-  content_not_generated: "المحتوى غير مولّد بعد",
-  not_approved: "غير معتمدة بعد",
-  journey_stopped: "توقف المسار (رد/ارتداد/شكوى/إلغاء اشتراك)",
-  human_review_overdue: "تأخرت أكثر من ٧ أيام — تحتاج مراجعة بشرية",
-  daily_limit: "اكتمل الحد اليومي",
+  cooldown_48h: "لسا ما مرت ٤٨ ساعة على آخر رسالة لنفس الشركة",
+  outside_send_window: "برا وقت الإرسال بتوقيت الرياض",
+  closing_held: "رسالة أخيرة تنتظر موعدها بعد المتابعة",
+  held_until: "واقفة لين يجي موعدها",
+  campaign_paused: "الحملة موقوفة أو إرسالها واقف",
+  campaign_research_only: "هذي الحملة بحث بس، بدون رسائل",
+  suppressed: "العنوان في الممنوعين من المراسلة",
+  content_not_generated: "لسا ما انكتب نصها",
+  not_approved: "لسا ما اعتمدتها",
+  journey_stopped: "وقفت المتابعة لأن العميل رد أو ارتدت الرسالة أو اشتكى أو ألغى الاشتراك",
+  human_review_overdue: "تأخرت أكثر من ٧ أيام وتحتاج تراجعها بنفسك",
+  daily_limit: "وصلنا حد الإرسال اليوم",
   campaign_daily_limit_reached: "اكتمل الحد اليومي للحملة",
   global_daily_limit_reached: "اكتمل الحد اليومي العام",
-  batch_cap: "خارج دفعة الإرسال الحالية (٢٠ كحد أقصى)",
+  batch_cap: "ما دخلت دفعة الإرسال هذي، وحدها ٢٠ رسالة",
   one_per_company_per_batch: "رسالة أخرى لنفس الشركة في نفس الدفعة",
-  prior_step_unsent: "خطوة متابعة سابقة لم تُرسل بعد",
-  nothing_sent: "لا رسالة سابقة مُرسلة لهذه الفرصة",
-  delay_not_elapsed: "لم تنقضِ مهلة الانتظار بعد",
-  invalid_email: "عنوان المستلم غير صالح",
-  outreach_stopped: "التواصل موقوف يدوياً لهذه الفرصة/الشركة",
-  duplicate_message: "رسالة مطابقة أُرسلت لهذا المستلم من قبل",
-  provider_not_configured: "مزود البريد غير مهيأ",
-  no_from_address: "لا يوجد عنوان مُرسِل",
-  ineligible: "المستلم غير مؤهل للتواصل الآن",
+  prior_step_unsent: "رسالة المتابعة اللي قبلها لسا ما طلعت",
+  nothing_sent: "لسا ما أرسلنا لهذي الفرصة شيء",
+  delay_not_elapsed: "لسا ما خلص وقت الانتظار",
+  invalid_email: "بريد المستلم غلط",
+  outreach_stopped: "أنت وقفت التواصل مع هذي الشركة",
+  duplicate_message: "أرسلنا نفس الرسالة لهالشخص قبل",
+  provider_not_configured: "مزود البريد ما انضبط للحين",
+  no_from_address: "ما حددنا بريد الإرسال",
+  ineligible: "ما نقدر نكلم هالعنوان الحين",
   followup_disabled: "المتابعة متوقفة في إعدادات الحملة",
   deferred_by_owner: "مؤجلة بقرارك",
-  outside_send_days: "اليوم خارج أيام الإرسال المسموحة",
+  outside_send_days: "اليوم مو من أيام الإرسال",
   hourly_limit_reached: "اكتمل الحد الساعي العام",
   campaign_hourly_limit_reached: "اكتمل الحد الساعي للحملة",
   hourly_limit: "اكتمل الحد الساعي",
-  send_spacing: "تباعد الإرسال الآلي لم ينقضِ بعد",
-  spacing: "تباعد الإرسال الآلي لم ينقضِ بعد",
-  cooldown: "فترة التهدئة بين رسالتين لنفس الشركة لم تنقضِ بعد",
-  cap: "اكتمل حد الإرسال (اليومي أو الساعي)",
-  auto_send_disabled: "الإرسال الآلي متوقف من المفتاح الرئيسي في الإعدادات",
-  temporary_failure: "فشل مؤقت من المزود — إعادة محاولة مجدولة",
-  max_messages_per_client: "بلغ العميل أقصى عدد رسائل في المسار",
-  max_journey_days: "تجاوز المسار أقصى عمر مسموح",
-  health_bounce_stop: "إيقاف صحي آلي: نسبة الارتداد بلغت العتبة",
-  health_complaint_stop: "إيقاف صحي آلي: نسبة الشكاوى بلغت العتبة",
+  send_spacing: "لسا ما مر الوقت المطلوب بين الرسائل",
+  spacing: "لسا ما مر الوقت المطلوب بين الرسائل",
+  cooldown: "لسا ما مر وقت الانتظار بعد آخر رسالة لنفس الشركة",
+  cap: "وصلنا حد الإرسال لليوم أو الساعة",
+  auto_send_disabled: "الإرسال التلقائي واقف من المفتاح الرئيسي في الإعدادات",
+  temporary_failure: "فشل الإرسال مؤقتاً، وبنعيد المحاولة",
+  max_messages_per_client: "وصلنا أقصى عدد رسائل لهذا العميل",
+  max_journey_days: "طالت المتابعة أكثر من المدة المسموحة",
+  health_bounce_stop: "وقفنا الإرسال لأن نسبة الارتداد وصلت الحد",
+  health_complaint_stop: "وقفنا الإرسال لأن نسبة الشكاوى وصلت الحد",
 };
 
 /** Arabic label for any hold/block reason code — never leak raw English codes
  *  to the owner UI. Unknown codes get an honest generic Arabic label. */
 export function holdReasonAr(code: string | null | undefined): string {
-  if (!code) return "محجوبة لسبب غير مسجل";
-  return HOLD_REASON_AR[code] ?? "محجوبة — راجِع تفاصيل الرسالة";
+  if (!code) return "واقفة وسببها مو مسجل";
+  return HOLD_REASON_AR[code] ?? "واقفة — شوف تفاصيل الرسالة";
 }
 
 /** Hold reasons the owner may release manually from the queue (decision list).
@@ -478,13 +478,13 @@ export function queueLaneWhere(lane: QueueLane, now = new Date()): Record<string
 // (sends automatically in the window) -> sent. Held/ungenerated/failed are
 // off-flow states with their own reason on each card.
 export const QUEUE_LANES: Array<{ key: QueueLane; label: string; hint: string }> = [
-  { key: "awaiting", label: "١ · يحتاج اعتمادك", hint: "مسودات جاهزة — قرارك هنا: اعتمد أو عدّل أو ارفض" },
-  { key: "ready", label: "٢ · معتمدة، ترسل آلياً", hint: "اعتمدتها — تخرج وحدها في نافذة الإرسال وضمن الحد اليومي، لا إجراء منك" },
-  { key: "sent", label: "٣ · مُرسلة", hint: "خرجت فعلاً — هنا تتابع التسليم والفتح والردود" },
-  { key: "scheduled_later", label: "مجدولة لاحقاً", hint: "ختامية/مؤجلة لم يحن موعدها — لا إجراء منك؛ عند الاستحقاق ترسل الختامية آلياً إن لم يرد العميل أو يرتد أو يلغِ الاشتراك" },
-  { key: "held", label: "محجوبة — تحتاج قراراً", hint: "حان موعدها أو توقف مسارها — قرارك هنا: تحرير/اعتماد أو رفض، وبطاقة كل رسالة تقول السبب" },
-  { key: "ungenerated", label: "ناقصها محتوى", hint: "لا تُعتمد ولا تُرسل حتى يكتمل محتواها أو صورتها" },
-  { key: "failed", label: "مرتدة/فاشلة", hint: "فشل إرسال أو ارتداد أو شكوى — للمعالجة، لا ترسل وحدها" },
+  { key: "awaiting", label: "١ · يحتاج اعتمادك", hint: "رسائل جاهزة تنتظرك: اعتمدها أو عدّلها أو ارفضها" },
+  { key: "ready", label: "٢ · معتمدة، بتطلع لحالها", hint: "اعتمدتها، وبتطلع لحالها في وقت الإرسال وضمن حد اليوم. ما عليك شيء" },
+  { key: "sent", label: "٣ · طلعت", hint: "طلعت خلاص. هنا تشوف: وصلت؟ انفتحت؟ جاء رد؟" },
+  { key: "scheduled_later", label: "مجدولة لاحقاً", hint: "رسالة أخيرة أو رسالة أجلتها، ولسا ما جاء وقتها. ما عليك شيء؛ الأخيرة بتطلع لحالها في وقتها إذا العميل ما رد وما ارتدت رسالته وما ألغى الاشتراك" },
+  { key: "held", label: "واقفة — تحتاج قرارك", hint: "جاء وقتها أو وقفت متابعتها. شوف سببها في بطاقتها، وحررها أو اعتمدها أو ارفضها" },
+  { key: "ungenerated", label: "ناقصها محتوى", hint: "ما تنعتمد ولا تطلع لين يكتمل نصها أو صورتها" },
+  { key: "failed", label: "ما وصلت", hint: "فشل الإرسال أو ارتدت أو جاءت شكوى. تحتاج معالجة، وما بتطلع لحالها" },
 ];
 
 /** One lane per message, hold precedence first: a held message is never

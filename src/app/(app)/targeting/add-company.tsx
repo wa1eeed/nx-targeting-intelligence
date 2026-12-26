@@ -17,7 +17,7 @@ import { addCompanyAndStartAction } from "@/lib/actions/companies";
 const ERRORS: Record<string, string> = {
   name_required: "أدخل اسم الشركة (عربي أو إنجليزي).",
   invalid_email: "صيغة البريد غير صحيحة.",
-  suppressed: "هذا البريد في قائمة المنع — لا يُضاف للتواصل.",
+  suppressed: "هذا البريد في الممنوعين من المراسلة — لا يُضاف للتواصل.",
   no_contact: "لبدء التواصل في حملة، أضِف بريداً أو جوالاً للشركة.",
   save_failed: "تعذّر الحفظ. أعد المحاولة.",
 };
@@ -48,7 +48,7 @@ export function AddCompany({ campaigns = [] }: { campaigns?: { id: string; name:
       <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>إضافة شركة وبدء التواصل</DialogTitle>
-          <DialogDescription>أضف شركة تعرفها، اربطها بحملة، وحدّد متى يبدأ التواصل — من شاشة واحدة.</DialogDescription>
+          <DialogDescription>ضف شركة تعرفها، واربطها بحملة، وحدد متى يبدأ التواصل معها.</DialogDescription>
         </DialogHeader>
 
         {error ? (

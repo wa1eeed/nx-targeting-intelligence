@@ -56,7 +56,7 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
   }, [rows, filter, q]);
 
   if (!rows.length) {
-    return <p className="text-sm text-muted-foreground">لا جهات في هذه الحملة بعد.</p>;
+    return <p className="text-sm text-muted-foreground">ما فيه شركات في هالحملة للحين.</p>;
   }
 
   return (
@@ -93,7 +93,7 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
       </div>
 
       {!filtered.length ? (
-        <p className="py-4 text-center text-sm text-muted-foreground">لا نتائج لهذا الفلتر.</p>
+        <p className="py-4 text-center text-sm text-muted-foreground">ما فيه نتائج لهذا البحث.</p>
       ) : null}
 
       <div className="max-h-[28rem] overflow-y-auto pe-1">
@@ -172,7 +172,7 @@ function Metric({ icon, label, value, tone }: { icon: React.ReactNode; label: st
 function NextSend({ next, hasEmail }: { next: ContactRow["next"]; hasEmail: boolean }) {
   if (!next && !hasEmail) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/12 px-2 py-1 text-xs font-medium text-amber-800 dark:text-amber-300" title="لا بريد لهذه الشركة — يحتاج إثراء قبل الإرسال الآلي">
+      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/12 px-2 py-1 text-xs font-medium text-amber-800 dark:text-amber-300" title="ما عندنا بريد لهذي الشركة، فما نقدر نرسل لها">
         <MailWarning className="size-3" />بلا بريد
       </span>
     );
@@ -186,7 +186,7 @@ function NextSend({ next, hasEmail }: { next: ContactRow["next"]; hasEmail: bool
       )}
     >
       {next.paused ? <PauseCircle className="size-3" /> : <Clock className="size-3" />}
-      {next.paused ? "مجمّدة حتى الاستئناف" : <>{next.seqLabel ? `${next.seqLabel} · ` : ""}{next.overdue ? "مستحقّ الآن" : formatDateTime(next.dueAt)}</>}
+      {next.paused ? "واقفة لين تشغل الحملة" : <>{next.seqLabel ? `${next.seqLabel} · ` : ""}{next.overdue ? "مستحقّ الآن" : formatDateTime(next.dueAt)}</>}
     </span>
   );
 }

@@ -95,11 +95,11 @@ export function messageDateRows(e: MessageDatesInput, now: Date = new Date()): M
   if (updated && created && !sent && updated.getTime() - created.getTime() > 60_000) {
     rows.push({ key: "updated", label: "آخر تعديل", at: updated });
   }
-  if (approved) rows.push({ key: "approved", label: "اعتُمدت", at: approved });
+  if (approved) rows.push({ key: "approved", label: "اعتمدنا", at: approved });
   if (due && !sent) {
     rows.push({
       key: "due",
-      label: e.sendHoldReason === "closing_held" ? "تستحق الإرسال" : "محجوبة حتى",
+      label: e.sendHoldReason === "closing_held" ? "موعد خروجها" : "واقفة لين",
       at: due,
     });
   }

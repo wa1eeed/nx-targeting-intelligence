@@ -26,7 +26,7 @@ export function MetricDictionary({ keys }: { keys?: string[] }) {
             </span>
             <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{m.definition}</span>
             <span className="mt-1.5 inline-block rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-              النطاق: {m.scope}
+              بنعتمد من: {m.scope}
             </span>
           </Link>
         ))}

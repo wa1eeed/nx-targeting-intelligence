@@ -51,7 +51,7 @@ function Spec({ label, value }: { label: string; value?: string | null }) {
       {value ? (
         <div className="text-sm leading-relaxed whitespace-pre-wrap">{value}</div>
       ) : (
-        <div className="text-sm text-amber-700 dark:text-amber-300">غير مكتوب — Claude يشتغل بدونه أضعف. أكمله من «تعديل».</div>
+        <div className="text-sm text-amber-700 dark:text-amber-300">مو مكتوب، وبدونه شغل الذكاء الاصطناعي أضعف. كمله من «تعديل».</div>
       )}
     </div>
   );
@@ -114,7 +114,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
     <div className="space-y-5">
       {/* Executive briefing + this campaign's rounds breakdown */}
       <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-4 text-primary" />الإحاطة التنفيذية وجولات هذه الحملة</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-4 text-primary" />ملخص اليوم وجولات هذه الحملة</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <RoundsBreakdown summary={rounds} />
           {briefing ? (
@@ -123,7 +123,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
               <p className="whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground line-clamp-4">{briefing.content}</p>
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground">لا إحاطة خاصة بهذه الحملة بعد (الإحاطات العامة تظهر في مركز القيادة). البريك‑داون أعلاه يخصّ جولات هذه الحملة.</p>
+            <p className="text-xs text-muted-foreground">ما فيه ملخص خاص بهالحملة للحين، والملخصات العامة تلقاها في الرئيسية. التفصيل اللي فوق عن جولات هالحملة بس.</p>
           )}
         </CardContent>
       </Card>
@@ -132,7 +132,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Users className="size-4 text-primary" />جهات الحملة<span className="rounded-full bg-primary/10 px-2 text-xs font-bold text-primary tabular-nums">{c._count.opportunities}</span></CardTitle>
-          <CardDescription>مَن أُرسل له ومَن سيُرسل له ونتيجته — في شاشة واحدة.{sliceLabel(contactRows.length, c._count.opportunities) ? ` (${sliceLabel(contactRows.length, c._count.opportunities)})` : ""}</CardDescription>
+          <CardDescription>مين وصلته رسالة، ومين بتوصله، ووش صار.{sliceLabel(contactRows.length, c._count.opportunities) ? ` (${sliceLabel(contactRows.length, c._count.opportunities)})` : ""}</CardDescription>
         </CardHeader>
         <CardContent>
           <CampaignContactsTable rows={contactRows} />
@@ -141,13 +141,13 @@ export default async function CampaignDetail({ params, searchParams }: { params:
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <Card className="lg:col-span-2">
-          <CardHeader><CardTitle className="flex items-center gap-2"><TrendingUp className="size-4 text-primary" />قمع الحملة</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><TrendingUp className="size-4 text-primary" />فرص الحملة حسب المرحلة</CardTitle></CardHeader>
           <CardContent>
             <div className="space-y-2">
               {metrics.oppStages.map((s, i) => {
                 const first = Math.max(1, metrics.oppStages[0].count);
                 return (
-                  <Link key={s.key} href={s.href} className="flex min-h-11 items-center gap-2.5 rounded-lg px-1 hover:bg-accent/50" title="افتح قائمة هذه المرحلة في الحملة — نفس الرقم">
+                  <Link key={s.key} href={s.href} className="flex min-h-11 items-center gap-2.5 rounded-lg px-1 hover:bg-accent/50" title="افتح فرص هذي المرحلة في الحملة">
                     <span className="w-24 text-xs text-muted-foreground shrink-0">{s.label}</span>
                     <div className="flex-1 h-4 rounded bg-muted overflow-hidden">
                       <div className="h-full rounded bg-primary" style={{ width: `${s.count === 0 ? 0 : Math.max(2, (s.count / first) * 100)}%`, opacity: 1 - i * 0.14 }} />
@@ -194,7 +194,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-muted-foreground leading-relaxed">لا جولات تشغيل بعد. كلّف Claude بمهمة مرتبطة بهذه الحملة لتظهر هنا كل جولة بنتيجتها.</p>
+              <p className="text-sm text-muted-foreground leading-relaxed">ما فيه جولات للحين. اطلب من الذكاء الاصطناعي شغل على هالحملة، وكل جولة ونتيجتها تظهر هنا.</p>
             )}
           </CardContent>
         </Card>
@@ -202,7 +202,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
 
       {steps.length ? (
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" />أداء خطوات المسار</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" />نتائج خطوات المتابعة</CardTitle></CardHeader>
           <CardContent><JourneyAnalytics campaignId={c.id} /></CardContent>
         </Card>
       ) : null}
@@ -210,7 +210,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       {metrics.wonDeals.length ? (
         <Card>
           <CardHeader className="flex-row items-center justify-between border-b border-border/60">
-            <CardTitle className="flex items-center gap-2"><Trophy className="size-4 text-emerald-500" />صفقات الحملة المكسوبة</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Trophy className="size-4 text-emerald-500" />صفقات الحملة الرابحة</CardTitle>
             <span className="text-sm font-bold tabular-nums">{Math.round(metrics.wonValue).toLocaleString("en")} ر.س<span className="text-xs font-normal text-muted-foreground"> قيمة سنوية</span></span>
           </CardHeader>
           <CardContent className="pt-5 sm:pt-6">
@@ -235,7 +235,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />الفرص الناتجة<span className="rounded-full bg-primary/10 px-2 text-xs font-bold text-primary tabular-nums">{c._count.opportunities}</span>{sliceLabel(c.opportunities.length, c._count.opportunities) ? <span className="text-xs font-medium text-muted-foreground">{sliceLabel(c.opportunities.length, c._count.opportunities)}</span> : null}</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />فرص الحملة<span className="rounded-full bg-primary/10 px-2 text-xs font-bold text-primary tabular-nums">{c._count.opportunities}</span>{sliceLabel(c.opportunities.length, c._count.opportunities) ? <span className="text-xs font-medium text-muted-foreground">{sliceLabel(c.opportunities.length, c._count.opportunities)}</span> : null}</CardTitle></CardHeader>
           <CardContent>
             {c.opportunities.length ? (
               <div className="max-h-[30rem] divide-y divide-border overflow-y-auto pe-1">
@@ -272,7 +272,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
               </div>
             ) : (
               <p className="text-sm text-muted-foreground leading-relaxed">
-                لا توجد فرص بعد. كلّف Claude بمهمة بحث مرتبطة بهذه الحملة لتبدأ النتائج بالظهور.
+                ما فيه فرص للحين. كلّف Claude بمهمة بحث مرتبطة بهذه الحملة لتبدأ النتائج بالظهور.
               </p>
             )}
           </CardContent>
@@ -294,7 +294,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">لا توجد شركات مرتبطة بعد.</p>
+              <p className="text-sm text-muted-foreground">ما فيه شركات مرتبطة للحين.</p>
             )}
           </CardContent>
         </Card>
@@ -319,7 +319,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border bg-card card-elev p-4 text-sm">
         <span className="font-semibold flex items-center gap-2"><Clock className="size-4 text-primary" />إعدادات الإرسال</span>
-        <span className="text-muted-foreground">من يعتمد الإرسال: <span className="text-foreground font-medium">{campaignModeLabel[c.mode]}</span></span>
+        <span className="text-muted-foreground">من يقرر إن الرسالة تطلع: <span className="text-foreground font-medium">{campaignModeLabel[c.mode]}</span></span>
         <span className="text-muted-foreground">نافذة الإرسال: <span className="text-foreground font-medium tabular-nums" dir="ltr">{eff.windowStart} – {eff.windowEnd}</span> ({srcLabel("windowStart")})</span>
         <span className="text-muted-foreground">أيام الإرسال: <span className="text-foreground font-medium">{sendDaysLabel(eff.sendDays)}</span> ({srcLabel("sendDays")})</span>
         <span className="text-muted-foreground">الحد اليومي للإرسال: <span className="text-foreground font-medium tabular-nums">{eff.campaignDailyLimit} رسالة/يوم</span> ({srcLabel("campaignDailyLimit")})</span>
@@ -333,13 +333,13 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       </div>
 
       <p className="rounded-xl border border-primary/20 bg-primary/[0.04] px-4 py-3 text-[13px] leading-relaxed">
-        <b>معادلة موعد الإرسال:</b> {SEND_TIME_EQUATION}
+        <b>متى تطلع الرسالة:</b> {SEND_TIME_EQUATION}
       </p>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />صفحات الهبوط</CardTitle>
-          <CardDescription>اربط صفحة هبوط بهذه الحملة لإرفاق رابطها في المراسلات ورصد زياراتها.</CardDescription>
+          <CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />صفحات العرض</CardTitle>
+          <CardDescription>اربط صفحة هبوط بهالحملة عشان يروح رابطها مع الرسائل وتشوف زياراتها.</CardDescription>
         </CardHeader>
         <CardContent>
           <CampaignLandingPages campaignId={c.id} linked={landingLinked.map((p) => ({ id: p.id, title: p.title, slug: p.slug, status: p.status, views: p.views }))} linkable={landingLinkable} />
@@ -348,24 +348,24 @@ export default async function CampaignDetail({ params, searchParams }: { params:
 
       {c.mode === "ResearchOnly" ? (
         <div className="rounded-lg border border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground leading-relaxed">
-          الوضع «بحث فقط»: Claude يكتشف الشركات ويؤهّل الفرص فقط — لا يكتب مسودّات ولا يرسل.
+          اختيارك في هذي الحملة «بحث بس، بدون رسائل»: نجمع الشركات ونجهز الفرص بس. ما نكتب رسائل، وما نرسل شيء.
         </div>
       ) : null}
       {c.mode === "ManualApproval" ? (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-2.5 text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
-          الوضع «اعتمادك قبل الإرسال»: كل مسودة تنتظرك في تاب «١ · يحتاج اعتمادك»، وبعد اعتمادك ترسل آلياً في نافذة الإرسال وضمن الحد اليومي. لتغييره: تعديل الحملة ← «من يعتمد الإرسال؟».
+          اختيارك في هذي الحملة «أنا أعتمد كل رسالة»: كل رسالة تنتظرك في «يحتاج اعتمادك»، وما تطلع إلا إذا ضغطت اعتماد. بعدها تطلع في وقت الإرسال المحدد. إذا تبغى تغير الاختيار، ادخل تعديل الحملة.
         </div>
       ) : null}
       {c.mode === "RestrictedAutoSend" ? (
         <div className="rounded-lg border border-primary/25 bg-primary/5 px-4 py-2.5 text-xs text-foreground/80 leading-relaxed">
-          الوضع «إرسال آلي مقيّد»: خطوات المتابعة الآلية والختامية ترسل وحدها عند استحقاقها، وClaude يقدر يعتمد ويرسل عبر MCP، والمسودات الأولى تبقى بانتظار اعتمادك أو اعتماد Claude عبر MCP — — <span className="font-medium">مقيّداً</span> بالحد اليومي الفعلي ({eff.campaignDailyLimit}) وفحص الأهلية وقائمة المنع ومنع التكرار والبريد المؤكّد فقط.
+          اختيارك في هذي الحملة «الذكاء الاصطناعي يعتمد ويرسل»: يقدر يعتمد الرسالة الأولى ويرسلها بدون ما ينتظرك، وإذا ما رد العميل تطلع المتابعة والرسالة الأخيرة من نفسها في موعدها. الحد اليومي لهذي الحملة {eff.campaignDailyLimit} رسالة، والعناوين الممنوعة أو المكررة ما يُرسل لها.
           <br />
-          ملاحظة: بحث Claude وكتابة المسودات يحدثان عند تشغيله، أما خطوات المتابعة المجدولة فينفّذها <span className="font-medium">مجدول داخلي كل دقيقة على مدار الساعة</span>. ونافذة الإرسال أعلاه <span className="font-medium">مفروضة فعلياً</span> (توقيت الرياض): لا تخرج رسالة خارجها.
+          البحث وكتابة الرسائل يصيران وقت تشغيل الذكاء الاصطناعي. أما المتابعة اللي حان موعدها، فالمنصة ترسلها من نفسها داخل وقت الإرسال المحدد بتوقيت الرياض، وما تطلع رسالة برا هذا الوقت.
         </div>
       ) : null}
 
       <Card className="border-primary/20">
-        <CardHeader><CardTitle className="flex items-center gap-2"><PlayCircle className="size-4 text-primary" />مسار تشغيل الحملة</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="flex items-center gap-2"><PlayCircle className="size-4 text-primary" />خطوات تشغيل الحملة</CardTitle></CardHeader>
         <CardContent>
           <CampaignRunPath
             campaignId={c.id}
@@ -379,7 +379,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />المسار الآلي (المتابعات)</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />المتابعات التلقائية</CardTitle>
             <div className="flex items-center gap-1.5">
               <Badge variant={j.enabled ? "success" : "muted"}>{j.enabled ? "مفعّل" : "متوقّف"}</Badge>
               <Badge variant="muted">{steps.length} خطوة</Badge>
@@ -401,7 +401,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Paperclip className="size-4 text-primary" />مرفقات الحملة الافتراضية</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Paperclip className="size-4 text-primary" />مرفقات تروح مع كل رسالة</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
@@ -417,7 +417,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />التعليمات التي يقرأها Claude</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />التعليمات اللي يقرأها الذكاء الاصطناعي</CardTitle></CardHeader>
         <CardContent className="divide-y divide-border/60">
           <Spec label="المنتج/الخدمة" value={c.product} />
           <Spec label="الشركات المستهدفة" value={c.targetDescription} />
@@ -492,8 +492,8 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         <StatCard label="الفرص" value={c._count.opportunities} icon={<Target className="size-4" />} tone="primary" />
         <StatCard label="رسائل مُرسلة" value={metrics.sent} icon={<Mail className="size-4" />} />
         <StatCard label="نسبة الرد" value={`${metrics.replyRate}٪`} icon={<TrendingUp className="size-4" />} tone="success" hint={`${metrics.winRate}٪ فوز من كل فرص الحملة`} />
-        <StatCard label="قيمة الـ pipeline" value={`${Math.round(metrics.pipelineValue).toLocaleString("en")} ر.س`} hint="قيمة تقديرية للفرص المفتوحة" />
-        <StatCard label="قيمة مكسوبة" value={`${Math.round(metrics.wonValue).toLocaleString("en")} ر.س`} hint="قيمة تعاقد سنوية" tone="success" />
+        <StatCard label="قيمة الفرص المفتوحة" value={`${Math.round(metrics.pipelineValue).toLocaleString("en")} ر.س`} hint="قيمة تقديرية للفرص المفتوحة" />
+        <StatCard label="قيمة الصفقات اللي كسبناها" value={`${Math.round(metrics.wonValue).toLocaleString("en")} ر.س`} hint="قيمة تعاقد سنوية" tone="success" />
       </div>
 
       {/* URL tabs (Wave 3): ?tab=performance|messages|settings, only the

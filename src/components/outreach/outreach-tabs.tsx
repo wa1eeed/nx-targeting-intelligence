@@ -9,14 +9,14 @@ import { cn } from "@/lib/utils";
  * which page owns a message — each tab says what decision lives there.
  */
 const TABS = [
-  { href: "/messages", key: "messages", label: "المراسلات", hint: "قرارك: اعتماد/رفض", icon: Mail },
-  { href: "/followups", key: "followups", label: "المتابعات والجدولة", hint: "المجدول بترتيب التنفيذ", icon: CalendarClock },
-  { href: "/inbox", key: "inbox", label: "صندوق الوارد", hint: "ردود العملاء", icon: Inbox },
+  { href: "/messages", key: "messages", label: "الرسائل", hint: "اعتمد أو ارفض", icon: Mail },
+  { href: "/followups", key: "followups", label: "المتابعة والمواعيد", hint: "وش بيطلع ومتى", icon: CalendarClock },
+  { href: "/inbox", key: "inbox", label: "ردود العملاء", hint: "ردود العملاء", icon: Inbox },
 ] as const;
 
 export function OutreachTabs({ active }: { active: (typeof TABS)[number]["key"] }) {
   return (
-    <nav aria-label="أقسام المراسلات" className="mb-4 flex gap-1 overflow-x-auto no-scrollbar rounded-xl bg-muted/60 p-1">
+    <nav aria-label="أقسام الرسائل" className="mb-4 flex gap-1 overflow-x-auto no-scrollbar rounded-xl bg-muted/60 p-1">
       {TABS.map((t) => {
         const on = active === t.key;
         const Icon = t.icon;

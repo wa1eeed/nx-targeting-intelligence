@@ -412,7 +412,7 @@ export async function dispatchDueClosings(now = new Date()): Promise<{ closings:
     if (res.ok) {
       closings++;
       await logOperation({ tool: "journey.closing_auto_send", source: "system", status: "ok",
-        summary: `ختامية أُرسلت آلياً عند استحقاقها: ${m.subject} → ${m.toEmail}` }).catch(() => {});
+        summary: `رسالة أخيرة أُرسلت آلياً عند استحقاقها: ${m.subject} → ${m.toEmail}` }).catch(() => {});
       continue;
     }
     // Blocked by window/cap/spacing/cooldown: back to held-due for next tick

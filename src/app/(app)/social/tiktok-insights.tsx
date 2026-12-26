@@ -18,7 +18,7 @@ export function TiktokInsights({ videos, error }: { videos: any[]; error?: strin
     );
   }
   if (!videos.length) {
-    return <EmptyState icon={<BarChart3 className="size-6" />} title="لا منشورات على الحساب بعد" description="عندما يكون للحساب منشورات على تيك توك تظهر هنا بأرقام أدائها." />;
+    return <EmptyState icon={<BarChart3 className="size-6" />} title="لا منشورات على الحساب بعد" description="ما فيه منشورات على الحساب للحين." />;
   }
 
   const totals = videos.reduce(

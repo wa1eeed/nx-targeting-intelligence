@@ -63,7 +63,7 @@ test("maskToken reveals only the last 4", () => {
 
 test("reply safety: stop-request and auto-reply get no reply button", () => {
   assert.equal(replySafety("requested_stop").canReply, false);
-  assert.match(replySafety("requested_stop").warning ?? "", /إيقاف/);
+  assert.match(replySafety("requested_stop").warning ?? "", /نوقف نرسل له/);
   assert.equal(replySafety("auto_reply").canReply, false);
   assert.equal(replySafety("interested").canReply, true);
   assert.equal(replySafety("other").canReply, true);

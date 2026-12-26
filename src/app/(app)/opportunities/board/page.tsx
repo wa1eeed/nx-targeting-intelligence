@@ -35,8 +35,8 @@ export default async function BoardPage() {
     <div>
       <PageHeader
         icon={<Target className="size-5" />}
-        title="لوحة الفرص (Pipeline)"
-        description={`اسحب الفرصة بين المراحل أو انقلها من قائمة «نقل إلى» في البطاقة (لمس ولوحة مفاتيح). النقل لمكسوبة/خاسرة يطلب القيمة/السبب أولاً.${sliceLabel(items.length, total) ? ` ${sliceLabel(items.length, total)} فرصة بالأولوية — الباقي في عرض القائمة.` : ""}`}
+        title="الفرص حسب المرحلة"
+        description={`اسحب الفرصة بين المراحل أو انقلها من قائمة «نقل إلى» في البطاقة (لمس ولوحة مفاتيح). النقل لرابحة/خاسرة يطلب القيمة/السبب أولاً.${sliceLabel(items.length, total) ? ` ${sliceLabel(items.length, total)} فرصة بالأولوية — الباقي في عرض القائمة.` : ""}`}
         action={
           <Button asChild variant="outline">
             <Link href="/opportunities"><List className="size-4" />عرض قائمة</Link>

@@ -95,18 +95,18 @@ labelled deferred, never described as done.
 
 Approval mode is a **campaign setting** (`Campaign.mode`), chosen at campaign
 creation and editable any time — not a code constant. The form asks
-«من يعتمد الإرسال في هذه الحملة؟»:
+«من يقرر إن الرسالة تطلع؟»:
 
-- **ManualApproval (اعتمادك قبل الإرسال):** every draft waits in queue tab
+- **ManualApproval (أنا أعتمد كل رسالة):** every draft waits in queue tab
   «١ · يحتاج اعتمادك»; after owner approval it sends automatically inside
   the send window/daily cap (subject to the global auto-send-approved
   scheduling toggle).
-- **RestrictedAutoSend (إرسال آلي مقيّد):** no per-message owner approval
+- **RestrictedAutoSend (الذكاء الاصطناعي يعتمد ويرسل):** no per-message owner approval
   for journey `auto_send` steps; MCP approval/sending is allowed. Still
   bound by window, caps, cooldown, suppression and eligibility gates.
   First-touch drafts still wait for approval (owner or MCP) unless a journey
   step sends them.
-- **ResearchOnly (بحث فقط):** discovery/qualification only, no drafts/sends.
+- **ResearchOnly (بحث بس، بدون رسائل):** discovery/qualification only, no drafts/sends.
 
 Queue tabs are seven mutually exclusive lanes (`QUEUE_LANES`): awaiting
 (يحتاج اعتمادك) → ready (معتمدة، ترسل آلياً) → sent (مُرسلة), plus

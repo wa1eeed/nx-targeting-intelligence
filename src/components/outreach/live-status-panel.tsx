@@ -54,11 +54,11 @@ export async function LiveStatusPanel({ campaignId }: { campaignId?: string }) {
           {[
             { label: "أُرسل اليوم", value: `${sentToday} من ${dailyCap}` },
             { label: "أُرسل آخر ساعة (عام)", value: `${s.sentThisHourGlobal} من ${s.eff.hourlyLimit || "∞"}` },
-            { label: frozen ? "خطوات مجمّدة" : "خطوات مجدولة", value: s.counts.scheduled },
-            { label: frozen ? "مجدولة لاحقاً (مجمّدة)" : "مجدولة لاحقاً", value: s.counts.scheduledLater },
+            { label: frozen ? "متابعات واقفة" : "خطوات مجدولة", value: s.counts.scheduled },
+            { label: frozen ? "تنتظر موعدها، واقفة" : "مجدولة لاحقاً", value: s.counts.scheduledLater },
             { label: "محجوز", value: s.counts.held },
             { label: frozen ? "يحتاج قرارك بعد الاستئناف" : "يحتاج قرارك", value: s.counts.needsDecision },
-            { label: frozen ? "معتمد / مسودة (مجمّدة)" : "معتمد / مسودة", value: `${s.counts.approved} / ${s.counts.draft}` },
+            { label: frozen ? "معتمدة / لسا ما اعتمدتها، واقفة" : "معتمد / مسودة", value: `${s.counts.approved} / ${s.counts.draft}` },
           ].map((k) => (
             <div key={k.label} className="rounded-xl border border-border/70 bg-background/70 px-3 py-2.5">
               <div className="text-lg font-extrabold tabular-nums leading-tight">{k.value}</div>
@@ -101,13 +101,13 @@ export async function LiveStatusPanel({ campaignId }: { campaignId?: string }) {
             </Link>
             {s.counts.scheduledLaterUnstamped > 0 ? (
               <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-300">
-                تنبيه: {s.counts.scheduledLaterUnstamped} ختامية في «مجدولة لاحقاً» بلا تاريخ استحقاق مختوم — محسوبة في العدد والرابط، ولا تدخل الترتيب حتى يختم موعدها.
+                تنبيه: {s.counts.scheduledLaterUnstamped} رسالة أخيرة في «مجدولة لاحقاً» بلا تاريخ استحقاق مختوم — محسوبة في العدد والرابط، ولا تدخل الترتيب حتى يختم موعدها.
               </p>
             ) : null}
           </div>
         ) : (
           <p className="rounded-xl border border-dashed border-border px-3.5 py-3 text-sm text-muted-foreground">
-            لا إرسال قادم في {s.scopeLabel} الآن — لا معتمدة جاهزة ولا خطوة مجدولة ولا ختامية مستحقة بموعد.
+            لا إرسال قادم في {s.scopeLabel} الآن — لا معتمدة جاهزة ولا خطوة مجدولة ولا رسالة أخيرة مستحقة بموعد.
             {s.counts.scheduledLater > 0 ? <> «مجدولة لاحقاً» فيها {s.counts.scheduledLater} بمواعيد لاحقة.</> : null}
           </p>
         )}
@@ -115,7 +115,7 @@ export async function LiveStatusPanel({ campaignId }: { campaignId?: string }) {
         {s.nextFive.length ? (
           <div>
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="text-sm font-bold">التالي بالترتيب</h3>
+              <h3 className="text-sm font-bold">اللي بيطلع بعد شوي</h3>
               <span className="text-xs text-muted-foreground">أقرب ٥ مواعيد إرسال فعلية في {s.scopeLabel} — «مجدولة لاحقاً» بنفس تعريف صفحة الرسائل ونفس النطاق، فالعدد والرابط يطابقان وجهتهما</span>
             </div>
             <ol className="divide-y divide-border/60 rounded-xl border border-border/70 bg-background/70">
@@ -139,13 +139,13 @@ export async function LiveStatusPanel({ campaignId }: { campaignId?: string }) {
             </Link>
             {s.counts.scheduledLaterUnstamped > 0 ? (
               <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-300">
-                تنبيه: {s.counts.scheduledLaterUnstamped} ختامية في «مجدولة لاحقاً» بلا تاريخ استحقاق مختوم — محسوبة في العدد والرابط، ولا تدخل الترتيب حتى يختم موعدها.
+                تنبيه: {s.counts.scheduledLaterUnstamped} رسالة أخيرة في «مجدولة لاحقاً» بلا تاريخ استحقاق مختوم — محسوبة في العدد والرابط، ولا تدخل الترتيب حتى يختم موعدها.
               </p>
             ) : null}
           </div>
         ) : (
           <p className="rounded-xl border border-dashed border-border px-3.5 py-3 text-sm text-muted-foreground">
-            لا إرسال قادم في {s.scopeLabel} الآن — لا معتمدة جاهزة ولا خطوة مجدولة ولا ختامية مستحقة بموعد.
+            لا إرسال قادم في {s.scopeLabel} الآن — لا معتمدة جاهزة ولا خطوة مجدولة ولا رسالة أخيرة مستحقة بموعد.
             {s.counts.scheduledLater > 0 ? <> «مجدولة لاحقاً» فيها {s.counts.scheduledLater} بمواعيد لاحقة.</> : null}
           </p>
         )}

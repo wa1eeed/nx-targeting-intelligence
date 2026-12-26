@@ -33,7 +33,7 @@ export function DeleteCampaign({ id }: { id: string }) {
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>حذف الحملة</DialogTitle>
-          <DialogDescription>تُحذف الحملة. الشركات والفرص تبقى لكن يُزال ارتباطها بها. لا يمكن التراجع.</DialogDescription>
+          <DialogDescription>تنحذف الحملة، والشركات والفرص تبقى بس ينفك ارتباطها بها. ما تقدر ترجع بعد الحذف.</DialogDescription>
         </DialogHeader>
         <form action={deleteCampaignAction} className="flex gap-2 justify-start">
           <input type="hidden" name="id" value={id} />

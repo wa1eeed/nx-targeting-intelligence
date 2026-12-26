@@ -183,7 +183,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         <div className="flex items-start gap-2.5">
           <CalendarClock className="mt-0.5 size-5 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
-            <div className="font-bold">الخطوة التالية في المسار: {journeyStep.title}</div>
+            <div className="font-bold">الخطوة الجاية: {journeyStep.title}</div>
             <div className="text-sm text-muted-foreground">{journeyStep.detail}</div>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
               <span className="inline-flex items-center gap-1 rounded-full bg-background/70 px-2 py-0.5 font-semibold">
@@ -209,7 +209,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         {o.status === "OnHold" ? (
           <form action={unparkOpportunityAction} className="inline-flex items-center gap-2">
             <input type="hidden" name="id" value={o.id} />
-            <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">معلقة — متابعتها متوقفة</span>
+            <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">واقفة، ومتابعتها موقفة</span>
             <Button type="submit" size="sm" variant="outline" className="min-h-11">إلغاء التعليق والعودة للمتابعة</Button>
           </form>
         ) : null}
@@ -293,8 +293,8 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                 <div className="text-sm flex items-center gap-2 flex-wrap">
                   <Mail className="size-4 text-primary shrink-0" />
                   {st === "draft"
-                    ? "لهذه الفرصة مسودّة بريد — راجِعها واعتمِدها وأرسِلها من المراسلات."
-                    : "تم التواصل مع هذه الفرصة."}
+                    ? "لهذه الفرصة مسودّة بريد — راجِعها واعتمِدها وأرسِلها من الرسائل."
+                    : "تواصلنا مع هذي الشركة."}
                   {timing.awaitingReply ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 px-2 py-0.5 text-xs">
                       بانتظار الرد منذ {timing.daysSince} يوم
@@ -302,7 +302,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                   ) : null}
                   {rec ? <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${recChip}`}>{rec.label}</span> : null}
                 </div>
-                <Link href="/messages" className="text-sm text-primary hover:underline shrink-0">فتح المراسلات ←</Link>
+                <Link href="/messages" className="text-sm text-primary hover:underline shrink-0">فتح الرسائل ←</Link>
               </div>
               {rec ? <FollowupActions opportunityId={o.id} /> : null}
             </div>
@@ -355,7 +355,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
             return (
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2"><Send className="size-4 text-primary" />المراسلات والرحلة</CardTitle>
+                  <CardTitle className="flex items-center gap-2"><Send className="size-4 text-primary" />الرسائل والرحلة</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <TabsLite
@@ -412,7 +412,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           </Card>
 
           {evidence.length ? (
-            <CollapsibleCard title="الأدلة" icon={<FileText className="size-4 text-primary" />}>
+            <CollapsibleCard title="وش يثبت احتياجهم" icon={<FileText className="size-4 text-primary" />}>
               <ul className="space-y-2">
                 {evidence.map((ev, i) => (
                   <li key={i} className="text-sm">
@@ -441,12 +441,12 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">لا مهام بعد.</p>
+                <p className="text-sm text-muted-foreground">ما فيه مهام للحين.</p>
               )}
             </div>
           </CollapsibleCard>
 
-          <CollapsibleCard title={`سجل المراسلات (${o.emails.length})`} icon={<Mail className="size-4 text-primary" />}>
+          <CollapsibleCard title={`سجل الرسائل (${o.emails.length})`} icon={<Mail className="size-4 text-primary" />}>
             {o.emails.length ? (
               <div className="divide-y divide-border">
                 {o.emails.map((e) => (
@@ -462,19 +462,19 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">لا مراسلات مرتبطة بهذه الفرصة بعد.</p>
+              <p className="text-sm text-muted-foreground">ما فيه رسائل على هذي الفرصة للحين.</p>
             )}
           </CollapsibleCard>
         </div>
 
         {/* Timeline */}
         <div className="space-y-5">
-          <CollapsibleCard title="التايم‑لاين" icon={<ActivityIcon className="size-4 text-primary" />} defaultOpen>
+          <CollapsibleCard title="سجل اللي صار" icon={<ActivityIcon className="size-4 text-primary" />} defaultOpen>
             <div className="space-y-4">
               <AddNote opportunityId={o.id} />
               <Timeline
                 items={timeline.map((ev, i) => ({ id: String(i), type: ev.type, summary: ev.summary, createdAt: ev.at }))}
-                empty="لا نشاط بعد. ستظهر هنا تغيّرات الحالة والملاحظات والمراسلات."
+                empty="ما صار شيء للحين. تغييرات الحالة والملاحظات والرسائل تظهر هنا."
               />
             </div>
           </CollapsibleCard>

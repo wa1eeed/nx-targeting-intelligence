@@ -2,5 +2,5 @@
 import { RouteError } from "@/components/route-states";
 
 export default function Error({ reset }: { reset: () => void }) {
-  return <RouteError reset={reset} label="تفاصيل المهمة" />;
+  return <RouteError reset={reset} label="المهمة" />;
 }

@@ -186,16 +186,16 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     <div>
       <PageHeader
         icon={<Mail className="size-5" />}
-        title="طابور الإرسال والمتابعة"
-        description="مسارات قرار واضحة: راجِع المقتطف، حرّر أو ارفض أو أجّل من نفس الصف، اعتمِد ثم أرسِل — والمحجوبة والفاشلة لها مسارها الخاص لا تختبئ."
-        action={<Link href="/inbox" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><MessagesSquare className="size-4" />صندوق الوارد</Link>}
+        title="الرسائل"
+        description="راجع كل رسالة، واعتمدها أو عدلها أو ارفضها من نفس المكان."
+        action={<Link href="/inbox" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><MessagesSquare className="size-4" />ردود العملاء</Link>}
       />
       <OutreachTabs active="messages" />
 
       {!providerReady ? (
         <Card className="mb-5 border-amber-500/40">
           <CardContent className="pt-5 sm:pt-6 text-sm text-amber-800 dark:text-amber-300">
-            مزوّد البريد (Resend) غير مهيأ. يمكن إنشاء المسودات واعتمادها، لكن الإرسال معطّل حتى تضيف
+            مزوّد البريد (Resend) ما انضبط للحين. يمكن إنشاء المسودات واعتمادها، لكن الإرسال معطّل حتى تضيف
             <code className="mx-1 font-mono">RESEND_API_KEY</code> في الإعدادات.
           </CardContent>
         </Card>
@@ -204,8 +204,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       {/* View tabs */}
       <div className="mb-4 grid w-full grid-cols-1 gap-1 rounded-xl border border-border/70 bg-card/60 p-1 card-elev min-[480px]:grid-cols-3 sm:w-fit">
         {[
-          { key: "scheduled", href: "/followups?tab=queue", label: "المتابعات المجدولة بمواعيدها", icon: <Send className="size-4" />, count: unifiedCount, tone: "amber" },
-          { key: "queue", href: "/messages", label: "الرسائل: اعتماد وإرسال", icon: <FileEdit className="size-4" />, count: pendingTotal, tone: "primary" },
+          { key: "scheduled", href: "/followups?tab=queue", label: "المتابعات ومواعيدها", icon: <Send className="size-4" />, count: unifiedCount, tone: "amber" },
+          { key: "queue", href: "/messages", label: "اعتماد الرسائل وإرسالها", icon: <FileEdit className="size-4" />, count: pendingTotal, tone: "primary" },
           { key: "campaigns", href: "/messages?view=campaigns", label: "حسب الحملة", icon: <Megaphone className="size-4" /> },
         ].map((t) => {
           const on = view === t.key && (t.key !== "campaigns" || !explicitCampaignId);
@@ -274,7 +274,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                 {g.campaignId ? (
                   <div className="flex items-center gap-2 mt-auto">
                     <Link href={`/messages?campaignId=${g.campaignId}`} className="flex-1">
-                      <Button size="sm" variant="outline" className="w-full"><Layers className="size-4" />تفاصيل المراسلات</Button>
+                      <Button size="sm" variant="outline" className="w-full"><Layers className="size-4" />تفاصيل الرسائل</Button>
                     </Link>
                     <Link href={`/campaigns/${g.campaignId}`}>
                       <Button size="sm" variant="ghost" className="text-muted-foreground"><ArrowRight className="size-4" /></Button>
@@ -289,19 +289,19 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
             ))}
           </div>
         ) : (
-          <EmptyState icon={<Megaphone className="size-6" />} title="لا مراسلات بعد" description="عند إرسال رسائل مرتبطة بحملات تظهر هنا مجمّعة بكرت لكل حملة." />
+          <EmptyState icon={<Megaphone className="size-6" />} title="لا مراسلات بعد" description="ما فيه رسائل للحين." />
         )
       ) : (
       <>
       <QueueFilters campaigns={campaignOptions} campaignId={campaignId} q={q} lane={lane} isDefaultCampaign={isDefaultCampaign} />
       <p className="mb-3 rounded-xl border border-primary/20 bg-primary/[0.04] px-3.5 py-2.5 text-[13px] leading-relaxed">
-        <b>مسار كل رسالة:</b> ١ يحتاج اعتمادك ← ٢ معتمدة ترسل آلياً في نافذة الإرسال ← ٣ مُرسلة.
-        كل رسالة في تاب واحد فقط، فلا تجمع الأعداد. «مجدولة لاحقاً» ختاميات لم يحن موعدها ترسل آلياً عند استحقاقها إن لم يرد العميل، أو مسودات أجلتها بقرارك تعود بعد موعدها لتاب يحتاج اعتمادك ولا ترسل وحدها، و«محجوبة» و«ناقصها محتوى» و«مرتدة» حالات جانبية سببها مكتوب على بطاقة الرسالة.
+        <b>وش يصير للرسالة؟</b> ١ تنتظر اعتمادك ← ٢ إذا اعتمدتها تطلع لحالها في وقت الإرسال ← ٣ طلعت.
+        كل رسالة تلقاها في قسم واحد بس، فلا تجمع أعداد الأقسام. «مجدولة لاحقاً» فيها نوعين: رسالة أخيرة لسا ما جاء وقتها وبتطلع لحالها إذا العميل ما رد، ورسالة أنت أجلتها وبترجع تنتظر اعتمادك بعد وقتها وما بتطلع لحالها. و«واقفة» و«ناقصها محتوى» و«ما وصلت» سبب كل وحدة مكتوب في بطاقتها.
       </p>
       {/* Mutually exclusive lanes — one lane per message, no overlap. Side
           lanes (held/ungenerated/failed) hide at zero: no tab for a scenario
           that does not currently exist (owner 2026-12-26). */}
-      <nav aria-label="مسارات قرار الطابور" className="mb-4 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
+      <nav aria-label="أقسام الرسائل حسب حالتها" className="mb-4 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
         {QUEUE_LANES.filter((l) => ["awaiting", "ready", "sent", "scheduled_later"].includes(l.key) || lane === l.key || (laneCounts[l.key] ?? 0) > 0).map((l) => {
           const params = new URLSearchParams();
           if (campaignId) params.set("campaignId", campaignId);
@@ -330,7 +330,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                 <CardTitle className="flex items-center gap-2"><FileEdit className="size-4 text-primary" />{QUEUE_LANES.find((l) => l.key === lane)?.label} <span className="text-xs font-medium text-muted-foreground">{QUEUE_LANES.find((l) => l.key === lane)?.hint}</span></CardTitle>
                 <span className="flex flex-wrap items-start gap-2">
                   {lane === "awaiting" && campaignId && bulkApproveCount ? (
-                    <BulkApprove campaignId={campaignId} count={bulkApproveCount} scopeLabel={campaignId === ALL_CAMPAIGNS ? "كل الحملات (عدا الموقوفة وبحث فقط)" : `حملة «${activeCampaignName || "—"}»`} />
+                    <BulkApprove campaignId={campaignId} count={bulkApproveCount} scopeLabel={campaignId === ALL_CAMPAIGNS ? "كل الحملات (عدا الموقوفة وبحث بس، بدون رسائل)" : `حملة «${activeCampaignName || "—"}»`} />
                   ) : null}
                   {/* Bulk-send preview lives in the ready lane only (owner
                       2026-12-27): in «يحتاج اعتمادك» it previewed 70 pending
@@ -378,13 +378,13 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                             {/* Hold wins over every other badge: a held approved
                                 message must never read «جاهزة للإرسال». */}
                             {frozen ? (
-                              <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-muted text-muted-foreground">مجمّدة — الحملة موقوفة، بلا موعد إرسال حتى الاستئناف</span>
+                              <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-muted text-muted-foreground">واقفة لأن الحملة موقوفة، وما لها موعد إرسال لين تشغّل الحملة</span>
                             ) : classifyQueueLane(e) === "scheduled_later" ? (
                               <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-amber-500/12 text-amber-800 dark:text-amber-300">{e.sendHoldReason === "deferred_by_owner"
                                 ? `مؤجلة بقرارك حتى ${e.holdUntil ? formatDateTime(e.holdUntil) : "موعدها"} · بعدها تعود لتاب يحتاج اعتمادك · لن ترسل وحدها`
-                                : `ختامية مجدولة لاحقاً · ليست مستحقة الآن${e.holdUntil ? ` · تستحق ${formatDateTime(e.holdUntil)}` : " · تستحق بعد ٧ أيام من إرسال المتابعة"} · عندها ترسل آلياً إن لم يرد العميل · لا إجراء منك الآن`}</span>
+                                : `رسالة أخيرة تنتظر موعدها${e.holdUntil ? ` · تستحق ${formatDateTime(e.holdUntil)}` : " · تستحق بعد ٧ أيام من إرسال المتابعة"} · بتطلع لحالها إذا العميل ما رد · ما عليك شيء الحين`}</span>
                             ) : isHeld(e) && ["Draft","Approved"].includes(e.status) ? (
-                              <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-destructive/10 text-destructive">محجوبة: {holdReasonAr(e.sendHoldReason)}{e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · حتى ${formatDateTime(e.holdUntil)}` : ""}</span>
+                              <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-destructive/10 text-destructive">واقفة: {holdReasonAr(e.sendHoldReason)}{e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · حتى ${formatDateTime(e.holdUntil)}` : ""}</span>
                             ) : !e.contentGenerated && ["Draft","Approved"].includes(e.status) ? (
                               <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-amber-500/12 text-amber-700 dark:text-amber-400">بانتظار توليد المحتوى</span>
                             ) : e.status === "Approved" && e.contentGenerated ? (
@@ -394,7 +394,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                               <ConfirmAction
                                 action={releaseHoldAction}
                                 fields={{ id: e.id }}
-                                title="تحرير حجز الرسالة"
+                                title="فك إيقاف الرسالة؟"
                                 description={subject}
                                 consequence="ستعود الرسالة مسودة غير معتمدة في الطابور بانتظار قرارك (اعتماد/تعديل/رفض). التحرير لا يرسل شيئاً بنفسه."
                                 confirmLabel="حرّر الحجز"
@@ -417,7 +417,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                                     fields={{ id: e.id }}
                                     title="رفض المسودة"
                                     description={subject}
-                                    consequence="ستُحذف المسودة من الطابور نهائياً ولن تُرسل. لا يمكن التراجع — إن كنت متردداً أجّلها بدلاً من رفضها."
+                                    consequence="ستُحذف المسودة من الطابور نهائياً ولن تُرسل. ما تقدر ترجعها — إن كنت متردداً أجّلها بدلاً من رفضها."
                                     confirmLabel="ارفض واحذف"
                                     variant="destructive"
                                     trigger={<button type="button" className="inline-flex min-h-11 items-center rounded-lg border border-destructive/30 px-3 text-xs font-semibold text-destructive hover:bg-destructive/5">رفض</button>}
@@ -471,16 +471,16 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
 
                         {hasAnalysis ? (
                           <details className="relative z-10 mt-2 rounded-lg bg-muted/40 p-3">
-                            <summary className="text-xs font-medium cursor-pointer text-primary">تحليل Claude ونصائح الاستهداف</summary>
+                            <summary className="text-xs font-medium cursor-pointer text-primary">ليش اخترنا هالرسالة؟</summary>
                             <div className="space-y-2 mt-2.5">
-                              <Rationale icon={<Languages className="size-3.5" />} label="سبب اختيار اللغة" value={e.languageReason} />
-                              <Rationale icon={<Building2 className="size-3.5" />} label="تحليل وضع الشركة" value={e.companyAnalysis} />
-                              <Rationale icon={<Type className="size-3.5" />} label="سبب اختيار الصيغة" value={e.formatRationale} />
-                              <Rationale icon={<Lightbulb className="size-3.5" />} label="نصائح الاستهداف" value={e.targetingAdvice} />
+                              <Rationale icon={<Languages className="size-3.5" />} label="ليش هاللغة؟" value={e.languageReason} />
+                              <Rationale icon={<Building2 className="size-3.5" />} label="وضع الشركة" value={e.companyAnalysis} />
+                              <Rationale icon={<Type className="size-3.5" />} label="ليش هالصياغة؟" value={e.formatRationale} />
+                              <Rationale icon={<Lightbulb className="size-3.5" />} label="نصايح الاستهداف" value={e.targetingAdvice} />
                             </div>
                           </details>
                         ) : (
-                          <p className="text-xs text-muted-foreground mt-1.5">لا تحليل مرفق — عدّل الرسالة لإضافة سبب اللغة وتحليل الشركة ونصائح الاستهداف.</p>
+                          <p className="text-xs text-muted-foreground mt-1.5">لا تحليل مرفق — عدّل الرسالة لإضافة سبب اللغة وتحليل الشركة ونصايح الاستهداف.</p>
                         )}
                       </div>
                     );
@@ -510,13 +510,13 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
               <div className="min-w-0">
                 <div className="text-sm font-bold">الردود الواردة</div>
                 <div className="text-xs text-muted-foreground">
-                  {inboundCount ? `${inboundCount} ردّ — افتح صندوق الوارد للقراءة والردّ والتصنيف` : "تظهر ردود العملاء في صندوق الوارد فور وصولها"}
+                  {inboundCount ? `${inboundCount} رد ينتظرك — افتحها واقرأ ورد وصنّف` : "إذا رد عميل، بيظهر رده هنا على طول"}
                 </div>
               </div>
             </div>
             <span className="inline-flex items-center gap-1 text-xs font-medium text-primary group-hover:underline shrink-0">
               {inboundCount ? <span className="rounded-full bg-primary/12 px-2 py-0.5 tabular-nums">{inboundCount}</span> : null}
-              صندوق الوارد <ArrowRight className="size-3.5" />
+              ردود العملاء <ArrowRight className="size-3.5" />
             </span>
           </Link>
         </div>
@@ -525,7 +525,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           {/* Sending health */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />صحة الإرسال <span className="text-xs font-medium text-muted-foreground">كل الوقت</span></CardTitle>
+              <CardTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />كيف الإرسال ماشي؟ <span className="text-xs font-medium text-muted-foreground">كل الوقت</span></CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="grid grid-cols-3 gap-2 text-center">
@@ -535,8 +535,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
               </div>
               <div className="space-y-1.5 pt-1">
                 {[
-                  { label: "معدّل الارتداد", value: health.bounceRate, level: health.bounceLevel, count: health.bounced },
-                  { label: "معدّل الشكاوى", value: health.complaintRate, level: health.complaintLevel, count: health.complained },
+                  { label: "نسبة الارتداد", value: health.bounceRate, level: health.bounceLevel, count: health.bounced },
+                  { label: "نسبة الشكاوى", value: health.complaintRate, level: health.complaintLevel, count: health.complained },
                 ].map((r) => {
                   const cls = r.level === "critical" ? "text-destructive" : r.level === "warn" ? "text-amber-800 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-300";
                   const dot = r.level === "critical" ? "bg-destructive" : r.level === "warn" ? "bg-amber-500" : "bg-emerald-500";
@@ -548,7 +548,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                   );
                 })}
                 <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="inline-flex items-center gap-1.5 text-muted-foreground"><ShieldOff className="size-3.5" />قائمة المنع</span>
+                  <span className="inline-flex items-center gap-1.5 text-muted-foreground"><ShieldOff className="size-3.5" />الممنوعين من المراسلة</span>
                   <span className="font-bold tabular-nums">{health.suppressions}</span>
                 </div>
               </div>
@@ -560,7 +560,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><ShieldOff className="size-4 text-primary" />قائمة المنع <span className="text-xs font-medium text-muted-foreground">({health.suppressions})</span></CardTitle>
+              <CardTitle className="flex items-center gap-2"><ShieldOff className="size-4 text-primary" />الممنوعين من المراسلة <span className="text-xs font-medium text-muted-foreground">({health.suppressions})</span></CardTitle>
             </CardHeader>
             <CardContent>
               {suppressions.length ? (
@@ -573,12 +573,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                         <ConfirmAction
                           action={removeSuppressionAction}
                           fields={{ email: s.email }}
-                          title="إزالة من قائمة المنع"
+                          title="إزالة من الممنوعين من المراسلة"
                           description={s.email}
                           consequence={`سيُسمح بمراسلة ${s.email} مجدداً في الحملات والمتابعات. لا تُزِله إلا إن كان المنع خاطئاً — فمن اشتكى أو ألغى الاشتراك يجب أن يبقى ممنوعاً.`}
                           confirmLabel="إزالة"
                           trigger={
-                            <button type="button" title="إزالة من قائمة المنع" className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-background hover:text-foreground transition-colors">
+                            <button type="button" title="إزالة من الممنوعين من المراسلة" className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-background hover:text-foreground transition-colors">
                               <X className="size-3.5" />
                             </button>
                           }

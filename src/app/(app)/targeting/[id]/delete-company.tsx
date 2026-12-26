@@ -19,7 +19,7 @@ export function DeleteCompany({ id, redirectTo, trigger }: { id: string; redirec
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>حذف الشركة</DialogTitle>
-          <DialogDescription>سيُحذف ملف الشركة وجهات الاتصال والفرص المرتبطة نهائياً. لا يمكن التراجع.</DialogDescription>
+          <DialogDescription>تنحذف الشركة وجهات اتصالها وفرصها نهائي. ما تقدر ترجع بعد الحذف.</DialogDescription>
         </DialogHeader>
         <form action={deleteCompanyAction} className="flex gap-2 justify-start">
           <input type="hidden" name="id" value={id} />

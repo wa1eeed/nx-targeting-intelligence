@@ -95,13 +95,13 @@ export async function bulkApproveReadyDraftsAction(
   }
   await logOperation({
     tool: "ui.bulk_approve", source: "ui", status: "ok",
-    summary: `اعتماد جماعي (${scope === ALL_CAMPAIGNS ? "كل الحملات" : scope === NO_CAMPAIGN ? "بدون حملة" : scope}): اعتُمدت ${approved}، تُخطّيت ${skipped} — اعتماد فقط، الإرسال بالجدولة المعتادة`,
+    summary: `اعتماد جماعي (${scope === ALL_CAMPAIGNS ? "كل الحملات" : scope === NO_CAMPAIGN ? "بدون حملة" : scope}): اعتمدنا ${approved}، تخطينا ${skipped} — اعتماد فقط، الإرسال بالجدولة المعتادة`,
     detail: { scope, approved, skipped, reasons },
   });
   setFlash(
     approved
-      ? `اعتُمدت ${approved} مسودة جاهزة — ترسل آلياً في نافذة الإرسال وضمن الحدود${skipped ? `، وتُخطّيت ${skipped} (محجوبة/ناقصة/موقوفة)` : ""}`
-      : "لا مسودة جاهزة للاعتماد الجماعي — المحجوبة وناقصة المحتوى لا تُعتمد",
+      ? `اعتمدنا ${approved} رسالة جاهزة، وبتطلع لحالها في وقت الإرسال وضمن الحدود${skipped ? `، وتخطينا ${skipped} (واقفة أو ناقصة أو موقوفة)` : ""}`
+      : "ما فيه رسالة جاهزة نعتمدها كلها. الواقفة واللي ناقصها نص ما تنعتمد",
     approved ? "success" : "error",
   );
   revalidatePath("/messages");
@@ -211,7 +211,7 @@ export async function deferDraftAction(formData: FormData) {
   if (!session) return;
   try {
     await deferEmailDraft(id, session.email ?? "manager", 3);
-    setFlash("أُجّلت المسودة ٣ أيام — تجدها في مسار «محجوبة» ويمكن تحريرها مبكراً");
+    setFlash("أجلنا الرسالة ٣ أيام. تلقاها في «مجدولة لاحقاً» وتقدر تفك تأجيلها قبل وقتها");
   } catch (e) {
     setFlash(e instanceof Error ? e.message : "تعذّر التأجيل", "error");
   }
@@ -262,8 +262,8 @@ export async function removeSuppressionAction(formData: FormData) {
   const session = await getSession();
   if (!session) return;
   await removeSuppression(email);
-  await logOperation({ tool: "ui.remove_suppression", source: "ui", summary: `إزالة ${email} من قائمة المنع` });
-  setFlash(`أُزيل ${email} من قائمة المنع`);
+  await logOperation({ tool: "ui.remove_suppression", source: "ui", summary: `إزالة ${email} من الممنوعين من المراسلة` });
+  setFlash(`أُزيل ${email} من الممنوعين من المراسلة`);
   revalidatePath("/messages");
 }
 
@@ -336,7 +336,7 @@ export async function createDraftAction(formData: FormData) {
     "ui",
   );
   await logOperation({ tool: "ui.create_draft", source: "ui", summary: `مسودة إلى ${toEmail}` });
-  setFlash("تم إنشاء المسودة — بانتظار مراجعتك، لم تُرسل", "success", { href: `/messages?lane=awaiting&q=${encodeURIComponent(toEmail)}`, label: "فتح المسودة" });
+  setFlash("تم احفظ كمسودة — بانتظار مراجعتك، لم تُرسل", "success", { href: `/messages?lane=awaiting&q=${encodeURIComponent(toEmail)}`, label: "فتح المسودة" });
   revalidatePath("/messages");
 }
 
@@ -382,7 +382,7 @@ export async function suppressAction(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   if (!email) return;
   await addSuppression(email, "manual");
-  setFlash("أُضيف العنوان إلى قائمة المنع", "info");
+  setFlash("أُضيف العنوان إلى الممنوعين من المراسلة", "info");
   revalidatePath("/messages");
   revalidatePath("/inbox");
 }

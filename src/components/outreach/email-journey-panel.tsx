@@ -41,7 +41,7 @@ function JourneySummary({ j }: { j: any }) {
     tone = "green";
     Icon = CheckCircle2;
     title = "ردّ العميل — المتابعات التلقائية موقوفة";
-    note = "لن تصله أي رسالة متابعة تلقائية بعد الآن. الكرة في ملعبك: ردّ عليه من المراسلات.";
+    note = "لن تصله أي رسالة متابعة تلقائية بعد الآن. الكرة في ملعبك: ردّ عليه من الرسائل.";
   } else if (jr.stoppedAt) {
     tone = "red";
     Icon = PauseCircle;
@@ -50,7 +50,7 @@ function JourneySummary({ j }: { j: any }) {
   } else if (jr.opportunityStatus === "Won" || jr.opportunityStatus === "Lost") {
     tone = "slate";
     Icon = Flag;
-    title = jr.opportunityStatus === "Won" ? "الفرصة مكسوبة — المسار منتهٍ" : "الفرصة خاسرة — المسار منتهٍ";
+    title = jr.opportunityStatus === "Won" ? "الفرصة رابحة — المسار منتهٍ" : "الفرصة خاسرة — المسار منتهٍ";
     note = "لا رسائل تلقائية أخرى.";
   } else if (jr.journeyStatus === "done" || (c.scheduled === 0 && c.inFlight === 0)) {
     tone = "slate";
@@ -152,7 +152,7 @@ export async function EmailJourneyPanel({
       <EmptyState
         icon={<Mail className="size-6" />}
         title="لا رسائل بعد"
-        description="عند إرسال أول رسالة أو جدولة خطوة مسار، ستظهر رحلة الإيميل كاملة هنا بحالاتها وعدّاداتها."
+        description="ما فيه رسائل للحين. إذا أرسلنا أول رسالة، تظهر هنا وش صار بعدها."
       />
     );
   }
@@ -198,7 +198,7 @@ export async function EmailJourneyPanel({
           />
           <p className="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
             <OctagonMinus className="size-3.5 mt-px shrink-0 text-amber-500" />
-            يتوقّف المسار الآلي تلقائياً لهذه الفرصة عند: ردّ العميل، أو ارتداد/شكوى، أو تحويل الفرصة إلى «مكسوبة» أو «خاسرة».
+            يتوقّف المسار الآلي تلقائياً لهذه الفرصة عند: ردّ العميل، أو ارتداد/شكوى، أو تحويل الفرصة إلى «رابحة» أو «خاسرة».
           </p>
         </section>
       ) : null}

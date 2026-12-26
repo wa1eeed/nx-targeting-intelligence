@@ -32,7 +32,7 @@ export function followupRecommendation(opts: {
 }): FollowupRec {
   if (["Won", "Lost"].includes(opts.status)) return null;
   const due = opts.followupAt ? new Date(opts.followupAt).getTime() <= Date.now() : false;
-  if (due) return { tone: "due", label: "متابعة مستحقّة" };
+  if (due) return { tone: "due", label: "جاء وقت متابعتها" };
   if (opts.awaitingReply && opts.daysSince != null) {
     if (opts.daysSince >= 30) return { tone: "cold", label: "بارد — أعد الاستهداف أو أرشِف" };
     if (opts.daysSince >= 14) return { tone: "warn", label: "متابعة ثانية مقترحة" };

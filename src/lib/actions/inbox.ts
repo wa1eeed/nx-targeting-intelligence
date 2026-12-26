@@ -52,13 +52,13 @@ export async function archiveInboxAction(formData: FormData) {
   await inboxBoxAction(formData, archiveInbox, "ui.inbox_archive", "أُرشف الرد — تجده في تبويب الأرشيف");
 }
 export async function restoreFromArchiveAction(formData: FormData) {
-  await inboxBoxAction(formData, (id) => restoreInboxFromArchive(id), "ui.inbox_restore_archive", "أُعيد الرد إلى صندوق الوارد");
+  await inboxBoxAction(formData, (id) => restoreInboxFromArchive(id), "ui.inbox_restore_archive", "رجع الرد لردود العملاء");
 }
 export async function trashInboxAction(formData: FormData) {
   await inboxBoxAction(formData, trashInbox, "ui.inbox_trash", "نُقل الرد إلى السلة — لم يُحذف نهائياً");
 }
 export async function restoreFromTrashAction(formData: FormData) {
-  await inboxBoxAction(formData, (id) => restoreInboxFromTrash(id), "ui.inbox_restore_trash", "أُعيد الرد من السلة إلى صندوق الوارد");
+  await inboxBoxAction(formData, (id) => restoreInboxFromTrash(id), "ui.inbox_restore_trash", "رجع الرد من السلة لردود العملاء");
 }
 /** Permanent delete — service refuses anything not in trash. */
 export async function deleteInboxPermanentlyAction(formData: FormData) {

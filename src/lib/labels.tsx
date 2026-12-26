@@ -1,3 +1,4 @@
+import { CAMPAIGN_MODE_COPY } from "./campaign-mode-copy";
 import { Badge } from "@/components/ui/badge";
 import { LOSS_REASONS, OPPORTUNITY_STATUS_LABEL } from "@/lib/metrics";
 
@@ -62,9 +63,9 @@ const campaignStatusVariant: Record<string, Variant> = {
 };
 
 export const campaignModeLabel: Record<string, string> = {
-  ResearchOnly: "بحث فقط",
-  ManualApproval: "اعتمادك قبل الإرسال",
-  RestrictedAutoSend: "إرسال آلي مقيّد",
+  ResearchOnly: CAMPAIGN_MODE_COPY.ResearchOnly.title,
+  ManualApproval: CAMPAIGN_MODE_COPY.ManualApproval.title,
+  RestrictedAutoSend: CAMPAIGN_MODE_COPY.RestrictedAutoSend.title,
 };
 
 export const emailStatusLabel: Record<string, string> = {

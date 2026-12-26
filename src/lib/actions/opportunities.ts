@@ -184,7 +184,7 @@ export async function moveOpportunityStatusAction(
     nextAction: status === "Lost" ? undefined : undefined,
   });
   await logOperation({ tool: "ui.move_opportunity", source: "ui", summary: `نقل فرصة ${id} إلى ${status}` });
-  setFlash(status === "Won" ? "سُجّلت الصفقة مكسوبة" : status === "Lost" ? "سُجّلت الخسارة" : "حُدّثت حالة الفرصة");
+  setFlash(status === "Won" ? "سُجّلت الصفقة رابحة" : status === "Lost" ? "سُجّلت الخسارة" : "حُدّثت حالة الفرصة");
   revalidatePath("/opportunities");
   revalidatePath("/opportunities/board");
   revalidatePath(`/opportunities/${id}`);
@@ -354,7 +354,7 @@ export async function retargetViaTemplateAction(formData: FormData) {
   ).catch(() => {});
   await logActivity({ type: "email", summary: "إعادة استهداف — مسودة متابعة جاهزة للمراجعة", opportunityId: id, companyId: opp.companyId, source: "ui" });
   await logOperation({ tool: "ui.retarget_template", source: "ui", summary: `إعادة استهداف (قالب) لفرصة ${id}` });
-  setFlash("أُنشئت مسودة متابعة جاهزة — راجعها في المراسلات");
+  setFlash("أُنشئت مسودة متابعة جاهزة — راجعها في الرسائل");
   revalidateRetarget(opp.companyId);
 }
 

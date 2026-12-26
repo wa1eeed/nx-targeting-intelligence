@@ -16,7 +16,7 @@ function Save() {
 
 const TABS = [
   { key: "company", label: "الشركة", icon: Building2 },
-  { key: "offerings", label: "ما نقدّمه", icon: Package },
+  { key: "offerings", label: "وش نبيع", icon: Package },
   { key: "policies", label: "السياسات", icon: ScrollText },
   { key: "limits", label: "الحدود", icon: SlidersHorizontal },
 ] as const;
@@ -56,11 +56,11 @@ export function SettingsForm({ settings }: { settings: any }) {
         <CardContent className="pt-5 sm:pt-6 space-y-4">
           {/* Company */}
           <div className={cn(tab === "company" ? "space-y-4" : "hidden")}>
-            <Field label="الاسم القانوني"><Input name="company_legalName" defaultValue={cp.legalName ?? ""} /></Field>
-            <Field label="نبذة عن الشركة"><Textarea name="company_about" defaultValue={cp.about ?? ""} rows={3} /></Field>
+            <Field label="اسم الشركة الرسمي"><Input name="company_legalName" defaultValue={cp.legalName ?? ""} /></Field>
+            <Field label="وش تسوي الشركة"><Textarea name="company_about" defaultValue={cp.about ?? ""} rows={3} /></Field>
             <div className="grid sm:grid-cols-2 gap-4">
               <Field label="الموقع الإلكتروني"><Input name="company_website" defaultValue={cp.website ?? ""} dir="ltr" placeholder="https://nx.sa" /></Field>
-              <Field label="البريد الرئيسي"><Input name="company_email" defaultValue={cp.email ?? ""} dir="ltr" type="email" /></Field>
+              <Field label="البريد الأساسي"><Input name="company_email" defaultValue={cp.email ?? ""} dir="ltr" type="email" /></Field>
             </div>
           </div>
 
@@ -78,29 +78,29 @@ export function SettingsForm({ settings }: { settings: any }) {
             <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground ring-1 ring-primary/10">
               <b className="text-foreground">سياسات العمل التي يلتزم بها Claude</b> في كل جولة — توجيه نوعي عام. (قواعد صياغة الرسائل مكانها «دليل الرسائل»، والأرقام التشغيلية في «الحدود».)
             </p>
-            <Field label="التعليمات العامة لـ Claude" hint="مبادئ شاملة تُطبَّق على كل عمله."><Textarea name="claudeGeneralInstructions" defaultValue={settings.claudeGeneralInstructions} rows={3} dir="auto" /></Field>
-            <Field label="سياسة البحث والاستهداف" hint="كيف يكتشف الشركات ويقيّم ملاءمتها."><Textarea name="researchPolicy" defaultValue={settings.researchPolicy} rows={3} dir="auto" /></Field>
-            <Field label="سياسة التسويق والتواصل" hint="متى وكيف يبادر بالتواصل، وما يتجنّبه."><Textarea name="marketingPolicy" defaultValue={settings.marketingPolicy} rows={3} dir="auto" /></Field>
-            <Field label="سياسة المتابعة وتحليل الأداء" hint="إيقاع المتابعة وكيفية قراءة النتائج."><Textarea name="followupPolicy" defaultValue={settings.followupPolicy} rows={3} dir="auto" /></Field>
+            <Field label="تعليمات عامة" hint="تمشي على كل شغله."><Textarea name="claudeGeneralInstructions" defaultValue={settings.claudeGeneralInstructions} rows={3} dir="auto" /></Field>
+            <Field label="كيف نختار الشركات" hint="كيف يدور على الشركات ويقرر مين يناسبنا."><Textarea name="researchPolicy" defaultValue={settings.researchPolicy} rows={3} dir="auto" /></Field>
+            <Field label="كيف نتواصل" hint="متى نرسل وكيف، ووش نتجنب."><Textarea name="marketingPolicy" defaultValue={settings.marketingPolicy} rows={3} dir="auto" /></Field>
+            <Field label="المتابعة وقراءة النتائج" hint="كل كم نتابع، وكيف نحكم على النتائج."><Textarea name="followupPolicy" defaultValue={settings.followupPolicy} rows={3} dir="auto" /></Field>
           </div>
 
           {/* Limits — operational guardrails */}
           <div className={cn(tab === "limits" ? "space-y-4" : "hidden")}>
             <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground ring-1 ring-primary/10">
-              <b className="text-foreground">حدود تشغيلية.</b> الحد اليومي للرسائل مفروض فعلياً في المحرك (وهو نفسه «الحد اليومي العام» في قسم الجدولة). أما عدد الشركات بالجولة وعمق البحث فهي <b className="text-foreground">تعليمات لـ Claude يقرأها ويلتزم بها، مو حدود برمجية مفروضة</b>.
+              <b className="text-foreground">حدود تشغيلية.</b> الحد اليومي للرسائل مفروض فعلياً في المحرك (وهو نفسه «الحد اليومي العام» في قسم الجدولة). أما عدد الشركات بالجولة وكم ندقق في البحث فهي <b className="text-foreground">تعليمات لـ Claude يقرأها ويلتزم بها، مو حدود برمجية مفروضة</b>.
             </p>
             <div className="grid sm:grid-cols-2 gap-4">
-              <Field label="عدد الشركات في كل جولة" hint="تعليمات لـ Claude (مو مفروض برمجياً). قلّله لتوفير استهلاك اشتراك Max.">
+              <Field label="كم شركة في كل جولة" hint="تعليمات لـ Claude (مو مفروض برمجياً). قلّله لتوفير استهلاك اشتراك Max.">
                 <Input name="limit_maxCompaniesPerRun" type="number" min={1} max={100} defaultValue={lim.maxCompaniesPerRun ?? 15} />
               </Field>
               <Field label="الحد اليومي للرسائل" hint="سقف الإرسال في اليوم — حماية لسمعة النطاق. صفر يعني إيقاف الإرسال كلياً ويبقى صفراً.">
                 <Input name="limit_maxEmailsPerDay" type="number" min={0} max={500} defaultValue={lim.maxEmailsPerDay ?? 20} />
               </Field>
             </div>
-            <Field label="عمق البحث" hint="تعليمات لـ Claude (مو مفروض برمجياً). كلما زاد العمق زادت الدقّة والاستهلاك.">
+            <Field label="كم ندقق في البحث" hint="تعليمات لـ Claude (مو مفروض برمجياً). كلما زاد العمق زادت الدقّة والاستهلاك.">
               <Select name="limit_researchDepth" defaultValue={lim.researchDepth ?? "standard"}>
                 <option value="light">خفيف (أسرع، أوفر)</option>
-                <option value="standard">قياسي</option>
+                <option value="standard">متوسط</option>
                 <option value="deep">عميق (أدقّ، أكثر استهلاكاً)</option>
               </Select>
             </Field>

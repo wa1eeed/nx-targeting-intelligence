@@ -33,18 +33,18 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
     }).catch(() => 0),
     safeSection("حالة الجدولة", () => LiveStatusPanel({})),
     tab === "queue"
-      ? safeSection("الطابور الموحد", () => UnifiedQueue({ searchParams }))
+      ? safeSection("كل اللي بيطلع", () => UnifiedQueue({ searchParams }))
       : tab === "retarget"
         ? safeSection("إعادة الاستهداف", () => RetargetSection({ searchParams }))
-        : safeSection("الجدول الزمني", () => ScheduleSection({ searchParams })),
+        : safeSection("المواعيد", () => ScheduleSection({ searchParams })),
   ]);
 
   return (
     <div className="animate-in">
       <PageHeader
         icon={<CalendarClock className="size-5" />}
-        title="المتابعات والجدولة"
-        description="الطابور الموحد هو بيت كل المجدول: خطوات ومعتمدة وإعادة محاولات بترتيب التنفيذ، وإعادة الاستهداف والجدول الزمني جنبه."
+        title="المتابعة والمواعيد"
+        description="وش بيطلع، ووش حان وقته، ووش يحتاج قرارك."
       />
       <OutreachTabs active="followups" />
       {livePanel}
@@ -52,9 +52,9 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
         basePath="/followups"
         active={tab}
         tabs={[
-          { key: "queue", label: "الطابور الموحد", icon: <Layers className="size-4" />, count: queueCount },
+          { key: "queue", label: "كل اللي بيطلع", icon: <Layers className="size-4" />, count: queueCount },
           { key: "retarget", label: "إعادة الاستهداف", icon: <RotateCcw className="size-4" />, count: retargetCount },
-          { key: "schedule", label: "الجدول الزمني", icon: <CalendarClock className="size-4" />, count: scheduleDue },
+          { key: "schedule", label: "المواعيد", icon: <CalendarClock className="size-4" />, count: scheduleDue },
         ]}
       />
       {tabSection}

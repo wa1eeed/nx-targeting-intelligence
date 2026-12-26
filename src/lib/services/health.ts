@@ -176,7 +176,7 @@ export async function getReadiness(): Promise<{ items: HealthItem[]; checkedAt: 
     {
       key: "tiktok", label: "TikTok",
       state: !tiktok?.configured ? "missing" : tiktok.connected ? "ok" : "missing",
-      detail: !tiktok?.configured ? "تطبيق TikTok غير مهيأ (مفاتيح المطور)" : tiktok.connected ? `مربوط: ${tiktok.nickname || "حساب"}` : "التطبيق مهيأ لكن الحساب غير مربوط",
+      detail: !tiktok?.configured ? "تطبيق TikTok ما انضبط للحين (مفاتيح المطور)" : tiktok.connected ? `مربوط: ${tiktok.nickname || "حساب"}` : "التطبيق مهيأ لكن الحساب غير مربوط",
       action: tiktok?.connected ? "لا شيء — الحساب مربوط." : "اربط الحساب من صفحة السوشيال عند الحاجة للنشر.",
       href: "/social",
     },

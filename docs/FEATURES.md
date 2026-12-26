@@ -120,7 +120,7 @@ yet due; preview-only, auto-send at due if no reply), **محجوبة**,
 opens on the active contractors campaign by default; «كل الحملات» is an
 explicit picker choice. Search + campaign picker are URL-driven. Approval
 vs auto-send is a campaign setting asked plainly at create/edit
-(«من يعتمد الإرسال في هذه الحملة؟»).
+(«من يقرر إن الرسالة تطلع؟»).
 Each message card leads with the company, then subject, recipient, snippet,
 a **journey-position strip** («الرسالة N من M · الأولى/متابعة/ختامية»,
 sent-so-far count, remaining steps by name — totals vary per

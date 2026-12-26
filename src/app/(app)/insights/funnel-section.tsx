@@ -13,18 +13,18 @@ export async function FunnelSection() {
   return (
     <div>
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6">
-        <StatCard label="قيمة الـ pipeline (مفتوحة، تقديرية)" value={money(f.pipelineValue)} icon={<Wallet className="size-4" />} tone="primary" href="/opportunities?stage=open" />
-        <StatCard label="القيمة المرجّحة (تأهيل×قيمة)" value={money(f.weightedValue)} icon={<Scale className="size-4" />} hint="مؤشر ترتيب، ليس توقع إيراد" href="/opportunities?stage=open" />
-        <StatCard label="قيمة الصفقات المكسوبة" value={money(f.wonValue)} icon={<Trophy className="size-4" />} tone="success" href="/opportunities?status=Won" />
-        <StatCard label="الفوز من كل الفرص" value={`${f.winRate}٪`} icon={<Percent className="size-4" />} hint="المقام: كل الفرص المسجلة" href="/opportunities?status=Won" />
-        <StatCard label="الفوز من المحسومة" value={`${f.winRateDecided}٪`} icon={<Percent className="size-4" />} hint="المقام: مكسوبة + خاسرة فقط" href="/opportunities?stage=decided" />
+        <StatCard label="قيمة الفرص المفتوحة (تقديرية)" value={money(f.pipelineValue)} icon={<Wallet className="size-4" />} tone="primary" href="/opportunities?stage=open" />
+        <StatCard label="القيمة بعد حساب فرصة الفوز" value={money(f.weightedValue)} icon={<Scale className="size-4" />} hint="للترتيب بس، مو توقع فلوس" href="/opportunities?stage=open" />
+        <StatCard label="قيمة الصفقات اللي كسبناها" value={money(f.wonValue)} icon={<Trophy className="size-4" />} tone="success" href="/opportunities?status=Won" />
+        <StatCard label="نسبة الفوز من كل الفرص" value={`${f.winRate}٪`} icon={<Percent className="size-4" />} hint="من كل الفرص المسجلة" href="/opportunities?status=Won" />
+        <StatCard label="نسبة الفوز من اللي انتهت" value={`${f.winRateDecided}٪`} icon={<Percent className="size-4" />} hint="من الصفقات والخساير بس" href="/opportunities?stage=decided" />
       </div>
 
       <Card className="overflow-hidden">
         <CardHeader className="flex-row items-center justify-between border-b border-border/60">
-          <CardTitle className="flex items-center gap-2"><Filter className="size-4 text-primary" />القمع</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Filter className="size-4 text-primary" />الفرص حسب المرحلة</CardTitle>
           <Link href="/targeting" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors">
-            من {f.companies} شركة مكتشفة <ArrowLeft className="size-3" />
+            من {f.companies} شركة لقيناها <ArrowLeft className="size-3" />
           </Link>
         </CardHeader>
         <CardContent className="pt-5 sm:pt-6">
@@ -57,12 +57,12 @@ export async function FunnelSection() {
           {f.bottleneck ? (
             <div className="mt-6 flex items-center justify-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-sm text-amber-700 dark:text-amber-300 text-center leading-relaxed">
               <TrendingDown className="size-4 shrink-0" />
-              <span>أضعف تحويل: <b>{f.bottleneck.from} ← {f.bottleneck.to}</b> بنسبة {f.bottleneck.pct}٪ — هذا اختناق القمع، ركّز جهدك هنا.</span>
+              <span>أقل مرحلة تكمل بعدها الفرص: <b>{f.bottleneck.from} ← {f.bottleneck.to}</b> بنسبة {f.bottleneck.pct}٪ — هنا تضيع أكثر الفرص، ركز عليها.</span>
             </div>
           ) : null}
 
           <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-border/60 pt-4 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5"><XCircle className="size-4 text-destructive" />الفرص الخاسرة: <span className="font-bold text-foreground tabular-nums">{f.lost}</span></span>
+            <span className="inline-flex items-center gap-1.5"><XCircle className="size-4 text-destructive" />فرص خسرناها: <span className="font-bold text-foreground tabular-nums">{f.lost}</span></span>
             <span>عمر الفرص المفتوحة: متوسط <span className="font-bold text-foreground tabular-nums">{f.openAvgAgeDays}</span> يوم · الأقدم <span className="font-bold text-foreground tabular-nums">{f.openOldestDays}</span> يوم ({f.openCount} مفتوحة)</span>
           </div>
           <p className="mt-3 text-center text-xs leading-relaxed text-muted-foreground text-pretty">
@@ -74,8 +74,8 @@ export async function FunnelSection() {
       {aging.active.length ? (
         <Card className="mt-6">
           <CardHeader className="flex-row items-center justify-between border-b border-border/60">
-            <CardTitle className="flex items-center gap-2"><Hourglass className="size-4 text-primary" />زمن المكوث في كل مرحلة</CardTitle>
-            <span className="text-xs text-muted-foreground">منذ آخر تحرّك للفرصة</span>
+            <CardTitle className="flex items-center gap-2"><Hourglass className="size-4 text-primary" />كم تقعد الفرصة في كل مرحلة</CardTitle>
+            <span className="text-xs text-muted-foreground">من آخر مرة تحركت</span>
           </CardHeader>
           <CardContent className="pt-5 sm:pt-6">
             <div className="space-y-3">
@@ -114,7 +114,7 @@ export async function FunnelSection() {
       {loss.total > 0 ? (
         <Card className="mt-6">
           <CardHeader className="flex-row items-center justify-between border-b border-border/60">
-            <CardTitle className="flex items-center gap-2"><XCircle className="size-4 text-destructive" />أسباب الخسارة</CardTitle>
+            <CardTitle className="flex items-center gap-2"><XCircle className="size-4 text-destructive" />ليش خسرنا</CardTitle>
             <span className="text-xs text-muted-foreground">{loss.total} فرصة خاسرة</span>
           </CardHeader>
           <CardContent className="pt-5 sm:pt-6">

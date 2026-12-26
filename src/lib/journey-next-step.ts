@@ -87,9 +87,9 @@ export function opportunityJourneyNextStep(input: {
   if (input.status === "Won" || input.status === "Lost") {
     return {
       kind: "closed", rank: 11, tone: "primary",
-      title: input.status === "Won" ? "الفرصة مكسوبة — المسار منتهٍ" : "الفرصة خاسرة — المسار منتهٍ",
+      title: input.status === "Won" ? "الفرصة رابحة — المسار منتهٍ" : "الفرصة خاسرة — المسار منتهٍ",
       detail: "لا رسائل تلقائية أخرى لهذه الفرصة.",
-      whenLabel: "منتهية", dueAt: null,
+      whenLabel: "خلصت", dueAt: null,
       conditionLabel: "إعادة الاستهداف قرار يدوي منك",
     };
   }
@@ -107,7 +107,7 @@ export function opportunityJourneyNextStep(input: {
       kind: "frozen", rank: 10, tone: "warning",
       title: "الحملة موقوفة — كل شيء مجمّد",
       detail: "المسودات والخطوات المجدولة لهذه الفرصة مجمّدة بلا موعد إرسال، ولا اعتماد ولا إرسال حتى تستأنف الحملة.",
-      whenLabel: "مجمّدة حتى الاستئناف", dueAt: null,
+      whenLabel: "واقفة لين تشغل الحملة", dueAt: null,
       conditionLabel: "عند الاستئناف تُعاد الجدولة من لحظة الاستئناف، لا من المواعيد القديمة",
     };
   }
@@ -186,11 +186,11 @@ export function opportunityJourneyNextStep(input: {
   if (held) {
     return {
       kind: "held", rank: 6, tone: "warning",
-      title: held.sendHoldReason === "closing_held" ? "رسالة ختامية مجدولة لاحقاً" : "رسالة محجوبة لموعدها",
+      title: held.sendHoldReason === "closing_held" ? "رسالة أخيرة تنتظر موعدها" : "رسالة واقفة لين يجي موعدها",
       detail: held.subject ? `«${held.subject}» — ${holdReasonAr(held.sendHoldReason)}.` : holdReasonAr(held.sendHoldReason),
       whenLabel: held.holdUntil && new Date(held.holdUntil) > now ? "عند انتهاء الحجز" : "تحتاج قرار تحرير منك",
       dueAt: held.holdUntil ? iso(held.holdUntil) : null,
-      conditionLabel: held.sendHoldReason === "closing_held" ? "عند استحقاقها ترسل آلياً إن لم يرد العميل أو يرتد أو يلغِ الاشتراك" : "لا تُعتمد وهي محجوبة؛ حرّر الحجز من الطابور إن كان قرارك تقديمها",
+      conditionLabel: held.sendHoldReason === "closing_held" ? "بتطلع لحالها في وقتها إذا العميل ما رد وما ارتدت رسالته وما ألغى الاشتراك" : "ما تنعتمد وهي واقفة. إذا تبغى تقدمها، فك إيقافها من الرسائل",
     };
   }
   if (input.followupAt) {

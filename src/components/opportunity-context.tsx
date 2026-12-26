@@ -26,7 +26,7 @@ export function OpportunityContext({
       <Item icon={<Clock className="size-3.5" />} label="أُضيفت" value={`${timeAgo(createdAt)} · ${formatDate(createdAt)}`} />
       {round ? <Item icon={<Repeat className="size-3.5" />} label="الجولة" value={`الجولة ${round}`} /> : null}
       {source ? <Item icon={<Compass className="size-3.5" />} label="المصدر" value={source} /> : null}
-      {evidenceCount ? <Item icon={<ListChecks className="size-3.5" />} label="الأدلة" value={`${evidenceCount} ${evidenceCount === 1 ? "دليل" : "أدلة"}`} /> : null}
+      {evidenceCount ? <Item icon={<ListChecks className="size-3.5" />} label="وش يثبت احتياجهم" value={`${evidenceCount} ${evidenceCount === 1 ? "دليل" : "أدلة"}`} /> : null}
     </>
   );
 

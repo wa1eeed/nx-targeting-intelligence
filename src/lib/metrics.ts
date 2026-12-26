@@ -29,7 +29,7 @@ export const OPPORTUNITY_STATUS_LABEL: Record<string, string> = {
   Replied: "ردّ وارد",
   Meeting: "اجتماع",
   Quote: "عرض سعر",
-  Won: "مكسوبة",
+  Won: "رابحة",
   Lost: "خاسرة",
   OnHold: "معلقة",
 };
@@ -59,12 +59,12 @@ export type FunnelStage = {
 };
 export const FUNNEL_STAGES: FunnelStage[] = [
   { key: "opportunities", label: "فرص مسجّلة", statuses: null, href: "/opportunities" },
-  { key: "qualified", label: "مؤهّلة فأعلى", statuses: ["Qualified", "Contacted", "Replied", "Meeting", "Quote", "Won"], href: "/opportunities?stage=qualified" },
-  { key: "contacted", label: "تم التواصل فأعلى", statuses: ["Contacted", "Replied", "Meeting", "Quote", "Won"], href: "/opportunities?stage=contacted" },
+  { key: "qualified", label: "وصلوا للتأهيل", statuses: ["Qualified", "Contacted", "Replied", "Meeting", "Quote", "Won"], href: "/opportunities?stage=qualified" },
+  { key: "contacted", label: "تم التواصلنا معهم", statuses: ["Contacted", "Replied", "Meeting", "Quote", "Won"], href: "/opportunities?stage=contacted" },
   { key: "replied", label: "ردّ وارد فأعلى", statuses: ["Replied", "Meeting", "Quote", "Won"], href: "/opportunities?stage=replied" },
   { key: "meeting", label: "اجتماع فأعلى", statuses: ["Meeting", "Quote", "Won"], href: "/opportunities?stage=meeting" },
   { key: "quote", label: "عرض سعر فأعلى", statuses: ["Quote", "Won"], href: "/opportunities?stage=quote" },
-  { key: "won", label: "مكسوبة", statuses: ["Won"], href: "/opportunities?status=Won" },
+  { key: "won", label: "رابحة", statuses: ["Won"], href: "/opportunities?status=Won" },
 ];
 export const funnelStage = (key: string) => FUNNEL_STAGES.find((s) => s.key === key) ?? null;
 
@@ -88,7 +88,7 @@ export const winRateDecided = (won: number, lost: number) => pctOf(won, won + lo
 //    archive, record-deal/loss dialogs, MCP upsert) ─────────────────────────
 export const LOSS_REASONS = [
   "السعر مرتفع",
-  "التوقيت غير مناسب",
+  "الأوقات غير مناسب",
   "اختاروا منافساً",
   "لا حاجة حالياً",
   "لا ردّ / تجاهل",
@@ -108,13 +108,13 @@ export function validateOutcome(
 ): string | null {
   if (toStatus === "Won") {
     if (!capture.dealValueSar || !Number.isFinite(capture.dealValueSar) || capture.dealValueSar <= 0) {
-      return "تسجيل «مكسوبة» يتطلب قيمة الصفقة (ر.س) — بدونها تفسد أرقام الإيراد.";
+      return "تسجيل «رابحة» يتطلب قيمة الصفقة (ر.س) — بدونها تفسد أرقام الإيراد.";
     }
   }
   if (toStatus === "Lost") {
     const reason = (capture.reason ?? "").split(" — ")[0].trim();
     if (!(LOSS_REASONS as readonly string[]).includes(reason)) {
-      return "تسجيل «خاسرة» يتطلب سبباً من القائمة — بدونها يفسد تحليل أسباب الخسارة.";
+      return "تسجيل «خاسرة» يتطلب سبباً من القائمة — بدونها يفسد تحليل ليش خسرنا.";
     }
   }
   return null;
@@ -142,19 +142,19 @@ export type MetricDef = {
 export const METRIC_DICTIONARY: MetricDef[] = [
   { key: "companies", label: "الشركات المكتشفة", definition: "كل الشركات المسجلة في المنصة.", scope: "كل الوقت", href: "/targeting" },
   { key: "qualifiedActive", label: "الفرص المؤهلة النشطة", definition: "فرص بحالة مؤهلة/تم التواصل/ردّ وارد/اجتماع/عرض سعر — مؤهلة وما زالت تُتابَع.", scope: "الحالة الحالية", href: "/opportunities?stage=qualifiedActive" },
-  { key: "qualifiedPlus", label: "مؤهّلة فأعلى (قمع)", definition: "كل فرصة بلغت التأهيل أو تجاوزته، شاملة المكسوبة — مرحلة تراكمية في القمع.", scope: "كل الوقت، تراكمي", href: "/opportunities?stage=qualified" },
-  { key: "pipeline", label: "قيمة الـ pipeline المفتوح", definition: "مجموع القيم التقديرية للفرص غير المحسومة (ليست مكسوبة ولا خاسرة). تقديرية، ليست إيراداً.", scope: "الحالة الحالية", href: "/opportunities?stage=open" },
-  { key: "weighted", label: "القيمة المرجّحة بالتأهيل", definition: "مجموع (القيمة التقديرية × درجة التأهيل٪) للفرص المفتوحة. مؤشر ترتيب، ليس توقع إيراد.", scope: "الحالة الحالية", href: "/opportunities?stage=open" },
-  { key: "winAll", label: "الفوز من كل الفرص", definition: "المكسوبة ÷ كل الفرص المسجلة (شاملة المفتوحة).", scope: "كل الوقت", href: "/opportunities?status=Won" },
-  { key: "winDecided", label: "الفوز من المحسومة", definition: "المكسوبة ÷ (المكسوبة + الخاسرة) فقط.", scope: "كل الوقت", href: "/opportunities?stage=decided" },
-  { key: "replyRate", label: "نسبة الرد", definition: "من بلغوا «ردّ وارد فأعلى» ÷ من بلغوا «تم التواصل فأعلى» (تراكمي، بنفس الوحدة).", scope: "كل الوقت، تراكمي", href: "/opportunities?stage=replied" },
+  { key: "qualifiedPlus", label: "وصلت للتأهيل أو بعدها", definition: "كل فرصة وصلت لمرحلة التأهيل أو تعدتها، ومنها اللي كسبناها.", scope: "كل الوقت، تراكمي", href: "/opportunities?stage=qualified" },
+  { key: "pipeline", label: "قيمة الـ pipeline المفتوح", definition: "مجموع القيم التقديرية للفرص غير المحسومة (ليست رابحة ولا خاسرة). تقديرية، ليست إيراداً.", scope: "الحالة الحالية", href: "/opportunities?stage=open" },
+  { key: "weighted", label: "القيمة المرجّحة بالتأهيل", definition: "مجموع (القيمة التقديرية × درجة التأهيل٪) للفرص المفتوحة. للترتيب بس، مو توقع فلوس.", scope: "الحالة الحالية", href: "/opportunities?stage=open" },
+  { key: "winAll", label: "نسبة الفوز من كل الفرص", definition: "الرابحة ÷ كل الفرص المسجلة (شاملة المفتوحة).", scope: "كل الوقت", href: "/opportunities?status=Won" },
+  { key: "winDecided", label: "نسبة الفوز من اللي انتهت", definition: "الرابحة ÷ (الرابحة + الخاسرة) فقط.", scope: "كل الوقت", href: "/opportunities?stage=decided" },
+  { key: "replyRate", label: "نسبة الرد", definition: "من بلغوا «ردّ وارد فأعلى» ÷ من بلغوا «تم التواصلنا معهم» (تراكمي، بنفس الوحدة).", scope: "كل الوقت، تراكمي", href: "/opportunities?stage=replied" },
   { key: "awaitingReply", label: "بانتظار الرد", definition: "فرص أُرسل لها بريد (في الطابور/مُرسل/وصل/فُتح/نُقر) ولم يصلها أي رد وارد بعد.", scope: "الحالة الحالية", href: "/opportunities?awaiting=1" },
   { key: "followupDue", label: "متابعات مستحقة", definition: "فرص نشطة (غير محسومة وغير معلقة) موعد متابعتها اليوم أو فات.", scope: "حتى الآن", href: "/opportunities?followupDue=1" },
-  { key: "drafts", label: "مسودات ومعتمدة", definition: "رسائل صادرة بحالة مسودة أو معتمدة لم تُرسل بعد — مجموع مسارات تنتظر اعتمادك/جاهزة/محجوبة/غير مولّدة في الطابور.", scope: "الحالة الحالية", href: "/messages" },
+  { key: "drafts", label: "مسودات ومعتمدة", definition: "رسائل لسا ما طلعت: تنتظر اعتمادك، أو معتمدة، أو واقفة، أو لسا ما انكتبت.", scope: "الحالة الحالية", href: "/messages" },
   { key: "sent", label: "رسائل مُرسلة", definition: "رسائل صادرة خرجت من الطابور (في الطابور/مُرسلة/وصلت/فُتحت/نُقر عليها) — لا تشمل المرتدة أو الشكاوى أو الفاشلة.", scope: "كل الوقت", href: "/messages?campaignId=__all__&lane=sent" },
-  { key: "replies", label: "ردود واردة", definition: "كل الرسائل الواردة المسجلة. ليست «بانتظار المعالجة» — المعالجة تُتابَع من صندوق الوارد.", scope: "كل الوقت", href: "/inbox" },
-  { key: "annualRevenue", label: "الإيراد السنوي (قيمة العقود)", definition: "قيم الصفقات المكسوبة موحّدة سنوياً: الشهري×12 + السنوي + مرة واحدة. قيمة عقود، ليست محصّلاً نقدياً.", scope: "كل الصفقات المكسوبة", href: "/insights?tab=revenue" },
-  { key: "arr", label: "المتكرّر السنوي (ARR)", definition: "الاشتراكات الشهرية المكسوبة ×12 فقط.", scope: "كل الصفقات المكسوبة", href: "/insights?tab=revenue" },
+  { key: "replies", label: "ردود واردة", definition: "كل الرسائل الواردة المسجلة. ليست «بانتظار المعالجة» — الردود اللي تحتاج شغل تلقاها في ردود العملاء.", scope: "كل الوقت", href: "/inbox" },
+  { key: "annualRevenue", label: "الإيراد السنوي (قيمة العقود)", definition: "قيم الصفقات الرابحة موحّدة سنوياً: الشهري×12 + السنوي + مرة واحدة. قيمة عقود، ليست محصّلاً نقدياً.", scope: "كل الصفقات الرابحة", href: "/insights?tab=revenue" },
+  { key: "arr", label: "المتكرّر السنوي (ARR)", definition: "الاشتراكات الشهرية الرابحة ×12 فقط.", scope: "كل الصفقات الرابحة", href: "/insights?tab=revenue" },
   { key: "tasksPending", label: "مهام معلقة", definition: "مهام Claude بحالة معلقة لم تُلتقط بعد.", scope: "الحالة الحالية", href: "/tasks?lane=pending" },
   { key: "tasksFailed", label: "مهام فاشلة", definition: "مهام انتهت بفشل وتحتاج إعادة محاولة أو قراراً.", scope: "الحالة الحالية", href: "/tasks?lane=failed" },
 ];
@@ -164,7 +164,7 @@ export const metricDef = (key: string) => METRIC_DICTIONARY.find((m) => m.key ==
 export const STAGE_FILTERS: Record<string, { label: string; statuses: readonly string[] }> = {
   qualifiedActive: { label: "مؤهلة نشطة (حتى عرض سعر)", statuses: QUALIFIED_ACTIVE_STATUSES },
   open: { label: "مفتوحة (غير محسومة)", statuses: OPEN_STATUSES },
-  decided: { label: "محسومة (مكسوبة + خاسرة)", statuses: TERMINAL_STATUSES },
+  decided: { label: "محسومة (رابحة + خاسرة)", statuses: TERMINAL_STATUSES },
   ...Object.fromEntries(
     FUNNEL_STAGES.filter((s) => s.statuses).map((s) => [s.key, { label: s.label, statuses: s.statuses! }]),
   ),
@@ -201,7 +201,7 @@ export function taskQueueHealth(tasks: TaskLike[], now = new Date()) {
 
 // ── Unified search scope (⌘K and /search share this + services/search) ─────
 export const SEARCH_SCOPE_LABEL =
-  "يبحث في: الشركات، الفرص، الحملات، المراسلات، صفحات الهبوط، منشورات السوشيال، المهام، وأقسام الإعدادات. لا يبحث داخل نصوص الرسائل الكاملة ولا المرفقات.";
+  "يبحث في: الشركات، الفرص، الحملات، الرسائل، صفحات العرض، منشورات التواصل، المهام، وأقسام الإعدادات. لا يبحث داخل نصوص الرسائل الكاملة ولا المرفقات.";
 
 export type SettingsSearchEntry = { title: string; href: string; keywords: string };
 export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
@@ -209,7 +209,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   { title: "الإعدادات — ربط Claude (MCP)", href: "/settings#connect", keywords: "mcp claude رمز token ربط" },
   { title: "الإعدادات — البريد وResend", href: "/settings#sending", keywords: "resend بريد نطاق domain from webhook" },
   { title: "الإعدادات — دليل كتابة الرسائل", href: "/settings#writing", keywords: "دليل رسائل كتابة guide" },
-  { title: "الإعدادات — دليل صفحات الهبوط", href: "/settings#landing", keywords: "دليل هبوط landing guide" },
+  { title: "الإعدادات — دليل صفحات العرض", href: "/settings#landing", keywords: "دليل هبوط landing guide" },
   { title: "الإعدادات — التخزين (R2)", href: "/settings#storage", keywords: "r2 تخزين storage ملفات" },
   { title: "الإعدادات — الصحة والجاهزية", href: "/settings#setup", keywords: "صحة جاهزية health readiness فحص" },
   { title: "الإعدادات — منطقة الخطر", href: "/settings#danger", keywords: "حذف تصفير reset danger" },

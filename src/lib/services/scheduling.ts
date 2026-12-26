@@ -279,7 +279,7 @@ export function closedReason(
 // ── The send-time equation ─────────────────────────────────────────────────
 
 export const SEND_TIME_EQUATION =
-  "موعد الإرسال = الأبعد بين: موعد استحقاق الخطوة، وآخر رسالة لنفس الشركة + فترة التهدئة، وبداية نافذة الإرسال التالية في يوم مسموح، ودور الحد اليومي/الساعي، وآخر إرسال آلي + التباعد.";
+  "موعد الإرسال = الأبعد بين: موعد استحقاق الخطوة، وآخر رسالة لنفس الشركة + فترة التهدئة، ونبدأ الإرسال من التالية في يوم مسموح، ودور الحد اليومي/الساعي، وآخر إرسال آلي + التباعد.";
 
 export type PlannedSend = { at: Date; deferReason: string | null };
 
@@ -433,7 +433,7 @@ export function buildStatusSentence(i: SentenceInput): { sentence: string; tone:
     };
   }
   if (i.campaignMode === "ResearchOnly") {
-    return { sentence: "الحملة بحث فقط: تجميع شركات وتأهيل فرص، بدون أي رسائل.", tone: "idle" };
+    return { sentence: "هذي الحملة بحث بس، بدون رسائل: نجمع الشركات ونجهز الفرص، وما نرسل شيء.", tone: "idle" };
   }
   if (!i.masterAutoSend) {
     return {
@@ -475,7 +475,7 @@ export { riyadhMinutesOfDay };
 export type UnifiedQueueKind = "held_step" | "scheduled_step" | "time_step" | "approved" | "retry";
 
 export const UNIFIED_KIND_LABEL: Record<UnifiedQueueKind, string> = {
-  held_step: "محجوبة — قرارك",
+  held_step: "واقفة — تحتاج قرارك",
   scheduled_step: "خطوة مجدولة",
   time_step: "خطوة مستحقة",
   approved: "معتمدة",

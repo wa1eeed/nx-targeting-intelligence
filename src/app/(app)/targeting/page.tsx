@@ -69,7 +69,7 @@ export default async function TargetingPage({
       <PageHeader
         icon={<Crosshair className="size-5" />}
         title="الشركات"
-        description="الشركة هي الكيان نفسه: بياناتها وقنوات تواصلها وتقييم ملاءمتها. الفرصة شيء ثانٍ: مسعى بيع واحد لشركة داخل حملة أو منتج. افتح الشركة لرؤية كل فرصها."
+        description="هنا بيانات الشركات وطرق التواصل معها. محاولة البيع لكل شركة تلقاها في صفحة فرص البيع."
         action={
           <div className="flex items-center gap-2">
             <ExportButton kind="companies" />
@@ -158,14 +158,14 @@ export default async function TargetingPage({
             ) : bucket === "missing" ? (
               <EmptyState
                 icon={<Crosshair className="size-6" />}
-                title="لا توجد شركات ناقصة التواصل"
-                description="كل الشركات النشطة لديها قناة تواصل واحدة على الأقل — لا شيء ينتظر الإثراء."
+                title="كل الشركات عندها طريقة تواصل"
+                description="كل الشركات عندها طريقة تواصل وحدة على الأقل."
               />
             ) : (
               <EmptyState
                 icon={<Building2 className="size-6" />}
                 title="لا توجد شركات بعد"
-                description="أنشئ حملة ثم كلّف Claude بالبحث، أو أضف شركة يدوياً. الشركة كيان ببيانات تواصله، وفرص البيع لها تظهر داخل صفحتها وفي صفحة الفرص."
+                description="ما فيه شركات للحين. سو حملة وخلي الذكاء الاصطناعي يبحث، أو أضف شركة بنفسك."
               />
             )}
           </div>
@@ -180,7 +180,7 @@ export default async function TargetingPage({
                   <span className="animate-pulse-ring absolute inline-flex size-full rounded-full bg-primary/60" />
                   <span className="relative inline-flex size-2.5 rounded-full bg-primary" />
                 </span>
-                رادار السوق
+                آخر الشركات اللي لقيناها
               </CardTitle>
             </CardHeader>
             <CardContent>

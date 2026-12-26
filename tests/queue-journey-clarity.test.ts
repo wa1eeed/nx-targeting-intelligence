@@ -70,8 +70,8 @@ test("bulk approve action approves via approveEmail and never sends", () => {
   assert.doesNotMatch(body, /sendApprovedEmail/);
   const ui = read("src/app/(app)/messages/bulk-approve.tsx");
   assert.match(ui, /اعتماد كل الجاهزة/);
-  assert.match(ui, /اعتماد فقط، لا إرسال فوري/);
-  assert.match(ui, /المجدولة لاحقاً|محجوبة/);
+  assert.match(ui, /هذا الزر يعتمد بس، ما يرسل الحين/);
+  assert.match(ui, /اللي تنتظر موعدها|الواقفة/);
   const page = read("src/app/(app)/messages/page.tsx");
   assert.match(page, /lane === "awaiting" && campaignId && bulkApproveCount/);
 });
@@ -102,7 +102,7 @@ test("journey next step: awaiting draft, scheduled step, held closing, reply", (
   });
   assert.equal(held.kind, "held");
   assert.equal(held.dueAt, "2027-01-05T07:00:00.000Z");
-  assert.match(held.conditionLabel, /ترسل آلياً إن لم يرد العميل/);
+  assert.match(held.conditionLabel, /بتطلع لحالها في وقتها إذا العميل ما رد/);
 
   const replied = opportunityJourneyNextStep({
     status: "Contacted", now,
@@ -142,8 +142,8 @@ test("campaign settings distinguish daily send limit from companies per run", ()
 // only, explicit not-due badge, no edit/reject/approve buttons.
 test("scheduled-later card: preview only, not-due label, no decision buttons", () => {
   const page = read("src/app/(app)/messages/page.tsx");
-  assert.match(page, /ليست مستحقة الآن/);
-  assert.match(page, /لا إجراء منك الآن/);
+  assert.match(page, /تنتظر موعدها/);
+  assert.match(page, /ما عليك شيء الحين/);
   assert.match(page, /\["Draft", "Approved"\]\.includes\(e\.status\) && classifyQueueLane\(e\) !== "scheduled_later"/);
   assert.match(page, /scheduledLater=\{classifyQueueLane\(e\) === "scheduled_later"\}/);
   const actions = read("src/app/(app)/messages/message-actions.tsx");

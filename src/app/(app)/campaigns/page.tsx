@@ -25,8 +25,8 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
     <div>
       <PageHeader
         icon={<Megaphone className="size-5" />}
-        title="حملات الاستهداف"
-        description="الحملة مجموعة تعليمات وأهداف يقرأها Claude في كل تشغيل. حدّد ما تريد بيعه ومن تريد استهدافه، وسيتولى Claude البحث والتحليل وفق هذه المعايير."
+        title="الحملات"
+        description="كل حملة تقول للذكاء الاصطناعي وش تبيع، ولمن، ووش الشركات اللي يدور عليها."
         action={
           <Button asChild>
             <Link href="/campaigns/new"><Plus className="size-4" />حملة جديدة</Link>
@@ -81,7 +81,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
         <EmptyState
           icon={<Megaphone className="size-6" />}
           title="لا توجد حملات بعد"
-          description="أنشئ أول حملة لتحدد لـ Claude ما تريد بيعه ومن تريد استهدافه."
+          description="سو أول حملة وقل فيها وش تبيع ولمن."
           action={
             <Button asChild>
               <Link href="/campaigns/new"><Plus className="size-4" />حملة جديدة</Link>

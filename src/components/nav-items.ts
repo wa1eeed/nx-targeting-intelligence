@@ -9,18 +9,18 @@ import {
 // command centre, then where decisions/replies/schedule live, then the
 // entities behind them, settings last. Tools are secondary.
 export const NAV_ITEMS = [
-  { href: "/", label: "مركز القيادة", icon: LayoutDashboard, primary: true },
-  { href: "/messages", label: "المراسلات", hint: "قرارات الاعتماد والإرسال", icon: Mail, primary: true },
-  { href: "/inbox", label: "صندوق الوارد", hint: "ردود العملاء", icon: Inbox, primary: true },
-  { href: "/followups", label: "المتابعات والجدولة", hint: "الطابور والجدول الزمني", icon: CalendarClock, primary: true },
-  { href: "/opportunities", label: "فرص البيع", hint: "مسعى بيع لشركة في حملة", icon: Target, primary: true },
-  { href: "/targeting", label: "الشركات", hint: "الكيان وبيانات تواصله", icon: Crosshair, primary: true },
+  { href: "/", label: "الرئيسية", icon: LayoutDashboard, primary: true },
+  { href: "/messages", label: "الرسائل", hint: "اعتمد أو ارفض", icon: Mail, primary: true },
+  { href: "/inbox", label: "ردود العملاء", hint: "ردود العملاء", icon: Inbox, primary: true },
+  { href: "/followups", label: "المتابعة والمواعيد", hint: "وش بيطلع ومتى", icon: CalendarClock, primary: true },
+  { href: "/opportunities", label: "فرص البيع", hint: "محاولة بيع لكل شركة", icon: Target, primary: true },
+  { href: "/targeting", label: "الشركات", hint: "بياناتها وطرق التواصل", icon: Crosshair, primary: true },
   { href: "/campaigns", label: "الحملات", icon: Megaphone, primary: true },
-  { href: "/settings", label: "الإعدادات والمعرفة", icon: Settings, primary: true },
+  { href: "/settings", label: "الإعدادات", icon: Settings, primary: true },
   { href: "/social", label: "TikTok", icon: Share2, primary: false },
-  { href: "/landing-pages", label: "صفحات الهبوط", icon: Globe, primary: false },
-  { href: "/insights", label: "التحليلات والقمع", icon: BarChart3, primary: false },
-  { href: "/tasks", label: "سجلّ Claude والمهام", icon: ListChecks, primary: false },
+  { href: "/landing-pages", label: "صفحات العرض", icon: Globe, primary: false },
+  { href: "/insights", label: "الأرقام والنتائج", icon: BarChart3, primary: false },
+  { href: "/tasks", label: "المهام ووش تنفذ", icon: ListChecks, primary: false },
 ] as const;
 
 export const isNavActive = (pathname: string, href: string) =>

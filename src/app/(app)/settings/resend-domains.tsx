@@ -11,7 +11,7 @@ function statusBadge(status?: string) {
   const s = (status || "").toLowerCase();
   if (s === "verified") return { v: "success" as const, t: "موثّق", Icon: CheckCircle2 };
   if (s === "failed" || s === "failure" || s === "temporary_failure") return { v: "danger" as const, t: "فشل", Icon: XCircle };
-  return { v: "warning" as const, t: "قيد التحقق", Icon: Clock };
+  return { v: "warning" as const, t: "قاعد يتحقق", Icon: Clock };
 }
 
 function RecordRow({ r }: { r: ResendRecord }) {
@@ -100,7 +100,7 @@ export async function ResendDomains({ sendingDomain, replyDomain }: { sendingDom
                     {d.records.map((r, i) => <RecordRow key={i} r={r} />)}
                   </div>
                 ) : (
-                  <p className="text-[12px] text-muted-foreground">لا سجلات لهذا النطاق.</p>
+                  <p className="text-[12px] text-muted-foreground">ما فيه سجلات لهذا النطاق.</p>
                 )}
               </div>
             );

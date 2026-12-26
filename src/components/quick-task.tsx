@@ -35,10 +35,10 @@ export function QuickTask({ campaigns }: { campaigns: { id: string; name: string
       />
       <div className="flex flex-wrap items-center gap-2">
         <Select name="type" className="w-auto">
-          <option value="Research">بحث واستهداف</option>
-          <option value="Marketing">تسويق ومراسلات</option>
-          <option value="Followup">متابعة وتحليل</option>
-          <option value="Enrichment">إثراء بيانات</option>
+          <option value="Research">بحث عن شركات</option>
+          <option value="Marketing">كتابة وإرسال رسائل</option>
+          <option value="Followup">متابعة وقراءة نتائج</option>
+          <option value="Enrichment">تكملة بيانات الشركات</option>
           <option value="Custom">مخصص</option>
         </Select>
         <Select name="priority" className="w-auto">

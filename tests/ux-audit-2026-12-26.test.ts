@@ -9,7 +9,7 @@ test("weekly result card: outcomes first on dashboard", () => {
   const page = read("src/app/(app)/page.tsx");
   assert.match(page, /نتيجة آخر 7 أيام/);
   assert.match(page, /ردود مهتمة/);
-  assert.ok(page.indexOf("نتيجة آخر 7 أيام") < page.indexOf("ما يحتاج انتباهك الآن"));
+  assert.ok(page.indexOf("نتيجة آخر 7 أيام") < page.indexOf("وش يحتاجك الحين"));
   const stats = read("src/lib/services/stats.ts");
   assert.match(stats, /getWeeklyResult/);
   assert.match(stats, /_classification.*interested/);
@@ -24,7 +24,7 @@ test("activity image library dedupes and counts uses", () => {
     { media: "bad" },
   ]);
   assert.deepEqual(imgs, [{ url: "https://x/a.webp", caption: "إنشاءات", uses: 2 }]);
-  assert.match(read("src/app/(app)/settings/page.tsx"), /سجل صور الأنشطة المعتمدة/);
+  assert.match(read("src/app/(app)/settings/page.tsx"), /صور الأنشطة اللي اعتمدتها/);
 });
 
 test("daily nav is six doors; occasional surfaces behind more", () => {

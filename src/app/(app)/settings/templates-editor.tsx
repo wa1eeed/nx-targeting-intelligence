@@ -45,7 +45,7 @@ export function TemplatesEditor({ initial }: { initial: Template[] }) {
             <Trash2 className="size-4" />حذف القالب (يُحفظ الحذف عند «حفظ القوالب»)
           </Button>
         </div>
-      )) : <p className="text-sm text-muted-foreground">{q ? "لا قوالب مطابقة للبحث." : "لا قوالب بعد — أضف قالباً أو اطلب من Claude إنشاءه."}</p>}
+      )) : <p className="text-sm text-muted-foreground">{q ? "ما لقينا قالب يطابق بحثك." : "لا قوالب بعد — أضف قالباً أو اطلب من Claude إنشاءه."}</p>}
       <Button type="submit">حفظ القوالب ({list.length})</Button>
     </form>
   );
@@ -78,7 +78,7 @@ export function LessonsEditor({ initial }: { initial: Lesson[] }) {
             <Trash2 className="size-4" />حذف الدرس (يُحفظ عند «حفظ الدروس»)
           </Button>
         </div>
-      )) : <p className="text-sm text-muted-foreground">{q ? "لا دروس مطابقة للبحث." : "لا دروس مسجلة بعد — Claude يضيفها من نتائج الجولات."}</p>}
+      )) : <p className="text-sm text-muted-foreground">{q ? "ما لقينا شي يطابق بحثك." : "لا دروس مسجلة بعد — Claude يضيفها من نتائج الجولات."}</p>}
       <Button type="submit">حفظ الدروس ({list.length})</Button>
     </form>
   );

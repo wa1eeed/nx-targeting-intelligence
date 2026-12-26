@@ -48,7 +48,7 @@ export function WhatsAppPanel({
         {log.length ? (
           <Timeline items={log} empty="لا تواصل واتساب مسجّل بعد." maxHeight="22rem" />
         ) : (
-          <EmptyState icon={<MessageCircle className="size-6" />} title="لا تواصل واتساب بعد" description="عند تسجيل «تم التواصل واتساب» تظهر اللمسات هنا بترتيبها الزمني." />
+          <EmptyState icon={<MessageCircle className="size-6" />} title="لا تواصل واتساب بعد" description="ما سجلنا تواصل واتساب للحين." />
         )}
       </div>
     </div>

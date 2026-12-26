@@ -71,7 +71,7 @@ export function PublishToTiktok({
 
           {mode === "direct" ? (
             <>
-              <Field label="مستوى الخصوصية (الافتراضي: خاص — غيّره بوعي)">
+              <Field label="مين يشوفه (الافتراضي: أنا بس)">
                 <Select name="privacyLevel" defaultValue={privacyOptions.includes("SELF_ONLY") ? "SELF_ONLY" : privacyOptions[0] ?? "SELF_ONLY"}>
                   {privacyOptions.map((p) => <option key={p} value={p}>{PRIVACY_LABEL[p] ?? p}</option>)}
                 </Select>
@@ -83,13 +83,13 @@ export function PublishToTiktok({
               </div>
               <div className="rounded-lg border border-border/70 p-2.5 space-y-1.5">
                 <div className="text-xs font-medium text-muted-foreground">الإفصاح التجاري (إن لزم)</div>
-                <Toggle name="yourBrand" label="يروّج لعلامتي التجارية" />
+                <Toggle name="yourBrand" label="يروج لشركتي" />
                 <Toggle name="brandedContent" label="شراكة مدفوعة" />
               </div>
             </>
           ) : null}
 
-          <Field label="موعد النشر (اختياري — اتركه فارغاً للنشر الآن)">
+          <Field label="موعد النشر (اختياري — خله فاضي ويننشر الحين)">
             <Input type="datetime-local" name="scheduledAt" dir="ltr" />
           </Field>
 

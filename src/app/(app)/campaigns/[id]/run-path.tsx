@@ -37,11 +37,11 @@ export function CampaignRunPath({
   };
 
   const steps = [
-    { done: true, icon: Sparkles, title: "عرّفت الحملة", desc: "تعليمات ومعايير الاستهداف جاهزة.", href: `/campaigns/${campaignId}/edit`, hrefLabel: "تعديل" },
-    { done: counts.companies > 0, icon: PlayCircle, title: "شغّل الاكتشاف عبر Claude", desc: `اكتُشفت ${counts.companies} شركة.`, prompt: true },
-    { done: counts.qualified > 0, icon: Target, title: "راجِع الفرص المؤهّلة", desc: `${counts.qualified} فرصة مؤهّلة.`, href: `/opportunities?campaignId=${campaignId}`, hrefLabel: "عرض الفرص" },
-    { done: counts.sent > 0, icon: Mail, title: "اعتمِد وأرسِل المسودّات", desc: counts.sent > 0 ? `أُرسلت ${counts.sent} رسالة.` : `${counts.drafts} مسودّة بانتظار الاعتماد.`, href: `/opportunities?campaignId=${campaignId}`, hrefLabel: "إلى الفرص" },
-    { done: counts.replied > 0, icon: Inbox, title: "تابِع الردود", desc: counts.replied > 0 ? `${counts.replied} فرصة ردّت.` : "لا ردود بعد.", href: "/messages", hrefLabel: "صندوق الوارد" },
+    { done: true, icon: Sparkles, title: "عرفت الحملة", desc: "التعليمات وشروط الشركات جاهزة.", href: `/campaigns/${campaignId}/edit`, hrefLabel: "تعديل" },
+    { done: counts.companies > 0, icon: PlayCircle, title: "خلي الذكاء الاصطناعي يدور شركات", desc: `اكتُشفت ${counts.companies} شركة.`, prompt: true },
+    { done: counts.qualified > 0, icon: Target, title: "راجع الفرص المناسبة", desc: `${counts.qualified} فرصة مؤهّلة.`, href: `/opportunities?campaignId=${campaignId}`, hrefLabel: "عرض الفرص" },
+    { done: counts.sent > 0, icon: Mail, title: "اعتمد الرسائل وارسلها", desc: counts.sent > 0 ? `أُرسلت ${counts.sent} رسالة.` : `${counts.drafts} مسودّة بانتظار الاعتماد.`, href: `/opportunities?campaignId=${campaignId}`, hrefLabel: "إلى الفرص" },
+    { done: counts.replied > 0, icon: Inbox, title: "تابع الردود", desc: counts.replied > 0 ? `${counts.replied} فرصة ردّت.` : "ما جاء رد للحين.", href: "/messages", hrefLabel: "ردود العملاء" },
   ];
   const activeIndex = steps.findIndex((s) => !s.done);
   const doneCount = steps.filter((s) => s.done).length;
@@ -100,7 +100,7 @@ export function CampaignRunPath({
                   <div className="mt-2.5 overflow-hidden rounded-xl border border-border/70 bg-background/60">
                     <div className="flex items-center justify-between gap-2 border-b border-border/60 bg-muted/40 px-3 py-2">
                       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                        <Sparkles className="size-3 text-primary" />برومبت جاهز — الصقه في محادثة Claude
+                        <Sparkles className="size-3 text-primary" />نص جاهز، الصقه في محادثة الذكاء الاصطناعي
                       </span>
                       <button
                         onClick={copy}

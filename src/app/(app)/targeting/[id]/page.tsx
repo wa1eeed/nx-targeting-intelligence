@@ -302,7 +302,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
         {[
           { label: "الفرص (الكل)", value: c._count.opportunities, tone: "text-primary", icon: Target },
-          { label: "المراسلات (الكل)", value: c._count.emails, tone: "text-emerald-700 dark:text-emerald-300", icon: Mail },
+          { label: "الرسائل (الكل)", value: c._count.emails, tone: "text-emerald-700 dark:text-emerald-300", icon: Mail },
           { label: "جهات الاتصال (الكل)", value: c._count.contacts, tone: "", icon: Users },
           { label: "درجة الملاءمة", value: `${c.fitScore}٪`, tone: "text-amber-800 dark:text-amber-300", icon: Target },
         ].map((s) => {
@@ -333,7 +333,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
               <div className="grid sm:grid-cols-2 gap-2.5">
                 <Channel icon={<Globe className="size-4" />} label="الموقع الإلكتروني" value={c.website} href={siteHref} />
                 <Channel icon={<MapPin className="size-4" />} label="الموقع على الخريطة" value={mapsHref ? "خرائط قوقل" : null} href={mapsHref} />
-                <Channel icon={<Mail className="size-4" />} label="البريد الرئيسي" value={c.email} href={c.email ? `mailto:${c.email}` : undefined} />
+                <Channel icon={<Mail className="size-4" />} label="البريد الأساسي" value={c.email} href={c.email ? `mailto:${c.email}` : undefined} />
                 <Channel icon={<Mail className="size-4" />} label="بريد المبيعات" value={c.salesEmail} href={c.salesEmail ? `mailto:${c.salesEmail}` : undefined} />
                 <Channel icon={<Mail className="size-4" />} label="بريد المشتريات" value={c.procurementEmail} href={c.procurementEmail ? `mailto:${c.procurementEmail}` : undefined} />
                 <Channel icon={<Mail className="size-4" />} label="بريد الإدارة" value={c.adminEmail} href={c.adminEmail ? `mailto:${c.adminEmail}` : undefined} />
@@ -348,7 +348,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                 if (!ce.length && !cp.length) return null;
                 return (
                   <div className="mt-3 pt-3 border-t border-border">
-                    <div className="text-xs text-muted-foreground mb-1.5">قنوات إضافية مرصودة</div>
+                    <div className="text-xs text-muted-foreground mb-1.5">طرق تواصل ثانية لقيناها</div>
                     <div className="flex flex-wrap gap-1.5">
                       {ce.map((x: any, i: number) => (
                         <a key={`e${i}`} href={`mailto:${x.value}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs hover:bg-accent">
@@ -369,7 +369,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="size-4 text-primary" />تأهيل الفرصة</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="size-4 text-primary" />تقييم الشركة</CardTitle></CardHeader>
               <CardContent>
                 <QualificationBar fitScore={c.fitScore} qualification={(c as any).qualification} hasOpportunity={c.opportunities.length > 0} />
               </CardContent>
@@ -377,7 +377,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
 
             {/* Mini funnel */}
             <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />مسار البيع</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />فرصها حسب المرحلة</CardTitle></CardHeader>
               <CardContent>
                 {c.opportunities.length ? (
                   <div className="space-y-2.5">
@@ -398,7 +398,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                     })}
                   </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground">لا فرص بعد لرسم المسار.</p>
+                  <p className="text-sm text-muted-foreground">ما فيه فرص للحين عشان نعرض مراحلها.</p>
                 )}
               </CardContent>
             </Card>
@@ -452,7 +452,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                   },
                   {
                     key: "messages",
-                    label: "المراسلات",
+                    label: "الرسائل",
                     count: c._count.emails,
                     content: (
                       <div className="space-y-5">
@@ -466,7 +466,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                                 trigger={<Button size="sm"><Mail className="size-4" />إنشاء مسودّة بريد</Button>}
                               />
                             ) : (
-                              <div className="space-y-2"><p className="text-xs text-muted-foreground">لا بريد مؤكّد — أضِف بريداً للشركة لتفعيل الصياغة.</p><EditCompany company={c} trigger={<Button size="sm" variant="outline" className="min-h-11"><Mail className="size-4" />أضف بريداً</Button>} /></div>
+                              <div className="space-y-2"><p className="text-xs text-muted-foreground">ما عندنا إيميل مؤكد. ضف إيميل للشركة عشان نقدر نكتب لها رسالة.</p><EditCompany company={c} trigger={<Button size="sm" variant="outline" className="min-h-11"><Mail className="size-4" />أضف بريداً</Button>} /></div>
                             )}
                           </div>
                           <div className="rounded-xl border border-border p-4">
@@ -514,7 +514,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                               ))}
                             </div>
                           ) : (
-                            <p className="text-sm text-muted-foreground">لا مراسلات بعد. أنشئ مسودّة بريد أو راسِل عبر واتساب.</p>
+                            <p className="text-sm text-muted-foreground">ما فيه رسائل للحين. سو مسودة إيميل أو راسلهم واتساب.</p>
                           )}
                         </div>
                       </div>
@@ -577,7 +577,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">لا توجد جهات اتصال مسجّلة.</p>
+                <p className="text-sm text-muted-foreground">ما فيه جهات اتصال مسجلة.</p>
               )}
             </CardContent>
           </Card>
@@ -600,13 +600,13 @@ export default async function CompanyProfile({ params }: { params: { id: string 
           </Card>
 
           {c.activities.length ? (
-            <CollapsibleCard title={`التايم‑لاين (${latestLabel(50, c._count.activities)})`} icon={<ActivityIcon className="size-4 text-primary" />}>
+            <CollapsibleCard title={`سجل اللي صار (${latestLabel(50, c._count.activities)})`} icon={<ActivityIcon className="size-4 text-primary" />}>
               <Timeline items={c.activities.map((a) => ({ id: a.id, type: a.type, summary: a.summary, createdAt: a.createdAt, source: a.source as string | null }))} />
             </CollapsibleCard>
           ) : null}
 
           {socialEntries.length ? (
-            <CollapsibleCard title="التواصل الاجتماعي">
+            <CollapsibleCard title="حساباتهم">
               <div className="space-y-2">
                 {socialEntries.map(([k, v]) => {
                   const S = SOCIAL[k];
@@ -623,7 +623,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             </CollapsibleCard>
           ) : null}
 
-          <CollapsibleCard title="المصادر والتحقق">
+          <CollapsibleCard title="من وين جبنا البيانات">
             {sources.length ? (
               <ul className="space-y-2">
                 {sources.map((s, i) => (
@@ -634,7 +634,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-muted-foreground">لا توجد مصادر مسجّلة بعد.</p>
+              <p className="text-sm text-muted-foreground">ما فيه مصادر مسجلة للحين.</p>
             )}
           </CollapsibleCard>
 

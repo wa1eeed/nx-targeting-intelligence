@@ -46,7 +46,7 @@ export function CampaignLandingPages({ campaignId, linked, linkable }: { campaig
           </div>
         ))
       ) : (
-        <p className="text-sm text-muted-foreground">لا توجد صفحة هبوط مرتبطة بهذه الحملة بعد.</p>
+        <p className="text-sm text-muted-foreground">ما فيه صفحة هبوط مرتبطة بهالحملة للحين.</p>
       )}
 
       <div className="flex flex-wrap items-center gap-2 border-t pt-3">
@@ -59,7 +59,7 @@ export function CampaignLandingPages({ campaignId, linked, linkable }: { campaig
             <Button size="sm" disabled={pending || !pick} onClick={attach}><Link2 className="size-4" />ربط</Button>
           </>
         ) : (
-          <span className="text-[12px] text-muted-foreground">لا توجد صفحات غير مرتبطة.</span>
+          <span className="text-[12px] text-muted-foreground">ما فيه صفحات فاضية للربط.</span>
         )}
         <Link href="/landing-pages" className="inline-flex items-center gap-1 text-[12px] text-primary hover:underline"><Plus className="size-3.5" />إنشاء صفحة جديدة</Link>
       </div>

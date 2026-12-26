@@ -60,6 +60,6 @@ test("gate is wired into approval and send; settings state approval basis = camp
   const emails = readFileSync("src/lib/services/emails.ts", "utf8");
   assert.ok((emails.match(/evaluateClaimEvidence/g) ?? []).length >= 3, "import + approve + send");
   const settings = readFileSync("src/app/(app)/settings/scheduling-form.tsx", "utf8");
-  assert.match(settings, /أساس الاعتماد هو وضع الحملة/);
+  assert.match(settings, /من يقرر إن الرسالة تطلع؟ اختيارك في الحملة نفسها/);
   assert.doesNotMatch(readFileSync("src/app/(app)/settings/page.tsx", "utf8"), /الإرسال يتطلب اعتماداً ويتحقق/);
 });
