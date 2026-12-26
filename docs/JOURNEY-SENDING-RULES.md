@@ -184,3 +184,9 @@ Owner: «ابغى كل شي مؤتمت بشكل آلي» and «بمجرد ايق
   recorded opens/clicks and scheduled from the resume moment. Due closings
   then dispatch under the standing schedule. Insurance stays Paused and
   untouched until the owner resumes it.
+- **Scheduled-later cards show no decision buttons** (owner, 2026-12-26):
+  a not-yet-due closing card offers preview only, badge reads
+  «مجدولة لاحقاً · ليست مستحقة الآن · تستحق <date> · لا إجراء منك الآن».
+  Edit/reject/defer/approve buttons are hidden there so the card never
+  implies a decision is needed now; recent first-message drafts live in
+  «١ · يحتاج اعتمادك», never in «مجدولة لاحقاً».

@@ -348,7 +348,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                             {/* Hold wins over every other badge: a held approved
                                 message must never read «جاهزة للإرسال». */}
                             {classifyQueueLane(e) === "scheduled_later" ? (
-                              <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-amber-500/12 text-amber-800 dark:text-amber-300">مجدولة لاحقاً{e.holdUntil ? ` · تستحق ${formatDateTime(e.holdUntil)}` : " · تستحق بعد ٧ أيام من إرسال المتابعة"} · عندها ترسل آلياً إن لم يرد العميل</span>
+                              <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-amber-500/12 text-amber-800 dark:text-amber-300">مجدولة لاحقاً · ليست مستحقة الآن{e.holdUntil ? ` · تستحق ${formatDateTime(e.holdUntil)}` : " · تستحق بعد ٧ أيام من إرسال المتابعة"} · عندها ترسل آلياً إن لم يرد العميل · لا إجراء منك الآن</span>
                             ) : isHeld(e) && ["Draft","Approved"].includes(e.status) ? (
                               <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-destructive/10 text-destructive">محجوبة: {holdReasonAr(e.sendHoldReason)}{e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · حتى ${formatDateTime(e.holdUntil)}` : ""}</span>
                             ) : !e.contentGenerated && ["Draft","Approved"].includes(e.status) ? (
@@ -369,7 +369,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                             ) : null}
                             <div className="flex flex-wrap items-center justify-start gap-1.5 xl:justify-end">
                               <MessagePreview subject={subject} html={renderEmailHtml(applyMergeTags(e.body, ctx), media, { language: e.language, signature, unsubscribeUrl: unsubscribeUrl(e.toEmail) })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={attachments} />
-                              {["Draft", "Approved"].includes(e.status) ? (
+                              {["Draft", "Approved"].includes(e.status) && classifyQueueLane(e) !== "scheduled_later" ? (
                                 <>
                                   <DraftEditor mode="edit" email={{ id: e.id, subject: e.subject, body: e.body, language: e.language, media: e.media, attachments: e.attachments, campaignId: e.campaignId, inheritCampaignAssets: e.inheritCampaignAssets, languageReason: e.languageReason, companyAnalysis: e.companyAnalysis, formatRationale: e.formatRationale, targetingAdvice: e.targetingAdvice, targetingReason: e.targetingReason }} />
                                   {!isHeld(e) ? (
@@ -390,7 +390,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                                   />
                                 </>
                               ) : null}
-                              <MessageActions id={e.id} status={e.status} contentGenerated={e.contentGenerated} held={["held", "scheduled_later"].includes(classifyQueueLane(e))} holdReason={e.sendHoldReason} />
+                              <MessageActions id={e.id} status={e.status} contentGenerated={e.contentGenerated} held={classifyQueueLane(e) === "held"} scheduledLater={classifyQueueLane(e) === "scheduled_later"} holdReason={e.sendHoldReason} />
                             </div>
                           </div>
                         </div>
