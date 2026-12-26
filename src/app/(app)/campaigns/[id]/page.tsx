@@ -319,7 +319,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border bg-card card-elev p-4 text-sm">
         <span className="font-semibold flex items-center gap-2"><Clock className="size-4 text-primary" />إعدادات الإرسال</span>
-        <span className="text-muted-foreground">الوضع: <span className="text-foreground font-medium">{campaignModeLabel[c.mode]}</span></span>
+        <span className="text-muted-foreground">من يعتمد الإرسال: <span className="text-foreground font-medium">{campaignModeLabel[c.mode]}</span></span>
         <span className="text-muted-foreground">نافذة الإرسال: <span className="text-foreground font-medium tabular-nums" dir="ltr">{eff.windowStart} – {eff.windowEnd}</span> ({srcLabel("windowStart")})</span>
         <span className="text-muted-foreground">أيام الإرسال: <span className="text-foreground font-medium">{sendDaysLabel(eff.sendDays)}</span> ({srcLabel("sendDays")})</span>
         <span className="text-muted-foreground">الحد اليومي: <span className="text-foreground font-medium tabular-nums">{eff.campaignDailyLimit}</span> ({srcLabel("campaignDailyLimit")})</span>
@@ -352,12 +352,12 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       ) : null}
       {c.mode === "ManualApproval" ? (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-2.5 text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
-          الوضع «اعتماد يدوي»: Claude يكتب المسودّات ولا يرسل — أنت تعتمد وترسل. لإرسال Claude تلقائياً غيّر الوضع إلى «إرسال تلقائي مقيّد».
+          الوضع «اعتمادك قبل الإرسال»: كل مسودة تنتظرك في تاب «١ · يحتاج اعتمادك»، وبعد اعتمادك ترسل آلياً في نافذة الإرسال وضمن الحد اليومي. لتغييره: تعديل الحملة ← «من يعتمد الإرسال؟».
         </div>
       ) : null}
       {c.mode === "RestrictedAutoSend" ? (
         <div className="rounded-lg border border-primary/25 bg-primary/5 px-4 py-2.5 text-xs text-foreground/80 leading-relaxed">
-          الوضع «إرسال تلقائي مقيّد»: Claude يكتب ويعتمد ويرسل تلقائياً — <span className="font-medium">مقيّداً</span> بالحد اليومي الفعلي ({eff.campaignDailyLimit}) وفحص الأهلية وقائمة المنع ومنع التكرار والبريد المؤكّد فقط.
+          الوضع «إرسال آلي مقيّد»: لا اعتماد لكل رسالة — خطوات المتابعة الآلية ترسل وحدها، وClaude يقدر يعتمد ويرسل عبر MCP، — <span className="font-medium">مقيّداً</span> بالحد اليومي الفعلي ({eff.campaignDailyLimit}) وفحص الأهلية وقائمة المنع ومنع التكرار والبريد المؤكّد فقط.
           <br />
           ملاحظة: بحث Claude وكتابة المسودات يحدثان عند تشغيله، أما خطوات المتابعة المجدولة فينفّذها <span className="font-medium">مجدول داخلي كل دقيقة على مدار الساعة</span>. ونافذة الإرسال أعلاه <span className="font-medium">مفروضة فعلياً</span> (توقيت الرياض): لا تخرج رسالة خارجها.
         </div>

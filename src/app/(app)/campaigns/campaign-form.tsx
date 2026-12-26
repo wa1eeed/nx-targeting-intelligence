@@ -34,6 +34,7 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
     targetDescription: c.targetDescription ?? "", geoMarket: c.geoMarket ?? "",
     targetingCriteria: c.targetingCriteria ?? "", exclusionCriteria: c.exclusionCriteria ?? "",
   });
+  const [mode, setMode] = useState<string>(c.mode ?? "ManualApproval");
   const readiness = campaignReadiness(fields);
   const canActivateNow = readiness.every((i) => !i.required || i.done);
   const bind = (k: keyof typeof fields) => ({
@@ -83,13 +84,25 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
       <Card>
         <CardHeader><CardTitle>التشغيل والتواصل</CardTitle></CardHeader>
         <CardContent className="grid md:grid-cols-2 gap-4">
-          <Field label="وضع التشغيل" hint="بحث فقط | اعتماد يدوي | إرسال تلقائي مقيّد. يتحكم في صلاحية Claude بالإرسال.">
-            <Select name="mode" defaultValue={c.mode ?? "ManualApproval"}>
-              <option value="ResearchOnly">بحث فقط</option>
-              <option value="ManualApproval">اعتماد يدوي</option>
-              <option value="RestrictedAutoSend">إرسال تلقائي مقيّد</option>
-            </Select>
-          </Field>
+          <div className="md:col-span-2">
+            <Field label="من يعتمد الإرسال في هذه الحملة؟" hint="هذا إعداد الحملة نفسها — تختاره عند إنشائها وتقدر تغيّره أي وقت من تعديل الحملة.">
+              <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="من يعتمد الإرسال">
+                {[
+                  { value: "ManualApproval", title: "اعتمادك قبل الإرسال", desc: "كل مسودة تنتظرك في تاب «١ · يحتاج اعتمادك». بعد اعتمادك ترسل آلياً في نافذة الإرسال وضمن الحد اليومي." },
+                  { value: "RestrictedAutoSend", title: "إرسال آلي مقيّد", desc: "لا اعتماد لكل رسالة: خطوات المتابعة الآلية ترسل وحدها، مقيدة بالنافذة والحد اليومي والتهدئة وقائمة المنع. المسودات الأولى تبقى بانتظار اعتمادك ما لم تعتمدها أنت أو Claude عبر MCP." },
+                  { value: "ResearchOnly", title: "بحث فقط", desc: "اكتشاف شركات وتأهيل فرص فقط — لا مسودات ولا إرسال." },
+                ].map((o) => (
+                  <label key={o.value} className={`cursor-pointer rounded-xl border p-3 text-sm leading-relaxed transition-colors ${mode === o.value ? "border-primary bg-primary/[0.06]" : "border-border hover:border-primary/40"}`}>
+                    <span className="flex items-center gap-2 font-bold">
+                      <input type="radio" name="mode" value={o.value} checked={mode === o.value} onChange={() => setMode(o.value)} className="size-4" />
+                      {o.title}
+                    </span>
+                    <span className="mt-1 block text-xs text-muted-foreground">{o.desc}</span>
+                  </label>
+                ))}
+              </div>
+            </Field>
+          </div>
           <Field label="الأولوية">
             <Select name="priority" defaultValue={c.priority ?? "Medium"}>
               <option value="Low">منخفضة</option>

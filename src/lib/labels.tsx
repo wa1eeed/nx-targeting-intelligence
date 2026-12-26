@@ -63,8 +63,8 @@ const campaignStatusVariant: Record<string, Variant> = {
 
 export const campaignModeLabel: Record<string, string> = {
   ResearchOnly: "بحث فقط",
-  ManualApproval: "اعتماد يدوي",
-  RestrictedAutoSend: "إرسال تلقائي مقيّد",
+  ManualApproval: "اعتمادك قبل الإرسال",
+  RestrictedAutoSend: "إرسال آلي مقيّد",
 };
 
 export const emailStatusLabel: Record<string, string> = {

@@ -1,6 +1,6 @@
 # Journey & Sending Rules
 
-Last updated: 2026-12-25. This document must match the implemented code
+Last updated: 2026-12-26. This document must match the implemented code
 (`src/lib/services/campaign-gates.ts`, `journey.ts`, `emails.ts`,
 `src/lib/actions/emails.ts`, `outreach-journey.ts`). Deferred items are
 labelled deferred, never described as done.
@@ -80,3 +80,26 @@ labelled deferred, never described as done.
   open/click after sending.
 - Owner deploys via Coolify; this change is not live until deployed and
   verified on the platform surface.
+
+## Approval vs auto-send (2026-12-26)
+
+Approval mode is a **campaign setting** (`Campaign.mode`), chosen at campaign
+creation and editable any time — not a code constant. The form asks
+«من يعتمد الإرسال في هذه الحملة؟»:
+
+- **ManualApproval (اعتمادك قبل الإرسال):** every draft waits in queue tab
+  «١ · يحتاج اعتمادك»; after owner approval it sends automatically inside
+  the send window/daily cap (subject to the global auto-send-approved
+  scheduling toggle).
+- **RestrictedAutoSend (إرسال آلي مقيّد):** no per-message owner approval
+  for journey `auto_send` steps; MCP approval/sending is allowed. Still
+  bound by window, caps, cooldown, suppression and eligibility gates.
+  First-touch drafts still wait for approval (owner or MCP) unless a journey
+  step sends them.
+- **ResearchOnly (بحث فقط):** discovery/qualification only, no drafts/sends.
+
+Queue tabs are six mutually exclusive lanes (`QUEUE_LANES`): awaiting
+(يحتاج اعتمادك) → ready (معتمدة، ترسل آلياً) → sent (مُرسلة), plus held
+(محجوبة لموعدها), ungenerated (ناقصها محتوى) and failed (مرتدة/فاشلة).
+No composite/overlapping lane; counts must never be summed across tabs
+expecting a pending total.
