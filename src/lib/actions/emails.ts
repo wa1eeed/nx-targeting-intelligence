@@ -384,4 +384,5 @@ export async function suppressAction(formData: FormData) {
   await addSuppression(email, "manual");
   setFlash("أُضيف العنوان إلى قائمة المنع", "info");
   revalidatePath("/messages");
+  revalidatePath("/inbox");
 }

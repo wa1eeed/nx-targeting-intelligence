@@ -56,3 +56,18 @@ rendered page's opportunities, never a whole backlog.
   requested-stop) with counts matching their open-state destinations
   (`open_<class>` counts), exact labelled received time, result-count
   sentence, larger filter chips with `aria-current`.
+
+## Inbox reply scenarios (audited same day)
+- **requested_stop**: classifier flags opt-out language in the customer's new
+  text only (quoted footer stripped). Journey stops (any human reply),
+  opportunity → Replied with review next-action, reply button removed.
+  The address is NOT auto-suppressed from reply text (false-positive guard);
+  suppression happens via unsubscribe link, spam complaint, or the owner's
+  new confirmed «إضافة لقائمة المنع» button on the card. The old warning
+  falsely claimed the address was already suppressed — corrected.
+- **other (يحتاج مراجعة)**: classifier could not decide; journey already
+  stopped, reply allowed, card now explains the scenario and that
+  reclassification alone neither suppresses nor sends. Claude re-review via
+  MCP (`needsReview`) remains the deeper pass.
+- **auto_reply**: journey not stopped (continue or defer per owner setting),
+  no reply button. **interested**: reply with Claude suggestion when present.

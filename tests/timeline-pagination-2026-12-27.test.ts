@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { paginate, clampPage, parsePage } from "../src/components/ui/pagination.tsx";
+import { paginate, clampPage, parsePage } from "../src/components/ui/pagination";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -76,4 +76,14 @@ test("sidebar order is decision flow and type scale is readable", () => {
 test("inbox triage counts match their open-state destinations", () => {
   assert.match(read("src/lib/services/emails.ts"), /open_\$\{c\}/);
   assert.match(read("src/app/(app)/inbox/page.tsx"), /open_interested/);
+});
+
+test("inbox requested-stop / needs-review scenarios tell the truth", () => {
+  const perm = read("src/lib/mcp-permissions.ts");
+  assert.match(perm, /لا يدخل قائمة المنع تلقائياً/);
+  assert.doesNotMatch(perm, /العنوان في قائمة المنع والمسار متوقف/);
+  assert.match(perm, /يحتاج مراجعة: التصنيف الآلي لم يحسم/);
+  const inbox = read("src/app/(app)/inbox/page.tsx");
+  assert.match(inbox, /إضافة لقائمة المنع/);
+  assert.match(inbox, /التصنيف وحده لا يمنع ولا يرسل/);
 });

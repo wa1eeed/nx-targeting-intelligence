@@ -17,6 +17,8 @@ import { DraftEditor } from "@/app/(app)/messages/draft-editor";
 import { replySafety } from "@/lib/mcp-permissions";
 import { Input, Field, Select } from "@/components/ui/input";
 import { setInboxDoneAction, reclassifyInboxAction } from "@/lib/actions/inbox";
+import { suppressAction } from "@/lib/actions/emails";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { CheckCircle2, Undo2 } from "lucide-react";
 import { ShieldAlert } from "lucide-react";
 
@@ -73,7 +75,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
           { label: "مفتوحة تنتظر معالجتك", value: counts.open ?? 0, hint: "ابدأ من هنا", cls: "text-amber-800 dark:text-amber-300", href: "/inbox?state=open" },
           { label: "مهتم مفتوح", value: counts.open_interested ?? 0, hint: "ردّ وحرّك الفرصة", cls: "text-emerald-700 dark:text-emerald-300", href: "/inbox?class=interested&state=open" },
           { label: "يحتاج مراجعة مفتوح", value: counts.open_other ?? 0, hint: "صنّف ثم قرّر", cls: "text-primary", href: "/inbox?class=other&state=open" },
-          { label: "طلب إيقاف المراسلة", value: counts.requested_stop ?? 0, hint: "لا تردّ — ممنوع مراسلته", cls: "text-destructive", href: "/inbox?class=requested_stop" },
+          { label: "طلب إيقاف المراسلة", value: counts.requested_stop ?? 0, hint: "لا تردّ — راجِع وأضف للمنع إن تأكدت", cls: "text-destructive", href: "/inbox?class=requested_stop" },
         ].map((k) => (
           <Link key={k.label} href={k.href} className="rounded-2xl border border-border/70 bg-card px-4 py-3 card-elev transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
             <div className={`text-2xl font-extrabold tabular-nums leading-[1.3] ${k.cls}`}>{k.value}</div>
@@ -191,6 +193,12 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           )}
                         </div>
                       ) : null}
+                      {replySafety(cls).warning ? (
+                        <div role="note" className={cn("mt-3 flex items-start gap-2 rounded-xl border px-3 py-2.5 text-[13px] leading-relaxed", cls === "requested_stop" ? "border-destructive/40 bg-destructive/[0.06] text-destructive" : "border-amber-500/40 bg-amber-500/[0.06]")}>
+                          <ShieldAlert className="size-4 shrink-0 mt-0.5" />
+                          <span>{replySafety(cls).warning}</span>
+                        </div>
+                      ) : null}
                       <div className="flex items-center gap-2 mt-3 flex-wrap">
                         {replySafety(cls).canReply ? (
                         <DraftEditor
@@ -198,11 +206,18 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           initial={{ toEmail: m.fromEmail ?? undefined, companyId: m.companyId ?? undefined, opportunityId: m.opportunityId ?? undefined, subject: `Re: ${m.subject ?? ""}`.trim(), body: (m as any).suggestedReply ?? undefined }}
                           trigger={<Button size="sm" className="min-h-11"><Reply className="size-4" />{(m as any).suggestedReply ? "ردّ (باقتراح Claude)" : "ردّ"}</Button>}
                         />
-                        ) : (
-                          <span className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold", cls === "requested_stop" ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-border bg-muted/60 text-muted-foreground")}>
-                            <ShieldAlert className="size-4 shrink-0" />{replySafety(cls).warning}
-                          </span>
-                        )}
+                        ) : cls === "requested_stop" && m.fromEmail ? (
+                          <ConfirmAction
+                            action={suppressAction}
+                            fields={{ email: m.fromEmail }}
+                            title="إضافة العنوان إلى قائمة المنع"
+                            description={m.fromEmail}
+                            consequence="لن تصله أي رسائل من المنصة بعدها في أي حملة أو متابعة. هذا قرارك المؤكد بعد قراءة رده — التصنيف وحده لا يمنع تلقائياً."
+                            confirmLabel="نعم، امنع العنوان"
+                            variant="destructive"
+                            trigger={<Button type="button" size="sm" variant="outline" className="min-h-11 text-destructive"><ShieldAlert className="size-4" />إضافة لقائمة المنع</Button>}
+                          />
+                        ) : null}
                         {m.opportunityId ? (
                           <Button asChild size="sm" variant="outline">
                             <Link href={`/opportunities/${m.opportunityId}`}><Target className="size-4" />الفرصة</Link>
@@ -226,6 +241,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                             </Select>
                           </Field>
                           <Button type="submit" size="sm" variant="ghost" className="min-h-11">حفظ التصنيف</Button>
+                          <span className="text-xs text-muted-foreground">التصنيف وحده لا يمنع ولا يرسل</span>
                         </form>
                       </div>
                     </div>

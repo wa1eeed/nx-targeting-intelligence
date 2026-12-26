@@ -171,7 +171,7 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
                     <div className="mt-1 flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1"><Clock className="size-3" />{d.reason} · منذ {d.daysSince}ي</span>
                       <span>· {d.campaign}</span>
-                      <span className="rounded-full bg-muted px-2 py-0.5">{d.step.name || JOURNEY_TRIGGER_LABEL[d.step.trigger.on]}</span>
+                      <span className="rounded-full bg-muted px-2 py-0.5">{d.step.name || JOURNEY_TRIGGER_LABEL[d.step.trigger.on as keyof typeof JOURNEY_TRIGGER_LABEL]}</span>
                       <OpportunityMessagePreview last={previews.get(d.opportunityId)?.last} next={previews.get(d.opportunityId)?.next} signature={signature} />
                       <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${d.step.action === "auto_send" ? "bg-primary/12 text-primary" : "bg-amber-500/12 text-amber-800 dark:text-amber-300"}`}>
                         {d.step.action === "auto_send" ? <Zap className="size-3" /> : <FileEdit className="size-3" />}

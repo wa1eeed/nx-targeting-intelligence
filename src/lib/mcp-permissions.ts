@@ -120,10 +120,13 @@ export const TOKEN_ROTATION_GUIDANCE =
 // ── Inbox reply safety + retarget selection (pure) ──────────────────────────
 export function replySafety(classification: string): { canReply: boolean; warning: string | null } {
   if (classification === "requested_stop") {
-    return { canReply: false, warning: "هذا العميل طلب إيقاف المراسلة — لا ردّ. العنوان في قائمة المنع والمسار متوقف." };
+    return { canReply: false, warning: "يبدو أنه يطلب إيقاف المراسلة — لا تردّ. المسار الآلي توقف عند وصول رده، لكن العنوان لا يدخل قائمة المنع تلقائياً من نص الرد: أضفه للمنع بزر «إضافة لقائمة المنع» إن تأكدت، أو يمنع تلقائياً إن استخدم رابط إلغاء الاشتراك أو اشتكى." };
   }
   if (classification === "auto_reply") {
     return { canReply: false, warning: "رد آلي (خارج المكتب غالباً) — الرد عليه لا يصل لإنسان. انتظر عودته أو تابع لاحقاً." };
+  }
+  if (classification === "other") {
+    return { canReply: true, warning: "يحتاج مراجعة: التصنيف الآلي لم يحسم قصد العميل. اقرأ الرد، ثم أعد تصنيفه أو ردّ عليه — الرد مسموح، والمسار الآلي متوقف منذ وصول رده فلا متابعات آلية تسبقك." };
   }
   return { canReply: true, warning: null };
 }
