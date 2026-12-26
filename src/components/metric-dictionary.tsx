@@ -7,7 +7,7 @@ import { METRIC_DICTIONARY } from "@/lib/metrics";
 export function MetricDictionary({ keys }: { keys?: string[] }) {
   const rows = keys ? METRIC_DICTIONARY.filter((m) => keys.includes(m.key)) : METRIC_DICTIONARY;
   return (
-    <details className="group rounded-2xl border border-border/70 bg-card card-elev">
+    <details className="group rounded-lg border border-border/70 bg-card card-elev">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
         <BookOpenText className="size-4 text-primary" />
         قاموس المقاييس — وش يعني كل رقم؟

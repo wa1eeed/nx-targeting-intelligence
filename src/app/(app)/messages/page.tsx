@@ -212,7 +212,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         groups.length ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {groups.map((g) => (
-              <div key={g.campaignId ?? "none"} className="rounded-2xl border border-border/70 bg-card p-4 card-elev flex flex-col gap-3">
+              <div key={g.campaignId ?? "none"} className="rounded-lg border border-border/70 bg-card p-4 card-elev flex flex-col gap-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
@@ -457,7 +457,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           </Card>
 
           {/* Replies live in the dedicated inbox — link, don't duplicate the list here. */}
-          <Link href="/inbox" className="group flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card p-4 card-elev card-hover press">
+          <Link href="/inbox" className="group flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-card p-4 card-elev card-hover press">
             <div className="flex items-center gap-3 min-w-0">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"><Inbox className="size-5" /></span>
               <div className="min-w-0">

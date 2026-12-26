@@ -107,7 +107,7 @@ export async function UnifiedQueue({ campaignId }: { campaignId?: string }) {
         {held ? <> و<b className="text-foreground">{held} محجوبة تحتاج قرارك</b> فوق.</> : null}
         {" "}الموعد محسوب بمعادلة الإرسال (نافذة/أيام/حدود/تهدئة/تباعد).
       </p>
-      <ol className="divide-y divide-border/60 rounded-2xl border border-border/70 bg-card">
+      <ol className="divide-y divide-border/60 rounded-lg border border-border/70 bg-card">
         {items.map((it, idx) => (
           <li key={`${it.kind}-${it.id}`} className="flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary tabular-nums">

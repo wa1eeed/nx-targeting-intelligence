@@ -96,12 +96,12 @@ export function TargetingList({
             <div
               key={c.id}
               className={
-                "group animate-in relative flex flex-col overflow-hidden rounded-2xl border bg-card p-4 pb-5 card-elev transition-all duration-300 hover:-translate-y-0.5 hover:shadow-card " +
+                "group animate-in relative flex flex-col overflow-hidden rounded-lg border bg-card p-4 pb-5 card-elev transition-all duration-300 hover:-translate-y-0.5 hover:shadow-card " +
                 (isSel ? "border-primary/50 ring-1 ring-primary/25" : "border-border/70 hover:border-primary/40")
               }
             >
               {/* Full-card navigation overlay */}
-              <Link href={`/targeting/${c.id}`} aria-label={`فتح الشركة: ${name}`} className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-none" />
+              <Link href={`/targeting/${c.id}`} aria-label={`فتح الشركة: ${name}`} className="absolute inset-0 z-0 rounded-lg focus-visible:outline-none" />
 
               {/* Top: select + fit */}
               <div className="relative z-10 mb-3 flex items-start justify-between gap-2">
@@ -117,7 +117,7 @@ export function TargetingList({
 
               {/* Identity */}
               <div className="pointer-events-none relative flex items-start gap-3">
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-lg font-extrabold text-primary ring-1 ring-primary/10">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-lg font-extrabold text-primary ring-1 ring-primary/10">
                   {String(name).trim().charAt(0) || "؟"}
                 </span>
                 <div className="min-w-0 flex-1 pt-0.5">
@@ -168,7 +168,7 @@ export function TargetingList({
 
       {/* Sticky bulk action bar */}
       {selected.size ? (
-        <div className="sticky bottom-20 md:bottom-3 z-20 mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-primary/30 bg-card/95 px-3.5 py-2.5 shadow-pop backdrop-blur card-elev">
+        <div className="sticky bottom-20 md:bottom-3 z-20 mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-card/95 px-3.5 py-2.5 shadow-pop backdrop-blur card-elev">
           <span className="text-sm font-semibold">محدّد {selected.size}</span>
           <span className="h-5 w-px bg-border" />
           <Button size="sm" variant="outline" disabled={pending} onClick={() => setConfirmArchive(true)} className="min-h-11">

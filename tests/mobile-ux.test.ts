@@ -46,5 +46,5 @@ test("sales path shows stage, bar and count in fixed columns", () => {
 test("global mobile safeguards: wrap anywhere, 16px inputs, card min-w-0", () => {
   assert.match(read("src/app/globals.css"), /overflow-wrap: anywhere/);
   assert.match(read("src/app/globals.css"), /input, select, textarea \{ font-size: 16px; \}/);
-  assert.match(read("src/components/ui/card.tsx"), /min-w-0 rounded-2xl/);
+  assert.match(read("src/components/ui/card.tsx"), /min-w-0 rounded-lg/);
 });

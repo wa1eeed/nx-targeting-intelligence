@@ -42,7 +42,7 @@ export async function FunnelSection() {
                   ) : null}
                   <Link
                     href={s.href}
-                    className="group relative mx-auto flex h-16 items-center justify-between overflow-hidden rounded-2xl px-6 text-white shadow-card transition-all duration-300 hover:scale-[1.015] press"
+                    className="group relative mx-auto flex h-16 items-center justify-between overflow-hidden rounded-lg px-6 text-white shadow-card transition-all duration-300 hover:scale-[1.015] press"
                     style={{ width: `${width}%`, minWidth: "200px", background: `linear-gradient(135deg, hsl(214 54% ${34 - i * 3}%), hsl(${200 - i * 3} 48% ${38 - i * 3}%))` }}
                   >
                     <span className="pointer-events-none absolute -right-6 -top-8 size-24 rounded-full bg-white/10 blur-xl" />

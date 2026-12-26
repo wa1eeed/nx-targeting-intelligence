@@ -440,10 +440,10 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       </Link>
 
       {/* Premium hero */}
-      <div className="relative mb-5 overflow-hidden rounded-3xl grad-bg sheen p-6 text-white shadow-pop">
+      <div className="relative mb-5 overflow-hidden rounded-lg grad-bg sheen p-6 text-white shadow-pop">
         <span className="pointer-events-none absolute -left-10 -top-16 size-48 rounded-full bg-white/10 blur-3xl" />
         <div className="relative flex items-start gap-3.5">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/25 backdrop-blur">
             <Megaphone className="size-6" />
           </span>
           <div className="min-w-0 flex-1">

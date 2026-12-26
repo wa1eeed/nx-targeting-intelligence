@@ -183,7 +183,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
       </Link>
 
       {/* Hero */}
-      <div className="mb-5 overflow-hidden rounded-3xl border border-border/70 bg-card card-elev">
+      <div className="mb-5 overflow-hidden rounded-lg border border-border/70 bg-card card-elev">
         {/* Cover band + top actions */}
         <div className="relative h-24 sm:h-28 grad-bg">
           <div className="absolute inset-0 opacity-[0.12] mix-blend-overlay" style={{ backgroundImage: "radial-gradient(circle at 20% 30%, #fff 0, transparent 40%), radial-gradient(circle at 80% 70%, #fff 0, transparent 35%)" }} />
@@ -203,7 +203,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
         <div className="px-4 sm:px-6 pb-5">
           {/* Avatar + completeness */}
           <div className="flex items-end justify-between gap-3 -mt-11">
-            <div className="flex size-20 sm:size-24 shrink-0 items-center justify-center rounded-2xl border-4 border-card bg-primary/10 text-primary shadow-pop">
+            <div className="flex size-20 sm:size-24 shrink-0 items-center justify-center rounded-lg border-4 border-card bg-primary/10 text-primary shadow-pop">
               <span className="text-3xl font-extrabold">{String(c.nameAr || c.nameEn || "؟").trim().charAt(0) || "؟"}</span>
             </div>
             {/* Desktop: completeness rides beside the avatar. On mobile it moves below
@@ -267,7 +267,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
       </div>
 
       {/* Wave 6: one next step by state — owns the email/WhatsApp actions */}
-      <div role={blocked ? "alert" : undefined} className={`mb-5 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 ${nextStep.tone === "danger" ? "border-destructive/35 bg-destructive/[0.06]" : nextStep.tone === "warning" ? "border-amber-500/35 bg-amber-500/[0.07]" : nextStep.tone === "success" ? "border-emerald-500/35 bg-emerald-500/[0.06]" : "border-primary/25 bg-primary/[0.04]"}`}>
+      <div role={blocked ? "alert" : undefined} className={`mb-5 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 ${nextStep.tone === "danger" ? "border-destructive/35 bg-destructive/[0.06]" : nextStep.tone === "warning" ? "border-amber-500/35 bg-amber-500/[0.07]" : nextStep.tone === "success" ? "border-emerald-500/35 bg-emerald-500/[0.06]" : "border-primary/25 bg-primary/[0.04]"}`}>
         {blocked ? <AlertTriangle className="size-5 shrink-0 text-destructive" /> : <ArrowLeft className="size-5 shrink-0 text-primary" />}
         <div className="min-w-0 flex-1">
           <div className="font-bold">الخطوة التالية: {journeyStep?.title ?? nextStep.title}</div>
@@ -307,7 +307,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
         ].map((s) => {
           const Icon = s.icon;
           return (
-            <div key={s.label} className="rounded-2xl border border-border/70 bg-card px-3.5 py-3 card-elev">
+            <div key={s.label} className="rounded-lg border border-border/70 bg-card px-3.5 py-3 card-elev">
               <div className={`text-xl font-extrabold tabular-nums ${s.tone} flex items-center gap-1.5`}><Icon className="size-4 opacity-70" />{s.value}</div>
               <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
             </div>

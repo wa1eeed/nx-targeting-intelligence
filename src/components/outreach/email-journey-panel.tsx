@@ -68,7 +68,7 @@ function JourneySummary({ j }: { j: any }) {
   const pct = total > 0 ? Math.round((c.sent / total) * 100) : 0;
 
   return (
-    <div className={`rounded-2xl border p-4 ${toneCls}`}>
+    <div className={`rounded-lg border p-4 ${toneCls}`}>
       <div className="flex items-start gap-2.5">
         <Icon className="mt-0.5 size-5 shrink-0" />
         <div className="min-w-0 flex-1">

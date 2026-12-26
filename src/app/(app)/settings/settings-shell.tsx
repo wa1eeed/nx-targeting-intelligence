@@ -107,7 +107,7 @@ export function SettingsShell({
     <div data-settings-shell>
       <nav
         aria-label="أقسام الإعدادات"
-        className="sticky top-16 z-20 mb-5 rounded-2xl border bg-card/95 p-1.5 shadow-sm backdrop-blur-md"
+        className="sticky top-16 z-20 mb-5 rounded-lg border bg-card/95 p-1.5 shadow-sm backdrop-blur-md"
       >
         <div
           ref={stripRef}

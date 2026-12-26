@@ -67,7 +67,7 @@ async function safeSection(label: string, render: () => Promise<React.ReactNode>
   } catch (err) {
     console.error(`[followups] section "${label}" failed`, err);
     return (
-      <div role="alert" className="mb-4 rounded-2xl border border-amber-500/40 bg-amber-500/[0.06] px-4 py-3 text-sm">
+      <div role="alert" className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/[0.06] px-4 py-3 text-sm">
         تعذّر تحميل «{label}» الحين — باقي الصفحة شغالة. حدّث الصفحة، وإن تكرر راجِع لوحة الصحة في الإعدادات.
       </div>
     );
