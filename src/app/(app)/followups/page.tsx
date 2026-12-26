@@ -2,6 +2,7 @@ import { CalendarClock, RotateCcw, Layers } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { UrlTabs, resolveTab } from "@/components/ui/url-tabs";
 import { LiveStatusPanel } from "@/components/outreach/live-status-panel";
+import { OutreachTabs } from "@/components/outreach/outreach-tabs";
 import { UnifiedQueue } from "@/components/outreach/unified-queue";
 import { countUnifiedQueue } from "@/lib/services/unified-queue";
 import { prisma } from "@/lib/prisma";
@@ -41,6 +42,7 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
         title="المتابعات والجدولة"
         description="الطابور الموحد هو بيت كل المجدول: خطوات ومعتمدة وإعادة محاولات بترتيب التنفيذ، وإعادة الاستهداف والجدول الزمني جنبه."
       />
+      <OutreachTabs active="followups" />
       {livePanel}
       <UrlTabs
         basePath="/followups"

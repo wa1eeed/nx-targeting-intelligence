@@ -35,6 +35,8 @@ import { ResendDomains } from "./resend-domains";
 import { TemplatesEditor, LessonsEditor } from "./templates-editor";
 import { LayoutTemplate, Images } from "lucide-react";
 import { collectActivityImages } from "@/lib/activity-images";
+import { getActivityImageRegistry } from "@/lib/services/settings";
+import { approveActivityImageFormAction, removeActivityImageFormAction } from "@/lib/actions/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +71,7 @@ function Section({
   tone?: "primary" | "danger";
 }) {
   return (
-    <section id={id} className="scroll-mt-24">
+    <section data-section={id} aria-label={title} className="scroll-mt-36">
       <div className="mb-3 flex items-start gap-3">
         <span
           className={
@@ -94,6 +96,7 @@ function Section({
 export default async function SettingsPage() {
   const [settings, campaignCount, signature, tiktok, guide, landingGuide, scheduling, mcpPerms, mcpActivity] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature(), getTiktokStatus(), getMessageGuide(), getLandingGuide(), getSchedulingConfig(), getMcpPermissions(), getMcpLastActivity()]);
   const providerReady = getEmailProvider().configured;
+  const approvedImages = await getActivityImageRegistry().catch(() => []);
   const activityImages = collectActivityImages(await prisma.emailMessage.findMany({ where: { direction: "Outbound" }, select: { media: true }, orderBy: { createdAt: "desc" }, take: 500 }));
   const r2Ready = r2Configured();
   const r2Missing = r2MissingKeys();
@@ -437,15 +440,46 @@ export default async function SettingsPage() {
                   </p>
                 )}
                 <div className="border-t border-border pt-3">
-                  <div className="mb-2 flex items-center gap-2 text-sm font-bold"><Images className="size-4 text-primary" />مكتبة صور الأنشطة المستعملة ({activityImages.length})</div>
-                  <p className="mb-3 text-xs leading-relaxed text-muted-foreground">الصور المستعملة فعلاً في الرسائل، يختار منها الوكيل صورة تناسب نشاط كل شركة. نشاط جديد بلا صورة: تولد صورة بهوية الحملة وتعرض عليك قبل أول استعمال، ولا تفرض صورة نشاط آخر.</p>
+                  <div className="mb-2 flex items-center gap-2 text-sm font-bold"><Images className="size-4 text-primary" />سجل صور الأنشطة المعتمدة ({approvedImages.length})</div>
+                  <p className="mb-3 text-xs leading-relaxed text-muted-foreground">هذه فقط ما يختار منه الوكيل عبر MCP، كل صورة موسومة بنشاطها ومعتمدة منك. الصور المستعملة أدناه مرشحة فقط حتى تعتمدها بنشاطها. نشاط جديد بلا صورة معتمدة: تولد صورة بهوية الحملة وتعرض عليك قبل أول استعمال، ولا تفرض صورة نشاط آخر.</p>
+                  {approvedImages.length ? (
+                    <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      {approvedImages.map((img) => (
+                        <figure key={img.url} className="min-w-0 overflow-hidden rounded-xl border border-emerald-500/40">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={img.url} alt={img.caption} loading="lazy" className="aspect-[16/10] w-full object-cover" />
+                          <figcaption className="px-2 py-1.5 text-[11px] text-muted-foreground">
+                            <span className="font-bold text-foreground">{img.activity}</span> · {img.caption}
+                            <form action={removeActivityImageFormAction} className="mt-1">
+                              <input type="hidden" name="url" value={img.url} />
+                              <button type="submit" className="inline-flex min-h-11 items-center text-xs font-semibold text-destructive hover:underline">إزالة من السجل</button>
+                            </form>
+                          </figcaption>
+                        </figure>
+                      ))}
+                    </div>
+                  ) : <p className="mb-4 text-xs text-amber-700 dark:text-amber-300">لا صورة معتمدة بعد — اعتمد من المرشحة أدناه بنشاط كل صورة حتى يختار الوكيل منها.</p>}
+                  <div className="mb-2 text-sm font-bold">صور مستعملة مرشحة للاعتماد ({activityImages.length})</div>
                   {activityImages.length ? (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                       {activityImages.map((img) => (
                         <figure key={img.url} className="min-w-0 overflow-hidden rounded-xl border border-border">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={img.url} alt={img.caption} loading="lazy" className="aspect-[16/10] w-full object-cover" />
-                          <figcaption className="truncate px-2 py-1.5 text-[11px] text-muted-foreground" title={img.caption}>{img.caption} · استعملت {img.uses}</figcaption>
+                          <figcaption className="px-2 py-1.5 text-[11px] text-muted-foreground" title={img.caption}>
+                            <span className="block truncate">{img.caption} · استعملت {img.uses}</span>
+                            {approvedImages.some((a) => a.url === img.url)
+                              ? <span className="font-bold text-emerald-600 dark:text-emerald-400">معتمدة في السجل</span>
+                              : (
+                                <form action={approveActivityImageFormAction} className="mt-1 flex gap-1.5">
+                                  <input type="hidden" name="url" value={img.url} />
+                                  <input type="hidden" name="caption" value={img.caption} />
+                                  <label className="sr-only" htmlFor={`activity-${img.url}`}>نشاط الصورة</label>
+                                  <input id={`activity-${img.url}`} name="activity" required placeholder="النشاط: إنشاءات…" className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-2 text-base sm:text-xs" />
+                                  <button type="submit" className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-primary px-2.5 text-xs font-bold text-primary-foreground">اعتماد</button>
+                                </form>
+                              )}
+                          </figcaption>
                         </figure>
                       ))}
                     </div>

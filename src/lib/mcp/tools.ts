@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ReplyClass } from "@/lib/reply-classify";
 import { logOperation } from "@/lib/services/logger";
-import { getSettings, appendLearning, getOperationLimits, updateSettings, getWritingGuidelines } from "@/lib/services/settings";
+import { getSettings, appendLearning, getOperationLimits, updateSettings, getWritingGuidelines, getActivityImageRegistry } from "@/lib/services/settings";
 import { recordGuideRead, checkGuideRead } from "@/lib/services/message-guide";
 import { getLandingGuidelines, recordLandingGuideRead, checkLandingGuideRead } from "@/lib/services/landing-guide";
 import { createLandingPage, updateLandingPage, setLandingStatus, listLandingPages } from "@/lib/services/landing-pages";
@@ -158,8 +158,18 @@ export const tools: McpTool[] = [
     }),
     handler: async (a) => {
       const g = await getWritingGuidelines({ campaignId: a.campaignId, channel: a.channel });
-      await recordGuideRead(g.version); // records that Claude read the current guide (read-gating)
+      await recordGuideRead(g.version, a.campaignId, g.campaignHash); // per-campaign receipt
       return g;
+    },
+  },
+  {
+    name: "list_activity_images",
+    description: "سجل صور الأنشطة المعتمدة من المالك فقط، كل صورة موسومة بنشاطها. اختر صورة تناسب نشاط الشركة تحديداً؛ إن لم توجد صورة معتمدة لنشاطها فلا تفرض صورة نشاط آخر — ولّد صورة بهوية الحملة واعرضها على المالك قبل أول استعمال.",
+    schema: z.object({ activity: z.string().optional() }),
+    handler: async (a) => {
+      const all = await getActivityImageRegistry();
+      const images = a.activity ? all.filter((i) => i.activity.includes(a.activity) || a.activity.includes(i.activity)) : all;
+      return { images, totalApproved: all.length, rule: "approved-only; new activity needs owner-approved image first" };
     },
   },
   {
@@ -375,7 +385,7 @@ export const tools: McpTool[] = [
       contentGenerated: z.boolean().optional(),
     }),
     handler: async (a) => {
-      const gate = await checkGuideRead();
+      const gate = await checkGuideRead(a.campaignId);
       if (!gate.ok) return { error: gate.error, message: gate.message };
       const e = await createEmailDraft(a, "mcp");
       return { id: e.id, status: e.status, contentGenerated: e.contentGenerated };
@@ -403,7 +413,8 @@ export const tools: McpTool[] = [
       contentGenerated: z.boolean().optional(),
     }),
     handler: async (a) => {
-      const gate = await checkGuideRead();
+      const existing = await prisma.emailMessage.findUnique({ where: { id: a.emailId }, select: { campaignId: true } });
+      const gate = await checkGuideRead(existing?.campaignId ?? undefined);
       if (!gate.ok) return { error: gate.error, message: gate.message };
       const { emailId, ...rest } = a;
       const e = await updateEmailDraft(emailId, rest);

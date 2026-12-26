@@ -1,13 +1,27 @@
 "use client";
 
-import { Children, isValidElement, useEffect, useState } from "react";
+import { Children, isValidElement, useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export type ShellSection = { id: string; label: string; icon: React.ReactNode };
 
-/** NX Admin Hub-style settings shell: a horizontal pill nav that shows one section's
- *  panel at a time (master-detail), instead of one long scroll. Inactive panels stay
- *  mounted (hidden) so unsaved form edits survive switching tabs. */
+/**
+ * Settings shell — one section at a time, inactive panels stay mounted so
+ * unsaved edits survive switching.
+ *
+ * Professional redo (owner 2026-12-26): the previous version only removed
+ * scrollTo(top). That was not enough — the browser still jumped because the
+ * section itself carried the hash id (anchor target), panel heights differ
+ * (scroll clamping), and tab semantics were half-declared. Now:
+ * - WAI-APG tabs pattern complete: tablist/tab/tabpanel, aria-controls /
+ *   aria-labelledby, roving tabindex, Arrow keys (RTL-aware), Home/End.
+ * - Scroll position is preserved by keeping the tab strip at the same
+ *   viewport offset across a switch, whenever the new panel is tall enough.
+ * - The hash is state, not an anchor: panels use panel-<id>, sections carry
+ *   data-section, so #scheduling never triggers a browser anchor jump.
+ * - Active tab is scrolled into view inside the strip only (inline), the
+ *   page itself never moves for that.
+ */
 export function SettingsShell({
   sections,
   initialId,
@@ -18,12 +32,51 @@ export function SettingsShell({
   children: React.ReactNode;
 }) {
   const [active, setActive] = useState(initialId ?? sections[0]?.id);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef(new Map<string, HTMLButtonElement>());
+  const pendingStripTop = useRef<number | null>(null);
 
-  // Honour a #hash on load so deep links to a section still work.
+  const scrollTabIntoStrip = useCallback((id: string) => {
+    const strip = stripRef.current;
+    const tab = tabRefs.current.get(id);
+    if (!strip || !tab) return;
+    const stripRect = strip.getBoundingClientRect();
+    const tabRect = tab.getBoundingClientRect();
+    if (tabRect.left < stripRect.left || tabRect.right > stripRect.right) {
+      strip.scrollBy({ left: tabRect.left - stripRect.left - 12, behavior: "auto" });
+    }
+  }, []);
+
+  const activate = useCallback(
+    (id: string, opts: { focus?: boolean; updateHash?: boolean } = {}) => {
+      if (!sections.some((s) => s.id === id)) return;
+      // Remember where the strip sits in the viewport; restore after render
+      // so switching sections never throws the owner to the page top.
+      pendingStripTop.current = stripRef.current?.getBoundingClientRect().top ?? null;
+      setActive(id);
+      if (opts.updateHash !== false) history.replaceState(null, "", `#${id}`);
+      if (opts.focus) tabRefs.current.get(id)?.focus({ preventScroll: true });
+    },
+    [sections],
+  );
+
+  // After a switch, put the strip back at the same viewport offset (clamped
+  // by the document height — a short panel cannot hold a deep scroll, and
+  // pretending otherwise would be the old jump in disguise).
+  useEffect(() => {
+    const wanted = pendingStripTop.current;
+    pendingStripTop.current = null;
+    scrollTabIntoStrip(active);
+    if (wanted == null || !stripRef.current) return;
+    const delta = stripRef.current.getBoundingClientRect().top - wanted;
+    if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: "auto" });
+  }, [active, scrollTabIntoStrip]);
+
+  // Deep links / back-forward: hash is section state, never an anchor jump.
   useEffect(() => {
     const apply = () => {
       const h = decodeURIComponent(window.location.hash.replace(/^#/, ""));
-      if (h && sections.some((s) => s.id === h)) setActive(h);
+      if (h && sections.some((s) => s.id === h)) activate(h, { updateHash: false });
     };
     apply();
     window.addEventListener("hashchange", apply);
@@ -31,40 +84,63 @@ export function SettingsShell({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const go = (id: string) => {
-    // Owner 2026-12-26: switching settings tabs must preserve scroll
-    // position (state preservation) — never jump to page top.
-    setActive(id);
-    history.replaceState(null, "", `#${id}`);
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const idx = sections.findIndex((s) => s.id === active);
+    if (idx < 0) return;
+    const rtl = document.documentElement.dir === "rtl";
+    // In RTL the visually-next tab is to the left.
+    const nextKey = rtl ? "ArrowLeft" : "ArrowRight";
+    const prevKey = rtl ? "ArrowRight" : "ArrowLeft";
+    let target: number | null = null;
+    if (e.key === nextKey) target = (idx + 1) % sections.length;
+    else if (e.key === prevKey) target = (idx - 1 + sections.length) % sections.length;
+    else if (e.key === "Home") target = 0;
+    else if (e.key === "End") target = sections.length - 1;
+    if (target == null) return;
+    e.preventDefault();
+    activate(sections[target].id, { focus: true });
   };
 
   const panels = Children.toArray(children).filter(isValidElement) as React.ReactElement<{ id?: string }>[];
 
   return (
-    <div>
+    <div data-settings-shell>
       <nav
         aria-label="أقسام الإعدادات"
-        className="sticky top-[4.5rem] z-20 mb-5 rounded-2xl border bg-card/90 p-1.5 shadow-sm backdrop-blur-md sheen"
+        className="sticky top-16 z-20 mb-5 rounded-2xl border bg-card/95 p-1.5 shadow-sm backdrop-blur-md"
       >
-        <div role="tablist" aria-label="أقسام الإعدادات" className="flex gap-1 overflow-x-auto no-scrollbar">
+        <div
+          ref={stripRef}
+          role="tablist"
+          aria-label="أقسام الإعدادات"
+          aria-orientation="horizontal"
+          onKeyDown={onKeyDown}
+          className="flex gap-1 overflow-x-auto no-scrollbar scroll-px-2"
+        >
           {sections.map((s) => {
             const on = active === s.id;
             return (
               <button
                 key={s.id}
+                ref={(el) => {
+                  if (el) tabRefs.current.set(s.id, el);
+                  else tabRefs.current.delete(s.id);
+                }}
+                id={`tab-${s.id}`}
                 type="button"
                 role="tab"
                 aria-selected={on}
-                aria-current={on ? "page" : undefined}
-                onClick={() => go(s.id)}
+                aria-controls={`panel-${s.id}`}
+                tabIndex={on ? 0 : -1}
+                onClick={() => activate(s.id)}
                 className={cn(
-                  "shrink-0 inline-flex min-h-11 cursor-pointer touch-manipulation items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition-colors duration-150 [&_svg]:size-4",
+                  "relative shrink-0 inline-flex min-h-11 cursor-pointer touch-manipulation items-center gap-2 rounded-xl px-3.5 text-sm transition-colors duration-150 [&_svg]:size-4",
                   on
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                    ? "bg-primary font-extrabold text-primary-foreground shadow-sm after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary-foreground/80"
+                    : "font-semibold text-muted-foreground hover:bg-accent/60 hover:text-foreground",
                 )}
               >
-                <span className={cn("transition-colors", !on && "text-primary/70")}>{s.icon}</span>
+                <span className={cn("transition-colors", !on && "text-primary/70")} aria-hidden="true">{s.icon}</span>
                 {s.label}
               </button>
             );
@@ -72,11 +148,21 @@ export function SettingsShell({
         </div>
       </nav>
 
-      {panels.map((child) => (
-        <div key={child.props.id} hidden={child.props.id !== active} className="animate-in">
-          {child}
-        </div>
-      ))}
+      {panels.map((child) => {
+        const id = child.props.id ?? "";
+        const on = id === active;
+        return (
+          <div
+            key={id}
+            id={`panel-${id}`}
+            role="tabpanel"
+            aria-labelledby={`tab-${id}`}
+            hidden={!on}
+          >
+            {child}
+          </div>
+        );
+      })}
     </div>
   );
 }

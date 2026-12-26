@@ -6,7 +6,7 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "u
 test("settings next-in-order matches scheduled_later lane definition", () => {
   const live = read("src/lib/services/live-status.ts");
   // Same lane definition as /messages?lane=scheduled_later
-  assert.match(live, /sendHoldReason: "closing_held", holdUntil: \{ gt: now \}/);
+  assert.match(live, /queueLaneWhere\("scheduled_later", now\)/);
   assert.match(live, /kind: "scheduled_later"/);
   assert.match(live, /scheduledLater: scheduledLaterCount/);
   // Approved-but-held is not «next»; stopped-campaign steps are not «next»
@@ -19,10 +19,10 @@ test("settings next-in-order matches scheduled_later lane definition", () => {
 
 test("settings tabs preserve scroll position", () => {
   const shell = read("src/app/(app)/settings/settings-shell.tsx");
-  assert.doesNotMatch(shell, /scrollTo/);
+  assert.doesNotMatch(shell, /scrollTo\(\{ top: 0/);
   assert.match(shell, /role="tablist"/);
   assert.match(shell, /aria-selected/);
-  assert.match(shell, /sticky top-\[4\.5rem\]/);
+  assert.match(shell, /sticky top-16/);
 });
 
 test("ui-ux-pro-max style rules applied inside NX identity", () => {

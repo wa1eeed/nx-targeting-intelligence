@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { queueLaneWhere, SENT_LANE_STATUSES } from "./campaign-gates";
 import {
   ACTIVE_STATUSES, QUALIFIED_ACTIVE_STATUSES, OPEN_STATUSES, LOSS_REASONS,
   funnelCounts, winRateAll, winRateDecided, pctOf, taskQueueHealth,
@@ -14,7 +15,12 @@ function startOfToday() {
  *  follow-ups that are due now. */
 export async function getNavBadges() {
   const [drafts, dueFollowups, inbound] = await Promise.all([
-    prisma.emailMessage.count({ where: { direction: "Outbound", OR: [{ status: "Approved" }, { status: "Draft", contentGenerated: true, sendHoldReason: null, OR: [{ holdUntil: null }, { holdUntil: { lte: new Date() } }] }] } }), // badge = decision-ready only; scheduled-later closings never inflate it
+    // Badge = decision needed NOW (awaiting + held lanes, single-source
+    // definitions). Ready/scheduled-later never inflate it — the previous
+    // query counted every Approved message, held closings included.
+    prisma.emailMessage.count({ where: { direction: "Outbound", OR: [
+      { AND: [queueLaneWhere("awaiting")] }, { AND: [queueLaneWhere("held")] },
+    ] } as any }),
     prisma.opportunity.count({
       where: { status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] }, followupAt: { not: null, lte: new Date() } },
     }),
@@ -41,7 +47,7 @@ export async function getDashboardStats() {
     prisma.company.count({ where: { discoveredAt: { gte: today } } }),
     prisma.campaign.count({ where: { status: "Active" } }),
     prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] } } }),
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Queued", "Sent", "Delivered", "Opened", "Clicked"] } } }), // = sent lane
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: [...SENT_LANE_STATUSES] } } }), // = sent lane, single definition
     prisma.emailMessage.count({ where: { direction: "Inbound" } }),
     prisma.task.count({ where: { status: "Pending" } }),
     prisma.opportunity.count({ where: { followupAt: { lte: new Date() }, status: { in: [...ACTIVE_STATUSES] as any } } }),
@@ -445,7 +451,7 @@ export async function getOpportunityCardCounts() {
     prisma.opportunity.count({
       where: {
         emails: {
-          some: { direction: "Outbound", status: { in: ["Queued", "Sent", "Delivered", "Opened", "Clicked"] } },
+          some: { direction: "Outbound", status: { in: [...SENT_LANE_STATUSES] } },
           none: { direction: "Inbound" },
         },
       },

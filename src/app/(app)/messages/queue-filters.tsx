@@ -65,6 +65,7 @@ export function QueueFilters({
           className="h-11 w-full appearance-none rounded-xl border border-border/80 bg-background/60 pr-9 pl-8 text-base sm:text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/25 sm:max-w-[260px]"
         >
           <option value="__all__">كل الحملات</option>
+          <option value="__active__">الحملات النشطة فقط</option>
           <option value="__none__">بدون حملة</option>
           {campaigns.map((c) => (
             <option key={c.id} value={c.id}>{c.name}{c.status === "Active" ? " · نشطة" : c.status === "Paused" ? " · موقوفة" : ""}</option>

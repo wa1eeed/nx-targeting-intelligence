@@ -1,3 +1,4 @@
+import { parseActivityImageRegistry, approveActivityImage, removeActivityImage, type ApprovedActivityImage } from "@/lib/activity-images";
 import { prisma } from "@/lib/prisma";
 import { parseMcpPermissions, type McpPermissions } from "@/lib/mcp-permissions";
 import {
@@ -151,11 +152,12 @@ export async function getWritingGuidelinesRaw(): Promise<WritingGuidelines> {
 export async function getWritingGuidelines(opts?: {
   campaignId?: string;
   channel?: "email" | "whatsapp" | "call";
-}): Promise<{ text: string; version: number }> {
+}): Promise<{ text: string; version: number; campaignHash: string | null }> {
   // Compile from the structured Message Guide (dynamic import breaks the cycle).
   const { getMessageGuide, compileGuide } = await import("./message-guide");
   const guide = await getMessageGuide();
   const parts: string[] = [compileGuide(guide, opts?.channel)];
+  let campaignHash: string | null = null;
   if (opts?.campaignId) {
     const { prisma } = await import("@/lib/prisma");
     const c = await prisma.campaign.findUnique({
@@ -173,10 +175,16 @@ export async function getWritingGuidelines(opts?: {
         .filter(Boolean)
         .join("\n");
       if (bits.trim()) parts.push(`## تعليمات الحملة: ${c.name} (لها الأولوية عند التعارض)\n${bits.trim()}`);
+      // Fingerprint of everything campaign-specific the agent just read;
+      // the read gate compares it, so editing campaign instructions
+      // invalidates a stale receipt for that campaign only.
+      let h = 5381; const src = `${c.name}\n${bits}`;
+      for (let i = 0; i < src.length; i++) h = ((h << 5) + h + src.charCodeAt(i)) >>> 0;
+      campaignHash = h.toString(36);
     }
   }
   const text = parts.filter((p) => p.trim()).join("\n\n");
-  return { text, version: guide.version };
+  return { text, version: guide.version, campaignHash };
 }
 
 export async function saveWritingGuidelines(input: Partial<WritingGuidelines>, by?: string): Promise<WritingGuidelines> {
@@ -258,4 +266,25 @@ export async function saveMcpPermissions(perms: McpPermissions, by?: string | nu
     mcpSettings: { ...cur, permissions: perms, permissionsUpdatedAt: new Date().toISOString(), permissionsUpdatedBy: by ?? null },
   });
   return perms;
+}
+
+// ── Approved activity-image registry ────────────────────────────────────────
+// Owner-approved set the agent may pick from (MCP list_activity_images).
+// Used-but-unapproved images are candidates only, never silently approved.
+
+export async function getActivityImageRegistry(): Promise<ApprovedActivityImage[]> {
+  const s = await getSettings();
+  return parseActivityImageRegistry(((s as any).mcpSettings as Record<string, unknown>)?.activityImageRegistry);
+}
+
+export async function approveActivityImageAction(input: { url: string; caption?: string; activity: string; approvedBy: string }) {
+  const next = approveActivityImage(await getActivityImageRegistry(), input);
+  await updateSettings({ mcpSettings: { activityImageRegistry: next } as any });
+  return next;
+}
+
+export async function removeActivityImageAction(url: string) {
+  const next = removeActivityImage(await getActivityImageRegistry(), url);
+  await updateSettings({ mcpSettings: { activityImageRegistry: next } as any });
+  return next;
 }

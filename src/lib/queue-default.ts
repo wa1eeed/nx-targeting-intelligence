@@ -9,6 +9,10 @@
 
 export const ALL_CAMPAIGNS = "__all__";
 export const NO_CAMPAIGN = "__none__";
+/** Explicit scope: Active + sending not paused. Settings live-status counts
+ *  this scope, so its link must land on exactly this scope — never on the
+ *  default contractors filter or on all campaigns (owner mismatch report). */
+export const ACTIVE_CAMPAIGNS = "__active__";
 
 export type QueueCampaignOption = {
   id: string;

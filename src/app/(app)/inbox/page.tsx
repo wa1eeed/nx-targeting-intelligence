@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Inbox as InboxIcon, Mail, Phone, MessageCircle, Building2, Target, Megaphone, Reply, CornerUpLeft, Clock, Sparkles, Paperclip } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
+import { OutreachTabs } from "@/components/outreach/outreach-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { OpportunityStatusBadge } from "@/lib/labels";
@@ -62,6 +63,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
         title="صندوق الوارد"
         description="ردود العملاء على رسائلنا، مع معلومات العميل والرسالة المرسلة والفرصة المرتبطة. الردّ هو أهمّ إشارة في الحلقة."
       />
+      <OutreachTabs active="inbox" />
 
       <form method="get" role="search" className="mb-4 flex flex-wrap items-end gap-3">
         {active !== "all" ? <input type="hidden" name="class" value={active} /> : null}

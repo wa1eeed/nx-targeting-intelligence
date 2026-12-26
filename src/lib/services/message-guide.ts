@@ -199,35 +199,49 @@ export function guideCounts(guide: MessageGuide): Record<RuleType, number> {
 }
 
 // ── MCP read-gating ──────────────────────────────────────────────────────────
-type ReadReceipt = { guideReadVersion?: number; guideReadAt?: string };
+type ReadReceipt = { version?: number; at?: string; campaignHash?: string | null };
 
-async function getReadReceipt(): Promise<ReadReceipt> {
+async function getReceipts(): Promise<Record<string, ReadReceipt>> {
   const s = await getSettings();
   const m = ((s as any).mcpSettings as Record<string, unknown>) || {};
-  return { guideReadVersion: m.guideReadVersion as number | undefined, guideReadAt: m.guideReadAt as string | undefined };
+  const map = (m.guideReadByCampaign as Record<string, ReadReceipt>) || {};
+  // Legacy global receipt counts only for campaign-less drafts.
+  if (!map.__global && m.guideReadVersion != null) {
+    map.__global = { version: m.guideReadVersion as number, at: m.guideReadAt as string };
+  }
+  return map;
 }
 
-/** Record that Claude has read the guide (called by get_writing_guidelines). */
-export async function recordGuideRead(version: number): Promise<void> {
+/** Record a guide read for one campaign (or __global). Called by
+ *  get_writing_guidelines with the campaign it actually served. */
+export async function recordGuideRead(version: number, campaignId?: string, campaignHash?: string | null): Promise<void> {
   const s = await getSettings();
   const m = ((s as any).mcpSettings as Record<string, unknown>) || {};
-  await updateSettings({ mcpSettings: { ...m, guideReadVersion: version, guideReadAt: new Date().toISOString() } as any });
+  const map = await getReceipts();
+  map[campaignId ?? "__global"] = { version, at: new Date().toISOString(), campaignHash: campaignHash ?? null };
+  await updateSettings({ mcpSettings: { ...m, guideReadByCampaign: map } as any });
 }
 
-/** Whether Claude may write a message now, per the enforcement rule. Returns a
- *  refusal reason + message when it must read the guide first. */
-export async function checkGuideRead(): Promise<{ ok: true } | { ok: false; error: string; message: string }> {
+/** Whether the agent may write for THIS campaign now. Reading the guide for
+ *  campaign A never authorises campaign B, and editing B's instructions
+ *  (hash change) invalidates B's receipt. */
+export async function checkGuideRead(campaignId?: string): Promise<{ ok: true } | { ok: false; error: string; message: string }> {
   const guide = await getMessageGuide();
   if (!guide.enforceRead) return { ok: true };
-  const r = await getReadReceipt();
+  const r = (await getReceipts())[campaignId ?? "__global"];
+  let hashOk = true;
+  if (campaignId) {
+    const { getWritingGuidelines } = await import("./settings");
+    const cur = await getWritingGuidelines({ campaignId, channel: "email" });
+    hashOk = (r?.campaignHash ?? null) === cur.campaignHash;
+  }
   const fresh =
-    r.guideReadVersion === guide.version &&
-    r.guideReadAt != null &&
-    Date.now() - new Date(r.guideReadAt).getTime() < guide.readValidityHours * 3600 * 1000;
+    r?.version === guide.version && hashOk && r?.at != null &&
+    Date.now() - new Date(r.at).getTime() < guide.readValidityHours * 3600 * 1000;
   if (fresh) return { ok: true };
   return {
     ok: false,
     error: "read_guidelines_first",
-    message: `اقرأ get_writing_guidelines (الإصدار ${guide.version}) أولاً — دليل صياغة الرسائل مُلزِم قبل إنشاء أي مسودة.`,
+    message: `اقرأ get_writing_guidelines (الإصدار ${guide.version})${campaignId ? " مع campaignId لهذه الحملة" : ""} أولاً — الدليل وتعليمات الحملة مُلزِمة قبل أي مسودة.`,
   };
 }
