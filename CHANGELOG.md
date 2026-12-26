@@ -4,6 +4,21 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-26 — Platform critique + owner message approach in guide
+
+### Changed
+- Frank holistic critique documented in `docs/PLATFORM-CRITIQUE-2026-12-26.md`
+  (strengths, defects, deferred recommendations named as deferred).
+- Owner-approved message approach (actual documented client situation + cost
+  scene, polite, full Arabic then full English, activity-matched image, UTM
+  link, compliance/tenders separate, no price, journey angles) added to the
+  central message guide and appended in-memory when the stored guide predates
+  it, so any AI agent gets it via MCP `get_writing_guidelines` on first use.
+- Campaign form: extraInstructions renamed «نهج صياغة رسائل هذه الحملة»
+  with explanation and example.
+- Queue side lanes (held/ungenerated/failed) hide at zero.
+- Nothing sent; insurance untouched.
+
 ## 2026-12-26 — Full automation: auto-closing + stop/restart semantics
 
 ### Changed

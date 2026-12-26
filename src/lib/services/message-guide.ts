@@ -75,6 +75,22 @@ export function defaultMessageGuide(): MessageGuide {
         ["إن احتجت رابطاً فاجعله واضحاً ومبرّراً (تتبّع النقر يعتمد عليه).", "recommended"],
         ["لا تذكر أسعاراً صريحة إلا إن سمحت تعليمات الحملة بذلك.", "forbidden"],
       ]),
+      S("نهج الحملة المعتمد من المالك", "النهج التسويقي الذي اعتمده المالك 2026-12-26، يطبق على كل حملة ما لم تخالفه تعليمات الحملة صراحة.", "email", [
+        ["ابدأ بوضع العميل الفعلي الموثق من موقعه أو سجل رسمي: مشكلته الحالية في موقعه أو نشاطه التجاري، بأرقام وأسماء محددة، حتى يعرف أننا فاهمون وضعه لا نراسل الجميع بنفس النص.", "mandatory"],
+        ["ثم مشهد كلفة المشكلة في يوم عمله: من ينتظر ومن يذهب لمنافس وأين تضيع الساعات، بأسلوب لبق لا يحرج العميل ولا يهاجم موقعه.", "mandatory"],
+        ["ثم الحل المناسب لوضعه تحديداً بثلاث أو أربع نقاط بلغة النتيجة لا المواصفات.", "mandatory"],
+        ["النص العربي كاملاً أولاً ثم النسخة الإنجليزية كاملة بنفس المحتوى، فصحى رسمية بصيغة الجمع في العربية.", "mandatory"],
+        ["صورة واحدة تناسب نشاط الشركة تحديداً؛ نشاط جديد بلا صورة يعني صورة جديدة تعرض على المالك قبل الإرسال، ولا تفرض صورة نشاط آخر.", "mandatory"],
+        ["رابط التفاصيل بكود تتبع UTM خاص بالحملة، حتى يقاس الفتح والنقر ومصدر كل طلب.", "mandatory"],
+        ["تنبيهات الامتثال وفرص المناقصات والشراء المباشر فقرتان مستقلتان تماماً، لا تربطهما في خطاف واحد.", "mandatory"],
+        ["لا سعر في رسالة الاستهداف الأولى إلا إن سمحت تعليمات الحملة صراحة.", "mandatory"],
+        ["العنوان يذكر تفصيلاً من الشركة نفسها بصيغة عربي | English، ودعوة مراجعة مجانية قصيرة بتمرين يخصهم.", "recommended"],
+        ["قبل الكتابة اقرأ عدداً كافياً من رسائل الحملة المرسلة سابقاً في المنصة لتفهم الأسلوب والنمط، ولا تخمن بريداً أو رقماً أو ادعاء عن العميل.", "mandatory"],
+      ]),
+      S("رحلة الرسائل", "كل خطوة بزاوية مختلفة، لا تكرار.", "email", [
+        ["الأولى: وضع فعلي موثق وكلفة وحل ودعوة. متابعة النقر: عرض يخص ما نقر عليه. متابعة الفتح: سؤال قصير بزاوية جديدة. متابعة عدم الفتح: عنوان جديد تماماً. الختامية: آخر متابعة لبقة وخيار توقف صريح.", "mandatory"],
+        ["الرد أو الارتداد أو إلغاء الاشتراك يوقف الرحلة فوراً، ولا خطوة تطلق مرتين لنفس الشركة.", "mandatory"],
+      ]),
       S("صيغة الواتساب", "قواعد خاصة برسائل الواتساب (للإرسال اليدوي).", "whatsapp", [
         ["رسالة أقصر وأكثر مباشرةً من البريد: ٣ إلى ٥ أسطر.", "mandatory"],
         ["نبرة ودّية مهنية، وسؤال مباشر عن موعد أو اهتمام في النهاية.", "recommended"],
@@ -104,10 +120,16 @@ export async function getMessageGuide(): Promise<MessageGuide> {
     return def;
   }
   const def = defaultMessageGuide();
+  // Owner-approved approach sections (2026-12-26) reach every agent even when
+  // the stored guide predates them: append any canonical section the stored
+  // guide lacks, in-memory. Saving from the settings editor persists them.
+  const stored = (w.sections as GuideSection[]) ?? def.sections;
+  const titles = new Set(stored.map((s) => s.title));
+  const sections = [...stored, ...def.sections.filter((s) => ["نهج الحملة المعتمد من المالك", "رحلة الرسائل"].includes(s.title) && !titles.has(s.title))];
   return {
     version: Number(w.version || 0),
     intro: String(w.intro ?? def.intro),
-    sections: (w.sections as GuideSection[]) ?? def.sections,
+    sections,
     enforceRead: w.enforceRead !== false,
     readValidityHours: Number(w.readValidityHours || 24),
     history: Array.isArray(w.history) ? (w.history as GuideVersion[]) : [],
