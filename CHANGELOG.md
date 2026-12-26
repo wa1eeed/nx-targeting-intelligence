@@ -4,6 +4,18 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-26 — Closings in «مجدولة لاحقاً»
+
+### Changed
+- **Held closings moved out of the decision lane.** A closing/deferred draft
+  not yet due now sits in a «مجدولة لاحقاً» queue lane ordered by due date,
+  card showing its due date and «عندها تحتاج اعتمادك، لا ترسل آلياً», with
+  no release/approve action until due. Once due it becomes a held decision
+  item; it never auto-sends. Migration stamps unstamped pre-written closings
+  with due = latest prior sent message + 7 days. Engine-fired closings are
+  created already due (sequencing waited first), removing a double wait.
+  Nothing approved or sent by this change.
+
 ## 2026-12-26 — Queue default, bulk approve, journey next step, limit labels
 
 ### Added

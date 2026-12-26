@@ -379,9 +379,9 @@ export function planResumeReschedule(
 
 // ── Queue decision lanes (Wave 1 pilot) ─────────────────────────────────────
 
-export type QueueLane = "ready" | "awaiting" | "ungenerated" | "held" | "failed" | "sent";
+export type QueueLane = "ready" | "awaiting" | "ungenerated" | "scheduled_later" | "held" | "failed" | "sent";
 
-// Six mutually exclusive lanes — every message is in exactly ONE lane, so
+// Seven mutually exclusive lanes — every message is in exactly ONE lane, so
 // counts never double-count. Owner flow: awaiting (his approval) -> ready
 // (sends automatically in the window) -> sent. Held/ungenerated/failed are
 // off-flow states with their own reason on each card.
@@ -389,7 +389,8 @@ export const QUEUE_LANES: Array<{ key: QueueLane; label: string; hint: string }>
   { key: "awaiting", label: "١ · يحتاج اعتمادك", hint: "مسودات جاهزة — قرارك هنا: اعتمد أو عدّل أو ارفض" },
   { key: "ready", label: "٢ · معتمدة، ترسل آلياً", hint: "اعتمدتها — تخرج وحدها في نافذة الإرسال وضمن الحد اليومي، لا إجراء منك" },
   { key: "sent", label: "٣ · مُرسلة", hint: "خرجت فعلاً — هنا تتابع التسليم والفتح والردود" },
-  { key: "held", label: "محجوبة لموعدها", hint: "ختامية/مؤجلة تنتظر موعدها — لا تعتمدها الآن، وبطاقة كل رسالة تقول السبب والموعد" },
+  { key: "scheduled_later", label: "مجدولة لاحقاً", hint: "ختامية/مؤجلة لم يحن موعدها — لا إجراء منك الآن؛ عند الاستحقاق تنتقل لتاب يحتاج اعتمادك ولا ترسل آلياً" },
+  { key: "held", label: "محجوبة — تحتاج قراراً", hint: "حان موعدها أو توقف مسارها — قرارك هنا: تحرير/اعتماد أو رفض، وبطاقة كل رسالة تقول السبب" },
   { key: "ungenerated", label: "ناقصها محتوى", hint: "لا تُعتمد ولا تُرسل حتى يكتمل محتواها أو صورتها" },
   { key: "failed", label: "مرتدة/فاشلة", hint: "فشل إرسال أو ارتداد أو شكوى — للمعالجة، لا ترسل وحدها" },
 ];
@@ -403,6 +404,14 @@ export function classifyQueueLane(
 ): QueueLane {
   if (["Failed", "Bounced", "Complained"].includes(m.status)) return "failed";
   if (["Sent", "Delivered", "Opened", "Clicked", "Queued"].includes(m.status)) return "sent";
+  // Scheduled-later (owner 2026-12-26): a closing/deferred draft whose due
+  // date is still ahead (or not yet stamped) is NOT a decision item — it
+  // sits in «مجدولة لاحقاً» with its due date, and only becomes a decision
+  // (held lane) once due. It never auto-sends at due date; owner approval
+  // is still required then.
+  const futureHold = m.holdUntil ? new Date(m.holdUntil).getTime() > now.getTime() : null;
+  if ((m.sendHoldReason === "closing_held" && futureHold !== false) ||
+      (m.sendHoldReason === "deferred_by_owner" && futureHold === true)) return "scheduled_later";
   if (isHeld(m, now) || canReleaseHold(m)) return "held";
   if (!m.contentGenerated) return "ungenerated";
   return m.status === "Approved" ? "ready" : "awaiting";

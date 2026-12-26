@@ -1,6 +1,6 @@
 # Journey & Sending Rules
 
-Last updated: 2026-12-26 (queue default + bulk approve + journey next step). This document must match the implemented code
+Last updated: 2026-12-26 (closings scheduled-later lane). This document must match the implemented code
 (`src/lib/services/campaign-gates.ts`, `journey.ts`, `emails.ts`,
 `src/lib/actions/emails.ts`, `outreach-journey.ts`). Deferred items are
 labelled deferred, never described as done.
@@ -98,9 +98,10 @@ creation and editable any time — not a code constant. The form asks
   step sends them.
 - **ResearchOnly (بحث فقط):** discovery/qualification only, no drafts/sends.
 
-Queue tabs are six mutually exclusive lanes (`QUEUE_LANES`): awaiting
-(يحتاج اعتمادك) → ready (معتمدة، ترسل آلياً) → sent (مُرسلة), plus held
-(محجوبة لموعدها), ungenerated (ناقصها محتوى) and failed (مرتدة/فاشلة).
+Queue tabs are seven mutually exclusive lanes (`QUEUE_LANES`): awaiting
+(يحتاج اعتمادك) → ready (معتمدة، ترسل آلياً) → sent (مُرسلة), plus
+scheduled_later (مجدولة لاحقاً), held (محجوبة — تحتاج قراراً),
+ungenerated (ناقصها محتوى) and failed (مرتدة/فاشلة).
 No composite/overlapping lane; counts must never be summed across tabs
 expecting a pending total.
 
@@ -128,3 +129,23 @@ expecting a pending total.
 - **Limit labels:** campaign daily limit is «رسالة/يوم» (enforced);
   `companiesPerRun` is «شركات البحث في كل جولة تشغيل» (research
   instruction, not a send cap). Labels only; values/semantics unchanged.
+
+## Closings in «مجدولة لاحقاً» (owner, 2026-12-26)
+
+Why closings alone appeared early: the other journey steps are created only
+when their trigger falls due (open/click event, or no-open after N days), so
+no draft exists before its moment. The contractors closings were pre-written
+together with their follow-ups (27 + 27) before the follow-ups sent, and the
+2026-12-24 migration marked those «آخر متابعة» drafts `closing_held` with no
+`holdUntil` — not because a campaign was stopped. A closing step fired by the
+engine itself is different: sequencing waits `afterDays` from the prior sent
+step first, so it is created already due.
+
+Now: a closing (or owner-deferred draft) whose due date is still ahead sits
+in the «مجدولة لاحقاً» lane, ordered by due date, card showing «تستحق <date> ·
+عندها تحتاج اعتمادك، لا ترسل آلياً», with no release/approve action. The
+migration `20261226193000_closing_due_date` stamps unstamped closings with
+due = latest prior sent message + 7 days. Once due, the closing moves to the
+held decision lane and still needs owner release/approval — it never
+auto-sends at its due date. Engine-fired closings stamp `holdUntil = now`
+(due already), removing a previous double `afterDays` wait.

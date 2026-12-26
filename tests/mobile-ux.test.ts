@@ -12,12 +12,12 @@ test("needs-decision button deep-links to the lane holding the decisions", () =>
   assert.match(s, /lane=\$\{awaitingCount > 0 \? "awaiting" : "held"\}/);
 });
 
-test("queue lanes are six mutually exclusive tabs, no composite decision lane", () => {
+test("queue lanes are mutually exclusive tabs, no composite decision lane", () => {
   const page = read("src/app/(app)/messages/page.tsx");
   assert.doesNotMatch(page, /key: "decision"/);
   assert.match(page, /كل رسالة في تاب واحد فقط/);
   const gates = read("src/lib/services/campaign-gates.ts");
-  for (const label of ["١ · يحتاج اعتمادك", "٢ · معتمدة، ترسل آلياً", "٣ · مُرسلة", "محجوبة لموعدها", "ناقصها محتوى", "مرتدة/فاشلة"]) {
+  for (const label of ["١ · يحتاج اعتمادك", "٢ · معتمدة، ترسل آلياً", "٣ · مُرسلة", "مجدولة لاحقاً", "ناقصها محتوى", "مرتدة/فاشلة"]) {
     assert.match(gates, new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
 });

@@ -175,11 +175,11 @@ export function opportunityJourneyNextStep(input: {
   if (held) {
     return {
       kind: "held", rank: 6, tone: "warning",
-      title: "رسالة محجوبة لموعدها",
+      title: held.sendHoldReason === "closing_held" ? "رسالة ختامية مجدولة لاحقاً" : "رسالة محجوبة لموعدها",
       detail: held.subject ? `«${held.subject}» — ${holdReasonAr(held.sendHoldReason)}.` : holdReasonAr(held.sendHoldReason),
       whenLabel: held.holdUntil && new Date(held.holdUntil) > now ? "عند انتهاء الحجز" : "تحتاج قرار تحرير منك",
       dueAt: held.holdUntil ? iso(held.holdUntil) : null,
-      conditionLabel: "لا تُعتمد وهي محجوبة؛ حرّر الحجز من الطابور إن كان قرارك تقديمها",
+      conditionLabel: held.sendHoldReason === "closing_held" ? "عند استحقاقها تحتاج اعتمادك، لا ترسل آلياً" : "لا تُعتمد وهي محجوبة؛ حرّر الحجز من الطابور إن كان قرارك تقديمها",
     };
   }
   if (input.followupAt) {

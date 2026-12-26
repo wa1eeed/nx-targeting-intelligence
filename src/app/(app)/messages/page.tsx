@@ -57,7 +57,16 @@ function laneWhere(lane: PageLane, now: Date): Prisma.EmailMessageWhereInput {
   switch (lane) {
     case "failed": return { status: { in: ["Failed", "Bounced", "Complained"] } };
     case "sent": return { status: { in: ["Sent", "Delivered", "Opened", "Clicked", "Queued"] } };
-    case "held": return { status: { in: ["Draft", "Approved"] }, OR: heldOr };
+    // مجدولة لاحقاً: closing not yet due (future or unstamped holdUntil) or
+    // owner-deferred to a future date. Mirrors classifyQueueLane.
+    case "scheduled_later": return { status: { in: ["Draft", "Approved"] }, OR: [
+      { sendHoldReason: "closing_held", OR: [{ holdUntil: null }, { holdUntil: { gt: now } }] },
+      { sendHoldReason: "deferred_by_owner", holdUntil: { gt: now } },
+    ] };
+    case "held": return { status: { in: ["Draft", "Approved"] }, AND: [{ OR: heldOr }, { NOT: { OR: [
+      { sendHoldReason: "closing_held", OR: [{ holdUntil: null }, { holdUntil: { gt: now } }] },
+      { sendHoldReason: "deferred_by_owner", holdUntil: { gt: now } },
+    ] } }] };
     case "ungenerated": return { status: { in: ["Draft", "Approved"] }, contentGenerated: false, ...notHeld };
     case "ready": return { status: "Approved", contentGenerated: true, ...notHeld };
     case "awaiting": return { status: "Draft", contentGenerated: true, ...notHeld };
@@ -118,7 +127,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
   const [outbound, outboundTotal, inboundCount, suppressions, pendingCount, pendingTotal, laneCounts, bulkApproveCount] = await Promise.all([
     prisma.emailMessage.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: lane === "scheduled_later" ? [{ holdUntil: "asc" }, { createdAt: "asc" }] : { createdAt: "desc" },
       take: QUEUE_PAGE_SIZE,
       skip: (page - 1) * QUEUE_PAGE_SIZE,
       include: { company: true, campaign: true, opportunity: true, contact: true },
@@ -264,9 +273,9 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       <QueueFilters campaigns={campaignOptions} campaignId={campaignId} q={q} lane={lane} isDefaultCampaign={isDefaultCampaign} />
       <p className="mb-3 rounded-xl border border-primary/20 bg-primary/[0.04] px-3.5 py-2.5 text-[13px] leading-relaxed">
         <b>مسار كل رسالة:</b> ١ يحتاج اعتمادك ← ٢ معتمدة ترسل آلياً في نافذة الإرسال ← ٣ مُرسلة.
-        كل رسالة في تاب واحد فقط، فلا تجمع الأعداد. «محجوبة لموعدها» و«ناقصها محتوى» و«مرتدة» حالات جانبية سببها مكتوب على بطاقة الرسالة.
+        كل رسالة في تاب واحد فقط، فلا تجمع الأعداد. «مجدولة لاحقاً» ختاميات لم يحن موعدها فلا إجراء منك حتى تستحق ثم تحتاج اعتمادك، و«محجوبة» و«ناقصها محتوى» و«مرتدة» حالات جانبية سببها مكتوب على بطاقة الرسالة.
       </p>
-      {/* Six mutually exclusive lanes — one lane per message, no overlap */}
+      {/* Seven mutually exclusive lanes — one lane per message, no overlap */}
       <nav aria-label="مسارات قرار الطابور" className="mb-4 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
         {QUEUE_LANES.map((l) => {
           const params = new URLSearchParams();
@@ -336,14 +345,16 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                             <EmailStatusBadge status={e.status} />
                             {/* Hold wins over every other badge: a held approved
                                 message must never read «جاهزة للإرسال». */}
-                            {isHeld(e) && ["Draft","Approved"].includes(e.status) ? (
+                            {classifyQueueLane(e) === "scheduled_later" ? (
+                              <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-amber-500/12 text-amber-800 dark:text-amber-300">مجدولة لاحقاً{e.holdUntil ? ` · تستحق ${formatDateTime(e.holdUntil)}` : " · تستحق بعد ٧ أيام من إرسال المتابعة"} · عندها تحتاج اعتمادك، لا ترسل آلياً</span>
+                            ) : isHeld(e) && ["Draft","Approved"].includes(e.status) ? (
                               <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-destructive/10 text-destructive">محجوبة: {holdReasonAr(e.sendHoldReason)}{e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · حتى ${formatDateTime(e.holdUntil)}` : ""}</span>
                             ) : !e.contentGenerated && ["Draft","Approved"].includes(e.status) ? (
                               <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-amber-500/12 text-amber-700 dark:text-amber-400">بانتظار توليد المحتوى</span>
                             ) : e.status === "Approved" && e.contentGenerated ? (
                               <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-emerald-500/12 text-emerald-700 dark:text-emerald-400">جاهزة للإرسال</span>
                             ) : null}
-                            {canReleaseHold(e) ? (
+                            {canReleaseHold(e) && classifyQueueLane(e) !== "scheduled_later" ? (
                               <ConfirmAction
                                 action={releaseHoldAction}
                                 fields={{ id: e.id }}
@@ -377,7 +388,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                                   />
                                 </>
                               ) : null}
-                              <MessageActions id={e.id} status={e.status} contentGenerated={e.contentGenerated} held={classifyQueueLane(e) === "held"} holdReason={e.sendHoldReason} />
+                              <MessageActions id={e.id} status={e.status} contentGenerated={e.contentGenerated} held={["held", "scheduled_later"].includes(classifyQueueLane(e))} holdReason={e.sendHoldReason} />
                             </div>
                           </div>
                         </div>
