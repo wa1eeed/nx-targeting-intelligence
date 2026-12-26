@@ -101,8 +101,7 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
     }).catch(() => []),
     prisma.emailMessage.findMany({
       // Ready lane only: an approved-but-held message is NOT next to send.
-      where: { direction: "Outbound", status: "Approved", contentGenerated: true, ...scopeWhere,
-        NOT: { OR: [{ sendHoldReason: { in: ["closing_held", "human_review_overdue", "journey_stopped", "deferred_by_owner"] } }, { holdUntil: { gt: now } }] } },
+      where: { direction: "Outbound", ...scopeWhere, AND: [queueLaneWhere("ready", now)] } as any,
       orderBy: [{ approvedAt: "asc" }, { createdAt: "asc" }], take: 50,
       include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true, status: true, sendingPaused: true } } },
     }).catch(() => []),
@@ -130,10 +129,7 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
       where: { direction: "Outbound", ...scopeWhere, holdUntil: null, AND: [queueLaneWhere("scheduled_later", now)] } as any,
     }).catch(() => 0),
     prisma.emailMessage.count({
-      where: {
-        direction: "Outbound", status: "Draft", contentGenerated: true, ...scopeWhere,
-        NOT: { OR: [{ sendHoldReason: { in: ["closing_held", "human_review_overdue", "journey_stopped", "deferred_by_owner"] } }, { holdUntil: { gt: now } }] },
-      },
+      where: { direction: "Outbound", ...scopeWhere, AND: [queueLaneWhere("awaiting", now)] } as any,
     }).catch(() => 0),
     getSchedulerHeartbeat().catch(() => null),
     prisma.emailMessage.findFirst({

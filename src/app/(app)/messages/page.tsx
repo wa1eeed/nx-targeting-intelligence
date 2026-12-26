@@ -121,7 +121,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
   const laneCountsPromise = Promise.all(
     QUEUE_LANES.map(async (l) => [l.key, await prisma.emailMessage.count({ where: { ...baseWhere, AND: [laneWhere(l.key, new Date())] } })] as const),
   ).then((rows) => Object.fromEntries(rows) as Record<QueueLane, number>);
-  const [outbound, outboundTotal, inboundCount, suppressions, pendingCount, pendingTotal, laneCounts, bulkApproveCount] = await Promise.all([
+  const [outbound, outboundTotal, inboundCount, suppressions, pendingTotal, laneCounts, bulkApproveCount] = await Promise.all([
     prisma.emailMessage.findMany({
       where,
       orderBy: lane === "scheduled_later" ? [{ holdUntil: "asc" }, { createdAt: "asc" }] : { createdAt: "desc" },
@@ -132,9 +132,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     prisma.emailMessage.count({ where }),
     prisma.emailMessage.count({ where: { direction: "Inbound" } }),
     prisma.suppression.findMany({ orderBy: { createdAt: "desc" }, take: 25, skip: (parsePage(searchParams.suppressionPage) - 1) * 25 }),
-    campaignId && campaignId !== ALL_CAMPAIGNS
-      ? prisma.emailMessage.count({ where: { direction: "Outbound", ...campaignScopeWhere(campaignId), status: { in: ["Draft", "Approved"] } } })
-      : Promise.resolve(0),
     // One trusted queue number: ALL pending outbound, not the current page.
     prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] } } }),
     laneCountsPromise,
@@ -335,7 +332,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                   {lane === "awaiting" && campaignId && bulkApproveCount ? (
                     <BulkApprove campaignId={campaignId} count={bulkApproveCount} scopeLabel={campaignId === ALL_CAMPAIGNS ? "كل الحملات (عدا الموقوفة وبحث فقط)" : `حملة «${activeCampaignName || "—"}»`} />
                   ) : null}
-                  {campaignId && campaignId !== NO_CAMPAIGN && campaignId !== ALL_CAMPAIGNS && pendingCount ? <BulkSend campaignId={campaignId} count={pendingCount} /> : null}
+                  {/* Bulk-send preview lives in the ready lane only (owner
+                      2026-12-27): in «يحتاج اعتمادك» it previewed 70 pending
+                      with 0 eligible (43 unapproved + 27 held closings) — a
+                      useless popup. Awaiting's door is BulkApprove above;
+                      once approved, messages land here ready to dispatch. */}
+                  {lane === "ready" && campaignId && campaignId !== NO_CAMPAIGN && campaignId !== ALL_CAMPAIGNS && laneCounts.ready ? <BulkSend campaignId={campaignId} count={laneCounts.ready} /> : null}
                 </span>
               </div>
             </CardHeader>
