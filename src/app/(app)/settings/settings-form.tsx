@@ -53,7 +53,7 @@ export function SettingsForm({ settings }: { settings: any }) {
       </div>
 
       <Card>
-        <CardContent className="pt-5 space-y-4">
+        <CardContent className="pt-5 sm:pt-6 space-y-4">
           {/* Company */}
           <div className={cn(tab === "company" ? "space-y-4" : "hidden")}>
             <Field label="الاسم القانوني"><Input name="company_legalName" defaultValue={cp.legalName ?? ""} /></Field>

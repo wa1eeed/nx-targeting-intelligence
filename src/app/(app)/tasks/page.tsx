@@ -8,6 +8,7 @@ import { QuickTask } from "@/components/quick-task";
 import { listTasks } from "@/lib/services/tasks";
 import { getTaskQueueHealth } from "@/lib/services/stats";
 import { sliceLabel, latestLabel } from "@/lib/metrics";
+import { Pagination, parsePage, clampPage } from "@/components/ui/pagination";
 import { getRecentOperations } from "@/lib/services/stats";
 import { getActiveCampaigns } from "@/lib/services/campaigns";
 import { EditTask, DeleteTask, CancelTask, RetryTask, RecoverStuckTask } from "./task-actions";
@@ -49,11 +50,13 @@ const LANES = [
   { key: "all", label: "الكل", statuses: ["Pending", "Running", "Failed", "Completed", "Cancelled"] },
 ] as const;
 
-export default async function TasksPage({ searchParams }: { searchParams: { lane?: string } }) {
+export default async function TasksPage({ searchParams }: { searchParams: { lane?: string; page?: string; opsPage?: string } }) {
   const lane = LANES.find((l) => l.key === searchParams.lane) ?? LANES[0];
+  const pageReq = parsePage(searchParams.page);
+  const opsPageReq = parsePage(searchParams.opsPage);
   const [tasks, ops, campaigns, health] = await Promise.all([
-    listTasks({ statuses: [...lane.statuses], take: 50 }),
-    getRecentOperations(30),
+    listTasks({ statuses: [...lane.statuses], take: 25, skip: (pageReq - 1) * 25 }),
+    getRecentOperations(20, (opsPageReq - 1) * 20),
     getActiveCampaigns(),
     getTaskQueueHealth(),
   ]);
@@ -69,7 +72,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
 
       {/* How tasks work */}
       <Card className="mb-5 border-primary/15 bg-primary/[0.02]">
-        <CardContent className="pt-5">
+        <CardContent className="pt-5 sm:pt-6">
           <div className="flex items-start gap-2.5">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Info className="size-4" /></span>
             <div className="text-xs text-muted-foreground leading-relaxed space-y-2">
@@ -87,7 +90,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
 
       {/* Queue health — true counts, oldest wait, stuck (Wave 4) */}
       <Card className="mb-5">
-        <CardContent className="pt-5">
+        <CardContent className="pt-5 sm:pt-6">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
             <span className="font-bold">صحة الطابور</span>
             <span>معلقة <b className="tabular-nums">{health.counts.Pending}</b></span>
@@ -133,7 +136,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
               <CardTitle className="flex items-center gap-2">
                 <PlayCircle className="size-4 text-primary" />
                 {lane.label} ({laneCount(lane)})
-                {sliceLabel(tasks.length, tasks.total) ? <span className="text-xs font-medium text-muted-foreground">{sliceLabel(tasks.length, tasks.total)} في هذه الصفحة</span> : null}
+                <span className="text-xs font-medium text-muted-foreground">({tasks.total} في المسار)</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
@@ -142,6 +145,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
               ) : (
                 <EmptyState icon={<CheckCircle2 className="size-6" />} title="لا مهام في هذا المسار" description={lane.key === "failed" ? "لا فشل يحتاج قرارك — ممتاز." : "أضف تكليفاً أعلاه ليقرأه Claude في التشغيل التالي."} />
               )}
+              <Pagination total={tasks.total} page={clampPage(pageReq, tasks.total, 25)} pageSize={25} basePath="/tasks" params={{ lane: lane.key !== "pending" ? lane.key : undefined, opsPage: opsPageReq > 1 ? String(opsPageReq) : undefined }} />
             </CardContent>
           </Card>
         </div>
@@ -149,11 +153,11 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
         <div>
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />سجل العمليات الفعلية <span className="text-xs font-medium text-muted-foreground">(آخر {ops.length})</span></CardTitle>
+              <CardTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />سجل العمليات الفعلية <span className="text-xs font-medium text-muted-foreground">({(ops as any).total ?? ops.length} عملية)</span></CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
               {ops.length ? (
-                <ul className="space-y-3 max-h-[70vh] overflow-y-auto pe-1">
+                <ul className="space-y-3 pe-1">
                   {ops.map((op) => (
                     <li key={op.id} className="flex items-start gap-2.5">
                       {op.status === "ok" ? <CheckCircle2 className="size-4 mt-0.5 text-emerald-500 shrink-0" /> : <XCircle className="size-4 mt-0.5 text-destructive shrink-0" />}
@@ -167,6 +171,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
               ) : (
                 <p className="text-sm text-muted-foreground">لا عمليات مسجّلة بعد.</p>
               )}
+              <Pagination total={(ops as any).total ?? ops.length} page={clampPage(opsPageReq, (ops as any).total ?? ops.length, 20)} pageSize={20} basePath="/tasks" params={{ lane: lane.key !== "pending" ? lane.key : undefined, page: pageReq > 1 ? String(pageReq) : undefined }} paramName="opsPage" />
             </CardContent>
           </Card>
         </div>

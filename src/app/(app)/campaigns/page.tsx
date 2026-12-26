@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { CampaignStatusBadge, PriorityBadge, campaignModeLabel } from "@/lib/labels";
 import { listCampaigns } from "@/lib/services/campaigns";
+import { Pagination, parsePage, paginate } from "@/components/ui/pagination";
 
 const modeMeta: Record<string, { icon: any; cls: string }> = {
   ResearchOnly: { icon: SearchIcon, cls: "text-sky-700 dark:text-sky-300" },
@@ -15,10 +16,11 @@ const modeMeta: Record<string, { icon: any; cls: string }> = {
 
 export const dynamic = "force-dynamic";
 
-export default async function CampaignsPage({ searchParams }: { searchParams: { status?: string } }) {
+export default async function CampaignsPage({ searchParams }: { searchParams: { status?: string; page?: string } }) {
   const all = await listCampaigns();
   const status = ["Draft", "Active", "Paused", "Archived"].includes(searchParams.status ?? "") ? searchParams.status : undefined;
-  const campaigns = status ? all.filter((c: any) => c.status === status) : all;
+  const filtered = status ? all.filter((c: any) => c.status === status) : all;
+  const { pageItems: campaigns, page, total } = paginate(filtered, parsePage(searchParams.page), 12);
   return (
     <div>
       <PageHeader
@@ -33,13 +35,13 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
       />
       {status ? (
         <p className="mb-4 text-sm text-muted-foreground">
-          فلتر نشط: حملات بحالة <b className="text-foreground">{status === "Active" ? "نشطة" : status}</b> — {campaigns.length} من {all.length}.{" "}
+          فلتر نشط: حملات بحالة <b className="text-foreground">{status === "Active" ? "نشطة" : status}</b> — {total} من {all.length}.{" "}
           <Link href="/campaigns" className="font-semibold text-primary hover:underline">عرض الكل</Link>
         </p>
       ) : null}
       {campaigns.length ? (
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {campaigns.map((c) => {
+          {campaigns.map((c: any) => {
             const mm = modeMeta[c.mode] ?? modeMeta.ManualApproval;
             const ModeIcon = mm.icon;
             const active = c.status === "Active";
@@ -47,7 +49,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
             <Link key={c.id} href={`/campaigns/${c.id}`} aria-label={`فتح الحملة: ${c.name}`} className="group animate-in block min-h-11 press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-2xl">
               <Card className="h-full card-hover hover:border-primary/40 overflow-hidden">
                 <div className={active ? "h-1 grad-bg" : "h-1 bg-border"} />
-                <CardContent className="pt-5">
+                <CardContent className="pt-5 sm:pt-6">
                   <div className="flex items-start justify-between gap-2 mb-2.5">
                     <div className="flex items-start gap-2.5 min-w-0">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/10">
@@ -87,6 +89,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
           }
         />
       )}
+      <Pagination total={total} page={page} pageSize={12} basePath="/campaigns" params={{ status }} />
     </div>
   );
 }

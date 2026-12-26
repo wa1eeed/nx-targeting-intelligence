@@ -29,7 +29,7 @@ test("activity image library dedupes and counts uses", () => {
 
 test("daily nav is six doors; occasional surfaces behind more", () => {
   const nav = read("src/components/nav-items.ts");
-  assert.equal((nav.match(/primary: true/g) ?? []).length, 7); // 6 daily + settings
+  assert.equal((nav.match(/primary: true/g) ?? []).length, 8); // 7 daily (followups promoted 2026-12-27) + settings
   assert.match(nav, /"\/social".*primary: false/);
   assert.match(nav, /"\/landing-pages".*primary: false/);
 });
@@ -46,7 +46,7 @@ test("counter scope fixes: global links, held excluded, bell total, schedule spl
   const uq = read("src/lib/services/unified-queue.ts");
   assert.ok((uq.match(/sendHoldReason: null/g) ?? []).length >= 2); // queue + count (+ frozen counter)
   assert.match(read("src/lib/services/notifications.ts"), /followupCount \+ scheduledSoon/);
-  assert.match(read("src/lib/services/stats.ts"), /dueList, upcomingList/);
+  assert.match(read("src/lib/services/stats.ts"), /dueWhere|scheduledLaterTotal/); // timeline split manual vs automated (2026-12-27)
   assert.match(read("src/lib/services/stats.ts"), /decision needed NOW/);
 });
 

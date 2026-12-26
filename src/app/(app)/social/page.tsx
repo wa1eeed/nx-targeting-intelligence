@@ -6,6 +6,7 @@ import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Timestamp } from "@/components/ui/timestamp";
+import { Pagination, parsePage, clampPage } from "@/components/ui/pagination";
 import { cn } from "@/lib/utils";
 import { listSocialPosts, getSocialCounts, type SocialStatus, type SocialMedia } from "@/lib/services/social";
 import { setSocialStatusAction, deleteSocialPostAction, refreshTiktokStatusAction, cancelSocialScheduleAction, retrySocialPostAction } from "@/lib/actions/social";
@@ -170,10 +171,11 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
   );
 }
 
-export default async function SocialPage({ searchParams }: { searchParams: { status?: string; view?: string } }) {
+export default async function SocialPage({ searchParams }: { searchParams: { status?: string; view?: string; page?: string } }) {
   const status = (["draft", "ready", "scheduled", "failed", "published"].includes(searchParams.status || "") ? searchParams.status : "all") as string;
+  const pageReq = parsePage(searchParams.page);
   const [posts, counts, tiktok] = await Promise.all([
-    listSocialPosts(status === "all" ? {} : { status: status as SocialStatus }),
+    listSocialPosts({ ...(status === "all" ? {} : { status: status as SocialStatus }), take: 24, skip: (pageReq - 1) * 24 }),
     getSocialCounts(),
     getTiktokStatus(),
   ]);
@@ -252,6 +254,7 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
           description="أنشئ منشوراً من زر «منشور جديد»، أو اطلب من Claude توليد محتوى تيك توك عبر MCP (upsert_social_post)."
         />
       )}
+      <Pagination total={(posts as any).total ?? posts.length} page={clampPage(pageReq, (posts as any).total ?? posts.length, 24)} pageSize={24} basePath="/social" params={{ status: status !== "all" ? status : undefined }} />
       </>
       )}
     </div>

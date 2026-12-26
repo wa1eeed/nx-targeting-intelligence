@@ -33,7 +33,7 @@ import { DraftEditor } from "./draft-editor";
 import { latestLabel } from "@/lib/metrics";
 import { holdReasonAr, canReleaseHold, isHeld, classifyQueueLane, QUEUE_LANES, queueLaneWhere, type QueueLane } from "@/lib/services/campaign-gates";
 import { ConfirmAction } from "@/components/ui/confirm-action";
-import { Pagination, parsePage } from "@/components/ui/pagination";
+import { Pagination, parsePage, clampPage } from "@/components/ui/pagination";
 
 function Rationale({ icon, label, value }: { icon: React.ReactNode; label: string; value?: string | null }) {
   if (!value) return null;
@@ -69,7 +69,7 @@ function bodySnippet(body: string): string {
   return text.length > 160 ? `${text.slice(0, 160)}…` : text;
 }
 
-export default async function MessagesPage({ searchParams }: { searchParams: { view?: string; campaignId?: string; q?: string; status?: string; lane?: string; page?: string } }) {
+export default async function MessagesPage({ searchParams }: { searchParams: { view?: string; campaignId?: string; q?: string; status?: string; lane?: string; page?: string; suppressionPage?: string } }) {
   const explicitCampaignId = searchParams.campaignId?.trim() || undefined;
   // Default filter (owner 2026-12-26): no ?campaignId= lands on the ACTIVE
   // contractors campaign, not «كل الحملات». «كل الحملات» is the explicit
@@ -123,7 +123,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     }),
     prisma.emailMessage.count({ where }),
     prisma.emailMessage.count({ where: { direction: "Inbound" } }),
-    prisma.suppression.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
+    prisma.suppression.findMany({ orderBy: { createdAt: "desc" }, take: 25, skip: (parsePage(searchParams.suppressionPage) - 1) * 25 }),
     campaignId && campaignId !== ALL_CAMPAIGNS
       ? prisma.emailMessage.count({ where: { direction: "Outbound", ...campaignScopeWhere(campaignId), status: { in: ["Draft", "Approved"] } } })
       : Promise.resolve(0),
@@ -189,7 +189,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
 
       {!providerReady ? (
         <Card className="mb-5 border-amber-500/40">
-          <CardContent className="pt-5 text-sm text-amber-800 dark:text-amber-300">
+          <CardContent className="pt-5 sm:pt-6 text-sm text-amber-800 dark:text-amber-300">
             مزوّد البريد (Resend) غير مهيأ. يمكن إنشاء المسودات واعتمادها، لكن الإرسال معطّل حتى تضيف
             <code className="mx-1 font-mono">RESEND_API_KEY</code> في الإعدادات.
           </CardContent>
@@ -548,7 +548,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><ShieldOff className="size-4 text-primary" />قائمة المنع <span className="text-xs font-medium text-muted-foreground">({latestLabel(50, health.suppressions)})</span></CardTitle>
+              <CardTitle className="flex items-center gap-2"><ShieldOff className="size-4 text-primary" />قائمة المنع <span className="text-xs font-medium text-muted-foreground">({health.suppressions})</span></CardTitle>
             </CardHeader>
             <CardContent>
               {suppressions.length ? (
@@ -580,6 +580,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                   لا عناوين ممنوعة. تُضاف العناوين تلقائياً عند الارتداد أو الشكوى، وتُستثنى من أي إرسال.
                 </p>
               )}
+              <Pagination total={health.suppressions} page={clampPage(parsePage(searchParams.suppressionPage), health.suppressions, 25)} pageSize={25} basePath="/messages" params={{ view: searchParams.view, campaignId: searchParams.campaignId, q: searchParams.q, status: searchParams.status, lane: searchParams.lane, page: searchParams.page }} paramName="suppressionPage" />
             </CardContent>
           </Card>
         </div>

@@ -27,7 +27,7 @@ export async function FunnelSection() {
             من {f.companies} شركة مكتشفة <ArrowLeft className="size-3" />
           </Link>
         </CardHeader>
-        <CardContent className="pt-6">
+        <CardContent className="pt-5 sm:pt-6">
           <div className="space-y-1 max-w-2xl mx-auto">
             {f.stages.map((s, i) => {
               const prev = i > 0 ? f.stages[i - 1].count : null;
@@ -77,7 +77,7 @@ export async function FunnelSection() {
             <CardTitle className="flex items-center gap-2"><Hourglass className="size-4 text-primary" />زمن المكوث في كل مرحلة</CardTitle>
             <span className="text-xs text-muted-foreground">منذ آخر تحرّك للفرصة</span>
           </CardHeader>
-          <CardContent className="pt-5">
+          <CardContent className="pt-5 sm:pt-6">
             <div className="space-y-3">
               {aging.active.map((r) => {
                 const pct = Math.round((r.avgDays / aging.maxAvg) * 100);
@@ -117,7 +117,7 @@ export async function FunnelSection() {
             <CardTitle className="flex items-center gap-2"><XCircle className="size-4 text-destructive" />أسباب الخسارة</CardTitle>
             <span className="text-xs text-muted-foreground">{loss.total} فرصة خاسرة</span>
           </CardHeader>
-          <CardContent className="pt-5">
+          <CardContent className="pt-5 sm:pt-6">
             <div className="space-y-3">
               {loss.rows.map((r) => (
                 <div key={r.reason} className="flex items-center gap-3">

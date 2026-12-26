@@ -11,6 +11,10 @@ import { startJourneyStepAction, parkOpportunityAction, retargetAllViaClaudeActi
 import { RetargetMenu, FollowupMenu } from "@/components/retarget-menu";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { retargetSelection } from "@/lib/mcp-permissions";
+import { Pagination, parsePage, paginate } from "@/components/ui/pagination";
+import { getOpportunityMessagePreviews } from "@/lib/services/message-previews";
+import { getEmailSignature } from "@/lib/services/settings";
+import { OpportunityMessagePreview } from "@/components/outreach/opportunity-message-preview";
 
 // The reason an opportunity surfaces here, grouped for scannability. Order is by
 // how much they need a decision: cold first, then due, then waiting.
@@ -52,7 +56,7 @@ export async function countRetargetAttention(): Promise<number> {
   return journeyDue.length + need;
 }
 
-export async function RetargetSection() {
+export async function RetargetSection({ searchParams = {} }: { searchParams?: Record<string, string | undefined> }) {
   const [journeyDue, opps] = await Promise.all([
     getJourneyDue(),
     prisma.opportunity.findMany({
@@ -86,12 +90,32 @@ export async function RetargetSection() {
 
   const selection = retargetSelection(needAttention.map((x) => ({ id: x.o.id, group: x.group })), dueOppIds);
   const allIds = selection.included.map((x) => x.id);
-  const byGroup = GROUPS.map((g) => ({
+  const orderedGroups = GROUPS.map((g) => ({
     ...g,
     items: needAttention
       .filter((x) => x.group === g.key)
       .sort((a, b) => (b.timing.daysSince ?? 0) - (a.timing.daysSince ?? 0)),
   })).filter((g) => g.items.length);
+  // Pagination (owner 2026-12-27): grouped order preserved, page slices the
+  // flattened group sequence; headers show the group's true total.
+  const flat = orderedGroups.flatMap((g) => g.items.map((x) => ({ ...x, groupKey: g.key })));
+  const retargetPage = paginate(flat, parsePage(searchParams.retargetPage), 15);
+  const journeyPage = paginate(journeyDue, parsePage(searchParams.journeyPage), 10);
+  const byGroup = orderedGroups
+    .map((g) => ({ ...g, total: g.items.length, items: retargetPage.pageItems.filter((x) => x.groupKey === g.key) }))
+    .filter((g) => g.items.length);
+  const [previews, signature] = await Promise.all([
+    getOpportunityMessagePreviews([
+      ...retargetPage.pageItems.map((x) => x.o.id),
+      ...journeyPage.pageItems.map((d: any) => d.opportunityId),
+    ]),
+    getEmailSignature(),
+  ]);
+  const pagerParams = {
+    tab: "retarget",
+    retargetPage: retargetPage.page > 1 ? String(retargetPage.page) : undefined,
+    journeyPage: journeyPage.page > 1 ? String(journeyPage.page) : undefined,
+  };
 
   return (
     <div>
@@ -123,11 +147,11 @@ export async function RetargetSection() {
       </details>
 
       <div className="grid grid-cols-2 gap-3 mb-5">
-        <div className="rounded-2xl border border-primary/20 bg-primary/[0.04] px-4 py-3 card-elev">
+        <div className="rounded-2xl border border-primary/20 bg-primary/[0.04] px-5 py-4 card-elev">
           <div className="text-2xl font-extrabold tabular-nums text-primary">{journeyDue.length}</div>
           <div className="text-xs text-muted-foreground mt-0.5">خطوات مسار مستحقّة</div>
         </div>
-        <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] px-4 py-3 card-elev">
+        <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] px-5 py-4 card-elev">
           <div className="text-2xl font-extrabold tabular-nums text-amber-800 dark:text-amber-300">{needAttention.length}</div>
           <div className="text-xs text-muted-foreground mt-0.5">تحتاج متابعة/إعادة استهداف</div>
         </div>
@@ -140,14 +164,15 @@ export async function RetargetSection() {
         <CardContent className="pt-0">
           {journeyDue.length ? (
             <div className="space-y-2">
-              {journeyDue.map((d) => (
+              {journeyPage.pageItems.map((d: any) => (
                 <div key={`${d.opportunityId}-${d.step.id}`} className="flex items-center justify-between gap-3 flex-wrap rounded-xl border border-border/60 bg-muted/20 px-3.5 py-3">
                   <div className="min-w-0">
                     <Link href={`/opportunities/${d.opportunityId}`} className="text-sm font-semibold hover:text-primary transition-colors">{d.company}</Link>
                     <div className="mt-1 flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1"><Clock className="size-3" />{d.reason} · منذ {d.daysSince}ي</span>
                       <span>· {d.campaign}</span>
-                      <span className="rounded-full bg-muted px-2 py-0.5">{d.step.name || JOURNEY_TRIGGER_LABEL[d.step.trigger.on]}</span>
+                      <span className="rounded-full bg-muted px-2 py-0.5">{d.step.name || JOURNEY_TRIGGER_LABEL[d.step.trigger.on as keyof typeof JOURNEY_TRIGGER_LABEL]}</span>
+                      <OpportunityMessagePreview last={previews.get(d.opportunityId)?.last} next={previews.get(d.opportunityId)?.next} signature={signature} />
                       <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${d.step.action === "auto_send" ? "bg-primary/12 text-primary" : "bg-amber-500/12 text-amber-800 dark:text-amber-300"}`}>
                         {d.step.action === "auto_send" ? <Zap className="size-3" /> : <FileEdit className="size-3" />}
                         {d.step.action === "auto_send" ? "إرسال آلي" : "للمراجعة"}
@@ -165,6 +190,7 @@ export async function RetargetSection() {
           ) : (
             <EmptyState icon={<PlayCircle className="size-6" />} title="لا خطوات مستحقّة" description="تظهر هنا خطوات المسار الزمنية (لم تُفتح/لم يُرد) عند استحقاقها." />
           )}
+          <Pagination total={journeyPage.total} page={journeyPage.page} pageSize={10} basePath="/followups" params={{ ...pagerParams, journeyPage: undefined }} paramName="journeyPage" />
         </CardContent>
       </Card>
 
@@ -198,7 +224,7 @@ export async function RetargetSection() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <span className={`text-sm font-bold ${g.text}`}>{g.label}</span>
-                          <span className="inline-flex items-center justify-center rounded-full bg-background px-2 py-0.5 text-xs font-bold tabular-nums">{g.items.length}</span>
+                          <span className="inline-flex items-center justify-center rounded-full bg-background px-2 py-0.5 text-xs font-bold tabular-nums">{g.total}</span>
                         </div>
                         <div className="text-xs text-muted-foreground mt-0.5">{g.desc}</div>
                       </div>
@@ -221,6 +247,7 @@ export async function RetargetSection() {
                               {timing.daysSince != null ? (
                                 <span className="inline-flex items-center gap-1"><Clock className="size-3" />آخر تواصل منذ {timing.daysSince}ي</span>
                               ) : null}
+                              <OpportunityMessagePreview last={previews.get(o.id)?.last} next={previews.get(o.id)?.next} signature={signature} />
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -245,6 +272,7 @@ export async function RetargetSection() {
           ) : (
             <EmptyState icon={<Target className="size-6" />} title="لا شيء يحتاج انتباهاً" description="كل الفرص متابَعة أو حديثة. أحسنت!" />
           )}
+          <Pagination total={retargetPage.total} page={retargetPage.page} pageSize={15} basePath="/followups" params={{ ...pagerParams, retargetPage: undefined }} paramName="retargetPage" />
         </CardContent>
       </Card>
     </div>

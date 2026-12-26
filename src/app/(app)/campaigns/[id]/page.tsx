@@ -213,7 +213,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
             <CardTitle className="flex items-center gap-2"><Trophy className="size-4 text-emerald-500" />صفقات الحملة المكسوبة</CardTitle>
             <span className="text-sm font-bold tabular-nums">{Math.round(metrics.wonValue).toLocaleString("en")} ر.س<span className="text-xs font-normal text-muted-foreground"> قيمة سنوية</span></span>
           </CardHeader>
-          <CardContent className="pt-4">
+          <CardContent className="pt-5 sm:pt-6">
             <ul className="divide-y divide-border/60">
               {metrics.wonDeals.map((d, i) => (
                 <li key={i} className="flex items-center gap-3 py-2.5">

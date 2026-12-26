@@ -12,7 +12,7 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
   const pathname = usePathname();
   const Badge = ({ href }: { href: string }) =>
     badges[href] ? (
-      <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-white tabular-nums" dir="ltr">
+      <span className="ms-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold leading-none text-white tabular-nums" dir="ltr">
         {badges[href] > 99 ? "99+" : badges[href]}
       </span>
     ) : null;
@@ -21,11 +21,11 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
       <div className="flex items-center gap-2.5 px-5 h-16 border-b border-border/70">
         <NxLogo className="h-10 w-auto" />
         <div className="leading-tight">
-          <div className="text-sm font-extrabold tracking-tight">NX Targeting</div>
-          <div className="text-xs text-primary font-bold">Intelligence</div>
+          <div className="text-[15px] font-extrabold leading-[1.3]">NX Targeting</div>
+          <div className="text-xs font-bold leading-[1.3] text-primary">Intelligence</div>
         </div>
       </div>
-      <nav className="flex-1 p-3 space-y-1">
+      <nav aria-label="التنقل الرئيسي" className="flex-1 space-y-1 overflow-y-auto p-3">
         {primaryNav.map((item) => {
           const active = isNavActive(pathname, item.href);
           const Icon = item.icon;
@@ -33,23 +33,24 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
+                "group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium leading-[1.45] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
                 active
                   ? "bg-primary/10 text-primary font-semibold"
                   : "text-muted-foreground hover:bg-accent hover:text-foreground",
               )}
             >
               {active ? <span className="absolute inset-y-1.5 right-0 w-1 rounded-full grad-bg" /> : null}
-              <Icon className={cn("size-[18px] shrink-0 transition-transform", !active && "group-hover:scale-110")} />
-              <span className="min-w-0 leading-tight">{item.label}{"hint" in item && item.hint ? <span className="block truncate text-xs font-normal text-muted-foreground">{item.hint}</span> : null}</span>
+              <Icon aria-hidden className="size-5 shrink-0" />
+              <span className="min-w-0 flex-1 leading-[1.45]">{item.label}{"hint" in item && item.hint ? <span className="block truncate text-xs font-normal leading-[1.5] text-muted-foreground">{item.hint}</span> : null}</span>
               <Badge href={item.href} />
             </Link>
           );
         })}
 
         <div className="pt-3 mt-2 border-t border-border/70">
-          <div className="px-3 pb-1.5 text-xs font-medium text-muted-foreground">أدوات</div>
+          <div className="px-3 pb-1.5 pt-1 text-xs font-bold text-muted-foreground">أدوات</div>
           {secondaryNav.map((item) => {
             const active = isNavActive(pathname, item.href);
             const Icon = item.icon;
@@ -57,12 +58,13 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition-colors",
+                  "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm leading-[1.45] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
                   active ? "text-primary font-medium" : "text-muted-foreground/80 hover:bg-accent hover:text-foreground",
                 )}
               >
-                <Icon className="size-4" />
+                <Icon aria-hidden className="size-[18px] shrink-0" />
                 {item.label}
                 <Badge href={item.href} />
               </Link>

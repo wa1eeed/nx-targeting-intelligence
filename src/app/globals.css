@@ -130,8 +130,17 @@
   }
   h1, h2, h3 {
     text-wrap: balance;
-    letter-spacing: -0.012em;
+    /* No negative tracking: Arabic is a connected script and tightening
+       letter-spacing breaks letterforms (owner text-aesthetics pass). */
+    letter-spacing: 0;
+    line-height: 1.35;
   }
+  /* Text rhythm on every page: readable measure, pretty wrapping, and
+     Latin/number runs isolated so bidi never scrambles emails/URLs/dates. */
+  p { text-wrap: pretty; }
+  [dir="ltr"] { unicode-bidi: isolate; }
+  td, th { vertical-align: top; }
+  small { line-height: 1.6; }
   ::selection {
     background: hsl(var(--primary) / 0.22);
   }

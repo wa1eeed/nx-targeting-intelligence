@@ -7,8 +7,8 @@ import { MoreHorizontal, X } from "lucide-react";
 import { NAV_ITEMS, isNavActive } from "@/components/nav-items";
 import { cn } from "@/lib/utils";
 
-const TAB_HREFS = ["/", "/targeting", "/opportunities", "/messages"];
-const TABS = NAV_ITEMS.filter((i) => TAB_HREFS.includes(i.href)).map((i) => ({ ...i, label: i.href === "/" ? "القيادة" : i.label, exact: i.href === "/" }));
+const TAB_HREFS = ["/", "/messages", "/inbox", "/followups"];
+const TABS = NAV_ITEMS.filter((i) => TAB_HREFS.includes(i.href)).map((i) => ({ ...i, label: i.href === "/" ? "القيادة" : i.href === "/followups" ? "المتابعات" : i.href === "/inbox" ? "الوارد" : i.label, exact: i.href === "/" }));
 const MORE = NAV_ITEMS.filter((i) => !TAB_HREFS.includes(i.href));
 
 /** App-style bottom tab bar for mobile; a "More" sheet holds the rest. */
@@ -33,7 +33,7 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
                 key={t.href}
                 href={t.href}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors relative",
+                  "relative flex min-h-11 flex-col items-center justify-center gap-1 text-xs font-semibold leading-[1.4] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50",
                   active ? "text-primary" : "text-muted-foreground",
                 )}
               >
@@ -41,7 +41,7 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
                 <span className="relative">
                   <Icon className={cn("size-5 transition-transform", active && "scale-110")} />
                   {badges[t.href] ? (
-                    <span className="absolute -top-1.5 -left-2 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none h-[18px] font-bold text-white tabular-nums ring-2 ring-background" dir="ltr">
+                    <span className="absolute -top-1.5 -left-2 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] leading-none h-[18px] font-bold text-white tabular-nums ring-2 ring-background" dir="ltr">
                       {badges[t.href] > 99 ? "99+" : badges[t.href]}
                     </span>
                   ) : null}
@@ -90,7 +90,7 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
                     )}
                   >
                     {badges[m.href] ? (
-                      <span className="absolute top-1.5 left-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none h-[18px] font-bold text-white tabular-nums" dir="ltr">
+                      <span className="absolute top-1.5 left-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] leading-none h-[18px] font-bold text-white tabular-nums" dir="ltr">
                         {badges[m.href] > 99 ? "99+" : badges[m.href]}
                       </span>
                     ) : null}

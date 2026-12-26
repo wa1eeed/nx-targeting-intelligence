@@ -64,7 +64,7 @@ export async function upsertSocialPost(input: SocialPostInput) {
   return post;
 }
 
-export async function listSocialPosts(opts?: { status?: SocialStatus; platform?: string; take?: number }) {
+export async function listSocialPosts(opts?: { status?: SocialStatus; platform?: string; take?: number; skip?: number }) {
   const now = new Date();
   const statusWhere: any =
     opts?.status === "scheduled"
@@ -74,14 +74,18 @@ export async function listSocialPosts(opts?: { status?: SocialStatus; platform?:
         : opts?.status
           ? { status: opts.status }
           : {};
-  return prisma.socialPost.findMany({
-    where: {
-      ...statusWhere,
-      ...(opts?.platform ? { platform: opts.platform } : {}),
-    },
-    orderBy: { updatedAt: "desc" },
-    take: Math.min(opts?.take ?? 50, 100),
-  });
+  const where = {
+    ...statusWhere,
+    ...(opts?.platform ? { platform: opts.platform } : {}),
+  };
+  const [items, total] = await Promise.all([
+    prisma.socialPost.findMany({
+      where, orderBy: { updatedAt: "desc" },
+      take: Math.min(opts?.take ?? 50, 100), skip: opts?.skip ?? 0,
+    }),
+    prisma.socialPost.count({ where }),
+  ]);
+  return Object.assign(items, { total });
 }
 
 export async function getSocialPost(id: string) {

@@ -24,6 +24,7 @@ export function MessagePreview({
   fromEmail,
   language,
   attachments = [],
+  label = "معاينة",
 }: {
   subject: string;
   html: string;
@@ -31,6 +32,7 @@ export function MessagePreview({
   fromEmail?: string | null;
   language: string;
   attachments?: Attachment[];
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
   const dir = language === "en" ? "ltr" : "rtl";
@@ -41,7 +43,7 @@ export function MessagePreview({
   return (
     <>
       <Button size="sm" variant="ghost" className="min-h-11 text-xs" onClick={() => setOpen(true)}>
-        <Eye className="size-4" />معاينة
+        <Eye className="size-4" />{label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl">

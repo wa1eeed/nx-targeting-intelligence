@@ -179,7 +179,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
       />
 
       {/* Journey next step: what, when due, and under what condition */}
-      <div className={`mb-6 rounded-2xl border px-4 py-3 ${journeyStep.tone === "danger" ? "border-destructive/35 bg-destructive/[0.06]" : journeyStep.tone === "warning" ? "border-amber-500/35 bg-amber-500/[0.07]" : journeyStep.tone === "success" ? "border-emerald-500/35 bg-emerald-500/[0.06]" : "border-primary/25 bg-primary/[0.04]"}`}>
+      <div className={`mb-6 rounded-2xl border px-5 py-4 ${journeyStep.tone === "danger" ? "border-destructive/35 bg-destructive/[0.06]" : journeyStep.tone === "warning" ? "border-amber-500/35 bg-amber-500/[0.07]" : journeyStep.tone === "success" ? "border-emerald-500/35 bg-emerald-500/[0.06]" : "border-primary/25 bg-primary/[0.04]"}`}>
         <div className="flex items-start gap-2.5">
           <CalendarClock className="mt-0.5 size-5 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
@@ -234,7 +234,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           const sar = v != null ? (v / 100).toLocaleString("en") : null;
           const yearly = v != null && ct === "monthly" ? ((v * 12) / 100).toLocaleString("en") : null;
           return (
-            <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] px-4 py-3">
+            <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] px-5 py-4">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="size-4" />صفقة رابحة</span>
               {sar ? <span className="text-sm">القيمة: <span className="font-extrabold tabular-nums">{sar}</span> ر.س{ctLabel ? ` · ${ctLabel}` : ""}</span> : null}
               {yearly ? <span className="text-xs text-muted-foreground">القيمة السنوية ≈ {yearly} ر.س</span> : null}
@@ -260,7 +260,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           ].map((s) => {
             const Icon = s.icon;
             return (
-              <div key={s.label} className="rounded-2xl border border-border/70 bg-card px-3.5 py-3 card-elev">
+              <div key={s.label} className="rounded-2xl border border-border/70 bg-card px-5 py-4 card-elev">
                 <div className={`text-xl font-extrabold tabular-nums ${s.tone} flex items-center gap-1.5`}><Icon className="size-4 opacity-70" />{s.value}</div>
                 <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
               </div>
