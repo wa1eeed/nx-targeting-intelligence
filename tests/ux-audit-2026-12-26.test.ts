@@ -9,7 +9,7 @@ test("weekly result card: outcomes first on dashboard", () => {
   const page = read("src/app/(app)/page.tsx");
   assert.match(page, /نتيجة آخر 7 أيام/);
   assert.match(page, /ردود مهتمة/);
-  assert.ok(page.indexOf("نتيجة آخر 7 أيام") < page.indexOf("ما يحتاج انتباهك اليوم"));
+  assert.ok(page.indexOf("نتيجة آخر 7 أيام") < page.indexOf("ما يحتاج انتباهك الآن"));
   const stats = read("src/lib/services/stats.ts");
   assert.match(stats, /getWeeklyResult/);
   assert.match(stats, /_classification.*interested/);
