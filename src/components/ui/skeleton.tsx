@@ -7,7 +7,7 @@ export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivEl
 /** A card-shaped skeleton block for loading states. */
 export function SkeletonCard() {
   return (
-    <div className="rounded-2xl border border-border/70 bg-card p-5 space-y-3">
+    <div className="rounded-lg border border-border/70 bg-card p-5 space-y-3">
       <Skeleton className="h-4 w-1/3" />
       <Skeleton className="h-8 w-2/3" />
       <Skeleton className="h-3 w-full" />

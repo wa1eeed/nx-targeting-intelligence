@@ -4,6 +4,17 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-26 — New visual identity: Signal Swiss (ui-ux-pro-max)
+
+- Owner approved a new visual identity after a rules-only pass showed no
+  visible difference. Three concepts generated with the skill (Signal
+  Swiss / Flat Deal Green / Brutalist Data); Signal Swiss applied
+  platform-wide: dark ink rail sidebar + mobile bottom nav, trust blue
+  #2563EB, orange signal CTA (darkened to #C2410C for AA), graph-paper
+  field, sharp 8px geometry, KPI signal bars, ink page-header rule.
+- Actual NX logo file and Tajawal preserved. Nothing sent; insurance
+  untouched.
+
 ## 2026-12-26 — Audit follow-up: decision counts and labels tell the truth
 
 - Held / needs-decision counts use the held lane only; future

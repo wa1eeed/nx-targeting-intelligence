@@ -36,7 +36,7 @@ export async function ScheduleSection() {
           { label: "قادمة (الكل)", value: upcomingTotal, cls: "text-primary" },
           { label: `أُرسلت (${latestLabel(30, sentTotal)} في القائمة)`, value: sentTotal, cls: "text-emerald-700 dark:text-emerald-300" },
         ].map((k) => (
-          <div key={k.label} className="rounded-2xl border border-border/70 bg-card px-4 py-3 card-elev">
+          <div key={k.label} className="rounded-lg border border-border/70 bg-card px-4 py-3 card-elev">
             <div className={`text-2xl font-extrabold tabular-nums ${k.cls}`}>{k.value}</div>
             <div className="text-xs text-muted-foreground mt-0.5">{k.label}</div>
           </div>

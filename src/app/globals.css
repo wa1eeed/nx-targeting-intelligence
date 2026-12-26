@@ -5,73 +5,73 @@
 @layer base {
   :root {
     /* Cool corporate base — matches NX Admin Hub's light background */
-    --background: 214 22% 96.5%;
-    --foreground: 216 40% 13%;
+    --background: 210 40% 98%;
+    --foreground: 215 28% 17%;
     --card: 0 0% 100%;
-    --card-foreground: 216 40% 13%;
+    --card-foreground: 215 28% 17%;
     /* Primary: NX navy (solid buttons + accents) — the NX Admin Hub identity */
-    --primary: 213 52% 27%;
+    --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 214 18% 95%;
-    --secondary-foreground: 216 30% 22%;
-    --muted: 214 18% 94.5%;
-    --muted-foreground: 215 14% 39%; /* AA on light surfaces for small text */
-    --accent: 211 42% 93%;
-    --accent-foreground: 213 52% 30%;
-    --destructive: 2 72% 52%;
+    --secondary: 214 32% 91%;
+    --secondary-foreground: 215 28% 17%;
+    --muted: 216 33% 94%;
+    --muted-foreground: 215 16% 35%; /* AA on light surfaces for small text */
+    --accent: 214 95% 93%;
+    --accent-foreground: 224 76% 40%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
-    --success: 158 64% 40%;
-    --warning: 35 92% 48%;
-    --info: 199 89% 42%;
-    --border: 214 16% 88%;
-    --input: 214 16% 87%;
-    --ring: 213 54% 36%;
-    --radius: 0.9rem;
+    --success: 160 84% 30%;
+    --warning: 32 95% 38%;
+    --info: 199 89% 38%;
+    --border: 214 32% 88%;
+    --input: 214 25% 82%;
+    --ring: 221 83% 53%;
+    --radius: 0.5rem;
 
     /* Teal accent (the NX logo mark) — the far end of the signature gradient */
-    --accent-2: 187 52% 38%;
-    --grad: linear-gradient(135deg, hsl(214 56% 23%), hsl(203 48% 28%) 55%, hsl(190 46% 33%));
-    --glow-a: hsl(213 50% 24% / 0.09);
-    --glow-b: hsl(190 50% 36% / 0.06);
+    --accent-2: 21 90% 42%; /* Signal orange CTA, darkened from #EA580C for AA with white */
+    --grad: linear-gradient(90deg, hsl(221 83% 53%), hsl(221 83% 53%)); /* Signal Swiss: solid, no decorative gradient */
+    --glow-a: hsl(221 83% 53% / 0.07);
+    --glow-b: hsl(21 90% 48% / 0.05);
     /* Shadows tinted with the navy hue, not flat black */
     --shadow-xs: 0 1px 2px hsl(214 40% 20% / 0.05);
     --shadow-sm: 0 1px 2px hsl(214 40% 20% / 0.06), 0 1px 3px hsl(214 40% 20% / 0.05);
     --shadow-md: 0 6px 16px -4px hsl(214 40% 22% / 0.10), 0 2px 6px -2px hsl(214 40% 22% / 0.06);
     --shadow-lg: 0 24px 48px -16px hsl(214 45% 22% / 0.22);
-    --grain: 0.022;
+    --grain: 0;
   }
 
   .dark {
-    --background: 215 30% 7%;
-    --foreground: 214 22% 93%;
-    --card: 216 26% 10.5%;
-    --card-foreground: 214 22% 93%;
-    --primary: 210 68% 60%;
-    --primary-foreground: 214 40% 9%;
-    --secondary: 215 20% 16%;
-    --secondary-foreground: 214 16% 90%;
-    --muted: 215 20% 15%;
-    --muted-foreground: 214 13% 62%;
-    --accent: 214 26% 18%;
-    --accent-foreground: 210 68% 74%;
+    --background: 222 47% 7%;
+    --foreground: 210 40% 96%;
+    --card: 222 39% 11%;
+    --card-foreground: 210 40% 96%;
+    --primary: 217 91% 68%;
+    --primary-foreground: 222 47% 8%;
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 94%;
+    --muted: 217 33% 16%;
+    --muted-foreground: 215 20% 70%;
+    --accent: 224 64% 20%;
+    --accent-foreground: 214 95% 82%;
     --destructive: 2 66% 58%;
     --destructive-foreground: 0 0% 100%;
     --success: 158 60% 48%;
     --warning: 35 90% 56%;
     --info: 199 85% 58%;
-    --border: 215 18% 20%;
-    --input: 215 18% 22%;
-    --ring: 210 68% 60%;
+    --border: 217 33% 22%;
+    --input: 217 33% 26%;
+    --ring: 217 91% 68%;
 
-    --accent-2: 186 58% 50%;
-    --grad: linear-gradient(135deg, hsl(211 58% 38%), hsl(200 54% 42%) 55%, hsl(188 54% 45%));
+    --accent-2: 27 96% 61%;
+    --grad: linear-gradient(90deg, hsl(217 91% 60%), hsl(217 91% 60%));
     --glow-a: hsl(210 62% 56% / 0.14);
     --glow-b: hsl(188 60% 52% / 0.10);
     --shadow-xs: 0 1px 2px hsl(0 0% 0% / 0.3);
     --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.32);
     --shadow-md: 0 8px 22px -6px hsl(0 0% 0% / 0.5);
     --shadow-lg: 0 28px 56px -18px hsl(0 0% 0% / 0.65);
-    --grain: 0.04;
+    --grain: 0;
   }
 
   * {
@@ -113,9 +113,11 @@
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* Signal Swiss graph-paper field: structure is visible, decoration is not. */
     background-image:
-      radial-gradient(55rem 55rem at 100% -10%, var(--glow-a), transparent 60%),
-      radial-gradient(48rem 48rem at -10% 8%, var(--glow-b), transparent 55%);
+      linear-gradient(hsl(var(--border) / 0.34) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--border) / 0.34) 1px, transparent 1px);
+    background-size: 32px 32px;
     background-attachment: fixed;
   }
   /* Fixed grain overlay for depth — breaks digital flatness */
@@ -151,12 +153,7 @@
 }
 
 @layer utilities {
-  .glass {
-    background: hsl(var(--card) / 0.68);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
-    box-shadow: inset 0 1px 0 0 hsl(0 0% 100% / 0.06);
-  }
+  .glass { background: hsl(var(--card)); } /* legacy name, now solid Signal chrome */
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { scrollbar-width: none; }
 
@@ -180,12 +177,12 @@
   /* Elevated surface: tinted drop shadow + a 1px "lit-from-above" inner highlight
      on the top edge for a premium, tactile feel. */
   .card-elev {
-    box-shadow: var(--shadow-sm), inset 0 1px 0 0 hsl(0 0% 100% / 0.55);
+    box-shadow: var(--shadow-xs);
     transition: box-shadow 0.25s cubic-bezier(0.22,1,0.36,1), transform 0.25s cubic-bezier(0.22,1,0.36,1), border-color 0.25s ease;
   }
   .dark .card-elev { box-shadow: var(--shadow-sm), inset 0 1px 0 0 hsl(0 0% 100% / 0.05); }
   @media (hover: hover) and (pointer: fine) {
-    .card-hover:hover { box-shadow: var(--shadow-md), inset 0 1px 0 0 hsl(0 0% 100% / 0.6); transform: translateY(-3px); border-color: hsl(var(--primary) / 0.28); }
+    .card-hover:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); border-color: hsl(var(--primary) / 0.55); }
     .dark .card-hover:hover { box-shadow: var(--shadow-md), inset 0 1px 0 0 hsl(0 0% 100% / 0.07); }
   }
   .shadow-card { box-shadow: var(--shadow-md); }
@@ -193,10 +190,7 @@
 
   /* A soft spotlight that follows nothing — a fixed radial sheen for hero cards. */
   .sheen { position: relative; overflow: hidden; }
-  .sheen::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(120% 80% at 85% -10%, hsl(0 0% 100% / 0.14), transparent 60%);
-  }
+  .sheen::after { content: ""; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 4px; background: hsl(var(--accent-2)); pointer-events: none; }
 
   .press { transition: transform 0.12s ease; }
   .press:active { transform: scale(0.97); }
@@ -238,6 +232,18 @@
   .stagger > *:nth-child(6) { animation-delay: 0.23s; }
   .stagger > *:nth-child(7) { animation-delay: 0.27s; }
   .stagger > *:nth-child(8) { animation-delay: 0.31s; }
+}
+
+@layer components {
+  .signal-rail { background: #0f172a; color: #f8fafc; border-inline-end: 4px solid hsl(var(--accent-2)); }
+  .signal-rail .rail-muted { color: #94a3b8; }
+  .signal-topbar { background: hsl(var(--card)); border-bottom: 1px solid hsl(var(--border)); box-shadow: 0 1px 0 hsl(var(--accent-2)); }
+  .signal-kpi { border-top: 3px solid hsl(var(--primary)); }
+  .signal-kpi-signal { border-top: 3px solid hsl(var(--accent-2)); }
+  table { border-collapse: separate; border-spacing: 0; }
+  thead th { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); font-size: .75rem; font-weight: 800; letter-spacing: .01em; }
+  tbody tr { transition: background-color .15s ease; }
+  tbody tr:hover { background: hsl(var(--accent) / .45); }
 }
 
 /* Visible keyboard focus everywhere (WCAG 2.4.7): solid NX ring, never

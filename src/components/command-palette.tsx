@@ -108,7 +108,7 @@ export function CommandPalette() {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <Dialog.Content
           onKeyDown={onKeyDown}
-          className="fixed left-1/2 top-[12vh] z-50 w-[92vw] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-pop focus:outline-none"
+          className="fixed left-1/2 top-[12vh] z-50 w-[92vw] max-w-xl -translate-x-1/2 overflow-hidden rounded-lg border border-border/70 bg-card shadow-pop focus:outline-none"
         >
           <Dialog.Title className="sr-only">بحث سريع</Dialog.Title>
           <div className="flex items-center gap-2.5 border-b border-border/70 px-4">

@@ -88,7 +88,7 @@ export async function RetargetSection() {
   return (
     <div>
       {/* Self-documenting explainer — how an opportunity lands here & what each action does */}
-      <details className="group mb-5 rounded-2xl border border-border/70 bg-muted/20 overflow-hidden">
+      <details className="group mb-5 rounded-lg border border-border/70 bg-muted/20 overflow-hidden">
         <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
           <HelpCircle className="size-4 text-primary" />كيف تعمل إعادة الاستهداف؟
           <ChevronDown className="size-4 ms-auto text-muted-foreground transition-transform group-open:rotate-180" />
@@ -115,11 +115,11 @@ export async function RetargetSection() {
       </details>
 
       <div className="grid grid-cols-2 gap-3 mb-5">
-        <div className="rounded-2xl border border-primary/20 bg-primary/[0.04] px-4 py-3 card-elev">
+        <div className="rounded-lg border border-primary/20 bg-primary/[0.04] px-4 py-3 card-elev">
           <div className="text-2xl font-extrabold tabular-nums text-primary">{journeyDue.length}</div>
           <div className="text-xs text-muted-foreground mt-0.5">خطوات مسار مستحقّة</div>
         </div>
-        <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] px-4 py-3 card-elev">
+        <div className="rounded-lg border border-amber-500/20 bg-amber-500/[0.04] px-4 py-3 card-elev">
           <div className="text-2xl font-extrabold tabular-nums text-amber-800 dark:text-amber-300">{needAttention.length}</div>
           <div className="text-xs text-muted-foreground mt-0.5">تحتاج متابعة/إعادة استهداف</div>
         </div>

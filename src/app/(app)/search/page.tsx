@@ -43,7 +43,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
           autoFocus={!q}
           defaultValue={q}
           placeholder="ابحث بالاسم أو النطاق أو البريد أو الجوال أو الاحتياج…"
-          className="h-14 w-full rounded-2xl border border-border/70 bg-card pr-11 pl-4 text-base shadow-sm transition-all placeholder:text-muted-foreground focus:outline-none focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
+          className="h-14 w-full rounded-lg border border-border/70 bg-card pr-11 pl-4 text-base shadow-sm transition-all placeholder:text-muted-foreground focus:outline-none focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
         />
       </div>
       <p className="mt-2 text-center text-xs leading-relaxed text-muted-foreground">{SEARCH_SCOPE_LABEL}</p>
@@ -60,7 +60,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
       <div className="mb-6">{form}</div>
 
       {failed ? (
-        <div role="alert" className="flex items-center gap-2 rounded-2xl border border-destructive/25 bg-destructive/[0.06] px-4 py-4 text-sm font-semibold text-destructive">
+        <div role="alert" className="flex items-center gap-2 rounded-lg border border-destructive/25 bg-destructive/[0.06] px-4 py-4 text-sm font-semibold text-destructive">
           <AlertTriangle className="size-5 shrink-0" />
           تعذّر تنفيذ البحث الآن — هذا فشل تقني، وليس «لا نتائج». أعد المحاولة بعد قليل.
         </div>
