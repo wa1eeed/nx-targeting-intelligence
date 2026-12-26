@@ -4,6 +4,21 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-26 — Full automation: auto-closing + stop/restart semantics
+
+### Changed
+- **Closings auto-send at due** (owner: everything automated). A due
+  `closing_held` draft in an Active RestrictedAutoSend campaign is
+  system-approved and sent by the worker if no reply/bounce/complaint/
+  suppression; window/caps/spacing/cooldown still apply. No owner approval.
+- **Stopping a campaign stops everything campaign-related:** sending,
+  approval, drafts (journey included), content generation, search-add,
+  research task creation/claiming, and journey step preparation. Tracking
+  of sent mail still records. Restart reschedules all pending work from
+  the resume moment preserving order/intervals (no >7-day human-review
+  diversion) and re-derives opened/clicked steps missed while stopped.
+  Nothing sent by this change; insurance remains paused/untouched.
+
 ## 2026-12-26 — Closings in «مجدولة لاحقاً»
 
 ### Changed

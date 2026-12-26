@@ -3,7 +3,7 @@ import { createEmailDraft, approveEmail, sendApprovedEmail } from "./emails";
 import { createTask } from "./tasks";
 import { logActivity } from "./activity";
 import { logOperation } from "./logger";
-import { evaluateStepSequencing, planResumeReschedule, isWithinSendWindow, nextSendWindowStart, isFollowupEnabled } from "./campaign-gates";
+import { evaluateStepSequencing, planResumeReschedule, isWithinSendWindow, nextSendWindowStart, isFollowupEnabled, isClosingAutoDispatchEligible } from "./campaign-gates";
 import { getSchedulingConfig, getEffectiveScheduling } from "./settings";
 import { isAutoDispatchEligible, journeyCapReached } from "./scheduling";
 
@@ -149,9 +149,14 @@ async function executeStep(opp: OppWithRels, step: JourneyStep): Promise<void> {
   }
   const subject = step.subject?.trim() || `متابعة — ${opp.company?.nameAr || opp.company?.nameEn || ""}`.trim();
   const body = step.body?.trim() || "";
+  const isClosingStep = step.trigger.on === "no_reply";
+  // Full automation (owner 2026-12-26): the closing step auto-sends at its
+  // due moment in a RestrictedAutoSend campaign even if the step was
+  // configured "queue" — owner approval of the journey covers its last step.
+  // Reply/bounce/unsubscribe already stop the journey before this runs.
   const canAutoSend =
     cfg.masterAutoSend &&
-    step.action === "auto_send" && campaign?.mode === "RestrictedAutoSend" && !isCampaignSendingPaused(campaign) && !!toEmail;
+    (step.action === "auto_send" || isClosingStep) && campaign?.mode === "RestrictedAutoSend" && !isCampaignSendingPaused(campaign) && !!toEmail;
 
   // Always create the draft (linked to the step so it won't re-fire).
   const draft = await createEmailDraft(
@@ -170,17 +175,16 @@ async function executeStep(opp: OppWithRels, step: JourneyStep): Promise<void> {
     "system" as any,
   );
 
-  const isClosing = step.trigger.on === "no_reply";
-  if (isClosing) {
-    // Sequencing already waited afterDays from the prior sent step before
-    // this step became due, so the closing is due NOW: stamp holdUntil=now
-    // (decision lane, owner approval required) instead of adding a second
-    // afterDays wait. Pre-written closings are different: they exist before
-    // their follow-up sends, so they sit in «مجدولة لاحقاً» until due.
+  if (isClosingStep && !canAutoSend) {
+    // Not auto-sendable (ManualApproval / master switch off / no address):
+    // sequencing already waited afterDays, so stamp holdUntil=now — due
+    // immediately as a decision item, no second wait. Pre-written closings
+    // sit in «مجدولة لاحقاً» until their due date, then dispatchDueClosings
+    // auto-sends them under the same gate.
     await prisma.emailMessage.update({ where: { id: draft.id },
       data: { sendHoldReason: "closing_held", holdUntil: new Date() } as any }).catch(() => {});
   }
-  if (canAutoSend && !isClosing) {
+  if (canAutoSend) {
     try {
       await approveEmail(draft.id, "journey", "system");
       const res = await sendApprovedEmail({ id: draft.id, automated: true });
@@ -239,11 +243,13 @@ export async function evaluateEventTrigger(opts: {
     include: { company: true, campaign: true },
   });
   if (!opp || opp.journeyStatus !== "active" || !opp.campaign) return;
-  // Owner rule 2026-12-24: open/click tracking belongs to messages already
-  // sent, so a stopped campaign still tracks them and schedules their
-  // journey steps. The stop gate blocks NEW outreach (drafts/search), not
-  // tracking/follow-up of sent messages. Actual step sending keeps its
-  // pre-existing pause check in runJourneyStep.
+  // Owner rule 2026-12-26 (supersedes 2026-12-24): stopping a campaign
+  // stops EVERYTHING campaign-related — no draft preparation, no journey
+  // step scheduling, no search. Open/click TRACKING of already-sent mail
+  // still records (measurement), but no step is prepared while stopped.
+  // On resume, rescheduleOnResume re-derives event steps from the recorded
+  // opens/clicks and schedules them from the resume moment.
+  if (isCampaignSendingPaused(opp.campaign)) return;
   if (["Won", "Lost"].includes(opp.status)) return;
   const journey = parseJourney(opp.campaign.journey);
   // followupEnabled is enforced: switch off = no follow-up steps fire.
@@ -347,7 +353,73 @@ export async function dispatchApprovedQueue(): Promise<{ dispatched: number; ret
   return { dispatched, retried };
 }
 
-export async function runDueJourney(): Promise<{ scheduled: number; timeDue: number; executed: number; dispatched: number; retried: number }> {
+
+/** Due pre-written closings auto-send (owner 2026-12-26, full automation).
+ *  A closing_held draft whose due date arrived sends itself — system
+ *  approval, no owner decision — when its campaign is Active
+ *  RestrictedAutoSend, the journey is still active, and there is no reply,
+ *  bounce/complaint or suppression. Send-time eligibility still enforces
+ *  window/days/caps/spacing/cooldown; a blocked attempt reverts to the held
+ *  draft for the next worker tick instead of stranding it Approved. */
+export async function dispatchDueClosings(now = new Date()): Promise<{ closings: number }> {
+  const cfg = await getSchedulingConfig();
+  if (!cfg.masterAutoSend) return { closings: 0 };
+  const due = await prisma.emailMessage.findMany({
+    where: {
+      direction: "Outbound", status: "Draft", contentGenerated: true,
+      sendHoldReason: "closing_held", holdUntil: { lte: now },
+      campaign: { status: "Active", sendingPaused: false, mode: "RestrictedAutoSend" },
+    },
+    orderBy: { holdUntil: "asc" }, take: 20,
+    include: { campaign: { select: { status: true, sendingPaused: true, mode: true, name: true } },
+               opportunity: { select: { id: true, journeyStatus: true, outreachStoppedAt: true, company: { select: { outreachStoppedAt: true } } } } },
+  });
+  let closings = 0;
+  for (const m of due as any[]) {
+    const [inbound, bounced, suppressed] = await Promise.all([
+      m.opportunityId ? prisma.emailMessage.count({ where: { opportunityId: m.opportunityId, direction: "Inbound" } }) : Promise.resolve(0),
+      m.opportunityId ? prisma.emailMessage.count({ where: { opportunityId: m.opportunityId, direction: "Outbound", status: { in: ["Bounced", "Complained"] } } }) : Promise.resolve(0),
+      prisma.suppression.findUnique({ where: { email: m.toEmail.trim().toLowerCase() }, select: { id: true } }),
+    ]);
+    const eligible = isClosingAutoDispatchEligible({
+      status: m.status, contentGenerated: m.contentGenerated,
+      sendHoldReason: m.sendHoldReason, holdUntil: m.holdUntil,
+      campaignStatus: m.campaign?.status, campaignSendingPaused: m.campaign?.sendingPaused,
+      campaignMode: m.campaign?.mode, journeyStatus: m.opportunity?.journeyStatus,
+      hasInbound: inbound > 0, hasBounceOrComplaint: bounced > 0, suppressed: !!suppressed,
+      masterAutoSend: cfg.masterAutoSend, now,
+    }) && !m.opportunity?.outreachStoppedAt && !m.opportunity?.company?.outreachStoppedAt;
+    if (!eligible) {
+      // Reply/bounce/unsub/stop: the closing must never go out.
+      if (inbound > 0 || bounced > 0 || suppressed) {
+        await prisma.emailMessage.update({ where: { id: m.id },
+          data: { sendHoldReason: "journey_stopped", holdUntil: null } as any }).catch(() => {});
+      }
+      continue;
+    }
+    try {
+      await approveEmail(m.id, "journey-closing", "system" as any);
+    } catch { continue; }
+    const res = await sendApprovedEmail({ id: m.id, automated: true }).catch(() => ({ ok: false, error: "exception" }) as any);
+    if (res.ok) {
+      closings++;
+      await logOperation({ tool: "journey.closing_auto_send", source: "system", status: "ok",
+        summary: `ختامية أُرسلت آلياً عند استحقاقها: ${m.subject} → ${m.toEmail}` }).catch(() => {});
+      continue;
+    }
+    // Blocked by window/cap/spacing/cooldown: back to held-due for next tick
+    // (temporary provider failure keeps its own retry state).
+    const reasons: string[] = (res as any).reasons ?? [(res as any).error];
+    if (!(res as any).willRetry) {
+      await prisma.emailMessage.update({ where: { id: m.id },
+        data: { status: "Draft", approvedAt: null, approvedBy: null, sendHoldReason: "closing_held", holdUntil: now } as any }).catch(() => {});
+    }
+    if (reasons.some((r) => DISPATCH_STOP_REASONS.has(r))) break;
+  }
+  return { closings };
+}
+
+export async function runDueJourney(): Promise<{ scheduled: number; timeDue: number; executed: number; dispatched: number; retried: number; closings: number }> {
   await recordSchedulerHeartbeat();
   let executed = 0;
 
@@ -374,8 +446,9 @@ export async function runDueJourney(): Promise<{ scheduled: number; timeDue: num
     if (res.ok) executed++;
   }
 
+  const { closings } = await dispatchDueClosings().catch(() => ({ closings: 0 }));
   const { dispatched, retried } = await dispatchApprovedQueue().catch(() => ({ dispatched: 0, retried: 0 }));
-  return { scheduled: dueActions.length, timeDue: due.length, executed, dispatched, retried };
+  return { scheduled: dueActions.length, timeDue: due.length, executed, dispatched, retried, closings };
 }
 
 export type JourneyDueItem = {
@@ -529,11 +602,41 @@ export async function runJourneyStep(
   return { ok: true };
 }
 
-/** On campaign resume: reschedule held/pending actions from resume moment,
- *  preserving order, daily cap + send window; >7d overdue -> human review. */
+/** On campaign resume (owner 2026-12-26): EVERYTHING resumes from the
+ *  resume moment. Pending actions are rescheduled from resumeAt preserving
+ *  order/intervals under daily cap + send window (no overdue diversion to
+ *  human review, however long the pause). Event steps (opened/clicked) that
+ *  landed while stopped prepared nothing then; they are re-derived here
+ *  from the recorded opens/clicks and scheduled from the resume moment. */
 export async function rescheduleOnResume(campaignId: string, resumeAt = new Date()) {
   const campaign = await prisma.campaign.findUnique({ where: { id: campaignId } });
   if (!campaign) return { rescheduled: 0, review: 0 };
+  // Re-derive event-trigger steps missed while stopped.
+  const journey = parseJourney((campaign as any).journey);
+  if (isFollowupEnabled(campaign as any, journey.enabled) && journey.steps?.length) {
+    const eventSteps = journey.steps.filter((st) => st.trigger.on === "opened" || st.trigger.on === "clicked");
+    if (eventSteps.length) {
+      const opps = await prisma.opportunity.findMany({
+        where: { campaignId, journeyStatus: "active", status: { notIn: ["Won", "Lost"] }, outreachStoppedAt: null },
+        select: { id: true, emails: { where: { direction: "Outbound" }, select: { status: true, journeyStepId: true } } },
+        take: 500,
+      }).catch(() => []);
+      for (const opp of opps as any[]) {
+        for (const step of eventSteps) {
+          if (opp.emails.some((e: any) => e.journeyStepId === step.id)) continue;
+          const fired = step.trigger.on === "clicked"
+            ? opp.emails.some((e: any) => e.status === "Clicked")
+            : opp.emails.some((e: any) => ["Opened", "Clicked"].includes(e.status));
+          if (!fired || await hasPendingAction(opp.id, step.id)) continue;
+          await prisma.journeyAction.create({
+            data: { opportunityId: opp.id, campaignId, stepId: step.id,
+              dueAt: new Date(resumeAt.getTime() + Math.max(0, Number(step.delayMinutes) || 0) * 60000),
+              triggeredBy: step.trigger.on },
+          }).catch(() => {});
+        }
+      }
+    }
+  }
   const actions = await prisma.journeyAction.findMany({
     where: { campaignId, status: "pending" }, orderBy: { dueAt: "asc" }, take: 500,
   });
@@ -551,7 +654,7 @@ export async function rescheduleOnResume(campaignId: string, resumeAt = new Date
     await prisma.journeyAction.update({ where: { id: r.id }, data: { status: "held", holdReason: r.reason } as any }).catch(() => {});
   }
   await logOperation({ tool: "journey.resume_reschedule", source: "system", status: "ok",
-    summary: `استئناف حملة ${campaign.name}: أُعيدت جدولة ${plan.assignments.length}، و${plan.review.length} لمراجعة بشرية (تأخر >٧ أيام)` }).catch(() => {});
+    summary: `استئناف حملة ${campaign.name}: أُعيدت جدولة ${plan.assignments.length} من لحظة الاستئناف بترتيبها وفواصلها` }).catch(() => {});
   return { rescheduled: plan.assignments.length, review: plan.review.length };
 }
 export { isWithinSendWindow, nextSendWindowStart };

@@ -46,7 +46,7 @@ export async function toggleCampaignAction(formData: FormData) {
   await setCampaignStatus(id, status, by);
   const verb = status === "Paused" ? "أوقف الحملة" : status === "Active" ? "شغّل الحملة" : `حالة الحملة ← ${status}`;
   await logOperation({ tool: "ui.toggle_campaign", source: "ui", summary: `${by ?? "مستخدم"} ${verb} (${id})` });
-  setFlash(status === "Paused" ? "أُوقفت الحملة — المسودات محجوبة والمتابعة مستمرة" : status === "Active" ? "شُغّلت الحملة" : "حُدّثت حالة الحملة", "info");
+  setFlash(status === "Paused" ? "أُوقفت الحملة — توقف كل ما يتعلق بها: بحث ومسودات وجدولة وإرسال، ويستأنف من لحظة تشغيلها" : status === "Active" ? "شُغّلت الحملة" : "حُدّثت حالة الحملة", "info");
   revalidatePath("/campaigns");
   revalidatePath(`/campaigns/${id}`);
 }

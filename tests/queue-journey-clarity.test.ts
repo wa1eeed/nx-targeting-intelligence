@@ -102,7 +102,7 @@ test("journey next step: awaiting draft, scheduled step, held closing, reply", (
   });
   assert.equal(held.kind, "held");
   assert.equal(held.dueAt, "2027-01-05T07:00:00.000Z");
-  assert.match(held.conditionLabel, /تحتاج اعتمادك، لا ترسل آلياً/);
+  assert.match(held.conditionLabel, /ترسل آلياً إن لم يرد العميل/);
 
   const replied = opportunityJourneyNextStep({
     status: "Contacted", now,

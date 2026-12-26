@@ -273,7 +273,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       <QueueFilters campaigns={campaignOptions} campaignId={campaignId} q={q} lane={lane} isDefaultCampaign={isDefaultCampaign} />
       <p className="mb-3 rounded-xl border border-primary/20 bg-primary/[0.04] px-3.5 py-2.5 text-[13px] leading-relaxed">
         <b>مسار كل رسالة:</b> ١ يحتاج اعتمادك ← ٢ معتمدة ترسل آلياً في نافذة الإرسال ← ٣ مُرسلة.
-        كل رسالة في تاب واحد فقط، فلا تجمع الأعداد. «مجدولة لاحقاً» ختاميات لم يحن موعدها فلا إجراء منك حتى تستحق ثم تحتاج اعتمادك، و«محجوبة» و«ناقصها محتوى» و«مرتدة» حالات جانبية سببها مكتوب على بطاقة الرسالة.
+        كل رسالة في تاب واحد فقط، فلا تجمع الأعداد. «مجدولة لاحقاً» ختاميات لم يحن موعدها فلا إجراء منك، وعند استحقاقها ترسل آلياً إن لم يرد العميل، و«محجوبة» و«ناقصها محتوى» و«مرتدة» حالات جانبية سببها مكتوب على بطاقة الرسالة.
       </p>
       {/* Seven mutually exclusive lanes — one lane per message, no overlap */}
       <nav aria-label="مسارات قرار الطابور" className="mb-4 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
@@ -346,7 +346,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                             {/* Hold wins over every other badge: a held approved
                                 message must never read «جاهزة للإرسال». */}
                             {classifyQueueLane(e) === "scheduled_later" ? (
-                              <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-amber-500/12 text-amber-800 dark:text-amber-300">مجدولة لاحقاً{e.holdUntil ? ` · تستحق ${formatDateTime(e.holdUntil)}` : " · تستحق بعد ٧ أيام من إرسال المتابعة"} · عندها تحتاج اعتمادك، لا ترسل آلياً</span>
+                              <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-amber-500/12 text-amber-800 dark:text-amber-300">مجدولة لاحقاً{e.holdUntil ? ` · تستحق ${formatDateTime(e.holdUntil)}` : " · تستحق بعد ٧ أيام من إرسال المتابعة"} · عندها ترسل آلياً إن لم يرد العميل</span>
                             ) : isHeld(e) && ["Draft","Approved"].includes(e.status) ? (
                               <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-destructive/10 text-destructive">محجوبة: {holdReasonAr(e.sendHoldReason)}{e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · حتى ${formatDateTime(e.holdUntil)}` : ""}</span>
                             ) : !e.contentGenerated && ["Draft","Approved"].includes(e.status) ? (
