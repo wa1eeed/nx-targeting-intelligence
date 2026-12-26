@@ -25,7 +25,10 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
     countUnifiedQueue().catch(() => 0),
     countRetargetAttention().catch(() => 0),
     prisma.opportunity.count({
-      where: { followupAt: { not: null, lte: new Date() }, status: { notIn: ["Won", "Lost"] } },
+      where: {
+        followupAt: { not: null, lte: new Date() }, status: { notIn: ["Won", "Lost"] },
+        OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
+      } as any,
     }).catch(() => 0),
     safeSection("حالة الجدولة", () => LiveStatusPanel({})),
     tab === "queue"

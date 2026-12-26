@@ -31,7 +31,17 @@ labelled deferred, never described as done.
    Daily caps count from Riyadh midnight.
 5. **Stopped campaign scheduled actions + resume.** Scheduled sends of a
    stopped/paused campaign display «محتجزة بسبب إيقاف الحملة» with no
-   countdown and no run-now button. Time-trigger due steps
+   countdown and no run-now button on their campaign/opportunity pages.
+   They never appear in the unified (execution) queue or its badge count
+   (owner screenshot 2026-12-26: paused insurance steps showed a planned
+   «الأحد 09:00» as if sending): frozen work has no send date until
+   resume, and resume reschedules from the resume moment, so any planned
+   time computed while paused would be false. Approved messages and
+   temporary-failure retries of a paused campaign are excluded the same
+   way. A «مجمّدة» counter above the queue opens the frozen rows grouped
+   by campaign with no dates and no actions. The send engine independently
+   refuses paused campaigns at send
+   time (`campaign_paused`), so nothing sends while stopped. Time-trigger due steps
    (`getJourneyDue`) are only computed for Active, unpaused,
    followup-enabled campaigns — a stopped campaign contributes no due
    steps to the queue/retarget/MCP until it resumes (2026-12-25). On resume to Active,

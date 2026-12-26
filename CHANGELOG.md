@@ -4,6 +4,57 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-26 — Deep paused/frozen audit: every surface, state matrix, counters
+
+### Fixed
+- Three-scope audit (surfaces / campaign state matrix / counters-labels)
+  after the unified-queue fix. Frozen work no longer leaks as live work:
+  notifications bell (drafts, imminent sends, due follow-ups), nav badges,
+  dashboard counts, retarget section, schedule/timeline, campaign contacts
+  table, journey next-step («الحملة موقوفة — كل شيء مجمّد», no due date),
+  messages page (frozen badge, actions hidden, bulk-approve scope), MCP
+  scheduled actions + pending follow-ups, live-status tiles labelled
+  «مجمّدة» for a paused campaign, campaign banner counts ALL frozen work.
+- Frozen counter now covers drafts/held/scheduled-later closings too and
+  groups by campaign id; queue badge includes time-due steps (badge =
+  list); queue filters frozen work at the query so a paused backlog cannot
+  crowd active work out of the capped list.
+- Send-gate holes closed: re-approving Sent/Bounced/Queued mail refused;
+  drafts inherit their opportunity's campaign (no orphaning into sendable
+  no-campaign mail); campaign deletion refuses while pending work exists;
+  `journey_stopped` holds never expire on a stale due date and editing a
+  draft no longer un-holds it; ResearchOnly creates/approves/sends nothing
+  (drafts, journey due/events, bulk send); due closings respect
+  `followupEnabled`; release/reject/defer frozen while paused; MCP send
+  respects automated controls; test-send refused for frozen campaigns;
+  send claim is atomic (CAS) against double-send; dispatch no longer
+  head-of-line blocks behind paused campaigns nor stamps retries
+  `campaign_paused`.
+- Tests: `tests/paused-audit-2026-12-26.test.ts` (142 passing). Deferred,
+  documented in `docs/PAUSED-FROZEN-AUDIT-2026-12-26.md`: resume
+  rescheduling still covers pending journey actions (approved/closing/
+  retry keep dates, bounded by caps/spacing), label-definition unification
+  («مُرسلة» variants), bare-date labelling outside message cards.
+  Nothing sent; insurance untouched.
+
+## 2026-12-26 — Paused campaigns leave the unified queue (owner screenshot)
+
+### Fixed
+- **Paused insurance steps topped the unified queue with a planned
+  «الأحد 09:00»**, reading as if they would send Sunday. They never would
+  (the engine skips paused campaigns and send-time eligibility refuses
+  them), but the queue computed a planned date for frozen work. The
+  unified queue is an execution queue: paused/stopped campaigns are now
+  excluded entirely — journey steps, approved messages, retries, and the
+  tab badge count use the same exclusion, so badge and list agree. Frozen
+  steps remain visible on their campaign/opportunity pages as held by the
+  pause, with no send date until resume reschedules them from the resume
+  moment. A «مجمّدة: N في حملات موقوفة» counter above the queue opens the
+  frozen rows grouped by campaign — no dates, no send actions — so hidden
+  never means lost. Queue intro/empty state say so explicitly.
+- Tests: `tests/unified-queue-paused.test.ts`. Nothing sent; insurance
+  untouched.
+
 ## 2026-12-26 — Message cards: labeled lifecycle dates (owner screenshot)
 
 ### Fixed

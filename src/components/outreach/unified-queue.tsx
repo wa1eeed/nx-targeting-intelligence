@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { CalendarClock, PlayCircle, Send, Trash2, Clock3, Undo2 } from "lucide-react";
+import { CalendarClock, PlayCircle, Send, Trash2, Clock3, Undo2, Snowflake, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/page-header";
 import { ConfirmAction } from "@/components/ui/confirm-action";
-import { getUnifiedQueue, type UnifiedQueueItem } from "@/lib/services/unified-queue";
+import { getUnifiedQueue, getFrozenQueue, type UnifiedQueueItem, type FrozenQueueItem } from "@/lib/services/unified-queue";
 import { UNIFIED_KIND_LABEL } from "@/lib/services/scheduling";
 import { releaseHeldStepAction, cancelStepAction, deferStepAction } from "@/lib/actions/queue";
 import { startJourneyStepAction } from "@/lib/actions/opportunities";
@@ -83,20 +83,67 @@ function RowActions({ it }: { it: UnifiedQueueItem }) {
   );
 }
 
+
+/** Frozen counter: paused-campaign work hidden from the execution queue,
+ * openable here. No dates, no actions — resume reschedules from the
+ * resume moment, so any date shown now would be invented. */
+function FrozenCounter({ frozen }: { frozen: FrozenQueueItem[] }) {
+  if (!frozen.length) return null;
+  const byCampaign = new Map<string, FrozenQueueItem[]>();
+  for (const f of frozen) {
+    const key = f.campaignId ?? f.campaignName ?? "حملة موقوفة";
+    byCampaign.set(key, [...(byCampaign.get(key) ?? []), f]);
+  }
+  return (
+    <details className="group mb-3 rounded-2xl border border-dashed border-border bg-muted/30">
+      <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-2.5 text-sm font-bold [&::-webkit-details-marker]:hidden">
+        <Snowflake className="size-4 text-muted-foreground" />
+        مجمّدة: {frozen.length} في {byCampaign.size} {byCampaign.size === 1 ? "حملة موقوفة" : "حملات موقوفة"}
+        <span className="text-xs font-normal text-muted-foreground">بلا موعد إرسال — تُعاد جدولتها من لحظة الاستئناف</span>
+        <ChevronDown className="ms-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="border-t border-border/60 px-4 py-3">
+        {[...byCampaign.entries()].map(([campaign, rows]) => (
+          <div key={campaign} className="mb-3 last:mb-0">
+            <div className="mb-1.5 text-xs font-extrabold text-muted-foreground">{rows[0]?.campaignName ?? "حملة موقوفة"} · {rows.length}</div>
+            <ul className="space-y-1.5">
+              {rows.map((f) => (
+                <li key={f.id} className="flex flex-wrap items-center gap-2 text-sm">
+                  {f.opportunityId ? (
+                    <Link href={`/opportunities/${f.opportunityId}`} className="font-bold hover:text-primary">{f.company ?? "—"}</Link>
+                  ) : (
+                    <span className="font-bold">{f.company ?? "—"}</span>
+                  )}
+                  <Badge variant="muted">{f.kindLabel}</Badge>
+                  <span className="min-w-0 flex-1 truncate text-muted-foreground">{f.title}</span>
+                  <span className="text-xs text-muted-foreground">مجمّدة حتى الاستئناف</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 /**
  * The unified queue list — the ONE home for scheduled/approved/retry work.
  * Decision items (held steps) first, then planned-time order with the
  * Arabic defer reason on every row.
  */
 export async function UnifiedQueue({ campaignId }: { campaignId?: string }) {
-  const items = await getUnifiedQueue(campaignId);
+  const [items, frozen] = await Promise.all([getUnifiedQueue(campaignId), getFrozenQueue(campaignId)]);
   if (!items.length) {
     return (
-      <EmptyState
-        icon={<CalendarClock className="size-6" />}
-        title="الطابور الموحد فاضي"
-        description="ما فيه خطوات مجدولة ولا معتمدة ولا إعادة محاولات. متى ما جدوّل المسار خطوة أو اعتمدت رسالة، تظهر هنا بموعدها الفعلي وسبب أي تأجيل."
-      />
+      <div>
+        <FrozenCounter frozen={frozen} />
+        <EmptyState
+          icon={<CalendarClock className="size-6" />}
+          title="الطابور الموحد فاضي"
+          description="ما فيه خطوات مجدولة ولا معتمدة ولا إعادة محاولات في الحملات النشطة. خطوات الحملات الموقوفة مجمّدة خارج الطابور ولا موعد إرسال لها حتى تستأنف الحملة فتُعاد جدولتها من لحظة الاستئناف."
+        />
+      </div>
     );
   }
   const held = items.filter((i) => i.kind === "held_step").length;
@@ -105,8 +152,9 @@ export async function UnifiedQueue({ campaignId }: { campaignId?: string }) {
       <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
         كل اللي بيطلع بمكان واحد وبترتيب التنفيذ الفعلي: خطوات مجدولة ومستحقة، معتمدة، وإعادة محاولات فشل مؤقت.
         {held ? <> و<b className="text-foreground">{held} محجوبة تحتاج قرارك</b> فوق.</> : null}
-        {" "}الموعد محسوب بمعادلة الإرسال (نافذة/أيام/حدود/تهدئة/تباعد).
+        {" "}الموعد محسوب بمعادلة الإرسال (نافذة/أيام/حدود/تهدئة/تباعد). خطوات الحملات الموقوفة لا تظهر هنا: مجمّدة بلا موعد حتى الاستئناف.
       </p>
+      <FrozenCounter frozen={frozen} />
       <ol className="divide-y divide-border/60 rounded-2xl border border-border/70 bg-card">
         {items.map((it, idx) => (
           <li key={`${it.kind}-${it.id}`} className="flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center">

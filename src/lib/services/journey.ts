@@ -107,7 +107,7 @@ export async function stopJourney(opportunityId: string | null | undefined, reas
   // not leave a closing draft sendable manually or via bulk).
   await prisma.emailMessage.updateMany({
     where: { opportunityId, direction: "Outbound", status: { in: ["Draft", "Approved"] } },
-    data: { status: "Draft", approvedAt: null, approvedBy: null, sendHoldReason: "journey_stopped" } as any,
+    data: { status: "Draft", approvedAt: null, approvedBy: null, sendHoldReason: "journey_stopped", holdUntil: null } as any,
   }).catch(() => ({ count: 0 }));
   const cancelled = await prisma.journeyAction
     .updateMany({ where: { opportunityId, status: "pending" }, data: { status: "cancelled" } })
@@ -250,6 +250,7 @@ export async function evaluateEventTrigger(opts: {
   // On resume, rescheduleOnResume re-derives event steps from the recorded
   // opens/clicks and schedules them from the resume moment.
   if (isCampaignSendingPaused(opp.campaign)) return;
+  if ((opp.campaign as any).mode === "ResearchOnly") return;
   if (["Won", "Lost"].includes(opp.status)) return;
   const journey = parseJourney(opp.campaign.journey);
   // followupEnabled is enforced: switch off = no follow-up steps fire.
@@ -328,7 +329,11 @@ export async function dispatchApprovedQueue(): Promise<{ dispatched: number; ret
       where: {
         direction: "Outbound", status: "Approved", contentGenerated: true,
         approvedAt: { gte: new Date(cfg.autoSendApprovedSince) },
-      },
+        // Frozen work must not head the queue: a paused campaign's approved
+        // message would hit campaign_paused, a stop reason, and block every
+        // active campaign behind it.
+        OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
+      } as any,
       orderBy: { approvedAt: "asc" }, take: 20, select: { id: true, status: true, approvedAt: true, contentGenerated: true },
     });
     for (const m of approved) {
@@ -341,7 +346,10 @@ export async function dispatchApprovedQueue(): Promise<{ dispatched: number; ret
   }
 
   const retries = await prisma.emailMessage.findMany({
-    where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", holdUntil: { lte: new Date() } },
+    where: {
+      direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", holdUntil: { lte: new Date() },
+      OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
+    } as any,
     orderBy: { holdUntil: "asc" }, take: 20, select: { id: true },
   });
   for (const m of retries) {
@@ -368,7 +376,7 @@ export async function dispatchDueClosings(now = new Date()): Promise<{ closings:
     where: {
       direction: "Outbound", status: "Draft", contentGenerated: true,
       sendHoldReason: "closing_held", holdUntil: { lte: now },
-      campaign: { status: "Active", sendingPaused: false, mode: "RestrictedAutoSend" },
+      campaign: { status: "Active", sendingPaused: false, mode: "RestrictedAutoSend", followupEnabled: true },
     },
     orderBy: { holdUntil: "asc" }, take: 20,
     include: { campaign: { select: { status: true, sendingPaused: true, mode: true, name: true } },
@@ -477,7 +485,7 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
       // unified queue + retarget tab with send-now buttons, and made every
       // /followups load compute them). runJourneyStep already skipped them;
       // the due list must agree. They reappear on resume.
-      campaign: { status: "Active", sendingPaused: false, followupEnabled: true },
+      campaign: { status: "Active", sendingPaused: false, followupEnabled: true, mode: { not: "ResearchOnly" } },
     },
     include: {
       company: { select: { nameAr: true, nameEn: true } },
@@ -552,22 +560,50 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
   return out;
 }
 
-/** Pending scheduled (delayed) journey actions, for display / MCP. */
+/** Pending scheduled (delayed) journey actions, for display / MCP.
+ * Paused/stopped campaigns are excluded: their steps are frozen with no
+ * send date until resume, and an agent reading dueAt would misreport
+ * them as upcoming sends. */
 export async function getScheduledJourneyActions() {
-  return prisma.journeyAction.findMany({
-    where: { status: "pending" },
-    orderBy: { dueAt: "asc" },
-    take: 200,
-  });
+  const [rows, active] = await Promise.all([
+    prisma.journeyAction.findMany({
+      where: { status: "pending" },
+      orderBy: { dueAt: "asc" },
+      take: 200,
+    }),
+    prisma.campaign.findMany({
+      where: { status: "Active", sendingPaused: false }, select: { id: true },
+    }).catch(() => []),
+  ]);
+  const activeIds = new Set(active.map((c: any) => c.id));
+  const orphanOppIds = [...new Set(rows.filter((r: any) => !r.campaignId).map((r: any) => r.opportunityId))];
+  const orphanBlocked = new Set(
+    (orphanOppIds.length
+      ? await prisma.opportunity.findMany({
+          where: { id: { in: orphanOppIds } },
+          select: { id: true, campaign: { select: { status: true, sendingPaused: true } } },
+        }).catch(() => [])
+      : []
+    ).filter((o: any) => o.campaign && isCampaignSendingPaused(o.campaign)).map((o: any) => o.id),
+  );
+  return rows.filter((r: any) =>
+    r.campaignId ? activeIds.has(r.campaignId) : !orphanBlocked.has(r.opportunityId),
+  );
 }
 
 /** Execute a specific due step now (used by the re-target UI / MCP). */
 /** Count of scheduled journey steps that are waiting (due but not yet sent) for a
  *  campaign — shown in the "paused since … · N pending" alert. */
+/** ALL frozen work of a paused campaign (steps pending/held + drafts +
+ * approved + retries) — the banner number must match the frozen counter. */
 export async function countPendingJourney(campaignId: string): Promise<number> {
-  return prisma.journeyAction.count({
-    where: { campaignId, status: "pending", dueAt: { lte: new Date() } },
-  });
+  const [actions, mail] = await Promise.all([
+    prisma.journeyAction.count({ where: { campaignId, status: { in: ["pending", "held"] } } }).catch(() => 0),
+    prisma.emailMessage.count({
+      where: { campaignId, direction: "Outbound", status: { in: ["Draft", "Approved"] } },
+    }).catch(() => 0),
+  ]);
+  return actions + mail;
 }
 
 /** A campaign blocks all outreach while its sending switch is off or its status

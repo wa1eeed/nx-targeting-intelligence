@@ -27,7 +27,20 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
   const soon = new Date(now.getTime() + 2 * 3600 * 1000);
   const recentSince = new Date(now.getTime() - 3 * 86400000);
 
-  const [replyRows, replyCount, draftRows, draftCount, followupRows, followupCount, scheduledSoon, health, leadRows, leadCount] = await Promise.all([
+  // Frozen work needs no attention: drafts/steps of paused/stopped
+  // campaigns never count as awaiting approval or imminent sends.
+  const executableCampaign = {
+    OR: [
+      { campaignId: null },
+      { campaign: { is: { status: "Active", sendingPaused: false } } },
+    ],
+  };
+  const activeCampaignIds = new Set(
+    (await prisma.campaign.findMany({
+      where: { status: "Active", sendingPaused: false }, select: { id: true },
+    }).catch(() => [])).map((c: any) => c.id),
+  );
+  const [replyRows, replyCount, draftRows, draftCount, followupRows, followupCount, scheduledSoonRows, health, leadRows, leadCount] = await Promise.all([
     prisma.emailMessage.findMany({
       where: { direction: "Inbound", receivedAt: { gte: recentSince } },
       orderBy: { receivedAt: "desc" },
@@ -36,24 +49,43 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
     }),
     prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: recentSince } } }),
     prisma.emailMessage.findMany({
-      where: { direction: "Outbound", status: "Draft" },
+      where: { direction: "Outbound", status: "Draft", sendHoldReason: null, AND: [executableCampaign] } as any,
       orderBy: { createdAt: "desc" },
       take: 4,
       include: { company: true },
     }),
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Draft" } }),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Draft", sendHoldReason: null, AND: [executableCampaign] } as any }),
     prisma.opportunity.findMany({
-      where: { status: { in: ACTIVE_STATUSES }, followupAt: { not: null, lte: now } },
+      where: { status: { in: ACTIVE_STATUSES }, followupAt: { not: null, lte: now },
+        OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }] } as any,
       orderBy: { followupAt: "asc" },
       take: 4,
       include: { company: true },
     }),
-    prisma.opportunity.count({ where: { status: { in: ACTIVE_STATUSES }, followupAt: { not: null, lte: now } } }),
-    prisma.journeyAction.count({ where: { status: "pending", dueAt: { lte: soon } } }),
+    prisma.opportunity.count({ where: { status: { in: ACTIVE_STATUSES }, followupAt: { not: null, lte: now },
+        OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }] } as any }),
+    prisma.journeyAction.findMany({
+      where: { status: "pending", dueAt: { lte: soon } },
+      select: { campaignId: true, opportunityId: true },
+    }).catch(() => []),
     getSendingHealth(),
     prisma.landingLead.findMany({ where: { createdAt: { gte: recentSince } }, orderBy: { createdAt: "desc" }, take: 4, include: { landingPage: { select: { id: true, title: true } } } }).catch(() => []),
     prisma.landingLead.count({ where: { createdAt: { gte: recentSince } } }).catch(() => 0),
   ]);
+
+  const orphanOppIds = [...new Set((scheduledSoonRows as any[]).filter((a) => !a.campaignId).map((a) => a.opportunityId))];
+  const orphanBlocked = new Set(
+    (orphanOppIds.length
+      ? await prisma.opportunity.findMany({
+          where: { id: { in: orphanOppIds } },
+          select: { id: true, campaign: { select: { status: true, sendingPaused: true } } },
+        }).catch(() => [])
+      : []
+    ).filter((o: any) => o.campaign && (o.campaign.sendingPaused || o.campaign.status !== "Active")).map((o: any) => o.id),
+  );
+  const scheduledSoon = (scheduledSoonRows as any[]).filter(
+    (a) => (a.campaignId ? activeCampaignIds.has(a.campaignId) : !orphanBlocked.has(a.opportunityId)),
+  ).length;
 
   const groups: NotifGroup[] = [];
 

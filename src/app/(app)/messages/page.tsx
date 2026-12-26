@@ -138,7 +138,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         ...campaignScopeWhere(campaignId),
         AND: [laneWhere("awaiting", new Date())],
         NOT: { subject: { contains: "آخر متابعة" } },
-        OR: [{ campaignId: null }, { campaign: { is: { status: { notIn: ["Paused", "Archived"] }, mode: { not: "ResearchOnly" } } } }],
+        OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false, mode: { not: "ResearchOnly" } } } }],
       },
     }),
   ]);
@@ -342,6 +342,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                     const hasAnalysis = e.languageReason || e.companyAnalysis || e.formatRationale || e.targetingAdvice;
                     const ctx = mergeContextFromEmail(e, { brand: signature.brand, sender: signature.team });
                     const subject = applyMergeTags(e.subject, ctx);
+                    const frozen = !!e.campaign && ((e.campaign as any).sendingPaused || (e.campaign as any).status !== "Active")
+                      && ["Draft", "Approved"].includes(e.status);
                     return (
                       <div key={e.id} className="group relative animate-in min-h-11 rounded-xl border border-border/60 bg-card/40 p-3 press focus-within:ring-2 focus-within:ring-primary/40 hover:border-border transition-colors">
                         {e.opportunityId ? (
@@ -365,7 +367,9 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                             <EmailStatusBadge status={e.status} />
                             {/* Hold wins over every other badge: a held approved
                                 message must never read «جاهزة للإرسال». */}
-                            {classifyQueueLane(e) === "scheduled_later" ? (
+                            {frozen ? (
+                              <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-muted text-muted-foreground">مجمّدة — الحملة موقوفة، بلا موعد إرسال حتى الاستئناف</span>
+                            ) : classifyQueueLane(e) === "scheduled_later" ? (
                               <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-amber-500/12 text-amber-800 dark:text-amber-300">مجدولة لاحقاً · ليست مستحقة الآن{e.holdUntil ? ` · تستحق ${formatDateTime(e.holdUntil)}` : " · تستحق بعد ٧ أيام من إرسال المتابعة"} · عندها ترسل آلياً إن لم يرد العميل · لا إجراء منك الآن</span>
                             ) : isHeld(e) && ["Draft","Approved"].includes(e.status) ? (
                               <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-destructive/10 text-destructive">محجوبة: {holdReasonAr(e.sendHoldReason)}{e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · حتى ${formatDateTime(e.holdUntil)}` : ""}</span>
@@ -374,7 +378,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                             ) : e.status === "Approved" && e.contentGenerated ? (
                               <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-emerald-500/12 text-emerald-700 dark:text-emerald-400">جاهزة للإرسال</span>
                             ) : null}
-                            {canReleaseHold(e) && classifyQueueLane(e) !== "scheduled_later" ? (
+                            {!frozen && canReleaseHold(e) && classifyQueueLane(e) !== "scheduled_later" ? (
                               <ConfirmAction
                                 action={releaseHoldAction}
                                 fields={{ id: e.id }}
@@ -387,7 +391,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                             ) : null}
                             <div className="flex flex-wrap items-center justify-start gap-1.5 xl:justify-end">
                               <MessagePreview subject={subject} html={renderEmailHtml(applyMergeTags(e.body, ctx), media, { language: e.language, signature, unsubscribeUrl: unsubscribeUrl(e.toEmail) })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={attachments} />
-                              {["Draft", "Approved"].includes(e.status) && classifyQueueLane(e) !== "scheduled_later" ? (
+                              {!frozen && ["Draft", "Approved"].includes(e.status) && classifyQueueLane(e) !== "scheduled_later" ? (
                                 <>
                                   <DraftEditor mode="edit" email={{ id: e.id, subject: e.subject, body: e.body, language: e.language, media: e.media, attachments: e.attachments, campaignId: e.campaignId, inheritCampaignAssets: e.inheritCampaignAssets, languageReason: e.languageReason, companyAnalysis: e.companyAnalysis, formatRationale: e.formatRationale, targetingAdvice: e.targetingAdvice, targetingReason: e.targetingReason }} />
                                   {!isHeld(e) ? (
@@ -408,7 +412,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                                   />
                                 </>
                               ) : null}
-                              <MessageActions id={e.id} status={e.status} contentGenerated={e.contentGenerated} held={classifyQueueLane(e) === "held"} scheduledLater={classifyQueueLane(e) === "scheduled_later"} holdReason={e.sendHoldReason} />
+                              {frozen ? null : <MessageActions id={e.id} status={e.status} contentGenerated={e.contentGenerated} held={classifyQueueLane(e) === "held"} scheduledLater={classifyQueueLane(e) === "scheduled_later"} holdReason={e.sendHoldReason} />}
                             </div>
                           </div>
                         </div>

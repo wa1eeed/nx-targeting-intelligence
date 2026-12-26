@@ -18,7 +18,7 @@ import { setFlash } from "@/lib/flash";
 import { prisma } from "@/lib/prisma";
 import { isCampaignSendingPaused } from "@/lib/services/journey";
 import { selectBulkBatch, selectBulkApprovable, summarizeBulkPreview } from "@/lib/services/campaign-gates";
-import { ALL_CAMPAIGNS, NO_CAMPAIGN } from "@/lib/queue-default";
+import { ALL_CAMPAIGNS, NO_CAMPAIGN, ACTIVE_CAMPAIGNS } from "@/lib/queue-default";
 import { getEffectiveScheduling } from "@/lib/services/settings";
 
 export async function approveEmailAction(formData: FormData) {
@@ -57,6 +57,7 @@ export async function bulkApproveReadyDraftsAction(
   const CAP = 500;
   const where: any = { direction: "Outbound", status: "Draft" };
   if (scope === NO_CAMPAIGN) where.campaignId = null;
+  else if (scope === ACTIVE_CAMPAIGNS) where.campaign = { is: { status: "Active", sendingPaused: false } };
   else if (scope !== ALL_CAMPAIGNS) where.campaignId = scope;
   const drafts = await prisma.emailMessage.findMany({
     where,
@@ -64,7 +65,7 @@ export async function bulkApproveReadyDraftsAction(
     select: {
       id: true, status: true, contentGenerated: true, companyId: true, opportunityId: true,
       toEmail: true, sendHoldReason: true, holdUntil: true, subject: true,
-      campaign: { select: { status: true, mode: true, name: true } },
+      campaign: { select: { status: true, mode: true, name: true, sendingPaused: true } },
     },
     take: CAP + 1,
   });
@@ -75,6 +76,7 @@ export async function bulkApproveReadyDraftsAction(
       isClosing: /آخر متابعة/.test(m.subject ?? ""),
       campaignStatus: m.campaign?.status ?? null,
       campaignMode: m.campaign?.mode ?? null,
+      campaignSendingPaused: m.campaign?.sendingPaused ?? null,
     })),
   );
   const reasons: Record<string, number> = {};
@@ -125,6 +127,7 @@ export async function bulkSendCampaignDraftsAction(
   // Don't half-approve a paused campaign — nothing would send. Tell the operator to
   // activate it first.
   if (isCampaignSendingPaused(campaign)) return { ok: false, ...empty, error: "campaign_paused" };
+  if ((campaign as any).mode === "ResearchOnly") return { ok: false, ...empty, error: "campaign_research_only" };
 
   // Bulk rules from Settings (Wave 2): batch size, approved-only, one per
   // company — all enforced here, daily/hourly caps still apply on top.

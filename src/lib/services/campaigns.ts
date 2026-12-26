@@ -237,6 +237,15 @@ export async function setCampaignAssets(
 
 export async function deleteCampaign(id: string) {
   const c = await prisma.campaign.findUnique({ where: { id } });
+  // Deleting must not orphan pending work into sendable no-campaign mail
+  // (EmailMessage.campaign onDelete:SetNull). Refuse while anything pending.
+  const [pendingMail, pendingActions] = await Promise.all([
+    prisma.emailMessage.count({ where: { campaignId: id, direction: "Outbound", status: { in: ["Draft", "Approved", "Failed", "Queued"] } } }).catch(() => 0),
+    prisma.journeyAction.count({ where: { campaignId: id, status: { in: ["pending", "held"] } } }).catch(() => 0),
+  ]);
+  if (pendingMail + pendingActions > 0) {
+    throw new Error(`campaign_has_pending_work: الحملة فيها ${pendingMail + pendingActions} عمل معلّق — لا تُحذف حتى يُحسم، حتى لا يتحول لرسائل بلا حملة قابلة للإرسال.`);
+  }
   await prisma.campaign.delete({ where: { id } });
   return c;
 }

@@ -235,8 +235,11 @@ export function parseDailyLimit(value: unknown, fallback = 20): number {
  *  forever. journey_stopped and human_review_overdue stay held until a human
  *  clears them (review via the release action; journey_stopped never). */
 export function isHeld(input: { sendHoldReason?: string | null; holdUntil?: Date | string | null }, now = new Date()): boolean {
+  // journey_stopped / human_review_overdue never expire on a stale holdUntil:
+  // a reply-stopped closing must not become sendable when its old due passes.
+  if (["journey_stopped", "human_review_overdue"].includes(input.sendHoldReason ?? "")) return true;
   if (input.holdUntil) return new Date(input.holdUntil).getTime() > now.getTime();
-  return ["closing_held", "journey_stopped", "human_review_overdue"].includes(input.sendHoldReason ?? "");
+  return input.sendHoldReason === "closing_held";
 }
 
 /** 48h cooldown between any two sends to the same company/opportunity. */
@@ -433,7 +436,7 @@ export function queueLaneWhere(lane: QueueLane, now = new Date()): Record<string
   // any future holdUntil holds regardless of reason.
   const heldOr = [
     { sendHoldReason: { in: [...RELEASABLE_HOLD_REASONS] } },
-    { sendHoldReason: "journey_stopped", OR: [{ holdUntil: null }, { holdUntil: { gt: now } }] },
+    { sendHoldReason: "journey_stopped" },
     { holdUntil: { gt: now } },
   ];
   const scheduledLaterOr = [
@@ -491,6 +494,7 @@ export function classifyQueueLane(
 export type BulkApproveCandidate = BulkCandidate & {
   campaignStatus?: string | null;
   campaignMode?: string | null;
+  campaignSendingPaused?: boolean | null;
 };
 
 /** Bulk APPROVE (no send): only generated, non-held drafts. Held includes
@@ -509,7 +513,7 @@ export function selectBulkApprovable(
   for (const c of candidates) {
     if (c.status !== "Draft") { excluded.push({ id: c.id, reason: "not_approved" }); continue; }
     if (!c.contentGenerated) { excluded.push({ id: c.id, reason: "content_not_generated" }); continue; }
-    if (isCampaignStopped(c.campaignStatus)) { excluded.push({ id: c.id, reason: "campaign_paused" }); continue; }
+    if (isCampaignStopped(c.campaignStatus) || c.campaignSendingPaused) { excluded.push({ id: c.id, reason: "campaign_paused" }); continue; }
     if (c.campaignMode === "ResearchOnly") { excluded.push({ id: c.id, reason: "campaign_research_only" }); continue; }
     const heldReason =
       c.sendHoldReason && ["closing_held", "human_review_overdue", "journey_stopped", "deferred_by_owner"].includes(c.sendHoldReason)

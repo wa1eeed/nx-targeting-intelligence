@@ -163,6 +163,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
     c.opportunities.map((o: any) => opportunityJourneyNextStep({
       status: o.status, nextAction: o.nextAction, followupAt: o.followupAt,
       outreachStoppedAt: o.outreachStoppedAt, outreachStoppedReason: o.outreachStoppedReason,
+      campaignFrozen: !!o.campaign && (o.campaign.sendingPaused || o.campaign.status !== "Active"),
       emails: c.emails.filter((e: any) => e.opportunityId === o.id),
       scheduled: scheduledSends.filter((x) => x.opportunityId === o.id),
     })),

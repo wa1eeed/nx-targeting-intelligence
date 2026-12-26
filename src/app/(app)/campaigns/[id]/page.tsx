@@ -93,7 +93,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       opened: out.filter((e) => ["Opened", "Clicked"].includes(e.status)).length,
       replied: em.filter((e) => e.direction === "Inbound").length,
       hasEmail: !!((o.company as any)?.email || (o.company as any)?.salesEmail || (o.company as any)?.procurementEmail || (o.company as any)?.adminEmail),
-      next: nx ? { dueAt: nx.dueAt, seqLabel: nx.seqLabel, overdue: nx.overdue, paused: !!nx.stop } : null,
+      next: nx ? { dueAt: nx.dueAt, seqLabel: nx.seqLabel, overdue: nx.overdue, paused: !!(nx.held || nx.stop) } : null,
     };
   });
 
@@ -478,8 +478,8 @@ export default async function CampaignDetail({ params, searchParams }: { params:
           <span className="font-semibold">الحملة موقوفة</span>
           {c.pausedAt ? <span>منذ {formatDateTime(c.pausedAt)}</span> : null}
           {c.pausedBy ? <span className="text-amber-700/80 dark:text-amber-400/80" dir="ltr">· {c.pausedBy}</span> : null}
-          <span className="font-semibold tabular-nums">· {pendingSteps} خطوة معلّقة</span>
-          <span className="text-amber-700/80 dark:text-amber-400/80">— لا تُرسل أي رسالة حتى الاستئناف، والمعلّقات تُستأنف داخل نافذة الإرسال وبالحد اليومي.</span>
+          <span className="font-semibold tabular-nums">· {pendingSteps} عمل مجمّد</span>
+          <span className="text-amber-700/80 dark:text-amber-400/80">— لا تُرسل أي رسالة حتى الاستئناف، والمجمّد يُعاد جدولته من لحظة الاستئناف داخل نافذة الإرسال وبالحد اليومي.</span>
           <span className="ms-auto">
             <ResumePreviewButton campaignId={c.id} mode={c.status !== "Active" ? "status" : "sending"} />
           </span>

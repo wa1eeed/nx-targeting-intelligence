@@ -359,7 +359,8 @@ export async function getPendingFollowups(take = 50) {
     where: {
       followupAt: { lte: new Date() },
       status: { notIn: ["Won", "Lost"] },
-    },
+      OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
+    } as any,
     orderBy: { followupAt: "asc" },
     take: Math.min(take, 100),
     include: { company: true, campaign: true },

@@ -233,9 +233,20 @@ export async function createEmailDraft(input: DraftInput, source: OperationSourc
   // at all — journey drafts included. Draft preparation stops with the
   // campaign and resumes only when it resumes; open/click TRACKING of
   // already-sent mail continues (that is measurement, not preparation).
-  if (input.campaignId) {
-    const campaign = await prisma.campaign.findUnique({ where: { id: input.campaignId }, select: { status: true } });
+  // Orphan bypass guard: a draft tied to an opportunity inherits that
+  // opportunity's campaign — omitting campaignId must not detach stopped
+  // work into sendable no-campaign mail.
+  let campaignId = input.campaignId ?? undefined;
+  if (!campaignId && input.opportunityId) {
+    const opp = await prisma.opportunity.findUnique({ where: { id: input.opportunityId }, select: { campaignId: true } }).catch(() => null);
+    campaignId = opp?.campaignId ?? undefined;
+  }
+  if (campaignId) {
+    const campaign = await prisma.campaign.findUnique({ where: { id: campaignId }, select: { status: true, mode: true } });
     assertCampaignNotStopped(campaign?.status);
+    if (campaign?.mode === "ResearchOnly") {
+      throw new Error("campaign_research_only: حملة بحث فقط — لا مسودات ولا إرسال.");
+    }
   }
   return prisma.emailMessage.create({
     data: {
@@ -248,7 +259,7 @@ export async function createEmailDraft(input: DraftInput, source: OperationSourc
       companyId: input.companyId ?? undefined,
       contactId: input.contactId ?? undefined,
       opportunityId: input.opportunityId ?? undefined,
-      campaignId: input.campaignId ?? undefined,
+      campaignId,
       targetingReason: input.targetingReason,
       languageReason: input.languageReason,
       companyAnalysis: input.companyAnalysis,
@@ -296,7 +307,10 @@ export async function updateEmailDraft(id: string, input: Partial<DraftInput>) {
   // placeholder back makes it ungenerated again.
   if (input.body !== undefined || input.contentGenerated !== undefined) {
     data.contentGenerated = resolveContentGenerated(input.body ?? email.body, input.contentGenerated);
-    if (data.contentGenerated) data.sendHoldReason = null;
+    // Editing content never un-holds a journey-stopped / review-held draft.
+    if (data.contentGenerated && !["journey_stopped", "human_review_overdue"].includes((email as any).sendHoldReason ?? "")) {
+      data.sendHoldReason = null;
+    }
   }
   // Any content edit forces re-approval.
   if (email.status === "Approved") {
@@ -407,10 +421,20 @@ export async function approveEmail(id: string, by: string, source: OperationSour
   const email = await prisma.emailMessage.findUnique({ where: { id }, include: { campaign: true } });
   if (!email) throw new Error("email not found");
   if (email.direction !== "Outbound") throw new Error("only outbound emails can be approved");
+  // Re-approving Sent/Bounced/Queued mail would re-arm it for a second send.
+  if (email.status !== "Draft") {
+    throw new Error(`not_approvable: الرسالة بحالة ${email.status} — الاعتماد للمسودات فقط.`);
+  }
+  if (email.campaign?.mode === "ResearchOnly") {
+    throw new Error("campaign_research_only: حملة بحث فقط — لا اعتماد ولا إرسال.");
+  }
 
   // Stop + send gates: a stopped campaign approves nothing, and ungenerated
   // template content can never be approved.
   assertCampaignNotStopped(email.campaign?.status);
+  if (email.campaign?.sendingPaused) {
+    throw new Error("campaign_paused: إرسال الحملة متوقف مؤقتاً — الاعتماد مجمّد حتى الاستئناف.");
+  }
   if (!email.contentGenerated) {
     throw new Error("content_not_generated: محتوى الرسالة غير مولّد بعد (قالب مؤقت) — ولّد المحتوى الحقيقي أولاً ثم اعتمد.");
   }
@@ -437,7 +461,10 @@ export async function approveEmail(id: string, by: string, source: OperationSour
  *  Only closing_held / human_review_overdue are releasable; the message
  *  returns to Draft unapproved, so release never sends anything by itself. */
 export async function releaseEmailHold(id: string, by: string) {
-  const email = await prisma.emailMessage.findUnique({ where: { id } });
+  const email = await prisma.emailMessage.findUnique({ where: { id }, include: { campaign: { select: { status: true, sendingPaused: true } } } });
+  if (email?.campaign && (email.campaign.sendingPaused || email.campaign.status !== "Active")) {
+    throw new Error("campaign_paused: الحملة موقوفة — كل شيء مجمّد حتى الاستئناف.");
+  }
   if (!email) throw new Error("email not found");
   if (!canReleaseHold(email as any)) {
     throw new Error(`not_releasable: ${holdReasonAr((email as any).sendHoldReason)}`);
@@ -459,7 +486,10 @@ export async function releaseEmailHold(id: string, by: string) {
  *  Draft/Approved message with an audit entry. Sent/failed history is never
  *  deletable through this path. */
 export async function rejectEmailDraft(id: string, by: string) {
-  const email = await prisma.emailMessage.findUnique({ where: { id } });
+  const email = await prisma.emailMessage.findUnique({ where: { id }, include: { campaign: { select: { status: true, sendingPaused: true } } } });
+  if (email?.campaign && (email.campaign.sendingPaused || email.campaign.status !== "Active")) {
+    throw new Error("campaign_paused: الحملة موقوفة — كل شيء مجمّد حتى الاستئناف.");
+  }
   if (!email) throw new Error("email not found");
   if (!["Draft", "Approved"].includes(email.status)) throw new Error("only pending drafts can be rejected");
   await prisma.emailMessage.delete({ where: { id } });
@@ -474,7 +504,10 @@ export async function rejectEmailDraft(id: string, by: string) {
 /** Defer a pending draft: held until now+days, back to unapproved Draft.
  *  Releasable early from the held lane. Never sends anything. */
 export async function deferEmailDraft(id: string, by: string, days = 3) {
-  const email = await prisma.emailMessage.findUnique({ where: { id } });
+  const email = await prisma.emailMessage.findUnique({ where: { id }, include: { campaign: { select: { status: true, sendingPaused: true } } } });
+  if (email?.campaign && (email.campaign.sendingPaused || email.campaign.status !== "Active")) {
+    throw new Error("campaign_paused: الحملة موقوفة — كل شيء مجمّد حتى الاستئناف.");
+  }
   if (!email) throw new Error("email not found");
   if (!["Draft", "Approved"].includes(email.status)) throw new Error("only pending drafts can be deferred");
   const holdUntil = new Date(Date.now() + Math.max(1, days) * 86400000);
@@ -525,7 +558,13 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
   });
   if (!gate.ok) {
     const reason = gate.reasons[0];
-    await prisma.emailMessage.update({ where: { id: email.id }, data: { sendHoldReason: reason } }).catch(() => {});
+    // campaign_paused is campaign state, not a message hold: persisting it
+    // as sendHoldReason dropped the message out of the ready lane, the
+    // unified queue AND the frozen counter. Frozen visibility derives from
+    // the campaign itself; resume needs no per-message unhold.
+    if (reason !== "campaign_paused") {
+      await prisma.emailMessage.update({ where: { id: email.id }, data: { sendHoldReason: reason } }).catch(() => {});
+    }
     await logOperation({
       tool: "email.send_gate",
       source: "system",
@@ -601,11 +640,15 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
   const finalSubject = applyMergeTags(email.subject, ctx);
   const finalBody = applyMergeTags(email.body, ctx);
 
-  // Mark Queued first (records intent, aids idempotency).
-  await prisma.emailMessage.update({
-    where: { id: email.id },
+  // Atomic claim: only the caller that flips Approved/Failed→Queued sends;
+  // a concurrent tick/webhook/manual send loses and returns alreadySent.
+  const claim = await prisma.emailMessage.updateMany({
+    where: { id: email.id, status: { in: ["Approved", "Failed"] } },
     data: { status: "Queued", idempotencyKey },
   });
+  if (claim.count === 0) {
+    return { ok: true as const, alreadySent: true, providerMessageId: email.providerMessageId };
+  }
 
   const res = await provider.send({
     to: email.toEmail,
@@ -672,6 +715,9 @@ export async function sendTestEmail(opts: { id: string; toEmail: string }) {
   });
   if (!email) return { ok: false as const, error: "not_found" };
   if (email.direction !== "Outbound") return { ok: false as const, error: "not_outbound" };
+  if (email.campaign && (email.campaign.sendingPaused || email.campaign.status !== "Active" || email.campaign.mode === "ResearchOnly")) {
+    return { ok: false as const, error: "campaign_paused" };
+  }
 
   const provider = getEmailProvider();
   if (!provider.configured) return { ok: false as const, error: "provider_not_configured" };

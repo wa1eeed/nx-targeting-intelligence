@@ -44,7 +44,7 @@ test("CI builds and tests before merge", () => {
 test("counter scope fixes: global links, held excluded, bell total, schedule split", () => {
   assert.match(read("src/app/(app)/page.tsx"), /campaignId=__all__/);
   const uq = read("src/lib/services/unified-queue.ts");
-  assert.equal((uq.match(/sendHoldReason: null/g) ?? []).length, 2);
+  assert.ok((uq.match(/sendHoldReason: null/g) ?? []).length >= 2); // queue + count (+ frozen counter)
   assert.match(read("src/lib/services/notifications.ts"), /followupCount \+ scheduledSoon/);
   assert.match(read("src/lib/services/stats.ts"), /dueList, upcomingList/);
   assert.match(read("src/lib/services/stats.ts"), /decision needed NOW/);

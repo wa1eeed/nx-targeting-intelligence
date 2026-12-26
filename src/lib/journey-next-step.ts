@@ -28,7 +28,7 @@ export type JourneyScheduledLike = {
 export type JourneyNextStep = {
   kind:
     | "stopped" | "replied" | "awaiting-approval" | "ungenerated" | "approved-ready"
-    | "scheduled" | "held" | "followup" | "awaiting-reply" | "create-draft" | "closed" | "review";
+    | "scheduled" | "held" | "frozen" | "followup" | "awaiting-reply" | "create-draft" | "closed" | "review";
   /** The next step itself, one line. */
   title: string;
   detail: string;
@@ -56,6 +56,8 @@ export function opportunityJourneyNextStep(input: {
   followupAt?: Date | string | null;
   outreachStoppedAt?: Date | string | null;
   outreachStoppedReason?: string | null;
+  /** Campaign paused/stopped or sending switched off: everything frozen. */
+  campaignFrozen?: boolean;
   emails?: JourneyEmailLike[];
   scheduled?: JourneyScheduledLike[];
   now?: Date;
@@ -98,6 +100,15 @@ export function opportunityJourneyNextStep(input: {
       detail: input.nextAction || "المتابعات التلقائية توقفت بعد الرد. الخطوة: ردّ بشري وإغلاق.",
       whenLabel: "الآن", dueAt: null,
       conditionLabel: "الكرة في ملعبك؛ لا إرسال تلقائي بعد الرد",
+    };
+  }
+  if (input.campaignFrozen) {
+    return {
+      kind: "frozen", rank: 10, tone: "warning",
+      title: "الحملة موقوفة — كل شيء مجمّد",
+      detail: "المسودات والخطوات المجدولة لهذه الفرصة مجمّدة بلا موعد إرسال، ولا اعتماد ولا إرسال حتى تستأنف الحملة.",
+      whenLabel: "مجمّدة حتى الاستئناف", dueAt: null,
+      conditionLabel: "عند الاستئناف تُعاد الجدولة من لحظة الاستئناف، لا من المواعيد القديمة",
     };
   }
   if (input.status === "OnHold") {

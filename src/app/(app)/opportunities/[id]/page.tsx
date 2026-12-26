@@ -87,6 +87,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
     outreachStoppedAt: (o.company as any)?.outreachStoppedAt ?? (o as any).outreachStoppedAt,
     outreachStoppedReason: (o.company as any)?.outreachStoppedReason ?? (o as any).outreachStoppedReason,
     emails: o.emails as any,
+    campaignFrozen: !!o.campaign && ((o.campaign as any).sendingPaused || (o.campaign as any).status !== "Active"),
     scheduled: scheduledSends,
   });
   const offerings = (Array.isArray(settings.offerings) ? (settings.offerings as any[]) : []).map((x) => x?.name).filter(Boolean) as string[];

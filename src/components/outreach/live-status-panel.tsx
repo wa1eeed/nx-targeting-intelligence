@@ -26,6 +26,7 @@ export async function LiveStatusPanel({ campaignId }: { campaignId?: string }) {
   const s = await getLiveStatus(campaignId);
   const dailyCap = campaignId ? s.eff.campaignDailyLimit : s.eff.globalDailyLimit;
   const sentToday = campaignId ? (s.sentTodayCampaign ?? 0) : s.sentTodayGlobal;
+  const frozen = !!s.campaign && (s.campaign.sendingPaused || s.campaign.status !== "Active");
   const toneCls =
     s.tone === "ok" ? "border-primary/30 bg-primary/[0.04]"
     : s.tone === "blocked" ? "border-destructive/30 bg-destructive/[0.04]"
@@ -53,11 +54,11 @@ export async function LiveStatusPanel({ campaignId }: { campaignId?: string }) {
           {[
             { label: "أُرسل اليوم", value: `${sentToday} من ${dailyCap}` },
             { label: "أُرسل آخر ساعة (عام)", value: `${s.sentThisHourGlobal} من ${s.eff.hourlyLimit || "∞"}` },
-            { label: "خطوات مجدولة", value: s.counts.scheduled },
-            { label: "مجدولة لاحقاً", value: s.counts.scheduledLater },
+            { label: frozen ? "خطوات مجمّدة" : "خطوات مجدولة", value: s.counts.scheduled },
+            { label: frozen ? "مجدولة لاحقاً (مجمّدة)" : "مجدولة لاحقاً", value: s.counts.scheduledLater },
             { label: "محجوز", value: s.counts.held },
-            { label: "يحتاج قرارك", value: s.counts.needsDecision },
-            { label: "معتمد / مسودة", value: `${s.counts.approved} / ${s.counts.draft}` },
+            { label: frozen ? "يحتاج قرارك بعد الاستئناف" : "يحتاج قرارك", value: s.counts.needsDecision },
+            { label: frozen ? "معتمد / مسودة (مجمّدة)" : "معتمد / مسودة", value: `${s.counts.approved} / ${s.counts.draft}` },
           ].map((k) => (
             <div key={k.label} className="rounded-xl border border-border/70 bg-background/70 px-3 py-2.5">
               <div className="text-lg font-extrabold tabular-nums leading-tight">{k.value}</div>
