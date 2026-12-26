@@ -22,6 +22,8 @@ import { MessageActions } from "./message-actions";
 import { MessagePreview } from "./message-preview";
 import { QueueFilters } from "./queue-filters";
 import { BulkSend } from "./bulk-send";
+import { BulkApprove } from "./bulk-approve";
+import { ALL_CAMPAIGNS, NO_CAMPAIGN, resolveQueueCampaignFilter } from "@/lib/queue-default";
 import { removeSuppressionAction, releaseHoldAction, rejectDraftAction, deferDraftAction } from "@/lib/actions/emails";
 import { DraftEditor } from "./draft-editor";
 import { latestLabel } from "@/lib/metrics";
@@ -68,7 +70,20 @@ function bodySnippet(body: string): string {
 }
 
 export default async function MessagesPage({ searchParams }: { searchParams: { view?: string; campaignId?: string; q?: string; status?: string; lane?: string; page?: string } }) {
-  const campaignId = searchParams.campaignId?.trim() || undefined;
+  const explicitCampaignId = searchParams.campaignId?.trim() || undefined;
+  // Default filter (owner 2026-12-26): no ?campaignId= lands on the ACTIVE
+  // contractors campaign, not «كل الحملات». «كل الحملات» is the explicit
+  // __all__ choice in the picker; the campaigns overview stays unfiltered.
+  const campaignOptions = await prisma.campaign.findMany({
+    where: { status: { not: "Archived" } },
+    select: { id: true, name: true, status: true, createdAt: true, updatedAt: true },
+    orderBy: { createdAt: "desc" },
+  });
+  const resolvedFilter = resolveQueueCampaignFilter(explicitCampaignId, campaignOptions);
+  const campaignId = searchParams.view === "campaigns" && !explicitCampaignId
+    ? undefined
+    : resolvedFilter.campaignId;
+  const isDefaultCampaign = !!campaignId && resolvedFilter.isDefault;
   const q = searchParams.q?.trim() || undefined;
   const page = parsePage(searchParams.page);
   // Decision lane (Wave 1). Legacy ?status=pending/sent links still land
@@ -82,10 +97,10 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
   // The old duplicate scheduled list here is gone; deep links redirect there.
   if (searchParams.view === "scheduled") redirect("/followups?tab=queue");
   let view: "queue" | "campaigns" = "queue";
-  if (!campaignId && searchParams.view === "campaigns") view = "campaigns";
+  if (!explicitCampaignId && searchParams.view === "campaigns") view = "campaigns";
   const where: Prisma.EmailMessageWhereInput = { direction: "Outbound" };
-  if (campaignId === "__none__") where.campaignId = null;
-  else if (campaignId) where.campaignId = campaignId;
+  if (campaignId === NO_CAMPAIGN) where.campaignId = null;
+  else if (campaignId && campaignId !== ALL_CAMPAIGNS) where.campaignId = campaignId;
   if (q) {
     where.OR = [
       { subject: { contains: q, mode: "insensitive" } },
@@ -100,7 +115,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
   const laneCountsPromise = Promise.all(
     QUEUE_LANES.map(async (l) => [l.key, await prisma.emailMessage.count({ where: { ...baseWhere, AND: [laneWhere(l.key, new Date())] } })] as const),
   ).then((rows) => Object.fromEntries(rows) as Record<QueueLane, number>);
-  const [outbound, outboundTotal, inboundCount, suppressions, campaignOptions, pendingCount, pendingTotal, laneCounts] = await Promise.all([
+  const [outbound, outboundTotal, inboundCount, suppressions, pendingCount, pendingTotal, laneCounts, bulkApproveCount] = await Promise.all([
     prisma.emailMessage.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -111,17 +126,29 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     prisma.emailMessage.count({ where }),
     prisma.emailMessage.count({ where: { direction: "Inbound" } }),
     prisma.suppression.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
-    prisma.campaign.findMany({ where: { status: { not: "Archived" } }, select: { id: true, name: true }, orderBy: { createdAt: "desc" } }),
-    campaignId && campaignId !== "__none__"
+    campaignId && campaignId !== NO_CAMPAIGN && campaignId !== ALL_CAMPAIGNS
       ? prisma.emailMessage.count({ where: { direction: "Outbound", campaignId, status: { in: ["Draft", "Approved"] } } })
       : Promise.resolve(0),
     // One trusted queue number: ALL pending outbound, not the current page.
     prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] } } }),
     laneCountsPromise,
+    // Bulk-approve scope count: generated + non-held drafts in the current
+    // campaign filter (search text does not narrow it — scope is labelled).
+    prisma.emailMessage.count({
+      where: {
+        direction: "Outbound",
+        ...(campaignId === NO_CAMPAIGN ? { campaignId: null } : campaignId && campaignId !== ALL_CAMPAIGNS ? { campaignId } : {}),
+        AND: [laneWhere("awaiting", new Date())],
+        NOT: { subject: { contains: "آخر متابعة" } },
+        OR: [{ campaignId: null }, { campaign: { is: { status: { notIn: ["Paused", "Archived"] }, mode: { not: "ResearchOnly" } } } }],
+      },
+    }),
   ]);
   const [signature, unifiedCount, health] = await Promise.all([getEmailSignature(), countUnifiedQueue(), getSendingHealth()]);
   const groups = view === "campaigns" ? await getCampaignMessageGroups() : [];
-  const activeCampaignName = campaignId === "__none__" ? "بدون حملة" : campaignId ? outbound.find((e) => e.campaignId === campaignId)?.campaign?.name : null;
+  const activeCampaignName = campaignId === NO_CAMPAIGN ? "بدون حملة"
+    : campaignId === ALL_CAMPAIGNS ? "كل الحملات"
+    : campaignId ? campaignOptions.find((c: any) => c.id === campaignId)?.name ?? outbound.find((e: any) => e.campaignId === campaignId)?.campaign?.name : null;
   const providerReady = getEmailProvider().configured;
 
   return (
@@ -149,7 +176,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           { key: "queue", href: "/messages", label: "الرسائل: اعتماد وإرسال", icon: <FileEdit className="size-4" />, count: pendingTotal, tone: "primary" },
           { key: "campaigns", href: "/messages?view=campaigns", label: "حسب الحملة", icon: <Megaphone className="size-4" /> },
         ].map((t) => {
-          const on = view === t.key && !campaignId;
+          const on = view === t.key && (t.key !== "campaigns" || !explicitCampaignId);
           return (
             <Link scroll={false}
               key={t.key}
@@ -166,16 +193,21 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         })}
       </div>
 
-      {campaignId ? (
+      {campaignId && campaignId !== ALL_CAMPAIGNS ? (
         <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/[0.04] px-3.5 py-2.5">
           <div className="flex items-center gap-2 min-w-0">
             <Megaphone className="size-4 text-primary shrink-0" />
-            <span className="text-sm font-semibold truncate">مراسلات حملة: {activeCampaignName || "—"}</span>
+            <span className="text-sm font-semibold truncate">مراسلات حملة: {activeCampaignName || "—"}{isDefaultCampaign ? <span className="font-medium text-primary"> · الافتراضي عند فتح الطابور</span> : null}</span>
             <span className="rounded-full bg-primary/12 text-primary px-2 py-0.5 text-xs font-semibold tabular-nums">{outboundTotal}</span>
           </div>
-          <Link href="/messages?view=campaigns" className="inline-flex items-center gap-1 text-xs text-primary hover:underline shrink-0">
-            كل الحملات <ArrowRight className="size-3.5" />
-          </Link>
+          <span className="flex items-center gap-3 shrink-0">
+            <Link href={`/messages?campaignId=${ALL_CAMPAIGNS}`} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+              كل الحملات <ArrowRight className="size-3.5" />
+            </Link>
+            <Link href="/messages?view=campaigns" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+              حسب الحملة
+            </Link>
+          </span>
         </div>
       ) : null}
 
@@ -229,7 +261,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         )
       ) : (
       <>
-      <QueueFilters campaigns={campaignOptions} campaignId={campaignId} q={q} lane={lane} />
+      <QueueFilters campaigns={campaignOptions} campaignId={campaignId} q={q} lane={lane} isDefaultCampaign={isDefaultCampaign} />
       <p className="mb-3 rounded-xl border border-primary/20 bg-primary/[0.04] px-3.5 py-2.5 text-[13px] leading-relaxed">
         <b>مسار كل رسالة:</b> ١ يحتاج اعتمادك ← ٢ معتمدة ترسل آلياً في نافذة الإرسال ← ٣ مُرسلة.
         كل رسالة في تاب واحد فقط، فلا تجمع الأعداد. «محجوبة لموعدها» و«ناقصها محتوى» و«مرتدة» حالات جانبية سببها مكتوب على بطاقة الرسالة.
@@ -262,7 +294,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
             <CardHeader>
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <CardTitle className="flex items-center gap-2"><FileEdit className="size-4 text-primary" />{QUEUE_LANES.find((l) => l.key === lane)?.label} <span className="text-xs font-medium text-muted-foreground">{QUEUE_LANES.find((l) => l.key === lane)?.hint}</span></CardTitle>
-                {campaignId && campaignId !== "__none__" && pendingCount ? <BulkSend campaignId={campaignId} count={pendingCount} /> : null}
+                <span className="flex flex-wrap items-start gap-2">
+                  {lane === "awaiting" && campaignId && bulkApproveCount ? (
+                    <BulkApprove campaignId={campaignId} count={bulkApproveCount} scopeLabel={campaignId === ALL_CAMPAIGNS ? "كل الحملات (عدا الموقوفة وبحث فقط)" : `حملة «${activeCampaignName || "—"}»`} />
+                  ) : null}
+                  {campaignId && campaignId !== NO_CAMPAIGN && campaignId !== ALL_CAMPAIGNS && pendingCount ? <BulkSend campaignId={campaignId} count={pendingCount} /> : null}
+                </span>
               </div>
             </CardHeader>
             <CardContent>

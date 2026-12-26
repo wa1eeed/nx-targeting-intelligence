@@ -17,7 +17,8 @@ import { logOperation } from "@/lib/services/logger";
 import { setFlash } from "@/lib/flash";
 import { prisma } from "@/lib/prisma";
 import { isCampaignSendingPaused } from "@/lib/services/journey";
-import { selectBulkBatch, summarizeBulkPreview } from "@/lib/services/campaign-gates";
+import { selectBulkBatch, selectBulkApprovable, summarizeBulkPreview } from "@/lib/services/campaign-gates";
+import { ALL_CAMPAIGNS, NO_CAMPAIGN } from "@/lib/queue-default";
 import { getEffectiveScheduling } from "@/lib/services/settings";
 
 export async function approveEmailAction(formData: FormData) {
@@ -35,6 +36,74 @@ export async function approveEmailAction(formData: FormData) {
   await logOperation({ tool: "ui.approve_email", source: "ui", summary: `اعتماد رسالة ${id}` });
   setFlash("تم اعتماد الرسالة — جاهزة للإرسال");
   revalidatePath("/messages");
+}
+
+/** Bulk APPROVE ready drafts in the current queue filter — approve only,
+ *  this action sends nothing itself. Only generated, non-held drafts enter
+ *  (selectBulkApprovable: held/closing/deferred/ungenerated excluded, and
+ *  stopped or research-only campaigns approve nothing, so a stopped
+ *  campaign stays untouched even under «كل الحملات»). Each approval still
+ *  runs approveEmail, so suppression/address/stop gates apply per message.
+ *  Approved mail then dispatches under the standing schedule only. */
+export async function bulkApproveReadyDraftsAction(
+  formData: FormData,
+): Promise<{ ok: boolean; approved: number; skipped: number; remaining: number; reasons: Record<string, number>; error?: string }> {
+  const empty = { approved: 0, skipped: 0, remaining: 0, reasons: {} as Record<string, number> };
+  const session = await getSession();
+  if (!session) return { ok: false, ...empty, error: "unauthorized" };
+  const scope = String(formData.get("campaignId") ?? "").trim();
+  if (!scope) return { ok: false, ...empty, error: "no_campaign" };
+
+  const CAP = 500;
+  const where: any = { direction: "Outbound", status: "Draft" };
+  if (scope === NO_CAMPAIGN) where.campaignId = null;
+  else if (scope !== ALL_CAMPAIGNS) where.campaignId = scope;
+  const drafts = await prisma.emailMessage.findMany({
+    where,
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true, status: true, contentGenerated: true, companyId: true, opportunityId: true,
+      toEmail: true, sendHoldReason: true, holdUntil: true, subject: true,
+      campaign: { select: { status: true, mode: true, name: true } },
+    },
+    take: CAP + 1,
+  });
+  const remaining = Math.max(0, drafts.length - CAP);
+  const { selected, excluded } = selectBulkApprovable(
+    drafts.slice(0, CAP).map((m: any) => ({
+      ...m,
+      isClosing: /آخر متابعة/.test(m.subject ?? ""),
+      campaignStatus: m.campaign?.status ?? null,
+      campaignMode: m.campaign?.mode ?? null,
+    })),
+  );
+  const reasons: Record<string, number> = {};
+  for (const x of excluded) reasons[x.reason] = (reasons[x.reason] ?? 0) + 1;
+  let approved = 0;
+  let skipped = excluded.length;
+  for (const m of selected) {
+    try {
+      await approveEmail(m.id, session.email ?? "manager", "ui");
+      approved++;
+    } catch (e) {
+      skipped++;
+      const code = (e instanceof Error ? e.message : "unknown").split(":")[0].trim() || "unknown";
+      reasons[code] = (reasons[code] ?? 0) + 1;
+    }
+  }
+  await logOperation({
+    tool: "ui.bulk_approve", source: "ui", status: "ok",
+    summary: `اعتماد جماعي (${scope === ALL_CAMPAIGNS ? "كل الحملات" : scope === NO_CAMPAIGN ? "بدون حملة" : scope}): اعتُمدت ${approved}، تُخطّيت ${skipped} — اعتماد فقط، الإرسال بالجدولة المعتادة`,
+    detail: { scope, approved, skipped, reasons },
+  });
+  setFlash(
+    approved
+      ? `اعتُمدت ${approved} مسودة جاهزة — ترسل آلياً في نافذة الإرسال وضمن الحدود${skipped ? `، وتُخطّيت ${skipped} (محجوبة/ناقصة/موقوفة)` : ""}`
+      : "لا مسودة جاهزة للاعتماد الجماعي — المحجوبة وناقصة المحتوى لا تُعتمد",
+    approved ? "success" : "error",
+  );
+  revalidatePath("/messages");
+  return { ok: true, approved, skipped, remaining, reasons };
 }
 
 /** Approve + send a campaign's pending drafts in one controlled batch. Reuses the

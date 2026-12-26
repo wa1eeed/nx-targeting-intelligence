@@ -72,7 +72,7 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
           <Field label="معايير الاستبعاد"><Textarea name="exclusionCriteria" {...bind("exclusionCriteria")} rows={2} /></Field>
           <Field label="مصادر البحث المفضلة"><Textarea name="preferredSources" defaultValue={c.preferredSources} rows={2} /></Field>
           <Field label="الحد الأدنى للتأهيل (0-100)" hint="تعليمات لـ Claude يقرأها عند التأهيل، مو حد برمجي مفروض."><Input name="minQualification" type="number" min={0} max={100} defaultValue={c.minQualification ?? DEFAULT_MIN_QUALIFICATION} /></Field>
-          <Field label="عدد الشركات في كل جولة" hint="تعليمات لـ Claude (مو مفروض برمجياً). قلّل الرقم لتقليل استهلاك اشتراك Max.">
+          <Field label="شركات البحث في كل جولة تشغيل (companiesPerRun)" hint="كم شركة يبحثها Claude ويؤهّلها في تشغيل واحد — تعليمات بحث (مو مفروضة برمجياً)، وليست حد إرسال: لا تقيّد عدد الرسائل باليوم. حد الرسائل اليومي في «إعدادات جدولة الإرسال» تحت. قلّل الرقم لتقليل استهلاك اشتراك Max.">
             <Input name="companiesPerRun" type="number" min={1} max={100} defaultValue={c.companiesPerRun ?? 10} />
           </Field>
           <div className="md:col-span-2">

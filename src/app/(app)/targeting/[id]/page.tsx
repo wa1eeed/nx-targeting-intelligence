@@ -63,6 +63,7 @@ import { EditCompany } from "./edit-company";
 import { DeleteCompany } from "./delete-company";
 import { archiveCompanyAction } from "@/lib/actions/companies";
 import { companyNextStep } from "@/lib/company-next-step";
+import { opportunityJourneyNextStep, mostUrgentJourneyStep } from "@/lib/journey-next-step";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 
 const actIcon: Record<string, React.ReactNode> = {
@@ -156,6 +157,16 @@ export default async function CompanyProfile({ params }: { params: { id: string 
     opportunities: c.opportunities.map((o: any) => ({ status: o.status, nextAction: o.nextAction, followupAt: o.followupAt })),
   });
   const blocked = nextStep.kind === "archived" || nextStep.kind === "stopped";
+  // Journey clarity: the most urgent opportunity step, with its due moment
+  // and trigger/block condition — not just a generic «الخطوة التالية» label.
+  const journeyStep = blocked ? null : mostUrgentJourneyStep(
+    c.opportunities.map((o: any) => opportunityJourneyNextStep({
+      status: o.status, nextAction: o.nextAction, followupAt: o.followupAt,
+      outreachStoppedAt: o.outreachStoppedAt, outreachStoppedReason: o.outreachStoppedReason,
+      emails: c.emails.filter((e: any) => e.opportunityId === o.id),
+      scheduled: scheduledSends.filter((x) => x.opportunityId === o.id),
+    })),
+  );
 
   const RoundLink = ({ href, title, children, color }: { href: string; title: string; children: React.ReactNode; color?: string }) => (
     <a href={href} target="_blank" rel="noreferrer" title={title}
@@ -259,8 +270,18 @@ export default async function CompanyProfile({ params }: { params: { id: string 
       <div role={blocked ? "alert" : undefined} className={`mb-5 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 ${nextStep.tone === "danger" ? "border-destructive/35 bg-destructive/[0.06]" : nextStep.tone === "warning" ? "border-amber-500/35 bg-amber-500/[0.07]" : nextStep.tone === "success" ? "border-emerald-500/35 bg-emerald-500/[0.06]" : "border-primary/25 bg-primary/[0.04]"}`}>
         {blocked ? <AlertTriangle className="size-5 shrink-0 text-destructive" /> : <ArrowLeft className="size-5 shrink-0 text-primary" />}
         <div className="min-w-0 flex-1">
-          <div className="font-bold">الخطوة التالية: {nextStep.title}</div>
-          <div className="text-sm text-muted-foreground">{nextStep.detail}</div>
+          <div className="font-bold">الخطوة التالية: {journeyStep?.title ?? nextStep.title}</div>
+          <div className="text-sm text-muted-foreground">{journeyStep?.detail ?? nextStep.detail}</div>
+          {journeyStep ? (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="inline-flex items-center gap-1 rounded-full bg-background/70 px-2 py-0.5 font-semibold">
+                الموعد: {journeyStep.whenLabel}{journeyStep.dueAt ? ` · ${formatDateTime(journeyStep.dueAt)}` : ""}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-background/70 px-2 py-0.5 text-muted-foreground">
+                الشرط: {journeyStep.conditionLabel}
+              </span>
+            </div>
+          ) : null}
         </div>
         {!blocked && companyEmail ? (
           <DraftEditor mode="create" initial={{ companyId: c.id, toEmail: companyEmail }}

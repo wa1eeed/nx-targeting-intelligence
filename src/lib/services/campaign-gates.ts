@@ -408,6 +408,43 @@ export function classifyQueueLane(
   return m.status === "Approved" ? "ready" : "awaiting";
 }
 
+export type BulkApproveCandidate = BulkCandidate & {
+  campaignStatus?: string | null;
+  campaignMode?: string | null;
+};
+
+/** Bulk APPROVE (no send): only generated, non-held drafts. Held includes
+ *  every hold reason the queue lane treats as held (closing / deferred /
+ *  journey-stopped / overdue-review / future holdUntil) plus legacy closing
+ *  drafts whose hold flag is missing. Stopped and research-only campaigns
+ *  approve nothing here — a stopped campaign (e.g. insurance) is untouched
+ *  even when the owner explicitly filters to «كل الحملات». Approval itself
+ *  still runs approveEmail per message (suppression/address gates). */
+export function selectBulkApprovable(
+  candidates: BulkApproveCandidate[],
+  now = new Date(),
+) {
+  const selected: BulkApproveCandidate[] = [];
+  const excluded: Array<{ id: string; reason: string }> = [];
+  for (const c of candidates) {
+    if (c.status !== "Draft") { excluded.push({ id: c.id, reason: "not_approved" }); continue; }
+    if (!c.contentGenerated) { excluded.push({ id: c.id, reason: "content_not_generated" }); continue; }
+    if (isCampaignStopped(c.campaignStatus)) { excluded.push({ id: c.id, reason: "campaign_paused" }); continue; }
+    if (c.campaignMode === "ResearchOnly") { excluded.push({ id: c.id, reason: "campaign_research_only" }); continue; }
+    const heldReason =
+      c.sendHoldReason && ["closing_held", "human_review_overdue", "journey_stopped", "deferred_by_owner"].includes(c.sendHoldReason)
+        ? c.sendHoldReason
+        : c.holdUntil && new Date(c.holdUntil).getTime() > now.getTime()
+          ? "held_until"
+          : c.isClosing
+            ? "closing_held"
+            : null;
+    if (heldReason) { excluded.push({ id: c.id, reason: heldReason }); continue; }
+    selected.push(c);
+  }
+  return { selected, excluded };
+}
+
 /** Bulk preview summary: who is in, who is out and why (Arabic), before any
  *  approve/send happens. Pure — reuses selectBulkBatch. */
 export function summarizeBulkPreview(

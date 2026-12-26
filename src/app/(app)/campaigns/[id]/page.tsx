@@ -322,7 +322,8 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         <span className="text-muted-foreground">من يعتمد الإرسال: <span className="text-foreground font-medium">{campaignModeLabel[c.mode]}</span></span>
         <span className="text-muted-foreground">نافذة الإرسال: <span className="text-foreground font-medium tabular-nums" dir="ltr">{eff.windowStart} – {eff.windowEnd}</span> ({srcLabel("windowStart")})</span>
         <span className="text-muted-foreground">أيام الإرسال: <span className="text-foreground font-medium">{sendDaysLabel(eff.sendDays)}</span> ({srcLabel("sendDays")})</span>
-        <span className="text-muted-foreground">الحد اليومي: <span className="text-foreground font-medium tabular-nums">{eff.campaignDailyLimit}</span> ({srcLabel("campaignDailyLimit")})</span>
+        <span className="text-muted-foreground">الحد اليومي للإرسال: <span className="text-foreground font-medium tabular-nums">{eff.campaignDailyLimit} رسالة/يوم</span> ({srcLabel("campaignDailyLimit")})</span>
+        <span className="text-muted-foreground">شركات البحث/جولة: <span className="text-foreground font-medium tabular-nums">{c.companiesPerRun} شركة</span> (بحث Claude، مو حد إرسال)</span>
         <span className="text-muted-foreground">الحد الساعي: <span className="text-foreground font-medium tabular-nums">{eff.campaignHourlyLimit || "بدون"}</span> ({srcLabel("campaignHourlyLimit")})</span>
         <span className="text-muted-foreground">التهدئة: <span className="text-foreground font-medium tabular-nums">{eff.cooldownHours} ساعة</span> ({srcLabel("cooldownHours")})</span>
         <span className="text-muted-foreground">التباعد الآلي: <span className="text-foreground font-medium tabular-nums">{eff.spacingMinutes} دقائق</span> ({srcLabel("spacingMinutes")})</span>

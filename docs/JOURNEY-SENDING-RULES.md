@@ -1,6 +1,6 @@
 # Journey & Sending Rules
 
-Last updated: 2026-12-26. This document must match the implemented code
+Last updated: 2026-12-26 (queue default + bulk approve + journey next step). This document must match the implemented code
 (`src/lib/services/campaign-gates.ts`, `journey.ts`, `emails.ts`,
 `src/lib/actions/emails.ts`, `outreach-journey.ts`). Deferred items are
 labelled deferred, never described as done.
@@ -103,3 +103,28 @@ Queue tabs are six mutually exclusive lanes (`QUEUE_LANES`): awaiting
 (محجوبة لموعدها), ungenerated (ناقصها محتوى) and failed (مرتدة/فاشلة).
 No composite/overlapping lane; counts must never be summed across tabs
 expecting a pending total.
+
+## Queue default, bulk approve, journey next step (2026-12-26)
+
+- **Queue default filter:** `/messages` with no `?campaignId=` resolves to
+  the Active contractors campaign (`resolveQueueCampaignFilter` in
+  `src/lib/queue-default.ts`, name match مقاول/Muqawil/contractor, most
+  recently updated when several). «كل الحملات» is explicit `__all__`;
+  `__none__` unchanged; the campaigns overview is unfiltered. No active
+  contractors campaign → all campaigns (never an empty guessed filter).
+- **Bulk approve ready drafts:** `bulkApproveReadyDraftsAction` approves
+  only generated, non-held drafts in the current filter
+  (`selectBulkApprovable`): held reasons (closing/deferred/journey-stopped/
+  overdue-review/future hold), legacy closing drafts, ungenerated drafts,
+  and stopped or ResearchOnly campaign drafts are excluded with reasons —
+  insurance/stopped campaigns are untouched even under `__all__`. Each
+  approval runs `approveEmail` (suppression/address/stop gates). The
+  action sends nothing; approved mail dispatches under the standing
+  schedule only. Cap 500 per click, remainder reported.
+- **Journey next step:** company/opportunity pages derive one next step
+  from actual emails + pending journey actions
+  (`opportunityJourneyNextStep`), shown with due moment («الموعد») and
+  trigger/block condition («الشرط»). Display only; no behaviour change.
+- **Limit labels:** campaign daily limit is «رسالة/يوم» (enforced);
+  `companiesPerRun` is «شركات البحث في كل جولة تشغيل» (research
+  instruction, not a send cap). Labels only; values/semantics unchanged.
