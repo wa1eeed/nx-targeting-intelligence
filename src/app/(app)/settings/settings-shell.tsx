@@ -21,8 +21,13 @@ export function SettingsShell({
 
   // Honour a #hash on load so deep links to a section still work.
   useEffect(() => {
-    const h = decodeURIComponent(window.location.hash.replace(/^#/, ""));
-    if (h && sections.some((s) => s.id === h)) setActive(h);
+    const apply = () => {
+      const h = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+      if (h && sections.some((s) => s.id === h)) setActive(h);
+    };
+    apply();
+    window.addEventListener("hashchange", apply);
+    return () => window.removeEventListener("hashchange", apply);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

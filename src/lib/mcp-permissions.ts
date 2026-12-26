@@ -76,6 +76,9 @@ export function guardedAttempts(
 ): GuardAttempt[] {
   const out: GuardAttempt[] = [];
   if (tool === "update_settings") {
+    if ("resendSettings" in args && args.resendSettings !== undefined) {
+      out.push({ permission: "self", field: "resendSettings", label: "إعدادات مزود الإرسال" });
+    }
     if ("mcpSettings" in args && args.mcpSettings !== undefined) {
       out.push({ permission: "self", field: "mcpSettings", label: "صلاحيات MCP نفسها" });
     }

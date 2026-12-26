@@ -426,7 +426,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
           <Spec label="مؤشرات الاحتياج" value={c.needSignals} />
           <Spec label="معايير الاستبعاد" value={c.exclusionCriteria} />
           <Spec label="مصادر البحث المفضلة" value={c.preferredSources} />
-          <Spec label="تعليمات إضافية" value={c.extraInstructions} />
+          <Spec label="نهج صياغة رسائل هذه الحملة" value={c.extraInstructions} />
         </CardContent>
       </Card>
     </div>
