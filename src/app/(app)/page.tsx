@@ -143,7 +143,7 @@ export default async function DashboardPage() {
         <CardContent className="pt-5 sm:pt-6">
           <div className="flex items-center gap-2 mb-3">
             <AlertTriangle className="size-4 text-amber-500" />
-            <span className="text-sm font-bold">ما يحتاج انتباهك اليوم</span>
+            <span className="text-sm font-bold">ما يحتاج انتباهك الآن</span>
           </div>
           {attention.length ? (
             <div className="grid sm:grid-cols-2 gap-2.5">
@@ -179,7 +179,7 @@ export default async function DashboardPage() {
             <div className="flex items-center gap-3">
               <span className="flex size-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"><Coins className="size-5" /></span>
               <div>
-                <div className="text-xs font-medium text-muted-foreground">الإيراد السنوي (قيمة عقود، ليست محصّلاً)</div>
+                <div className="text-xs font-medium text-muted-foreground">قيمة صفقات مكسوبة موحّدة سنوياً (شاملة مرة واحدة وتقديرات، ليست محصّلاً)</div>
                 <div className="text-2xl font-extrabold tabular-nums leading-tight">{sar(revenue.annualRevenue)}</div>
               </div>
             </div>
@@ -187,7 +187,7 @@ export default async function DashboardPage() {
             <div className="flex items-center gap-2">
               <Repeat className="size-4 text-muted-foreground" />
               <div>
-                <div className="text-xs text-muted-foreground">متكرّر سنوي (ARR)</div>
+                <div className="text-xs text-muted-foreground">ARR (الشهري ×12 فقط، عدا السنوي)</div>
                 <div className="text-base font-bold tabular-nums">{sar(revenue.arr)}</div>
               </div>
             </div>
@@ -215,7 +215,7 @@ export default async function DashboardPage() {
         <StatCard href="/opportunities?stage=qualifiedActive" label="الفرص المؤهلة النشطة" hint="مؤهلة حتى عرض سعر" value={stats.qualifiedOpportunities} icon={<Target className="size-4" />} tone="primary" />
         <StatCard href="/targeting?discovered=today" label="اكتشافات اليوم" hint="مكتشفة اليوم" value={stats.discoveredToday} icon={<Activity className="size-4" />} />
         <StatCard href="/campaigns?status=Active" label="الحملات النشطة" hint="بحالة نشطة" value={stats.activeCampaigns} icon={<Megaphone className="size-4" />} />
-        <StatCard href="/messages?campaignId=__all__" label="مسودات ومعتمدة" hint="كل المسارات شاملة مجدولة لاحقاً" value={stats.drafts} icon={<FileText className="size-4" />} />
+        <StatCard href="/messages?campaignId=__all__" label="مسودات ومعتمدة" hint="في الحملات الشغالة عدا المجمّدة، شاملة مجدولة لاحقاً" value={stats.drafts} icon={<FileText className="size-4" />} />
         <StatCard href="/messages?campaignId=__all__&lane=sent" label="رسائل مُرسلة" hint="كل الوقت، شاملة في الطابور" value={stats.sentTotal} icon={<Mail className="size-4" />} />
         <StatCard href="/inbox" label="ردود واردة" hint="كل الوقت" value={stats.repliesReceived} icon={<Inbox className="size-4" />} tone="success" />
         <StatCard href="/tasks?lane=pending" label="مهام معلقة" hint="بانتظار Claude" value={stats.pendingTasks} icon={<ListChecks className="size-4" />} tone="warning" />

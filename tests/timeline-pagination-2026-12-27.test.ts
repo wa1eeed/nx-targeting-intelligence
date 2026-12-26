@@ -121,3 +121,12 @@ test("card spacing standard: 20px mobile / 24px desktop inset everywhere", () =>
   assert.match(card, /px-5 pt-5 pb-3 sm:px-6 sm:pt-6/);
   assert.match(card, /px-5 pb-5 pt-0 sm:px-6 sm:pb-6/);
 });
+
+test("page contradictions audit P0 fixes", () => {
+  const messages = read("src/app/(app)/messages/page.tsx");
+  assert.match(messages, /مؤجلة بقرارك حتى/);
+  assert.match(messages, /لن ترسل وحدها/);
+  assert.match(messages, /Frozen campaigns never sit in decision lanes/);
+  assert.match(read("src/lib/services/opportunities.ts"), /counter must reproduce its number/);
+  assert.match(read("src/lib/services/emails.ts"), /Unclassified replies display/);
+});
