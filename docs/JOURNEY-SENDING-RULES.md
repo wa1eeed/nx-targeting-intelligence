@@ -38,7 +38,9 @@ labelled deferred, never described as done.
    resume, and resume reschedules from the resume moment, so any planned
    time computed while paused would be false. Approved messages and
    temporary-failure retries of a paused campaign are excluded the same
-   way; the send engine independently refuses paused campaigns at send
+   way. A «مجمّدة» counter above the queue opens the frozen rows grouped
+   by campaign with no dates and no actions. The send engine independently
+   refuses paused campaigns at send
    time (`campaign_paused`), so nothing sends while stopped. Time-trigger due steps
    (`getJourneyDue`) are only computed for Active, unpaused,
    followup-enabled campaigns — a stopped campaign contributes no due

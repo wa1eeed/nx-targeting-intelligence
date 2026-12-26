@@ -16,7 +16,9 @@ semver tags, so entries are grouped by date.
   tab badge count use the same exclusion, so badge and list agree. Frozen
   steps remain visible on their campaign/opportunity pages as held by the
   pause, with no send date until resume reschedules them from the resume
-  moment. Queue intro/empty state say so explicitly.
+  moment. A «مجمّدة: N في حملات موقوفة» counter above the queue opens the
+  frozen rows grouped by campaign — no dates, no send actions — so hidden
+  never means lost. Queue intro/empty state say so explicitly.
 - Tests: `tests/unified-queue-paused.test.ts`. Nothing sent; insurance
   untouched.
 

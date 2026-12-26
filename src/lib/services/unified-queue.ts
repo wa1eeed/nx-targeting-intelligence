@@ -229,3 +229,83 @@ export async function countUnifiedQueue(): Promise<number> {
   ]);
   return actions + approved + retries;
 }
+
+/** Frozen work in paused/stopped campaigns, for the «مجمّدة» counter that
+ * opens them. No planned date exists for these rows — resume reschedules
+ * them from the resume moment — so they carry no date at all, only the
+ * campaign that froze them. Never sendable from here. */
+export type FrozenQueueItem = {
+  id: string;
+  title: string;
+  company: string | null;
+  campaignName: string | null;
+  opportunityId: string | null;
+  kindLabel: string;
+};
+
+export async function getFrozenQueue(campaignId?: string): Promise<FrozenQueueItem[]> {
+  const [actions, approved, retries, campaigns] = await Promise.all([
+    prisma.journeyAction.findMany({
+      where: { status: { in: ["pending", "held"] }, ...(campaignId ? { campaignId } : {}) },
+      orderBy: { dueAt: "asc" }, take: 200,
+    }).catch(() => []),
+    prisma.emailMessage.findMany({
+      where: { direction: "Outbound", status: "Approved", contentGenerated: true, sendHoldReason: null, ...(campaignId ? { campaignId } : {}) },
+      orderBy: { approvedAt: "asc" }, take: 100,
+      include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true, status: true, sendingPaused: true } } },
+    }).catch(() => []),
+    prisma.emailMessage.findMany({
+      where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", ...(campaignId ? { campaignId } : {}) },
+      orderBy: { holdUntil: "asc" }, take: 100,
+      include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true, status: true, sendingPaused: true } } },
+    }).catch(() => []),
+    prisma.campaign.findMany({ select: { id: true, name: true, status: true, sendingPaused: true, journey: true } }).catch(() => []),
+  ]);
+  const campaignById = new Map(campaigns.map((c: any) => [c.id, c]));
+  const oppIds = [...new Set(actions.map((a: any) => a.opportunityId))];
+  const opps = oppIds.length
+    ? await prisma.opportunity.findMany({
+        where: { id: { in: oppIds } },
+        include: {
+          company: { select: { nameAr: true, nameEn: true } },
+          campaign: { select: { name: true, journey: true, status: true, sendingPaused: true } },
+        },
+      }).catch(() => [])
+    : [];
+  const oppById = new Map(opps.map((o: any) => [o.id, o]));
+
+  const items: FrozenQueueItem[] = [];
+  for (const a of actions as any[]) {
+    const opp: any = oppById.get(a.opportunityId);
+    const campaign = (a.campaignId ? campaignById.get(a.campaignId) : null) ?? opp?.campaign;
+    if (!campaign || !isSendingBlocked(campaign)) continue;
+    const step = parseJourney(campaign.journey ?? opp?.campaign?.journey).steps?.find((s) => s.id === a.stepId);
+    items.push({
+      id: a.id,
+      title: step?.subject?.trim() || step?.name || "خطوة متابعة",
+      company: opp?.company?.nameAr || opp?.company?.nameEn || null,
+      campaignName: campaign.name ?? null,
+      opportunityId: a.opportunityId,
+      kindLabel: a.status === "held" ? "خطوة محجوبة مجمّدة" : "خطوة مجدولة مجمّدة",
+    });
+  }
+  for (const m of approved as any[]) {
+    if (!m.campaign || !isSendingBlocked(m.campaign)) continue;
+    items.push({
+      id: m.id, title: m.subject,
+      company: m.company?.nameAr || m.company?.nameEn || m.toEmail,
+      campaignName: m.campaign.name ?? null,
+      opportunityId: m.opportunityId, kindLabel: "معتمدة مجمّدة",
+    });
+  }
+  for (const m of retries as any[]) {
+    if (!m.campaign || !isSendingBlocked(m.campaign)) continue;
+    items.push({
+      id: m.id, title: m.subject,
+      company: m.company?.nameAr || m.company?.nameEn || m.toEmail,
+      campaignName: m.campaign.name ?? null,
+      opportunityId: m.opportunityId, kindLabel: "إعادة محاولة مجمّدة",
+    });
+  }
+  return items;
+}

@@ -14,7 +14,7 @@ test("unified queue excludes paused/stopped campaigns entirely", () => {
   assert.match(svc, /isSendingBlocked\(opp\.campaign\)/);
   // Approved + retries: campaign status fetched and blocked campaigns skipped
   assert.match(svc, /campaign: \{ select: \{ name: true, status: true, sendingPaused: true \} \}/);
-  assert.equal((svc.match(/isSendingBlocked\(m\.campaign\)/g) ?? []).length, 2);
+  assert.ok((svc.match(/isSendingBlocked\(m\.campaign\)/g) ?? []).length >= 2);
   // No planned date is ever computed for a paused row (no paused branch left)
   assert.doesNotMatch(svc, /holdReasonAr\("campaign_paused"\)/);
 });
@@ -38,4 +38,18 @@ test("send engine still refuses paused campaigns at send time", () => {
   assert.match(journey, /isCampaignSendingPaused\(opp\.campaign\)\) return \{ ok: false, skipped: true \}/);
   const emails = read("src/lib/services/emails.ts");
   assert.match(emails, /reasons\.push\("campaign_paused"\)/);
+});
+
+test("frozen counter opens paused work with no date and no actions", () => {
+  const svc = read("src/lib/services/unified-queue.ts");
+  assert.match(svc, /export async function getFrozenQueue/);
+  assert.match(svc, /isSendingBlocked\(campaign\)/);
+  const ui = read("src/components/outreach/unified-queue.tsx");
+  assert.match(ui, /مجمّدة: \{frozen\.length\}/);
+  assert.match(ui, /<details/);
+  assert.match(ui, /مجمّدة حتى الاستئناف/);
+  assert.match(ui, /getFrozenQueue\(campaignId\)/);
+  // Frozen rows carry no planned date field at all.
+  const frozenType = svc.slice(svc.indexOf("FrozenQueueItem"), svc.indexOf("getFrozenQueue"));
+  assert.doesNotMatch(frozenType, /plannedAt|dueAt/);
 });
