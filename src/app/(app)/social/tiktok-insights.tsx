@@ -47,7 +47,7 @@ export function TiktokInsights({ videos, error }: { videos: any[]; error?: strin
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
         {videos.map((v) => (
-          <a key={v.id} href={v.share_url} target="_blank" rel="noreferrer" className="group rounded-lg border border-border/70 bg-card overflow-hidden card-elev hover:border-primary/40 transition-colors">
+          <a key={v.id} href={v.share_url} target="_blank" rel="noreferrer" className="group rounded-2xl border border-border/70 bg-card overflow-hidden card-elev hover:border-primary/40 transition-colors">
             <div className="relative aspect-[9/16] bg-muted">
               {v.cover_image_url ? (
                 // eslint-disable-next-line @next/next/no-img-element

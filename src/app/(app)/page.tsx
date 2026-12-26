@@ -88,7 +88,7 @@ export default async function DashboardPage() {
       <OnboardingCard />
 
       {/* Hero — the one signature gradient moment */}
-      <div className="relative mb-6 overflow-hidden rounded-lg grad-bg text-white shadow-pop">
+      <div className="relative mb-6 overflow-hidden rounded-3xl grad-bg text-white shadow-pop">
         <div className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-white/10 blur-2xl" />
         <div className="pointer-events-none absolute -left-10 bottom-0 size-48 rounded-full bg-black/10 blur-2xl" />
         <div className="relative flex flex-wrap items-end justify-between gap-6 p-6 md:p-7">
@@ -174,7 +174,7 @@ export default async function DashboardPage() {
       </Card>
 
       {revenue.wonCount > 0 ? (
-        <Link href="/insights?tab=revenue" className="group mb-6 block overflow-hidden rounded-lg border border-emerald-500/25 bg-gradient-to-l from-emerald-500/[0.08] to-primary/[0.06] p-5 card-elev transition-all duration-300 hover:scale-[1.005] press">
+        <Link href="/insights?tab=revenue" className="group mb-6 block overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-l from-emerald-500/[0.08] to-primary/[0.06] p-5 card-elev transition-all duration-300 hover:scale-[1.005] press">
           <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
             <div className="flex items-center gap-3">
               <span className="flex size-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"><Coins className="size-5" /></span>

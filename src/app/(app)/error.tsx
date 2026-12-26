@@ -10,7 +10,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
 
   return (
     <div className="flex flex-col items-center justify-center text-center gap-4 py-20 px-6">
-      <div className="flex size-14 items-center justify-center rounded-lg bg-destructive/10 text-destructive ring-1 ring-destructive/20">
+      <div className="flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive ring-1 ring-destructive/20">
         <AlertTriangle className="size-7" />
       </div>
       <div>

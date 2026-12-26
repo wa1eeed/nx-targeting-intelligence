@@ -80,7 +80,7 @@ export function CampaignRunPath({
               </span>
               <div
                 className={cn(
-                  "min-w-0 flex-1 rounded-lg border p-3.5 transition-colors",
+                  "min-w-0 flex-1 rounded-2xl border p-3.5 transition-colors",
                   active ? "border-primary/30 bg-primary/[0.04]" : s.done ? "border-border/60 bg-card" : "border-border/50 bg-muted/20",
                 )}
               >

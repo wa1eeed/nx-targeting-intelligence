@@ -84,7 +84,7 @@ export async function ResendDomains({ sendingDomain, replyDomain }: { sendingDom
           {domains.map((d) => {
             const st = statusBadge(d.status);
             return (
-              <div key={d.id} className="rounded-lg border border-border/70 bg-card p-4 card-elev">
+              <div key={d.id} className="rounded-2xl border border-border/70 bg-card p-4 card-elev">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
                   <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Globe className="size-4" /></span>
                   <span className="font-bold" dir="ltr">{d.name}</span>

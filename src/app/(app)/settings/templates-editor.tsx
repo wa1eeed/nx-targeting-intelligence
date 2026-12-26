@@ -28,7 +28,7 @@ export function TemplatesEditor({ initial }: { initial: Template[] }) {
         </Button>
       </div>
       {shown.length ? shown.map(({ t, i }) => (
-        <div key={t.id} className="space-y-3 rounded-lg border border-border/70 p-4">
+        <div key={t.id} className="space-y-3 rounded-2xl border border-border/70 p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="اسم القالب" htmlFor={`tpl-name-${t.id}`}><Input id={`tpl-name-${t.id}`} value={t.name} onChange={(e) => patch(i, "name", e.target.value)} required /></Field>
             <Field label="اللغة" htmlFor={`tpl-lang-${t.id}`}>
@@ -67,7 +67,7 @@ export function LessonsEditor({ initial }: { initial: Lesson[] }) {
         </Button>
       </div>
       {shown.length ? shown.map(({ l, i }) => (
-        <div key={i} className="space-y-2 rounded-lg border border-border/70 p-4">
+        <div key={i} className="space-y-2 rounded-2xl border border-border/70 p-4">
           <Field label={`الدرس${l.at ? ` — ${new Date(l.at).toLocaleDateString("ar-SA")}` : ""}`} htmlFor={`lesson-${i}`}>
             <Textarea id={`lesson-${i}`} value={l.note} rows={2} dir="auto"
               onChange={(e) => setList((x) => x.map((y, j) => (j === i ? { ...y, note: e.target.value } : y)))} />

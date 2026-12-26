@@ -101,7 +101,7 @@ export default async function TargetingPage({
             })}
           </div>
 
-          <form method="get" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center rounded-lg border border-border/70 bg-card/60 p-2 card-elev">
+          <form method="get" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center rounded-2xl border border-border/70 bg-card/60 p-2 card-elev">
             {bucket !== "active" ? <input type="hidden" name="bucket" value={bucket} /> : null}
             <div className="relative col-span-2 flex-1 min-w-0 sm:col-span-1 sm:min-w-[200px]">
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />

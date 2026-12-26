@@ -10,10 +10,10 @@ export async function Topbar() {
   const session = await getSession();
   const notifications = session ? await getNotifications().catch(() => ({ groups: [], total: 0 })) : { groups: [], total: 0 };
   return (
-    <header className="signal-topbar sticky top-0 z-30 flex h-16 items-center justify-between gap-2 px-4 md:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-border/70 px-4 md:px-6 glass">
       <div className="flex items-center gap-2 md:hidden">
-<span className="grid h-10 w-14 place-items-center rounded-md bg-white ring-1 ring-border px-1"><NxLogo className="h-7 w-auto" /></span>
-        <span className="hidden min-[420px]:inline text-sm font-bold tracking-tight">iSales</span>
+<NxLogo className="h-8 w-auto" />
+        <span className="hidden min-[420px]:inline text-sm font-bold tracking-tight">NX Targeting</span>
       </div>
       <CommandTrigger />
       <div className="flex items-center gap-1.5 sm:gap-2.5">

@@ -22,7 +22,7 @@ export function RouteLoading({ label = "جارٍ التحميل…" }: { label?:
 
 export function RouteError({ reset, label = "هذه الصفحة" }: { reset: () => void; label?: string }) {
   return (
-    <div role="alert" className="mx-auto max-w-md rounded-lg border border-destructive/25 bg-destructive/[0.04] p-6 text-center">
+    <div role="alert" className="mx-auto max-w-md rounded-3xl border border-destructive/25 bg-destructive/[0.04] p-6 text-center">
       <AlertTriangle className="mx-auto mb-3 size-8 text-destructive" />
       <h2 className="text-lg font-bold">تعذّر تحميل {label}</h2>
       <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
