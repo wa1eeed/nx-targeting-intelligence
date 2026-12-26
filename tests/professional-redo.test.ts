@@ -16,21 +16,43 @@ const future = new Date(now.getTime() + 86400000);
 const past = new Date(now.getTime() - 86400000);
 
 /** Tiny evaluator for the Prisma-shaped fragments queueLaneWhere returns,
- *  so laneWhere and classifyQueueLane are proven to agree on real rows —
- *  not by matching source text. */
+ *  with SQL three-valued logic: comparisons against NULL yield NULL (not
+ *  false), NOT NULL is NULL, and a row matches only on TRUE. This is what
+ *  hid the 43 unheld contractor drafts from «يحتاج اعتمادك» on 2026-12-27 —
+ *  a JS-semantics evaluator had proven agreement while Postgres excluded
+ *  every NULL-hold row. */
 function matches(where: any, row: any): boolean {
+  return evalWhere(where, row) === true;
+}
+function evalWhere(where: any, row: any): boolean | null {
+  let result: boolean | null = true;
   for (const [k, v] of Object.entries<any>(where)) {
-    if (k === "AND") { if (!v.every((w: any) => matches(w, row))) return false; continue; }
-    if (k === "OR") { if (!v.some((w: any) => matches(w, row))) return false; continue; }
-    if (k === "NOT") { if (matches(v, row)) return false; continue; }
-    const cell = row[k];
-    if (v && typeof v === "object" && !(v instanceof Date)) {
-      if ("in" in v && !v.in.includes(cell)) return false;
-      if ("gt" in v && !(cell && new Date(cell) > v.gt)) return false;
-      if ("not" in v && cell === v.not) return false;
-    } else if (cell !== v) return false;
+    let r: boolean | null;
+    if (k === "AND") {
+      const rs = v.map((w: any) => evalWhere(w, row));
+      r = rs.includes(false) ? false : rs.includes(null) ? null : true;
+    } else if (k === "OR") {
+      const rs = v.map((w: any) => evalWhere(w, row));
+      r = rs.includes(true) ? true : rs.includes(null) ? null : false;
+    } else if (k === "NOT") {
+      const inner = evalWhere(v, row);
+      r = inner === null ? null : !inner;
+    } else {
+      const cell = row[k];
+      if (v === null) r = cell === null || cell === undefined;
+      else if (v && typeof v === "object" && !(v instanceof Date)) {
+        r = true;
+        if ("in" in v) r = cell == null ? null : v.in.includes(cell);
+        if ("notIn" in v) r = cell == null ? null : !v.notIn.includes(cell);
+        if ("gt" in v) r = cell == null ? null : new Date(cell) > v.gt;
+        if ("lte" in v) r = cell == null ? null : new Date(cell) <= v.lte;
+        if ("not" in v) r = cell == null ? null : cell !== v.not;
+      } else r = cell == null ? null : cell === v;
+    }
+    if (r === false) return false;
+    if (r === null) result = null;
   }
-  return true;
+  return result;
 }
 
 const ROWS: Array<Record<string, unknown>> = [];

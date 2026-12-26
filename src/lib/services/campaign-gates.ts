@@ -443,12 +443,30 @@ export function queueLaneWhere(lane: QueueLane, now = new Date()): Record<string
     { sendHoldReason: "closing_held", OR: [{ holdUntil: null }, { holdUntil: { gt: now } }] },
     { sendHoldReason: "deferred_by_owner", holdUntil: { gt: now } },
   ];
-  const notHeld = { NOT: { OR: heldOr } };
+  // NULL-safe negation (owner 2026-12-27: the 43 contractor drafts vanished
+  // from «يحتاج اعتمادك»): SQL three-valued logic makes
+  // NOT (sendHoldReason IN (...) OR holdUntil > now) evaluate to NULL — not
+  // true — when both columns are NULL, silently excluding every ordinary
+  // unheld draft. Negate each column explicitly with its NULL case instead.
+  const notHeld = {
+    AND: [
+      { OR: [{ sendHoldReason: null }, { sendHoldReason: { notIn: [...RELEASABLE_HOLD_REASONS, "journey_stopped"] } }] },
+      { OR: [{ holdUntil: null }, { holdUntil: { lte: now } }] },
+    ],
+  };
+  const notScheduledLater = {
+    OR: [
+      { sendHoldReason: null },
+      { sendHoldReason: { notIn: ["closing_held", "deferred_by_owner"] } },
+      { AND: [{ sendHoldReason: "closing_held" }, { holdUntil: { lte: now } }] },
+      { AND: [{ sendHoldReason: "deferred_by_owner" }, { OR: [{ holdUntil: null }, { holdUntil: { lte: now } }] }] },
+    ],
+  };
   switch (lane) {
     case "failed": return { status: { in: [...FAILED_LANE_STATUSES] } };
     case "sent": return { status: { in: [...SENT_LANE_STATUSES] } };
     case "scheduled_later": return { status: { in: ["Draft", "Approved"] }, OR: scheduledLaterOr };
-    case "held": return { status: { in: ["Draft", "Approved"] }, AND: [{ OR: heldOr }, { NOT: { OR: scheduledLaterOr } }] };
+    case "held": return { status: { in: ["Draft", "Approved"] }, AND: [{ OR: heldOr }, notScheduledLater] };
     case "ungenerated": return { status: { in: ["Draft", "Approved"] }, contentGenerated: false, ...notHeld };
     case "ready": return { status: "Approved", contentGenerated: true, ...notHeld };
     case "awaiting": return { status: "Draft", contentGenerated: true, ...notHeld };

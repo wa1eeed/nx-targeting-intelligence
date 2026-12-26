@@ -39,7 +39,7 @@ export function BulkSend({ campaignId, count }: { campaignId: string; count: num
     <div className="flex flex-col items-start gap-1.5">
       <Button size="sm" onClick={openPreview} disabled={pending} className="min-h-11">
         {pending ? <Loader2 className="size-4 animate-spin" /> : <Eye className="size-4" />}
-        معاينة دفعة الإرسال ({count} معلّقة)
+        معاينة دفعة الإرسال ({count} معتمدة جاهزة)
       </Button>
       {res ? (
         res.error ? (
@@ -88,7 +88,12 @@ export function BulkSend({ campaignId, count }: { campaignId: string; count: num
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-muted-foreground">لا رسالة مؤهلة في هذه الدفعة.</p>
+                <p className="text-sm text-muted-foreground">
+                  لا رسالة مؤهلة في هذه الدفعة.
+                  {preview.excludedLabels.some((x) => x.reason === "not_approved")
+                    ? " المسودات غير المعتمدة لا تدخل الدفعة (إعداد «الدفعة للمعتمدة فقط») — اعتمِدها أولاً من تاب «١ · يحتاج اعتمادك» بزر «اعتماد كل الجاهزة»، ثم عايِن الدفعة من تاب «٢ · معتمدة»."
+                    : ""}
+                </p>
               )}
               {preview.excluded ? (
                 <p className="text-xs leading-relaxed text-muted-foreground">

@@ -4,6 +4,28 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-27 — «يحتاج اعتمادك» showed 0 while 43 drafts waited (NULL-hold lane bug)
+
+### Fixed
+- `queueLaneWhere` negated holds as `NOT (sendHoldReason IN (...) OR
+  holdUntil > now)`. Under SQL three-valued logic that is NULL, not true,
+  when both columns are NULL, so every ordinary unheld draft (the 43
+  contractor first messages) vanished from «١ · يحتاج اعتمادك» while
+  scheduled-later/held/sent stayed correct. Negation is now NULL-safe per
+  column; the held lane's not-scheduled-later side likewise. The same
+  pattern in Settings live-status (ready list + awaiting count) now reuses
+  `queueLaneWhere("ready"/"awaiting")`. No message was approved or sent by
+  this bug; the drafts were intact Drafts with no hold.
+- Lane agreement test evaluator now implements SQL NULL semantics, so
+  `queueLaneWhere` vs `classifyQueueLane` agreement is proven the way
+  Postgres evaluates it.
+- Bulk-send preview popup was useless in «يحتاج اعتمادك»: it counted all
+  70 pending (43 unapproved + 26 scheduled closings + 1 held) and previewed
+  0 eligible under the default «الدفعة للمعتمدة فقط». The preview button
+  now lives in «٢ · معتمدة» labelled with the ready count; awaiting's door
+  is «اعتماد كل الجاهزة» (itself hidden by the NULL bug above), and an
+  empty preview with unapproved exclusions names that next step.
+
 ## 2026-12-27 — Timeline clarity, pagination everywhere, card previews, nav/typography/inbox
 
 ### Fixed
