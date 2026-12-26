@@ -49,7 +49,7 @@ export async function RevenueSection() {
           <CardTitle className="flex items-center gap-2"><LineChart className="size-4 text-primary" />اتجاه الإيراد الشهري</CardTitle>
           <span className="text-xs text-muted-foreground">آخر 6 أشهر · قيمة سنوية للصفقات المُغلقة</span>
         </CardHeader>
-        <CardContent className="pt-6">
+        <CardContent className="pt-5 sm:pt-6">
           <div className="flex items-end justify-between gap-2 sm:gap-4" style={{ height: "170px" }}>
             {trend.buckets.map((b) => {
               const pct = Math.round((b.value / trend.max) * 100);
@@ -74,7 +74,7 @@ export async function RevenueSection() {
           <CardHeader className="border-b border-border/60">
             <CardTitle className="flex items-center gap-2"><Coins className="size-4 text-primary" />تركيب الإيراد</CardTitle>
           </CardHeader>
-          <CardContent className="pt-5 space-y-4">
+          <CardContent className="pt-5 sm:pt-6 space-y-4">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <div>
                 <div className="text-xs text-muted-foreground">إيراد لمرة واحدة</div>
@@ -109,7 +109,7 @@ export async function RevenueSection() {
               الحملات <ArrowLeft className="size-3" />
             </Link>
           </CardHeader>
-          <CardContent className="pt-5">
+          <CardContent className="pt-5 sm:pt-6">
             <div className="space-y-3">
               {r.byCampaign.map((c, i) => (
                 <div key={i} className="flex items-center gap-3">
@@ -131,7 +131,7 @@ export async function RevenueSection() {
         <CardHeader className="border-b border-border/60">
           <CardTitle className="flex items-center gap-2"><Trophy className="size-4 text-emerald-500" />آخر الصفقات المكسوبة</CardTitle>
         </CardHeader>
-        <CardContent className="pt-4">
+        <CardContent className="pt-5 sm:pt-6">
           <ul className="divide-y divide-border/60">
             {r.recentWins.map((w, i) => (
               <li key={i} className="flex items-center gap-3 py-2.5">

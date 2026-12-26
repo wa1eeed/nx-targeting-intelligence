@@ -35,7 +35,7 @@ export async function LiveStatusPanel({ campaignId }: { campaignId?: string }) {
 
   return (
     <Card className={cn("mb-5", toneCls)}>
-      <CardContent className="pt-5 space-y-4">
+      <CardContent className="pt-5 sm:pt-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-base font-extrabold">

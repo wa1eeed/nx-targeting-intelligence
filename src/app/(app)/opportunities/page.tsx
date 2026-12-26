@@ -129,7 +129,7 @@ export default async function OpportunitiesPage({
 
       {/* Filter toolbar */}
       <Card className="mb-5">
-        <CardContent className="pt-4">
+        <CardContent className="pt-5 sm:pt-6">
           <form method="get" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end">
             {searchParams.companyId ? <input type="hidden" name="companyId" value={searchParams.companyId} /> : null}
             <div className="relative col-span-2 flex-1 min-w-0 sm:col-span-1 sm:min-w-[200px]">
@@ -245,7 +245,7 @@ export default async function OpportunitiesPage({
         </div>
       ) : (
         <Card>
-          <CardContent className="p-6">
+          <CardContent className="pt-5 sm:pt-6">
             <EmptyState
               icon={<Target className="size-6" />}
               title="لا توجد فرص مطابقة"

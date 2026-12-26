@@ -49,7 +49,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
             <Link key={c.id} href={`/campaigns/${c.id}`} aria-label={`فتح الحملة: ${c.name}`} className="group animate-in block min-h-11 press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-2xl">
               <Card className="h-full card-hover hover:border-primary/40 overflow-hidden">
                 <div className={active ? "h-1 grad-bg" : "h-1 bg-border"} />
-                <CardContent className="pt-5">
+                <CardContent className="pt-5 sm:pt-6">
                   <div className="flex items-start justify-between gap-2 mb-2.5">
                     <div className="flex items-start gap-2.5 min-w-0">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/10">

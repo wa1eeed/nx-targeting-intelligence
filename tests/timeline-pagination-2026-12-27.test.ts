@@ -115,3 +115,9 @@ test("interaction sounds: synthesized, mute in settings, toast cues", () => {
   assert.match(read("src/app/(app)/settings/page.tsx"), /SoundSettings/);
   assert.match(read("src/app/(app)/settings/sound-settings.tsx"), /اكتمه/);
 });
+
+test("card spacing standard: 20px mobile / 24px desktop inset everywhere", () => {
+  const card = read("src/components/ui/card.tsx");
+  assert.match(card, /px-5 pt-5 pb-3 sm:px-6 sm:pt-6/);
+  assert.match(card, /px-5 pb-5 pt-0 sm:px-6 sm:pb-6/);
+});

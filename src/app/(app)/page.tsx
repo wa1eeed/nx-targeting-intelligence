@@ -115,7 +115,7 @@ export default async function DashboardPage() {
       </div>
 
       <Card className="mb-6" aria-label="نتيجة آخر 7 أيام">
-        <CardContent className="pt-5">
+        <CardContent className="pt-5 sm:pt-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-bold">نتيجة آخر 7 أيام</span>
             <span className="text-xs text-muted-foreground">النتائج أولاً، والنشاط ثانياً</span>
@@ -140,7 +140,7 @@ export default async function DashboardPage() {
       </Card>
 
       <Card className="mb-6">
-        <CardContent className="pt-5">
+        <CardContent className="pt-5 sm:pt-6">
           <div className="flex items-center gap-2 mb-3">
             <AlertTriangle className="size-4 text-amber-500" />
             <span className="text-sm font-bold">ما يحتاج انتباهك اليوم</span>

@@ -27,7 +27,7 @@ export async function AnalyticsSection() {
         <CardHeader className="border-b border-border/60">
           <CardTitle className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" />النشاط · آخر ٣٠ يوماً</CardTitle>
         </CardHeader>
-        <CardContent className="pt-5">
+        <CardContent className="pt-5 sm:pt-6">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
             {legend.map((l) => (
               <div key={l.label} className="rounded-xl border border-border/70 bg-card px-3.5 py-2.5">

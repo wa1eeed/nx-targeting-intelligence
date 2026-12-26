@@ -82,7 +82,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
           { label: "يحتاج مراجعة مفتوح", value: counts.open_other ?? 0, hint: "صنّف ثم قرّر", cls: "text-primary", href: "/inbox?class=other&state=open" },
           { label: "طلب إيقاف المراسلة", value: counts.requested_stop ?? 0, hint: "لا تردّ — راجِع وأضف للمنع إن تأكدت", cls: "text-destructive", href: "/inbox?class=requested_stop" },
         ].map((k) => (
-          <Link key={k.label} href={k.href} className="rounded-2xl border border-border/70 bg-card px-4 py-3 card-elev transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+          <Link key={k.label} href={k.href} className="rounded-2xl border border-border/70 bg-card px-5 py-4 card-elev transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
             <div className={`text-2xl font-extrabold tabular-nums leading-[1.3] ${k.cls}`}>{k.value}</div>
             <div className="text-sm font-bold leading-[1.45]">{k.label}</div>
             <div className="text-xs text-muted-foreground leading-[1.5]">{k.hint}</div>

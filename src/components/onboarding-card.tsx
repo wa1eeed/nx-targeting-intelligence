@@ -28,7 +28,7 @@ export async function OnboardingCard() {
   return (
     <Card className="mb-6 overflow-hidden border-primary/25">
       <div className="h-1 grad-bg" />
-      <CardContent className="pt-5">
+      <CardContent className="pt-5 sm:pt-6">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
           <div className="flex items-center gap-3 min-w-0">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl grad-bg text-white shadow-card">

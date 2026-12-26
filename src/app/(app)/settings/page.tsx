@@ -160,7 +160,7 @@ export default async function SettingsPage() {
           <Section id="setup" icon={<Plug className="size-5" />} title="الإعداد والتكاملات" desc="حالة القنوات التي تربطها بحسابك، وخطوات الإعداد الأولي.">
             {doneCount < checklist.length ? (
               <Card className="border-primary/20 bg-primary/[0.02]">
-                <CardContent className="pt-5">
+                <CardContent className="pt-5 sm:pt-6">
                   <div className="flex items-center justify-between mb-2.5">
                     <span className="text-sm font-bold">قائمة الإعداد الأولي</span>
                     <span className="text-xs font-semibold text-muted-foreground tabular-nums">{doneCount} من {checklist.length}</span>
@@ -361,7 +361,7 @@ export default async function SettingsPage() {
           {/* ── Connect Claude (MCP) ─────────────────────────────── */}
           <Section id="connect" icon={<Plug className="size-5" />} title="ربط Claude (MCP)" desc="الموصّل الذي يمنح Claude أدوات المنصة — انسخ الرابط وأضِفه كموصّل مخصّص في Claude.">
             <Card>
-              <CardContent className="space-y-4 pt-5 text-sm">
+              <CardContent className="space-y-4 pt-5 sm:pt-6 text-sm">
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-xs text-muted-foreground">رابط الموصّل (انسخه كما هو)</span>
@@ -427,7 +427,7 @@ export default async function SettingsPage() {
           {/* ── Storage (R2) ─────────────────────────────────────── */}
           <Section id="storage" icon={<HardDrive className="size-5" />} title="تخزين الوسائط (R2)" desc="صور الرسائل ومرفقاتها تُرفع إلى Cloudflare R2 برابط عام قابل للتضمين والتتبّع.">
             <Card>
-              <CardContent className="space-y-3 pt-5 text-sm">
+              <CardContent className="space-y-3 pt-5 sm:pt-6 text-sm">
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">الحالة:</span>
                   {r2Ready ? <Badge variant="success">مهيأ</Badge> : <Badge variant="warning">غير مهيأ</Badge>}
@@ -518,7 +518,7 @@ export default async function SettingsPage() {
 
           {/* ── Danger zone ──────────────────────────────────────── */}
           <Section id="sounds" icon={<Volume2 className="size-5" />} title="الأصوات والتنبيهات" desc="أصوات تفاعلية هادئة للإرسال والاستقبال وردود العملاء والتنبيهات المستحقة، وكتمها.">
-            <Card><CardContent className="pt-5"><SoundSettings /></CardContent></Card>
+            <Card><CardContent className="pt-5 sm:pt-6"><SoundSettings /></CardContent></Card>
           </Section>
 
           <Section id="templates" icon={<LayoutTemplate className="size-5" />} title="قوالب البريد والدروس" desc="قوالب يقرأها Claude ويستخدمها في المسودات، ودروس متراكمة من الجولات — عدّلها أو احذف القديم منها.">
@@ -538,7 +538,7 @@ export default async function SettingsPage() {
 
           <Section id="danger" icon={<Trash2 className="size-5" />} title="منطقة الخطر" desc="إجراء لا رجعة فيه — تصفير بيانات المنصة." tone="danger">
             <Card className="border-destructive/30">
-              <CardContent className="pt-5"><ResetData /></CardContent>
+              <CardContent className="pt-5 sm:pt-6"><ResetData /></CardContent>
             </Card>
           </Section>
       </SettingsShell>

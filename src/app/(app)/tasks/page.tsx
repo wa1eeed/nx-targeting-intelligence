@@ -72,7 +72,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
 
       {/* How tasks work */}
       <Card className="mb-5 border-primary/15 bg-primary/[0.02]">
-        <CardContent className="pt-5">
+        <CardContent className="pt-5 sm:pt-6">
           <div className="flex items-start gap-2.5">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Info className="size-4" /></span>
             <div className="text-xs text-muted-foreground leading-relaxed space-y-2">
@@ -90,7 +90,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
 
       {/* Queue health — true counts, oldest wait, stuck (Wave 4) */}
       <Card className="mb-5">
-        <CardContent className="pt-5">
+        <CardContent className="pt-5 sm:pt-6">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
             <span className="font-bold">صحة الطابور</span>
             <span>معلقة <b className="tabular-nums">{health.counts.Pending}</b></span>

@@ -37,7 +37,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
       />
 
       <Card className="mb-5">
-        <CardContent className="pt-5">
+        <CardContent className="pt-5 sm:pt-6">
           <form action={createLandingPageAction} className="flex flex-wrap items-end gap-3">
             <div className="flex-1 min-w-0 sm:min-w-[12rem]">
               <Field label="عنوان الصفحة" htmlFor="lp-new-title"><Input id="lp-new-title" name="title" required placeholder="مثال: نظام تتبّع الأسطول" /></Field>
@@ -74,7 +74,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
 
       {leadsFor ? (
         <Card className="mb-5 border-primary/25">
-          <CardContent className="pt-5">
+          <CardContent className="pt-5 sm:pt-6">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="font-bold">عملاء «{leadsFor.title}» الملتقطون ({(leadsFor as any)._count.leads})</h3>
               <Link href="/landing-pages" className="inline-flex min-h-11 items-center text-sm text-primary hover:underline">إغلاق</Link>
@@ -106,7 +106,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
             const conv = p.views > 0 ? Math.round((p._count.leads / p.views) * 1000) / 10 : 0;
             return (
               <Card key={p.id}>
-                <CardContent className="flex flex-wrap items-center gap-4 py-4">
+                <CardContent className="flex flex-wrap items-center gap-4 pt-5 sm:pt-6">
                   <div className="hidden h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-border/70 bg-muted sm:block">
                     {thumb ? (
                       // eslint-disable-next-line @next/next/no-img-element

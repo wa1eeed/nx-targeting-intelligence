@@ -73,7 +73,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
 
   return (
     <div>
-      <p className="mb-4 rounded-2xl border border-border/70 bg-muted/20 px-4 py-3 text-[13px] leading-relaxed text-muted-foreground">
+      <p className="mb-4 rounded-2xl border border-border/70 bg-muted/20 px-5 py-4 text-[13px] leading-relaxed text-muted-foreground">
         هذه الصفحة تجمع ثلاثة أشياء مختلفة لا تُجمع أعدادها: <b className="text-foreground">متابعات يدوية</b> هي تذكيرات فرص ضبطتها أنت وقرارها عندك،
         و<b className="text-foreground"> رسائل آلية مجدولة لاحقاً</b> كالختاميات ترسل وحدها عند الاستحقاق إن لم يرد العميل أو يرتد أو يلغِ الاشتراك ولا إجراء منك،
         و<b className="text-foreground"> سجل ما أُرسل</b>. رسائل الحملات الموقوفة مجمّدة ولا تظهر هنا ولا موعد إرسال لها حتى الاستئناف.
@@ -81,7 +81,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
 
       <div className="grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-4 gap-3 mb-5">
         {kpis.map((k) => (
-          <div key={k.label} className="rounded-2xl border border-border/70 bg-card px-4 py-3 card-elev">
+          <div key={k.label} className="rounded-2xl border border-border/70 bg-card px-5 py-4 card-elev">
             <div className={`flex items-center gap-2 text-2xl font-extrabold tabular-nums ${k.cls}`}>
               <k.icon className="size-5" />{k.value}
             </div>
@@ -91,7 +91,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
         ))}
       </div>
       {s.unstampedTotal > 0 ? (
-        <p role="alert" className="mb-4 flex items-start gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/[0.06] px-4 py-3 text-sm">
+        <p role="alert" className="mb-4 flex items-start gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/[0.06] px-5 py-4 text-sm">
           <TriangleAlert className="size-4 mt-0.5 shrink-0 text-amber-600" />
           {s.unstampedTotal} رسالة مجدولة لاحقاً بلا تاريخ استحقاق مختوم — محسوبة في العدد، ولا نخترع لها موعداً.
         </p>

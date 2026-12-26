@@ -189,7 +189,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
 
       {!providerReady ? (
         <Card className="mb-5 border-amber-500/40">
-          <CardContent className="pt-5 text-sm text-amber-800 dark:text-amber-300">
+          <CardContent className="pt-5 sm:pt-6 text-sm text-amber-800 dark:text-amber-300">
             مزوّد البريد (Resend) غير مهيأ. يمكن إنشاء المسودات واعتمادها، لكن الإرسال معطّل حتى تضيف
             <code className="mx-1 font-mono">RESEND_API_KEY</code> في الإعدادات.
           </CardContent>
