@@ -45,8 +45,10 @@ test("queue + live status: every source degrades independently", () => {
   assert.ok((live.match(/\.catch\(/g) ?? []).length >= 14, "live sources isolated");
   // Approved messages stay visible (27 approved contractors, take 100).
   assert.match(queue, /status: "Approved", contentGenerated: true, sendHoldReason: null/);
-  // Paused-campaign steps visible with reason but no send-now action.
-  assert.match(queue, /paused: !!paused/);
+  // Paused-campaign steps are excluded from the execution queue entirely
+  // (owner 2026-12-26: a planned date for frozen work misleads).
+  assert.match(queue, /isSendingBlocked\(opp\.campaign\)/);
+  assert.doesNotMatch(queue, /paused: !!paused/);
   const ui = readFileSync("src/components/outreach/unified-queue.tsx", "utf8");
   assert.match(ui, /if \(it\.paused\) return null/);
 });

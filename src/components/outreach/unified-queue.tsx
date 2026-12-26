@@ -95,7 +95,7 @@ export async function UnifiedQueue({ campaignId }: { campaignId?: string }) {
       <EmptyState
         icon={<CalendarClock className="size-6" />}
         title="الطابور الموحد فاضي"
-        description="ما فيه خطوات مجدولة ولا معتمدة ولا إعادة محاولات. متى ما جدوّل المسار خطوة أو اعتمدت رسالة، تظهر هنا بموعدها الفعلي وسبب أي تأجيل."
+        description="ما فيه خطوات مجدولة ولا معتمدة ولا إعادة محاولات في الحملات النشطة. خطوات الحملات الموقوفة مجمّدة خارج الطابور ولا موعد إرسال لها حتى تستأنف الحملة فتُعاد جدولتها من لحظة الاستئناف."
       />
     );
   }
@@ -105,7 +105,7 @@ export async function UnifiedQueue({ campaignId }: { campaignId?: string }) {
       <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
         كل اللي بيطلع بمكان واحد وبترتيب التنفيذ الفعلي: خطوات مجدولة ومستحقة، معتمدة، وإعادة محاولات فشل مؤقت.
         {held ? <> و<b className="text-foreground">{held} محجوبة تحتاج قرارك</b> فوق.</> : null}
-        {" "}الموعد محسوب بمعادلة الإرسال (نافذة/أيام/حدود/تهدئة/تباعد).
+        {" "}الموعد محسوب بمعادلة الإرسال (نافذة/أيام/حدود/تهدئة/تباعد). خطوات الحملات الموقوفة لا تظهر هنا: مجمّدة بلا موعد حتى الاستئناف.
       </p>
       <ol className="divide-y divide-border/60 rounded-2xl border border-border/70 bg-card">
         {items.map((it, idx) => (

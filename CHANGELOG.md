@@ -4,6 +4,22 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-26 — Paused campaigns leave the unified queue (owner screenshot)
+
+### Fixed
+- **Paused insurance steps topped the unified queue with a planned
+  «الأحد 09:00»**, reading as if they would send Sunday. They never would
+  (the engine skips paused campaigns and send-time eligibility refuses
+  them), but the queue computed a planned date for frozen work. The
+  unified queue is an execution queue: paused/stopped campaigns are now
+  excluded entirely — journey steps, approved messages, retries, and the
+  tab badge count use the same exclusion, so badge and list agree. Frozen
+  steps remain visible on their campaign/opportunity pages as held by the
+  pause, with no send date until resume reschedules them from the resume
+  moment. Queue intro/empty state say so explicitly.
+- Tests: `tests/unified-queue-paused.test.ts`. Nothing sent; insurance
+  untouched.
+
 ## 2026-12-26 — Message cards: labeled lifecycle dates (owner screenshot)
 
 ### Fixed
