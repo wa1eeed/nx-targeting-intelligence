@@ -531,7 +531,7 @@ export const tools: McpTool[] = [
     description:
       "أرسل رسالة معتمدة فقط. يتحقق Backend من الاعتماد والأهلية والحدود ويستخدم Idempotency Key. لا يمكن تجاوز هذه الضوابط.",
     schema: z.object({ emailId: z.string(), idempotencyKey: z.string().optional() }),
-    handler: async (a) => sendApprovedEmail({ id: a.emailId, idempotencyKey: a.idempotencyKey }),
+    handler: async (a) => sendApprovedEmail({ id: a.emailId, idempotencyKey: a.idempotencyKey, automated: true }),
   },
   {
     name: "get_email_history",

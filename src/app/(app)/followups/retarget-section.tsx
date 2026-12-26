@@ -31,7 +31,11 @@ export async function countRetargetAttention(): Promise<number> {
     // queue tab time out in production (2026-12-25) even though the count
     // only reads direction/status/sentAt.
     prisma.opportunity.findMany({
-      where: { status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] } },
+      where: {
+        status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] },
+        // Frozen campaigns need no retarget attention and no new drafts.
+        OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
+      } as any,
       select: {
         status: true, followupAt: true,
         emails: { orderBy: { createdAt: "desc" }, select: { direction: true, status: true, sentAt: true, createdAt: true } },
@@ -52,7 +56,11 @@ export async function RetargetSection() {
   const [journeyDue, opps] = await Promise.all([
     getJourneyDue(),
     prisma.opportunity.findMany({
-      where: { status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] } },
+      where: {
+        status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] },
+        // Frozen campaigns need no retarget attention and no new drafts.
+        OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
+      } as any,
       select: {
         id: true, need: true, status: true, priority: true, followupAt: true,
         company: { select: { nameAr: true, nameEn: true } },

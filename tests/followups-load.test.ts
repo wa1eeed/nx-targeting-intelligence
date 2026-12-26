@@ -19,7 +19,7 @@ test("journey due: only Active, unpaused, followup-enabled campaigns", () => {
     journey.indexOf("export async function getJourneyDue"),
     journey.indexOf("export async function getScheduledJourneyActions"),
   );
-  assert.match(due, /campaign: \{ status: "Active", sendingPaused: false, followupEnabled: true \}/);
+  assert.match(due, /campaign: \{ status: "Active", sendingPaused: false, followupEnabled: true, mode: \{ not: "ResearchOnly" \} \}/);
   assert.doesNotMatch(due, /campaign: true/);
 });
 

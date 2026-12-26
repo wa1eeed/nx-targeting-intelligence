@@ -186,7 +186,7 @@ function NextSend({ next, hasEmail }: { next: ContactRow["next"]; hasEmail: bool
       )}
     >
       {next.paused ? <PauseCircle className="size-3" /> : <Clock className="size-3" />}
-      {next.paused ? "موقوف" : <>{next.seqLabel ? `${next.seqLabel} · ` : ""}{next.overdue ? "مستحقّ الآن" : formatDateTime(next.dueAt)}</>}
+      {next.paused ? "مجمّدة حتى الاستئناف" : <>{next.seqLabel ? `${next.seqLabel} · ` : ""}{next.overdue ? "مستحقّ الآن" : formatDateTime(next.dueAt)}</>}
     </span>
   );
 }

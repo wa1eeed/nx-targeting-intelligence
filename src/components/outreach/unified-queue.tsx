@@ -91,7 +91,7 @@ function FrozenCounter({ frozen }: { frozen: FrozenQueueItem[] }) {
   if (!frozen.length) return null;
   const byCampaign = new Map<string, FrozenQueueItem[]>();
   for (const f of frozen) {
-    const key = f.campaignName ?? "حملة موقوفة";
+    const key = f.campaignId ?? f.campaignName ?? "حملة موقوفة";
     byCampaign.set(key, [...(byCampaign.get(key) ?? []), f]);
   }
   return (
@@ -105,7 +105,7 @@ function FrozenCounter({ frozen }: { frozen: FrozenQueueItem[] }) {
       <div className="border-t border-border/60 px-4 py-3">
         {[...byCampaign.entries()].map(([campaign, rows]) => (
           <div key={campaign} className="mb-3 last:mb-0">
-            <div className="mb-1.5 text-xs font-extrabold text-muted-foreground">{campaign} · {rows.length}</div>
+            <div className="mb-1.5 text-xs font-extrabold text-muted-foreground">{rows[0]?.campaignName ?? "حملة موقوفة"} · {rows.length}</div>
             <ul className="space-y-1.5">
               {rows.map((f) => (
                 <li key={f.id} className="flex flex-wrap items-center gap-2 text-sm">

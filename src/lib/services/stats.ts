@@ -5,6 +5,11 @@ import {
   funnelCounts, winRateAll, winRateDecided, pctOf, taskQueueHealth,
 } from "@/lib/metrics";
 
+/** Frozen campaigns contribute no attention counts anywhere. */
+const EXECUTABLE_CAMPAIGN = {
+  OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
+};
+
 function startOfToday() {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
@@ -18,11 +23,11 @@ export async function getNavBadges() {
     // Badge = decision needed NOW (awaiting + held lanes, single-source
     // definitions). Ready/scheduled-later never inflate it — the previous
     // query counted every Approved message, held closings included.
-    prisma.emailMessage.count({ where: { direction: "Outbound", OR: [
+    prisma.emailMessage.count({ where: { direction: "Outbound", AND: [EXECUTABLE_CAMPAIGN], OR: [
       { AND: [queueLaneWhere("awaiting")] }, { AND: [queueLaneWhere("held")] },
     ] } as any }),
     prisma.opportunity.count({
-      where: { status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] }, followupAt: { not: null, lte: new Date() } },
+      where: { status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] }, followupAt: { not: null, lte: new Date() }, AND: [EXECUTABLE_CAMPAIGN] } as any,
     }),
     prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: new Date(Date.now() - 7 * 86400000) } } }),
   ]);
@@ -45,12 +50,12 @@ export async function getDashboardStats() {
     prisma.company.count(),
     prisma.opportunity.count({ where: { status: { in: [...QUALIFIED_ACTIVE_STATUSES] as any } } }),
     prisma.company.count({ where: { discoveredAt: { gte: today } } }),
-    prisma.campaign.count({ where: { status: "Active" } }),
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] } } }),
+    prisma.campaign.count({ where: { status: "Active", sendingPaused: false } }),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] }, AND: [EXECUTABLE_CAMPAIGN] } as any }),
     prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: [...SENT_LANE_STATUSES] } } }), // = sent lane, single definition
     prisma.emailMessage.count({ where: { direction: "Inbound" } }),
     prisma.task.count({ where: { status: "Pending" } }),
-    prisma.opportunity.count({ where: { followupAt: { lte: new Date() }, status: { in: [...ACTIVE_STATUSES] as any } } }),
+    prisma.opportunity.count({ where: { followupAt: { lte: new Date() }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [EXECUTABLE_CAMPAIGN] } as any }),
   ]);
 
   return {
@@ -189,13 +194,17 @@ export async function getFunnel() {
 /** Timeline/schedule: due + upcoming follow-ups, and recently sent messages. */
 export async function getSchedule() {
   const now = new Date();
+  // Frozen campaigns: their follow-up reminders are not due work until resume.
+  const executable = {
+    OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
+  };
   const [dueList, upcomingList, recentSent] = await Promise.all([
     prisma.opportunity.findMany({
-      where: { followupAt: { lte: now }, status: { in: [...ACTIVE_STATUSES] as any } },
+      where: { followupAt: { lte: now }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [executable] } as any,
       orderBy: { followupAt: "asc" }, take: 50, include: { company: true },
     }),
     prisma.opportunity.findMany({
-      where: { followupAt: { gt: now }, status: { in: [...ACTIVE_STATUSES] as any } },
+      where: { followupAt: { gt: now }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [executable] } as any,
       orderBy: { followupAt: "asc" }, take: 50, include: { company: true },
     }),
     prisma.emailMessage.findMany({
@@ -210,8 +219,8 @@ export async function getSchedule() {
   // True totals — the lists above are capped (50 follow-ups / 30 sent), the
   // KPI numbers must not be capped lengths.
   const [dueTotal, upcomingTotal, sentTotal] = await Promise.all([
-    prisma.opportunity.count({ where: { followupAt: { lte: now }, status: { in: [...ACTIVE_STATUSES] as any } } }),
-    prisma.opportunity.count({ where: { followupAt: { gt: now }, status: { in: [...ACTIVE_STATUSES] as any } } }),
+    prisma.opportunity.count({ where: { followupAt: { lte: now }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [executable] } as any }),
+    prisma.opportunity.count({ where: { followupAt: { gt: now }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [executable] } as any }),
     prisma.emailMessage.count({ where: { direction: "Outbound", sentAt: { not: null } } }),
   ]);
   return { due, upcoming, recentSent, dueTotal, upcomingTotal, sentTotal };
@@ -457,7 +466,7 @@ export async function getOpportunityCardCounts() {
       },
     }),
     prisma.opportunity.count({
-      where: { followupAt: { lte: new Date() }, status: { in: [...ACTIVE_STATUSES] as any } },
+      where: { followupAt: { lte: new Date() }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [EXECUTABLE_CAMPAIGN] } as any,
     }),
     prisma.opportunity.aggregate({
       where: { status: { in: [...OPEN_STATUSES] as any } },
