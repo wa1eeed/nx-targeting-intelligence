@@ -3,7 +3,7 @@ import { getSchedulingConfig } from "./settings";
 import { countSentToday, countSentSince } from "./emails";
 import { getSchedulerHeartbeat, parseJourney } from "./journey";
 import { getEmailProvider } from "@/lib/email/provider";
-import { holdReasonAr, isHeld, canReleaseHold, queueLaneWhere, ENGAGED_STATUSES } from "./campaign-gates";
+import { holdReasonAr, queueLaneWhere, ENGAGED_STATUSES } from "./campaign-gates";
 import {
   buildStatusSentence,
   resolveEffectiveScheduling,
@@ -85,7 +85,7 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
   const [
     sentTodayGlobal, sentTodayCampaign, sentThisHourGlobal, sentThisHourCampaign,
     scheduledCount, heldActions, approvedCount, draftCount,
-    pendingActions, approvedMsgs, retryMsgs, scheduledLaterMsgs, scheduledLaterCount, heldMsgs, awaitingCount, heartbeatAt, lastSent,
+    pendingActions, approvedMsgs, retryMsgs, scheduledLaterMsgs, scheduledLaterCount, heldLaneCount, scheduledLaterUnstampedCount, awaitingCount, heartbeatAt, lastSent,
   ] = await Promise.all([
     countSentToday().catch(() => 0),
     campaignId ? countSentToday(campaignId).catch(() => null) : Promise.resolve(null),
@@ -116,18 +116,19 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
     prisma.emailMessage.findMany({
       where: { direction: "Outbound", ...scopeWhere, AND: [queueLaneWhere("scheduled_later", now)] } as any,
       orderBy: [{ holdUntil: "asc" }, { createdAt: "asc" }], take: 50,
-      include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true, status: true, sendingPaused: true } } },
+      include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true, status: true, sendingPaused: true, mode: true } } },
     }).catch(() => []),
     prisma.emailMessage.count({
       where: { direction: "Outbound", ...scopeWhere, AND: [queueLaneWhere("scheduled_later", now)] } as any,
     }).catch(() => 0),
-    prisma.emailMessage.findMany({
-      where: {
-        direction: "Outbound", status: { in: ["Draft", "Approved"] }, ...scopeWhere,
-        OR: [{ sendHoldReason: { not: null } }, { holdUntil: { gt: now } }],
-      },
-      select: { status: true, sendHoldReason: true, holdUntil: true }, take: 500,
-    }).catch(() => []),
+    // Held = held lane only. Future scheduled-later closings are NOT held
+    // and never inflate «يحتاج قرارك» — they need no action.
+    prisma.emailMessage.count({
+      where: { direction: "Outbound", ...scopeWhere, AND: [queueLaneWhere("held", now)] } as any,
+    }).catch(() => 0),
+    prisma.emailMessage.count({
+      where: { direction: "Outbound", ...scopeWhere, holdUntil: null, AND: [queueLaneWhere("scheduled_later", now)] } as any,
+    }).catch(() => 0),
     prisma.emailMessage.count({
       where: {
         direction: "Outbound", status: "Draft", contentGenerated: true, ...scopeWhere,
@@ -141,16 +142,14 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
     }).catch(() => null),
   ]);
 
-  const heldMessages = heldMsgs.filter((m: any) => isHeld(m, now) || canReleaseHold(m)).length;
-  const releasable = heldMsgs.filter((m: any) => canReleaseHold(m)).length;
   const counts = {
     scheduled: scheduledCount,
     scheduledLater: scheduledLaterCount,
     // Closings in the lane without a stamped due date: counted and linked,
     // but they have no honest planned time, so they never enter nextFive.
-    scheduledLaterUnstamped: (scheduledLaterMsgs as any[]).filter((m) => !m.holdUntil).length,
-    held: heldActions + heldMessages,
-    needsDecision: awaitingCount + releasable + heldActions,
+    scheduledLaterUnstamped: scheduledLaterUnstampedCount,
+    held: heldActions + heldLaneCount,
+    needsDecision: awaitingCount + heldLaneCount + heldActions,
     approved: approvedCount,
     draft: draftCount,
   };
@@ -188,7 +187,10 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
       company: opp?.company?.nameAr || opp?.company?.nameEn || null,
       campaignId: a.campaignId, campaignName: opp?.campaign?.name ?? null,
       dueAt: a.dueAt, plannedAt: planned.at,
-      deferReason: planned.deferReason ? holdReasonAr(planned.deferReason) : null,
+      deferReason: [
+        step?.action === "auto_send" ? "خطوة إرسال آلي عند الاستحقاق" : "خطوة تنتج مسودة لمراجعتك، ليست إرسالاً مباشراً",
+        planned.deferReason ? holdReasonAr(planned.deferReason) : null,
+      ].filter(Boolean).join(" · "),
     });
   }
   for (const m of approvedMsgs as any[]) {
@@ -226,7 +228,11 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
       company: m.company?.nameAr || m.company?.nameEn || m.toEmail,
       campaignId: m.campaignId, campaignName: m.campaign?.name ?? null,
       dueAt: m.holdUntil, plannedAt: planned.at,
-      deferReason: "مجدولة لاحقاً — لا إجراء منك؛ ترسل آلياً عند الاستحقاق إن لم يرد العميل أو يرتد أو يلغِ الاشتراك",
+      deferReason:
+        m.status === "Draft" && m.sendHoldReason === "closing_held" && m.contentGenerated &&
+        m.campaign?.mode === "RestrictedAutoSend" && eff.masterAutoSend
+          ? "مجدولة لاحقاً — لا إجراء منك؛ ترسل آلياً عند الاستحقاق إن لم يرد العميل أو يرتد أو يلغِ الاشتراك"
+          : "مجدولة لاحقاً — لا إجراء منك الآن؛ عند الاستحقاق تحتاج مسار الإرسال المعتمد لحملتها (ليست إرسالاً آلياً مضموناً)",
     });
   }
   items.sort((a, b) =>

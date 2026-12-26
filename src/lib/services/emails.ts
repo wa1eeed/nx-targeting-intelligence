@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { DISPATCHED_STATUSES } from "./campaign-gates";
 import { getEmailProvider } from "@/lib/email/provider";
 import { getSchedulingConfig, getResendFrom, getResendReplyTo, getReplyDomain, getFounderForwardEmail, getEmailSignature, type EmailSignature } from "./settings";
 import { replyToAddress, parseReplyAddress } from "@/lib/reply-token";
@@ -96,7 +97,7 @@ export async function checkEligibility(opts: {
   const lastSent = await prisma.emailMessage.findFirst({
     where: {
       direction: "Outbound", sentAt: { not: null },
-      status: { in: ["Sent", "Delivered", "Opened", "Clicked"] },
+      status: { in: [...DISPATCHED_STATUSES] },
       OR: [
         ...(opts.opportunityId ? [{ opportunityId: opts.opportunityId }] : []),
         ...(opts.companyId ? [{ companyId: opts.companyId }] : []),
@@ -120,7 +121,7 @@ export async function checkEligibility(opts: {
     if (!eff.masterAutoSend) reasons.push("auto_send_disabled");
     if (eff.spacingMinutes > 0) {
       const lastAny = await prisma.emailMessage.findFirst({
-        where: { direction: "Outbound", sentAt: { not: null }, status: { in: ["Sent", "Delivered", "Opened", "Clicked"] } },
+        where: { direction: "Outbound", sentAt: { not: null }, status: { in: [...DISPATCHED_STATUSES] } },
         orderBy: { sentAt: "desc" }, select: { sentAt: true },
       });
       if (lastAny?.sentAt && Date.now() - new Date(lastAny.sentAt).getTime() < eff.spacingMinutes * 60000) {
@@ -145,7 +146,7 @@ export async function countSentToday(campaignId?: string) {
     where: {
       direction: "Outbound",
       sentAt: { gte: start },
-      status: { in: ["Sent", "Delivered", "Opened", "Clicked"] },
+      status: { in: [...DISPATCHED_STATUSES] },
       ...(campaignId ? { campaignId } : {}),
     },
   });
@@ -156,7 +157,7 @@ export async function countSentSince(since: Date, campaignId?: string) {
     where: {
       direction: "Outbound",
       sentAt: { gte: since },
-      status: { in: ["Sent", "Delivered", "Opened", "Clicked"] },
+      status: { in: [...DISPATCHED_STATUSES] },
       ...(campaignId ? { campaignId } : {}),
     },
   });

@@ -157,6 +157,10 @@ export const tools: McpTool[] = [
       channel: z.enum(["email", "whatsapp", "call"]).optional(),
     }),
     handler: async (a) => {
+      if (a.campaignId) {
+        const exists = await prisma.campaign.findUnique({ where: { id: a.campaignId }, select: { id: true } }).catch(() => null);
+        if (!exists) return { error: "campaign_not_found", message: "campaignId غير موجود — لا يُسجل إيصال قراءة لحملة وهمية." };
+      }
       const g = await getWritingGuidelines({ campaignId: a.campaignId, channel: a.channel });
       await recordGuideRead(g.version, a.campaignId, g.campaignHash); // per-campaign receipt
       return g;
@@ -478,6 +482,8 @@ export const tools: McpTool[] = [
     description: "انشر صفحة هبوط (تصبح متاحة على /landing/<slug>). استخدمها بعد اعتماد المحتوى.",
     schema: z.object({ id: z.string() }),
     handler: async (a) => {
+      const gate = await checkLandingGuideRead();
+      if (!gate.ok) return { error: gate.error, message: gate.message };
       const p = await setLandingStatus(a.id, "published", "mcp");
       return { id: p.id, slug: p.slug, status: p.status, url: `/landing/${p.slug}` };
     },
