@@ -78,11 +78,16 @@
     @apply border-border;
   }
   html {
-    scroll-behavior: smooth;
     overflow-x: clip;
-    /* ui-ux-pro-max: predictable back/tab state, no scroll anchoring jumps */
-    overflow-anchor: none;
+    /* Anchored/focused content clears the sticky topbar (4rem) + settings
+       tab strip, so focus is never obscured under chrome (WCAG 2.4.11). */
+    scroll-padding-top: 8.5rem;
   }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+  /* Scroll anchoring off only where tab switches swap panel heights. */
+  [data-settings-shell] { overflow-anchor: none; }
   /* ui-ux-pro-max touch & interaction: pointer + no tap delay on controls */
   button:not(:disabled), [role="tab"], [role="button"], summary {
     cursor: pointer;
@@ -92,8 +97,11 @@
   body { overflow-x: clip; }
   /* Mobile: media/embeds never force horizontal scroll */
   img, video, iframe { max-width: 100%; }
-  /* Mobile audit: long Arabic/Latin strings wrap inside cards, never clip */
-  p, span, a, button, label, td, th { overflow-wrap: anywhere; }
+  /* Long strings wrap inside cards without shattering Arabic words:
+     break-word for prose, anywhere only for URLs/code-like strings. */
+  p, li, td, th, label { overflow-wrap: break-word; }
+  a[href^="http"], code, kbd { overflow-wrap: anywhere; }
+  button, [role="tab"] { white-space: nowrap; }
   @media (max-width: 767px) {
     input, select, textarea { font-size: 16px; } /* prevent iOS focus zoom */
     main { overflow-x: clip; }
@@ -101,7 +109,7 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "cv11", "ss01";
-    line-height: 1.6; /* ui-ux-pro-max typography: >=1.5 body line-height (Arabic) */
+    line-height: 1.6; /* Arabic body text needs >=1.5 (Tajawal metrics) */
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -232,14 +240,18 @@
   .stagger > *:nth-child(8) { animation-delay: 0.31s; }
 }
 
-/* Elegant, visible keyboard focus ring everywhere (accessibility + polish). Mouse
-   clicks stay clean; only keyboard focus shows the ring. */
+/* Visible keyboard focus everywhere (WCAG 2.4.7): solid NX ring, never
+   translucent. Mouse clicks stay clean; only keyboard focus shows it. */
 :focus-visible {
-  outline: 2px solid hsl(var(--primary) / 0.6);
+  outline: 3px solid hsl(var(--ring));
   outline-offset: 2px;
   border-radius: 0.5rem;
 }
 :focus:not(:focus-visible) { outline: none; }
+@media (forced-colors: active) {
+  :focus-visible { outline: 3px solid Highlight; }
+  [role="tab"][aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
 
 /* Keep app chrome above the grain layer */
 #app-shell, main { position: relative; z-index: 1; }

@@ -4,7 +4,8 @@
 
 type Em = { status: string; direction?: string | null; sentAt?: Date | string | null; createdAt?: Date | string | null };
 
-const SENT = ["Queued", "Sent", "Delivered", "Opened", "Clicked"];
+import { SENT_LANE_STATUSES } from "./services/campaign-gates";
+const SENT: readonly string[] = SENT_LANE_STATUSES;
 
 export function outreachTiming(emails?: Em[] | null) {
   const list = emails ?? [];

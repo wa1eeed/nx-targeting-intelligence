@@ -24,7 +24,7 @@ test("activity image library dedupes and counts uses", () => {
     { media: "bad" },
   ]);
   assert.deepEqual(imgs, [{ url: "https://x/a.webp", caption: "إنشاءات", uses: 2 }]);
-  assert.match(read("src/app/(app)/settings/page.tsx"), /مكتبة صور الأنشطة المستعملة/);
+  assert.match(read("src/app/(app)/settings/page.tsx"), /سجل صور الأنشطة المعتمدة/);
 });
 
 test("daily nav is six doors; occasional surfaces behind more", () => {
@@ -47,7 +47,7 @@ test("counter scope fixes: global links, held excluded, bell total, schedule spl
   assert.equal((uq.match(/sendHoldReason: null/g) ?? []).length, 2);
   assert.match(read("src/lib/services/notifications.ts"), /followupCount \+ scheduledSoon/);
   assert.match(read("src/lib/services/stats.ts"), /dueList, upcomingList/);
-  assert.match(read("src/lib/services/stats.ts"), /decision-ready only/);
+  assert.match(read("src/lib/services/stats.ts"), /decision needed NOW/);
 });
 
 test("settings P0: landing guide column, health panel visible, closing copy, MCP guard", () => {

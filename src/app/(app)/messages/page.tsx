@@ -19,15 +19,16 @@ import { countUnifiedQueue } from "@/lib/services/unified-queue";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { MessageActions } from "./message-actions";
+import { OutreachTabs } from "@/components/outreach/outreach-tabs";
 import { MessagePreview } from "./message-preview";
 import { QueueFilters } from "./queue-filters";
 import { BulkSend } from "./bulk-send";
 import { BulkApprove } from "./bulk-approve";
-import { ALL_CAMPAIGNS, NO_CAMPAIGN, resolveQueueCampaignFilter } from "@/lib/queue-default";
+import { ALL_CAMPAIGNS, ACTIVE_CAMPAIGNS, NO_CAMPAIGN, resolveQueueCampaignFilter } from "@/lib/queue-default";
 import { removeSuppressionAction, releaseHoldAction, rejectDraftAction, deferDraftAction } from "@/lib/actions/emails";
 import { DraftEditor } from "./draft-editor";
 import { latestLabel } from "@/lib/metrics";
-import { holdReasonAr, canReleaseHold, isHeld, classifyQueueLane, QUEUE_LANES, type QueueLane } from "@/lib/services/campaign-gates";
+import { holdReasonAr, canReleaseHold, isHeld, classifyQueueLane, QUEUE_LANES, queueLaneWhere, type QueueLane } from "@/lib/services/campaign-gates";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Pagination, parsePage } from "@/components/ui/pagination";
 
@@ -46,31 +47,18 @@ export const dynamic = "force-dynamic";
 const LANE_KEYS = QUEUE_LANES.map((l) => l.key) as string[];
 type PageLane = QueueLane;
 
-/** Prisma where for one queue lane — mirrors classifyQueueLane exactly,
- *  hold precedence first, so lane counts and lane rows always agree. */
+/** Lane where — single source of truth in campaign-gates.queueLaneWhere,
+ *  shared with Settings live-status so counts and rows always agree. */
 function laneWhere(lane: PageLane, now: Date): Prisma.EmailMessageWhereInput {
-  const heldOr: Prisma.EmailMessageWhereInput[] = [
-    { sendHoldReason: { in: ["closing_held", "human_review_overdue", "journey_stopped", "deferred_by_owner"] } },
-    { holdUntil: { gt: now } },
-  ];
-  const notHeld: Prisma.EmailMessageWhereInput = { NOT: { OR: heldOr } };
-  switch (lane) {
-    case "failed": return { status: { in: ["Failed", "Bounced", "Complained"] } };
-    case "sent": return { status: { in: ["Sent", "Delivered", "Opened", "Clicked", "Queued"] } };
-    // مجدولة لاحقاً: closing not yet due (future or unstamped holdUntil) or
-    // owner-deferred to a future date. Mirrors classifyQueueLane.
-    case "scheduled_later": return { status: { in: ["Draft", "Approved"] }, OR: [
-      { sendHoldReason: "closing_held", OR: [{ holdUntil: null }, { holdUntil: { gt: now } }] },
-      { sendHoldReason: "deferred_by_owner", holdUntil: { gt: now } },
-    ] };
-    case "held": return { status: { in: ["Draft", "Approved"] }, AND: [{ OR: heldOr }, { NOT: { OR: [
-      { sendHoldReason: "closing_held", OR: [{ holdUntil: null }, { holdUntil: { gt: now } }] },
-      { sendHoldReason: "deferred_by_owner", holdUntil: { gt: now } },
-    ] } }] };
-    case "ungenerated": return { status: { in: ["Draft", "Approved"] }, contentGenerated: false, ...notHeld };
-    case "ready": return { status: "Approved", contentGenerated: true, ...notHeld };
-    case "awaiting": return { status: "Draft", contentGenerated: true, ...notHeld };
-  }
+  return queueLaneWhere(lane, now) as Prisma.EmailMessageWhereInput;
+}
+
+/** Campaign-scope where for the picker value (incl. __active__). */
+function campaignScopeWhere(campaignId: string | undefined): Prisma.EmailMessageWhereInput {
+  if (campaignId === NO_CAMPAIGN) return { campaignId: null };
+  if (campaignId === ACTIVE_CAMPAIGNS) return { campaign: { is: { status: "Active", sendingPaused: false } } };
+  if (campaignId && campaignId !== ALL_CAMPAIGNS) return { campaignId };
+  return {};
 }
 
 function bodySnippet(body: string): string {
@@ -107,9 +95,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
   if (searchParams.view === "scheduled") redirect("/followups?tab=queue");
   let view: "queue" | "campaigns" = "queue";
   if (!explicitCampaignId && searchParams.view === "campaigns") view = "campaigns";
-  const where: Prisma.EmailMessageWhereInput = { direction: "Outbound" };
-  if (campaignId === NO_CAMPAIGN) where.campaignId = null;
-  else if (campaignId && campaignId !== ALL_CAMPAIGNS) where.campaignId = campaignId;
+  const where: Prisma.EmailMessageWhereInput = { direction: "Outbound", ...campaignScopeWhere(campaignId) };
   if (q) {
     where.OR = [
       { subject: { contains: q, mode: "insensitive" } },
@@ -135,8 +121,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     prisma.emailMessage.count({ where }),
     prisma.emailMessage.count({ where: { direction: "Inbound" } }),
     prisma.suppression.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
-    campaignId && campaignId !== NO_CAMPAIGN && campaignId !== ALL_CAMPAIGNS
-      ? prisma.emailMessage.count({ where: { direction: "Outbound", campaignId, status: { in: ["Draft", "Approved"] } } })
+    campaignId && campaignId !== ALL_CAMPAIGNS
+      ? prisma.emailMessage.count({ where: { direction: "Outbound", ...campaignScopeWhere(campaignId), status: { in: ["Draft", "Approved"] } } })
       : Promise.resolve(0),
     // One trusted queue number: ALL pending outbound, not the current page.
     prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] } } }),
@@ -146,7 +132,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     prisma.emailMessage.count({
       where: {
         direction: "Outbound",
-        ...(campaignId === NO_CAMPAIGN ? { campaignId: null } : campaignId && campaignId !== ALL_CAMPAIGNS ? { campaignId } : {}),
+        ...campaignScopeWhere(campaignId),
         AND: [laneWhere("awaiting", new Date())],
         NOT: { subject: { contains: "آخر متابعة" } },
         OR: [{ campaignId: null }, { campaign: { is: { status: { notIn: ["Paused", "Archived"] }, mode: { not: "ResearchOnly" } } } }],
@@ -156,6 +142,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
   const [signature, unifiedCount, health] = await Promise.all([getEmailSignature(), countUnifiedQueue(), getSendingHealth()]);
   const groups = view === "campaigns" ? await getCampaignMessageGroups() : [];
   const activeCampaignName = campaignId === NO_CAMPAIGN ? "بدون حملة"
+    : campaignId === ACTIVE_CAMPAIGNS ? "الحملات النشطة فقط"
     : campaignId === ALL_CAMPAIGNS ? "كل الحملات"
     : campaignId ? campaignOptions.find((c: any) => c.id === campaignId)?.name ?? outbound.find((e: any) => e.campaignId === campaignId)?.campaign?.name : null;
   const providerReady = getEmailProvider().configured;
@@ -168,6 +155,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         description="مسارات قرار واضحة: راجِع المقتطف، حرّر أو ارفض أو أجّل من نفس الصف، اعتمِد ثم أرسِل — والمحجوبة والفاشلة لها مسارها الخاص لا تختبئ."
         action={<Link href="/inbox" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><MessagesSquare className="size-4" />صندوق الوارد</Link>}
       />
+      <OutreachTabs active="messages" />
 
       {!providerReady ? (
         <Card className="mb-5 border-amber-500/40">

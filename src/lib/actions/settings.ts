@@ -171,3 +171,26 @@ export async function saveLearningsAction(formData: FormData) {
   setFlash(`حُفظت الدروس (${list.length})`);
   revalidatePath("/settings");
 }
+
+import { approveActivityImageAction as approveImg, removeActivityImageAction as removeImg } from "@/lib/services/settings";
+
+/** Owner approves one activity image into the registry (settings UI). */
+export async function approveActivityImageFormAction(formData: FormData) {
+  const by = (await getSession())?.email ?? "owner";
+  await approveImg({
+    url: String(formData.get("url") ?? ""),
+    caption: String(formData.get("caption") ?? ""),
+    activity: String(formData.get("activity") ?? ""),
+    approvedBy: by,
+  });
+  await logOperation({ tool: "ui.approve_activity_image", source: "ui", summary: "اعتماد صورة نشاط في السجل" });
+  setFlash("اعتمدت الصورة في سجل صور الأنشطة");
+  revalidatePath("/settings");
+}
+
+export async function removeActivityImageFormAction(formData: FormData) {
+  await removeImg(String(formData.get("url") ?? ""));
+  await logOperation({ tool: "ui.remove_activity_image", source: "ui", summary: "إزالة صورة نشاط من السجل" });
+  setFlash("أزيلت الصورة من سجل الاعتماد");
+  revalidatePath("/settings");
+}

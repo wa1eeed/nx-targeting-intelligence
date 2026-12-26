@@ -402,6 +402,56 @@ export function isClosingAutoDispatchEligible(input: {
 
 export type QueueLane = "ready" | "awaiting" | "ungenerated" | "scheduled_later" | "held" | "failed" | "sent";
 
+/**
+ * One vocabulary for "sent" (professional redo 2026-12-26 — surfaces used
+ * three different status sets under the same Arabic word):
+ * - SENT_LANE_STATUSES: the queue «مُرسلة» lane. Queued is included because
+ *   the owner already released it; it is in flight, not awaiting a decision.
+ * - DISPATCHED_STATUSES: actually handed to the provider (sentAt set).
+ *   Bounced/Complained were dispatched too, but live in the failed lane.
+ * - ENGAGED_STATUSES: delivered-or-better, for open/click denominators.
+ * Counters must name which set they use; never invent a fourth set inline.
+ */
+export const SENT_LANE_STATUSES = ["Queued", "Sent", "Delivered", "Opened", "Clicked"] as const;
+export const DISPATCHED_STATUSES = ["Sent", "Delivered", "Opened", "Clicked", "Bounced", "Complained"] as const;
+export const ENGAGED_STATUSES = ["Sent", "Delivered", "Opened", "Clicked"] as const;
+export const FAILED_LANE_STATUSES = ["Failed", "Bounced", "Complained"] as const;
+export const HOLD_REASONS = ["closing_held", "human_review_overdue", "journey_stopped", "deferred_by_owner"] as const;
+
+/**
+ * THE lane definition — single source of truth. Returns a Prisma-shaped
+ * where fragment (plain object, no Prisma import in this pure module) that
+ * mirrors classifyQueueLane exactly, hold precedence first. Every surface
+ * that counts or lists a lane (messages page, settings live status,
+ * followups) must build its query from this, so a count in Settings can
+ * never disagree with the lane it links to. Callers add direction/scope.
+ */
+export function queueLaneWhere(lane: QueueLane, now = new Date()): Record<string, unknown> {
+  // Mirrors isHeld() || canReleaseHold() exactly: releasable reasons are
+  // held until released whatever holdUntil says; journey_stopped is held
+  // only while its hold is future/unstamped (a past stamp = expired hold);
+  // any future holdUntil holds regardless of reason.
+  const heldOr = [
+    { sendHoldReason: { in: [...RELEASABLE_HOLD_REASONS] } },
+    { sendHoldReason: "journey_stopped", OR: [{ holdUntil: null }, { holdUntil: { gt: now } }] },
+    { holdUntil: { gt: now } },
+  ];
+  const scheduledLaterOr = [
+    { sendHoldReason: "closing_held", OR: [{ holdUntil: null }, { holdUntil: { gt: now } }] },
+    { sendHoldReason: "deferred_by_owner", holdUntil: { gt: now } },
+  ];
+  const notHeld = { NOT: { OR: heldOr } };
+  switch (lane) {
+    case "failed": return { status: { in: [...FAILED_LANE_STATUSES] } };
+    case "sent": return { status: { in: [...SENT_LANE_STATUSES] } };
+    case "scheduled_later": return { status: { in: ["Draft", "Approved"] }, OR: scheduledLaterOr };
+    case "held": return { status: { in: ["Draft", "Approved"] }, AND: [{ OR: heldOr }, { NOT: { OR: scheduledLaterOr } }] };
+    case "ungenerated": return { status: { in: ["Draft", "Approved"] }, contentGenerated: false, ...notHeld };
+    case "ready": return { status: "Approved", contentGenerated: true, ...notHeld };
+    case "awaiting": return { status: "Draft", contentGenerated: true, ...notHeld };
+  }
+}
+
 // Seven mutually exclusive lanes — every message is in exactly ONE lane, so
 // counts never double-count. Owner flow: awaiting (his approval) -> ready
 // (sends automatically in the window) -> sent. Held/ungenerated/failed are
@@ -423,8 +473,8 @@ export function classifyQueueLane(
   m: { status: string; contentGenerated: boolean; sendHoldReason?: string | null; holdUntil?: Date | string | null },
   now = new Date(),
 ): QueueLane {
-  if (["Failed", "Bounced", "Complained"].includes(m.status)) return "failed";
-  if (["Sent", "Delivered", "Opened", "Clicked", "Queued"].includes(m.status)) return "sent";
+  if ((FAILED_LANE_STATUSES as readonly string[]).includes(m.status)) return "failed";
+  if ((SENT_LANE_STATUSES as readonly string[]).includes(m.status)) return "sent";
   // Scheduled-later (owner 2026-12-26): a closing/deferred draft whose due
   // date is still ahead (or not yet stamped) is NOT a decision item — it
   // sits in «مجدولة لاحقاً» with its due date. At due date the worker

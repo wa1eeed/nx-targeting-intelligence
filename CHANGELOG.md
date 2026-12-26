@@ -4,6 +4,32 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-26 — Professional redo: lane truth, tabs, ui-ux-pro-max properly run
+
+### Fixed
+- Single lane definition `queueLaneWhere()` shared by messages, settings
+  live-status and nav badge; behavioural test proves agreement with
+  `classifyQueueLane` on every row shape (caught expired journey_stopped
+  holds misclassified as held). Settings scope is Active unpaused
+  campaigns, labelled, and its scheduled-later link lands on exactly that
+  scope (`__active__`). Unstamped closings counted/linked/warned, never
+  given a fake planned time. Nav badge counts decision-now only.
+- Settings tabs: complete APG pattern (tabpanel, roving tabindex,
+  RTL arrows, Home/End), scroll preserved by strip offset, hash is state
+  not an anchor, sticky exactly under the topbar.
+
+### Added
+- ui-ux-pro-max skill actually run (sandboxed, no network): design-system
+  + UX + Next.js + RTL searches; adopted rules mapped onto NX identity,
+  generated palette/font/GSAP/bento rejected with reasons.
+  See docs/UI-UX-PRO-MAX.md.
+- Approved activity-image registry (owner approves per activity in
+  Settings; MCP `list_activity_images` serves approved only).
+- Per-campaign guide read gate with instruction fingerprint.
+- One outreach door strip on messages/followups/inbox.
+- One sent vocabulary (lane / dispatched / engaged status sets).
+- Nothing sent; insurance untouched.
+
 ## 2026-12-26 — Settings next-order truth + tabs scroll + UI/UX Pro Max
 
 ### Fixed
