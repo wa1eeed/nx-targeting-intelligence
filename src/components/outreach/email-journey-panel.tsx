@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { Send, FileEdit, CalendarClock, Mail, Inbox, OctagonMinus, Route, CheckCircle2, Radio, PauseCircle, Flag } from "lucide-react";
 import { EmptyState } from "@/components/page-header";
-import { Timestamp } from "@/components/ui/timestamp";
+import { MessageDates } from "@/components/ui/message-dates";
+import { MessageJourneyPositionStrip } from "@/components/ui/message-journey-position";
+import { journeyPositionFor, type MessageJourneyPosition } from "@/lib/message-journey-position";
+import { parseJourney } from "@/lib/services/journey";
 import { EmailPipeline } from "@/components/ui/email-pipeline";
 import { MessagePreview } from "@/app/(app)/messages/message-preview";
 import { ScheduledSends } from "@/components/outreach/scheduled-sends";
@@ -93,7 +96,7 @@ function JourneySummary({ j }: { j: any }) {
   );
 }
 
-function EmailRow({ e, signature, showCompany, seq, total }: { e: any; signature: EmailSignature; showCompany?: boolean; seq?: number; total?: number }) {
+function EmailRow({ e, signature, showCompany, seq, total, pos }: { e: any; signature: EmailSignature; showCompany?: boolean; seq?: number; total?: number; pos?: MessageJourneyPosition }) {
   const assets = effectiveEmailAssets(e);
   const ctx = mergeContextFromEmail(e, { brand: signature.brand, sender: signature.team });
   const subject = applyMergeTags(e.subject, ctx);
@@ -111,10 +114,12 @@ function EmailRow({ e, signature, showCompany, seq, total }: { e: any; signature
             </span>
           ) : null}
         </div>
-        <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap" dir="ltr">
-          <span>{e.toEmail}</span><span>·</span><Timestamp value={e.sentAt || e.createdAt} />
-          {showCompany && e.company ? <span dir="rtl" className="opacity-80">· {e.company.nameAr || e.company.nameEn}</span> : null}
+        <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap">
+          <span dir="ltr">{e.toEmail}</span>
+          {showCompany && e.company ? <span className="opacity-80">· {e.company.nameAr || e.company.nameEn}</span> : null}
         </div>
+        {pos ? <MessageJourneyPositionStrip pos={pos} className="mt-2.5" /> : null}
+        <MessageDates email={e} compact className="mt-2" />
         <div className="mt-2.5"><EmailPipeline status={e.status} events={e.deliveryEvents} sentAt={e.sentAt} /></div>
       </div>
       <MessagePreview
@@ -152,6 +157,17 @@ export async function EmailJourneyPanel({
     );
   }
 
+  const positionById = new Map((j.emails as any[]).map((e) => {
+    const journey = parseJourney(e.campaign?.journey);
+    return [e.id, journeyPositionFor({
+      email: e,
+      siblings: (j.emails as any[]).filter((x) => x.opportunityId && x.opportunityId === e.opportunityId),
+      pendingActions: j.buckets.scheduled.map((a: any) => ({ opportunityId: a.opportunityId, stepId: a.stepId })),
+      steps: journey.steps ?? [],
+      journeyEnabled: !!journey.enabled,
+      journeyStopped: e.opportunity?.journeyStatus === "stopped" || e.opportunity?.journeyStatus === "done",
+    })] as const;
+  }));
   const seqById = new Map<string, number>((j.journey?.sentOrdered ?? []).map((s: any) => [s.id, s.seq]));
   const journeyTotal = j.journey?.total;
 
@@ -194,7 +210,7 @@ export async function EmailJourneyPanel({
             <Send className="size-3.5 text-primary" />في الطريق
           </h4>
           <div className="divide-y divide-border/60">
-            {j.buckets.inFlight.map((e) => <EmailRow key={e.id} e={e} signature={signature} showCompany={showCompany} />)}
+            {j.buckets.inFlight.map((e) => <EmailRow key={e.id} e={e} signature={signature} showCompany={showCompany} pos={positionById.get(e.id)} />)}
           </div>
         </section>
       ) : null}
@@ -206,7 +222,7 @@ export async function EmailJourneyPanel({
             <Inbox className="size-3.5 text-emerald-500" />مُرسلة — مع التتبّع
           </h4>
           <div className="divide-y divide-border/60">
-            {j.buckets.sent.map((e) => <EmailRow key={e.id} e={e} signature={signature} showCompany={showCompany} seq={seqById.get(e.id)} total={journeyTotal} />)}
+            {j.buckets.sent.map((e) => <EmailRow key={e.id} e={e} signature={signature} showCompany={showCompany} seq={seqById.get(e.id)} total={journeyTotal} pos={positionById.get(e.id)} />)}
           </div>
         </section>
       ) : null}
@@ -218,7 +234,7 @@ export async function EmailJourneyPanel({
             <FileEdit className="size-3.5" />مسودات
           </h4>
           <div className="divide-y divide-border/60">
-            {j.buckets.drafts.map((e) => <EmailRow key={e.id} e={e} signature={signature} showCompany={showCompany} />)}
+            {j.buckets.drafts.map((e) => <EmailRow key={e.id} e={e} signature={signature} showCompany={showCompany} pos={positionById.get(e.id)} />)}
           </div>
         </section>
       ) : null}

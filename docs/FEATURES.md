@@ -110,18 +110,30 @@ campaign, and next action). Replies also appear on the opportunity timeline, the
 profile, and the messages page. A nav badge counts recent replies.
 
 ## Messages — `/messages`
-The email send queue (draft → approve → send) with three views: the review/send queue,
-the **scheduled automated sends** (live countdown), and **grouped by campaign** (a card
-per campaign with counts + a details link). The review/send queue has a **filter bar** —
-free-text search (subject / recipient / company), a **campaign picker**, and status chips
-(all / awaiting-send / sent) — all URL-driven and shareable. When filtered to one
-campaign, a **"اعتماد وإرسال دفعة"** (bulk approve & send) button appears: it pushes up to
-20 of that campaign's pending drafts through the normal send path in one click, so every
-message still passes eligibility, suppression, the daily limit, and dedupe; it refuses
-outright when the campaign is paused (activate it first) and reports exactly what was
-sent / held / skipped and why. Also: inbound-reply handling, a message preview with
-resolved merge tags, a **suppression (do-not-contact) list**, and a **sending-health**
-panel (deliverability + bounce/complaint rates). Threads at `/messages/threads`.
+The email queue in mutually exclusive lanes — every message in exactly one:
+**١ يحتاج اعتمادك** (generated drafts awaiting owner approval, with
+«اعتماد كل الجاهزة» bulk approve scoped to the campaign filter) →
+**٢ معتمدة، ترسل آلياً** (approved, dispatched inside the campaign window
+and caps) → **٣ مُرسلة**, plus side lanes **مجدولة لاحقاً** (closings not
+yet due; preview-only, auto-send at due if no reply), **محجوبة**,
+**ناقصها محتوى**, and **مرتدة/فاشلة** (side lanes hide at zero). The queue
+opens on the active contractors campaign by default; «كل الحملات» is an
+explicit picker choice. Search + campaign picker are URL-driven. Approval
+vs auto-send is a campaign setting asked plainly at create/edit
+(«من يعتمد الإرسال في هذه الحملة؟»).
+Each message card leads with the company, then subject, recipient, snippet,
+a **journey-position strip** («الرسالة N من M · الأولى/متابعة/ختامية»,
+sent-so-far count, remaining steps by name — totals vary per
+opportunity/campaign as branches fire), and a **labeled lifecycle-dates strip**: the date that matters now first
+(«أُرسلت» / «تستحق الإرسال» / «أُنشئت المسودة»), then every other date
+named (created, approved, delivered, first opened/clicked, bounced) with
+exact Riyadh datetime + Arabic relative label — no bare date can be mistaken
+for the send date. Below it the delivery pipeline
+(مُرسلة → وصلت → فُتحت → نُقر), activity image, attachments, delivery
+events, and the targeting analysis. Also: message preview with resolved
+merge tags, a **suppression (do-not-contact) list**, and a
+**sending-health** panel (deliverability + bounce/complaint rates). Replies
+live in the inbox; the queue links there with a count.
 
 ## Follow-ups & scheduling — `/followups`
 The merged hub (formerly `/schedule` + `/retarget`, which redirect here): a timeline of

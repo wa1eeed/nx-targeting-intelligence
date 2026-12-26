@@ -5,10 +5,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { EmailStatusBadge, deliveryEventLabel } from "@/lib/labels";
-import { Timestamp } from "@/components/ui/timestamp";
+import { MessageDates } from "@/components/ui/message-dates";
+import { MessageJourneyPositionStrip } from "@/components/ui/message-journey-position";
+import { journeyPositionFor } from "@/lib/message-journey-position";
+import { parseJourney } from "@/lib/services/journey";
 import { EmailPipeline } from "@/components/ui/email-pipeline";
 import { CompanyCardHead } from "@/components/ui/company-card-head";
-import { formatDateTime, timeAgo } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
 import { renderEmailHtml, effectiveEmailAssets, getSendingHealth } from "@/lib/services/emails";
 import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
@@ -145,6 +148,33 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     : campaignId === ACTIVE_CAMPAIGNS ? "الحملات النشطة فقط"
     : campaignId === ALL_CAMPAIGNS ? "كل الحملات"
     : campaignId ? campaignOptions.find((c: any) => c.id === campaignId)?.name ?? outbound.find((e: any) => e.campaignId === campaignId)?.campaign?.name : null;
+  // Journey position per card (owner 2026-12-26): which message this is in
+  // its opportunity's journey, of how many planned, sent so far, remaining.
+  const cardOppIds = [...new Set(outbound.map((e: any) => e.opportunityId).filter(Boolean))] as string[];
+  const [siblingEmails, pendingActions] = cardOppIds.length
+    ? await Promise.all([
+        prisma.emailMessage.findMany({
+          where: { opportunityId: { in: cardOppIds }, direction: "Outbound" },
+          select: { id: true, opportunityId: true, status: true, subject: true, journeyStepId: true, sendHoldReason: true, sentAt: true, createdAt: true },
+          orderBy: { createdAt: "asc" },
+        }),
+        prisma.journeyAction.findMany({
+          where: { opportunityId: { in: cardOppIds }, status: "pending" },
+          select: { opportunityId: true, stepId: true },
+        }),
+      ])
+    : [[], []];
+  const positionById = new Map(outbound.map((e: any) => {
+    const journey = parseJourney(e.campaign?.journey);
+    return [e.id, journeyPositionFor({
+      email: e,
+      siblings: (siblingEmails as any[]).filter((x) => x.opportunityId === e.opportunityId),
+      pendingActions: pendingActions as any[],
+      steps: journey.steps ?? [],
+      journeyEnabled: !!journey.enabled,
+      journeyStopped: e.opportunity?.journeyStatus === "stopped" || e.opportunity?.journeyStatus === "done",
+    })] as const;
+  }));
   const providerReady = getEmailProvider().configured;
 
   return (
@@ -327,7 +357,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                               campaignId={e.campaignId}
                               campaignName={e.campaign?.name}
                             /></div>
-                            <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1 text-xs text-muted-foreground" dir="ltr"><span className="truncate">{e.toEmail}</span><span>·</span><Timestamp value={e.createdAt} /><span>·</span><span>{e.language === "en" ? "EN" : "عربي"}</span></div>
+                            <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground"><span dir="ltr" className="truncate">{e.toEmail}</span><span aria-hidden>·</span><span>{e.language === "en" ? "إنجليزي" : "عربي"}</span></div>
                             <p className="pointer-events-none mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{bodySnippet(applyMergeTags(e.body, ctx)) || "لا محتوى بعد"}</p>
                             {e.opportunityId ? <span className="pointer-events-none mt-1.5 flex items-center gap-1 text-xs font-semibold text-primary">فتح الفرصة<ArrowRight className="size-3.5 -scale-x-100" /></span> : null}
                           </div>
@@ -383,6 +413,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                           </div>
                         </div>
 
+                        <div className="pointer-events-none relative mt-3 space-y-2"><MessageJourneyPositionStrip pos={positionById.get(e.id)!} /><MessageDates email={e} /></div>
                         <div className="pointer-events-none relative mt-2.5"><EmailPipeline status={e.status} events={e.deliveryEvents} sentAt={e.sentAt} /></div>
 
                         {media.length ? (
@@ -416,7 +447,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                               <span key={i} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground" title={ev.at ? formatDateTime(ev.at) : ""}>
                                 <span className="size-1.5 rounded-full bg-emerald-500" />
                                 {deliveryEventLabel[ev.type] ?? ev.type}
-                                {ev.at ? <span className="opacity-70">· {timeAgo(ev.at)}</span> : null}
+                                {ev.at ? <span className="opacity-70 tabular-nums">· {formatDateTime(ev.at)}</span> : null}
                               </span>
                             ))}
                           </div>
