@@ -18,6 +18,7 @@ const KIND_LABEL: Record<string, string> = {
   scheduled_step: "خطوة مجدولة",
   approved: "معتمدة",
   retry: "إعادة محاولة",
+  scheduled_later: "مجدولة لاحقاً",
 };
 
 /** «وش يصير الآن؟» live status panel (Wave 2) — settings / campaign / followups. */
@@ -48,11 +49,12 @@ export async function LiveStatusPanel({ campaignId }: { campaignId?: string }) {
           </Badge>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-7">
           {[
             { label: "أُرسل اليوم", value: `${sentToday} من ${dailyCap}` },
             { label: "أُرسل آخر ساعة (عام)", value: `${s.sentThisHourGlobal} من ${s.eff.hourlyLimit || "∞"}` },
-            { label: "مجدول", value: s.counts.scheduled },
+            { label: "خطوات مجدولة", value: s.counts.scheduled },
+            { label: "مجدولة لاحقاً", value: s.counts.scheduledLater },
             { label: "محجوز", value: s.counts.held },
             { label: "يحتاج قرارك", value: s.counts.needsDecision },
             { label: "معتمد / مسودة", value: `${s.counts.approved} / ${s.counts.draft}` },
@@ -101,7 +103,10 @@ export async function LiveStatusPanel({ campaignId }: { campaignId?: string }) {
 
         {s.nextFive.length ? (
           <div>
-            <h3 className="mb-2 text-sm font-bold">التالي بالترتيب</h3>
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-sm font-bold">التالي بالترتيب</h3>
+              <span className="text-xs text-muted-foreground">أقرب ٥ مواعيد إرسال فعلية{campaignId ? " في هذه الحملة" : " في الحملات النشطة"} — تشمل «مجدولة لاحقاً» بنفس تعريف صفحة الرسائل</span>
+            </div>
             <ol className="divide-y divide-border/60 rounded-xl border border-border/70 bg-background/70">
               {s.nextFive.map((it, idx) => (
                 <li key={`${it.kind}-${it.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2.5 text-sm">
@@ -117,6 +122,10 @@ export async function LiveStatusPanel({ campaignId }: { campaignId?: string }) {
                 </li>
               ))}
             </ol>
+            <Link href={`/messages?lane=scheduled_later${campaignId ? `&campaignId=${campaignId}` : ""}`} className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+              كل «مجدولة لاحقاً» ({s.counts.scheduledLater}) في صفحة الرسائل
+              <ArrowLeft className="size-4" />
+            </Link>
           </div>
         ) : null}
       </CardContent>

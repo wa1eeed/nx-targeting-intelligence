@@ -23,7 +23,7 @@ import {
  */
 
 export type LiveQueueItem = {
-  kind: "scheduled_step" | "approved" | "retry";
+  kind: "scheduled_step" | "approved" | "retry" | "scheduled_later";
   id: string;
   title: string;
   company: string | null;
@@ -45,7 +45,7 @@ export type LiveStatus = {
   sentTodayGlobal: number;
   sentTodayCampaign: number | null;
   sentThisHourGlobal: number;
-  counts: { scheduled: number; held: number; needsDecision: number; approved: number; draft: number };
+  counts: { scheduled: number; scheduledLater: number; held: number; needsDecision: number; approved: number; draft: number };
   next: LiveQueueItem | null;
   nextFive: LiveQueueItem[];
   heartbeatAt: Date | null;
@@ -72,7 +72,7 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
   const [
     sentTodayGlobal, sentTodayCampaign, sentThisHourGlobal, sentThisHourCampaign,
     scheduledCount, heldActions, approvedCount, draftCount,
-    pendingActions, approvedMsgs, retryMsgs, heldMsgs, awaitingCount, heartbeatAt, lastSent,
+    pendingActions, approvedMsgs, retryMsgs, scheduledLaterMsgs, scheduledLaterCount, heldMsgs, awaitingCount, heartbeatAt, lastSent,
   ] = await Promise.all([
     countSentToday().catch(() => 0),
     campaignId ? countSentToday(campaignId).catch(() => null) : Promise.resolve(null),
@@ -87,7 +87,9 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
       orderBy: { dueAt: "asc" }, take: 20,
     }).catch(() => []),
     prisma.emailMessage.findMany({
-      where: { direction: "Outbound", status: "Approved", contentGenerated: true, ...scopeWhere },
+      // Ready lane only: an approved-but-held message is NOT next to send.
+      where: { direction: "Outbound", status: "Approved", contentGenerated: true, ...scopeWhere,
+        NOT: { OR: [{ sendHoldReason: { in: ["closing_held", "human_review_overdue", "journey_stopped", "deferred_by_owner"] } }, { holdUntil: { gt: now } }] } },
       orderBy: { approvedAt: "asc" }, take: 20,
       include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true } } },
     }).catch(() => []),
@@ -96,6 +98,23 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
       orderBy: { holdUntil: "asc" }, take: 20,
       include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true } } },
     }).catch(() => []),
+    // «مجدولة لاحقاً» lane, same definition as /messages?lane=scheduled_later
+    // (owner 2026-12-26: settings «التالي بالترتيب» must match that lane —
+    // it previously excluded closings entirely and showed other items).
+    prisma.emailMessage.findMany({
+      where: { direction: "Outbound", status: { in: ["Draft", "Approved"] }, ...scopeWhere, OR: [
+        { sendHoldReason: "closing_held", holdUntil: { gt: now } },
+        { sendHoldReason: "deferred_by_owner", holdUntil: { gt: now } },
+      ] },
+      orderBy: [{ holdUntil: "asc" }, { createdAt: "asc" }], take: 20,
+      include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true, status: true, sendingPaused: true } } },
+    }).catch(() => []),
+    prisma.emailMessage.count({
+      where: { direction: "Outbound", status: { in: ["Draft", "Approved"] }, ...scopeWhere, OR: [
+        { sendHoldReason: "closing_held", OR: [{ holdUntil: null }, { holdUntil: { gt: now } }] },
+        { sendHoldReason: "deferred_by_owner", holdUntil: { gt: now } },
+      ] },
+    }).catch(() => 0),
     prisma.emailMessage.findMany({
       where: {
         direction: "Outbound", status: { in: ["Draft", "Approved"] }, ...scopeWhere,
@@ -120,6 +139,7 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
   const releasable = heldMsgs.filter((m: any) => canReleaseHold(m)).length;
   const counts = {
     scheduled: scheduledCount,
+    scheduledLater: scheduledLaterCount,
     held: heldActions + heldMessages,
     needsDecision: awaitingCount + releasable + heldActions,
     approved: approvedCount,
@@ -151,6 +171,7 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
     const opp: any = oppById.get(a.opportunityId);
     const step = parseJourney(opp?.campaign?.journey).steps?.find((s) => s.id === a.stepId);
     const paused = opp?.campaign && (opp.campaign.sendingPaused || opp.campaign.status !== "Active");
+    if (paused) continue; // stopped campaign steps are not «next» — they wait for resume
     const planned = plannedSendAt({ dueAt: a.dueAt, capReadyAt: cap?.at, spacingReadyAt, eff, now });
     items.push({
       kind: "scheduled_step", id: a.id,
@@ -183,6 +204,17 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
       campaignId: m.campaignId, campaignName: m.campaign?.name ?? null,
       dueAt: m.holdUntil, plannedAt: planned.at,
       deferReason: holdReasonAr("temporary_failure"),
+    });
+  }
+  for (const m of scheduledLaterMsgs as any[]) {
+    if (m.campaign && (m.campaign.sendingPaused || m.campaign.status !== "Active")) continue;
+    const planned = plannedSendAt({ dueAt: m.holdUntil, capReadyAt: cap?.at, spacingReadyAt, eff, now });
+    items.push({
+      kind: "scheduled_later", id: m.id, title: m.subject,
+      company: m.company?.nameAr || m.company?.nameEn || m.toEmail,
+      campaignId: m.campaignId, campaignName: m.campaign?.name ?? null,
+      dueAt: m.holdUntil, plannedAt: planned.at,
+      deferReason: "مجدولة لاحقاً — لا إجراء منك؛ ترسل آلياً عند الاستحقاق إن لم يرد العميل أو يرتد أو يلغِ الاشتراك",
     });
   }
   items.sort((a, b) => a.plannedAt.getTime() - b.plannedAt.getTime());

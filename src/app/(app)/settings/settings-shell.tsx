@@ -32,9 +32,10 @@ export function SettingsShell({
   }, []);
 
   const go = (id: string) => {
+    // Owner 2026-12-26: switching settings tabs must preserve scroll
+    // position (state preservation) — never jump to page top.
     setActive(id);
     history.replaceState(null, "", `#${id}`);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const panels = Children.toArray(children).filter(isValidElement) as React.ReactElement<{ id?: string }>[];
@@ -43,19 +44,21 @@ export function SettingsShell({
     <div>
       <nav
         aria-label="أقسام الإعدادات"
-        className="mb-5 rounded-2xl border bg-card p-1.5 sheen"
+        className="sticky top-[4.5rem] z-20 mb-5 rounded-2xl border bg-card/90 p-1.5 shadow-sm backdrop-blur-md sheen"
       >
-        <div className="flex gap-1 overflow-x-auto no-scrollbar">
+        <div role="tablist" aria-label="أقسام الإعدادات" className="flex gap-1 overflow-x-auto no-scrollbar">
           {sections.map((s) => {
             const on = active === s.id;
             return (
               <button
                 key={s.id}
                 type="button"
+                role="tab"
+                aria-selected={on}
                 aria-current={on ? "page" : undefined}
                 onClick={() => go(s.id)}
                 className={cn(
-                  "shrink-0 inline-flex min-h-11 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition-all [&_svg]:size-4",
+                  "shrink-0 inline-flex min-h-11 cursor-pointer touch-manipulation items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition-colors duration-150 [&_svg]:size-4",
                   on
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",

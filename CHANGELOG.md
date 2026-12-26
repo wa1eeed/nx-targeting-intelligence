@@ -4,6 +4,19 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-26 — Settings next-order truth + tabs scroll + UI/UX Pro Max
+
+### Fixed
+- Settings «التالي بالترتيب» now uses the same definition as the
+  `scheduled_later` lane (closings included, approved-but-held and
+  stopped-campaign steps excluded), scope labelled, full lane linked.
+- Settings tabs preserve scroll position (removed scroll-to-top on switch).
+
+### Changed
+- ui-ux-pro-max rules applied inside NX identity: tab semantics, sticky
+  settings nav, cursor/touch-action, Arabic line-height, hover only on
+  fine pointers. See docs/UI-UX-PRO-MAX.md. Nothing sent.
+
 ## 2026-12-26 — Settings/knowledge P0 fixes from audit
 
 ### Fixed
