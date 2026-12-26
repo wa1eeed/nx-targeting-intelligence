@@ -105,3 +105,13 @@ test("toasts sit at top and disappear after 3 seconds", () => {
   assert.match(toaster, /, 3000\)/);
   assert.doesNotMatch(toaster, /bottom-24/);
 });
+
+test("interaction sounds: synthesized, mute in settings, toast cues", () => {
+  const sounds = read("src/lib/sounds.ts");
+  assert.match(sounds, /AudioContext/);
+  assert.match(sounds, /nx-sounds-muted/);
+  assert.match(sounds, /soundForFlash/);
+  assert.match(read("src/components/toaster.tsx"), /playSound\(soundForFlash/);
+  assert.match(read("src/app/(app)/settings/page.tsx"), /SoundSettings/);
+  assert.match(read("src/app/(app)/settings/sound-settings.tsx"), /اكتمه/);
+});

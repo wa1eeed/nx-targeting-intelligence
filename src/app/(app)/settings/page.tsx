@@ -33,6 +33,8 @@ import { getSchedulingConfig } from "@/lib/services/settings";
 import { CalendarClock } from "lucide-react";
 import { ResendDomains } from "./resend-domains";
 import { TemplatesEditor, LessonsEditor } from "./templates-editor";
+import { SoundSettings } from "./sound-settings";
+import { Volume2 } from "lucide-react";
 import { LayoutTemplate, Images } from "lucide-react";
 import { collectActivityImages } from "@/lib/activity-images";
 import { getActivityImageRegistry } from "@/lib/services/settings";
@@ -50,6 +52,7 @@ const SECTIONS = [
   { id: "connect", label: "ربط Claude", icon: <Plug /> },
   { id: "storage", label: "التخزين وصور الأنشطة", icon: <HardDrive /> },
   { id: "tools", label: "الاختبار والأمان", icon: <Stethoscope /> },
+  { id: "sounds", label: "الأصوات والتنبيهات", icon: <Volume2 /> },
   { id: "templates", label: "القوالب والدروس", icon: <LayoutTemplate /> },
   { id: "danger", label: "منطقة الخطر", icon: <Trash2 /> },
 ];
@@ -514,6 +517,10 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Danger zone ──────────────────────────────────────── */}
+          <Section id="sounds" icon={<Volume2 className="size-5" />} title="الأصوات والتنبيهات" desc="أصوات تفاعلية هادئة للإرسال والاستقبال وردود العملاء والتنبيهات المستحقة، وكتمها.">
+            <Card><CardContent className="pt-5"><SoundSettings /></CardContent></Card>
+          </Section>
+
           <Section id="templates" icon={<LayoutTemplate className="size-5" />} title="قوالب البريد والدروس" desc="قوالب يقرأها Claude ويستخدمها في المسودات، ودروس متراكمة من الجولات — عدّلها أو احذف القديم منها.">
             <Card>
               <CardHeader><CardTitle>قوالب البريد</CardTitle></CardHeader>

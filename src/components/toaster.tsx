@@ -4,6 +4,7 @@ import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { Flash } from "@/lib/flash";
+import { playSound, soundForFlash } from "@/lib/sounds";
 
 const STYLE: Record<Flash["type"], { icon: any; ring: string; tint: string; fg: string }> = {
   success: { icon: CheckCircle2, ring: "ring-emerald-500/30", tint: "bg-emerald-500/10", fg: "text-emerald-700 dark:text-emerald-300" },
@@ -25,6 +26,7 @@ export function Toaster({ flash }: { flash: Flash | null }) {
     if (!flash || flash.id === lastId.current) return;
     lastId.current = flash.id;
     setItems((cur) => [...cur, flash]);
+    playSound(soundForFlash(flash.type, flash.message));
     document.cookie = "nx_flash=; path=/; max-age=0";
     const id = flash.id;
     const t = setTimeout(() => setItems((cur) => cur.filter((x) => x.id !== id)), 3000);

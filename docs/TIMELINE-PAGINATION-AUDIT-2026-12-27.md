@@ -81,3 +81,6 @@ rendered page's opportunities, never a whole backlog.
   service, not just the UI. Button order: reply/suppress, opportunity,
   done, archive/restore, trash/delete last, reclassify secondary.
 - Toasts: top of page (safe-area aware), auto-dismiss exactly 3s, 44px close.
+- Sounds: WebAudio-synthesized subtle cues (sent/received/reply/success/
+  alert/info) on flash toasts, wording-mapped; mute + previews in Settings
+  «الأصوات والتنبيهات» (per-browser localStorage). No audio files.
