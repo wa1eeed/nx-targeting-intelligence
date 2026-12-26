@@ -1110,10 +1110,14 @@ export async function getInboxCount() {
 /** Reply counts per classification (via the stored `raw._classification` JSON path),
  *  for the inbox filter chips — correct across the whole inbox, not just one page. */
 export async function getInboxClassCounts(): Promise<Record<string, number>> {
-  const base: Prisma.EmailMessageWhereInput = { direction: "Inbound" };
+  // Class/open/done counts describe the INBOX box only; archive/trash get
+  // their own counts so tabs and chips never disagree with their lists.
+  const base: Prisma.EmailMessageWhereInput = { direction: "Inbound", AND: [inboxBoxWhere("inbox")] } as any;
   const classes = ["interested", "other", "requested_stop", "auto_reply"] as const;
-  const [all, done, ...rest] = await Promise.all([
+  const [all, archiveCount, trashCount, done, ...rest] = await Promise.all([
     prisma.emailMessage.count({ where: base }),
+    prisma.emailMessage.count({ where: { direction: "Inbound", AND: [inboxBoxWhere("archive")] } as any }).catch(() => 0),
+    prisma.emailMessage.count({ where: { direction: "Inbound", AND: [inboxBoxWhere("trash")] } as any }).catch(() => 0),
     prisma.emailMessage.count({ where: { ...base, raw: { path: ["_doneAt"], not: null as any } } }).catch(() => 0),
     ...classes.map((c) => prisma.emailMessage.count({ where: { ...base, raw: { path: ["_classification"], equals: c } } })),
     // Open (not-done) per class: triage tiles link to state=open lists, so
@@ -1125,7 +1129,7 @@ export async function getInboxClassCounts(): Promise<Record<string, number>> {
       ] },
     }).catch(() => 0)),
   ]);
-  const out: Record<string, number> = { all, done, open: Math.max(0, all - done) };
+  const out: Record<string, number> = { all, done, archive: archiveCount, trash: trashCount, open: Math.max(0, all - done) };
   classes.forEach((c, i) => (out[c] = rest[i]));
   classes.forEach((c, i) => (out[`open_${c}`] = rest[classes.length + i]));
   return out;
@@ -1142,11 +1146,64 @@ export async function setInboxDone(emailId: string, done: boolean, by?: string |
   return { ok: true as const, done };
 }
 
+/**
+ * Inbox boxes (owner 2026-12-27): صندوق الوارد / الأرشيف / السلة, stored in
+ * raw JSON (_archivedAt/_trashedAt) beside triage state — no migration.
+ * A reply is in exactly one box: trashed wins over archived wins over inbox.
+ * Permanent deletion is possible ONLY from trash, one or all, and is the
+ * only destructive step; archiving/trashing/restoring never delete, send,
+ * suppress, or change opportunity status.
+ */
+export type InboxBox = "inbox" | "archive" | "trash";
+export function inboxBoxWhere(box: InboxBox): Prisma.EmailMessageWhereInput {
+  const archived = { raw: { path: ["_archivedAt"], not: null as any } };
+  const trashed = { raw: { path: ["_trashedAt"], not: null as any } };
+  if (box === "trash") return trashed as any;
+  if (box === "archive") return { AND: [archived, { NOT: trashed }] } as any;
+  return { AND: [{ NOT: archived }, { NOT: trashed }] } as any;
+}
+
+async function patchInboxRaw(emailId: string, patch: Record<string, unknown>) {
+  const m = await prisma.emailMessage.findUnique({ where: { id: emailId } });
+  if (!m || m.direction !== "Inbound") return { ok: false as const };
+  const raw = m.raw && typeof m.raw === "object" ? (m.raw as any) : {};
+  await prisma.emailMessage.update({ where: { id: emailId }, data: { raw: { ...raw, ...patch } as any } });
+  return { ok: true as const };
+}
+export const archiveInbox = (id: string, by?: string | null) =>
+  patchInboxRaw(id, { _archivedAt: new Date().toISOString(), _archivedBy: by ?? "owner", _trashedAt: null });
+export const restoreInboxFromArchive = (id: string) =>
+  patchInboxRaw(id, { _archivedAt: null, _trashedAt: null });
+export const trashInbox = (id: string, by?: string | null) =>
+  patchInboxRaw(id, { _trashedAt: new Date().toISOString(), _trashedBy: by ?? "owner" });
+export const restoreInboxFromTrash = (id: string) =>
+  patchInboxRaw(id, { _trashedAt: null, _archivedAt: null });
+
+/** Permanent delete: trash only. Refuses inbox/archive rows outright. */
+export async function deleteInboxPermanently(emailId: string) {
+  const m = await prisma.emailMessage.findUnique({ where: { id: emailId } });
+  if (!m || m.direction !== "Inbound") return { ok: false as const, error: "not_found" };
+  if (!(m.raw as any)?._trashedAt) return { ok: false as const, error: "not_in_trash" };
+  await prisma.emailMessage.delete({ where: { id: emailId } });
+  return { ok: true as const };
+}
+
+/** Empty trash: permanently deletes every trashed reply, nothing else. */
+export async function emptyInboxTrash() {
+  const rows = await prisma.emailMessage.findMany({
+    where: { direction: "Inbound", AND: [inboxBoxWhere("trash")] } as any,
+    select: { id: true },
+  });
+  if (!rows.length) return { ok: true as const, deleted: 0 };
+  const res = await prisma.emailMessage.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
+  return { ok: true as const, deleted: res.count };
+}
+
 /** One page of inbound replies, optionally filtered by classification (server-side via
  *  the JSON path), newest first. */
-export async function getInboxPage(opts: { take: number; skip: number; classification?: string; q?: string; state?: string }) {
+export async function getInboxPage(opts: { take: number; skip: number; classification?: string; q?: string; state?: string; box?: InboxBox }) {
   const where: Prisma.EmailMessageWhereInput = { direction: "Inbound" };
-  const and: Prisma.EmailMessageWhereInput[] = [];
+  const and: Prisma.EmailMessageWhereInput[] = [inboxBoxWhere(opts.box ?? "inbox")];
   if (opts.classification && opts.classification !== "all") {
     and.push({ raw: { path: ["_classification"], equals: opts.classification } });
   }
@@ -1189,6 +1246,8 @@ export async function getInboxPage(opts: { take: number; skip: number; classific
         claudeNote: (raw._claudeNote ?? null) as string | null,
         suggestedReply: (raw._suggestedReply ?? null) as string | null,
         doneAt: (raw._doneAt ?? null) as string | null,
+        archivedAt: (raw._archivedAt ?? null) as string | null,
+        trashedAt: (raw._trashedAt ?? null) as string | null,
       };
     }),
     total,

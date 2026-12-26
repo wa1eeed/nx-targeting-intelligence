@@ -71,3 +71,13 @@ rendered page's opportunities, never a whole backlog.
   MCP (`needsReview`) remains the deeper pass.
 - **auto_reply**: journey not stopped (continue or defer per owner setting),
   no reply button. **interested**: reply with Claude suggestion when present.
+
+## Inbox boxes + toasts (owner, same day)
+- Archive/trash: `_archivedAt/_trashedAt` in raw JSON, one box per reply
+  (trash > archive > inbox), tab counts match lists, class counts are
+  inbox-box scope. Archive → restore to inbox or move to trash. Trash →
+  restore to inbox, delete one permanently (confirmed), or empty trash
+  (confirmed, count named). Permanent delete refuses non-trash rows in the
+  service, not just the UI. Button order: reply/suppress, opportunity,
+  done, archive/restore, trash/delete last, reclassify secondary.
+- Toasts: top of page (safe-area aware), auto-dismiss exactly 3s, 44px close.

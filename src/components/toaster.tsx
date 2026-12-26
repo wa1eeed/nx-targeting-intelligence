@@ -13,8 +13,9 @@ const STYLE: Record<Flash["type"], { icon: any; ring: string; tint: string; fg: 
 
 /**
  * Reads flash messages passed from the server layout (one per server action)
- * and shows them as auto-dismissing toasts, then clears the cookie so a reload
- * never replays an old message.
+ * and shows them as toasts at the TOP of the page (owner 2026-12-27),
+ * auto-dismissing after exactly 3 seconds, then clears the cookie so a
+ * reload never replays an old message.
  */
 export function Toaster({ flash }: { flash: Flash | null }) {
   const [items, setItems] = useState<Flash[]>([]);
@@ -26,7 +27,7 @@ export function Toaster({ flash }: { flash: Flash | null }) {
     setItems((cur) => [...cur, flash]);
     document.cookie = "nx_flash=; path=/; max-age=0";
     const id = flash.id;
-    const t = setTimeout(() => setItems((cur) => cur.filter((x) => x.id !== id)), flash.href ? 12000 : 4200);
+    const t = setTimeout(() => setItems((cur) => cur.filter((x) => x.id !== id)), 3000);
     return () => clearTimeout(t);
   }, [flash?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -35,7 +36,7 @@ export function Toaster({ flash }: { flash: Flash | null }) {
   if (!items.length) return null;
 
   return (
-    <div className="fixed bottom-24 left-1/2 z-[60] md:bottom-5 flex -translate-x-1/2 flex-col items-center gap-2 pointer-events-none">
+    <div className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-[70] flex flex-col items-center gap-2 px-3">
       {items.map((t) => {
         const s = STYLE[t.type];
         const Icon = s.icon;
@@ -60,10 +61,10 @@ export function Toaster({ flash }: { flash: Flash | null }) {
             <button
               type="button"
               onClick={() => dismiss(t.id)}
-              className="ms-1 text-muted-foreground hover:text-foreground transition-colors"
+              className="ms-1 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               aria-label="إغلاق"
             >
-              <X className="size-3.5" />
+              <X className="size-4" />
             </button>
           </div>
         );

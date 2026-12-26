@@ -87,3 +87,21 @@ test("inbox requested-stop / needs-review scenarios tell the truth", () => {
   assert.match(inbox, /إضافة لقائمة المنع/);
   assert.match(inbox, /التصنيف وحده لا يمنع ولا يرسل/);
 });
+
+test("inbox archive/trash boxes, permanent delete only from trash", () => {
+  const svc = read("src/lib/services/emails.ts");
+  assert.match(svc, /inboxBoxWhere/);
+  assert.match(svc, /not_in_trash/);
+  assert.match(svc, /emptyInboxTrash/);
+  const inbox = read("src/app/(app)/inbox/page.tsx");
+  for (const label of ["الأرشيف", "السلة", "أرشفة", "نقل للسلة", "إعادة لصندوق الوارد", "استعادة لصندوق الوارد", "حذف نهائي", "إفراغ السلة"]) {
+    assert.match(inbox, new RegExp(label), label);
+  }
+});
+
+test("toasts sit at top and disappear after 3 seconds", () => {
+  const toaster = read("src/components/toaster.tsx");
+  assert.match(toaster, /top-\[max\(0\.75rem,env\(safe-area-inset-top\)\)\]/);
+  assert.match(toaster, /, 3000\)/);
+  assert.doesNotMatch(toaster, /bottom-24/);
+});
