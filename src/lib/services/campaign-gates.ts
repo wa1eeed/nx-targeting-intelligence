@@ -337,8 +337,10 @@ export function shouldApplyDeliveryStatus(current: string, next: string): boolea
   return (DELIVERY_RANK[next] ?? 0) >= (DELIVERY_RANK[current] ?? 0);
 }
 
-/** Resume rescheduling: from resume moment, preserve order, distribute by
- *  daily cap inside send window; >7d overdue -> human review (held). */
+/** Resume rescheduling (owner 2026-12-26): everything resumes from the
+ *  resume moment — preserve original order and spacing intervals, distribute
+ *  by daily cap inside the send window. No overdue action is diverted to
+ *  human review; however long the pause, it is rescheduled from resume. */
 export function planResumeReschedule(
   actions: Array<{ id: string; dueAt: Date | string; opportunityId?: string }>,
   resumeAt: Date,
@@ -349,16 +351,12 @@ export function planResumeReschedule(
 ) {
   const daily = Math.max(1, opts.dailyLimit ?? 20);
   const spacingMs = Math.max(1, opts.spacingMinutes ?? 1) * 60000;
-  const overdueMs = Math.max(1, opts.overdueReviewDays ?? 7) * 86400000;
   const sorted = [...actions].sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime());
   const assignments: Array<{ id: string; newDueAt: Date }> = [];
   const review: Array<{ id: string; reason: string }> = [];
   let slot = nextSendWindowStart(opts.sendWindowStart, opts.sendWindowEnd, resumeAt, opts.sendDays);
   let usedToday = 0;
   for (const a of sorted) {
-    if (resumeAt.getTime() - new Date(a.dueAt).getTime() > overdueMs) {
-      review.push({ id: a.id, reason: "human_review_overdue" }); continue;
-    }
     if (usedToday >= daily) {
       slot = nextSendWindowStart(opts.sendWindowStart, opts.sendWindowEnd, new Date(riyadhDayStartUtc(slot).getTime() + 86400000 + 60000), opts.sendDays);
       usedToday = 0;
@@ -377,6 +375,29 @@ export function planResumeReschedule(
   return { assignments, review };
 }
 
+/** Closing auto-dispatch gate (owner 2026-12-26, full automation): a due
+ *  closing sends itself — no owner approval — only in a RestrictedAutoSend
+ *  campaign that is Active and unpaused, with generated content, an active
+ *  journey, and no reply / bounce / complaint / suppression. Window, caps,
+ *  spacing and cooldown are still enforced at send time by eligibility. */
+export function isClosingAutoDispatchEligible(input: {
+  status: string; contentGenerated: boolean;
+  sendHoldReason?: string | null; holdUntil?: Date | string | null;
+  campaignStatus?: string | null; campaignSendingPaused?: boolean; campaignMode?: string | null;
+  journeyStatus?: string | null; hasInbound?: boolean; hasBounceOrComplaint?: boolean; suppressed?: boolean;
+  masterAutoSend?: boolean; now?: Date;
+}): boolean {
+  const now = input.now ?? new Date();
+  return input.status === "Draft" && input.contentGenerated &&
+    input.sendHoldReason === "closing_held" &&
+    !!input.holdUntil && new Date(input.holdUntil).getTime() <= now.getTime() &&
+    input.campaignStatus === "Active" && !input.campaignSendingPaused &&
+    input.campaignMode === "RestrictedAutoSend" &&
+    (input.journeyStatus == null || input.journeyStatus === "active") &&
+    !input.hasInbound && !input.hasBounceOrComplaint && !input.suppressed &&
+    input.masterAutoSend !== false;
+}
+
 // ── Queue decision lanes (Wave 1 pilot) ─────────────────────────────────────
 
 export type QueueLane = "ready" | "awaiting" | "ungenerated" | "scheduled_later" | "held" | "failed" | "sent";
@@ -389,7 +410,7 @@ export const QUEUE_LANES: Array<{ key: QueueLane; label: string; hint: string }>
   { key: "awaiting", label: "١ · يحتاج اعتمادك", hint: "مسودات جاهزة — قرارك هنا: اعتمد أو عدّل أو ارفض" },
   { key: "ready", label: "٢ · معتمدة، ترسل آلياً", hint: "اعتمدتها — تخرج وحدها في نافذة الإرسال وضمن الحد اليومي، لا إجراء منك" },
   { key: "sent", label: "٣ · مُرسلة", hint: "خرجت فعلاً — هنا تتابع التسليم والفتح والردود" },
-  { key: "scheduled_later", label: "مجدولة لاحقاً", hint: "ختامية/مؤجلة لم يحن موعدها — لا إجراء منك الآن؛ عند الاستحقاق تنتقل لتاب يحتاج اعتمادك ولا ترسل آلياً" },
+  { key: "scheduled_later", label: "مجدولة لاحقاً", hint: "ختامية/مؤجلة لم يحن موعدها — لا إجراء منك؛ عند الاستحقاق ترسل الختامية آلياً إن لم يرد العميل أو يرتد أو يلغِ الاشتراك" },
   { key: "held", label: "محجوبة — تحتاج قراراً", hint: "حان موعدها أو توقف مسارها — قرارك هنا: تحرير/اعتماد أو رفض، وبطاقة كل رسالة تقول السبب" },
   { key: "ungenerated", label: "ناقصها محتوى", hint: "لا تُعتمد ولا تُرسل حتى يكتمل محتواها أو صورتها" },
   { key: "failed", label: "مرتدة/فاشلة", hint: "فشل إرسال أو ارتداد أو شكوى — للمعالجة، لا ترسل وحدها" },
@@ -406,9 +427,9 @@ export function classifyQueueLane(
   if (["Sent", "Delivered", "Opened", "Clicked", "Queued"].includes(m.status)) return "sent";
   // Scheduled-later (owner 2026-12-26): a closing/deferred draft whose due
   // date is still ahead (or not yet stamped) is NOT a decision item — it
-  // sits in «مجدولة لاحقاً» with its due date, and only becomes a decision
-  // (held lane) once due. It never auto-sends at due date; owner approval
-  // is still required then.
+  // sits in «مجدولة لاحقاً» with its due date. At due date the worker
+  // auto-sends the closing (RestrictedAutoSend) if no reply/bounce/unsub;
+  // until that dispatch lands it may briefly show in the held lane.
   const futureHold = m.holdUntil ? new Date(m.holdUntil).getTime() > now.getTime() : null;
   if ((m.sendHoldReason === "closing_held" && futureHold !== false) ||
       (m.sendHoldReason === "deferred_by_owner" && futureHold === true)) return "scheduled_later";

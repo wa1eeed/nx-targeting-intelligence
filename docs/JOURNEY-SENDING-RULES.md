@@ -1,6 +1,6 @@
 # Journey & Sending Rules
 
-Last updated: 2026-12-26 (closings scheduled-later lane). This document must match the implemented code
+Last updated: 2026-12-26 (full automation: auto-closing + stop/restart semantics). This document must match the implemented code
 (`src/lib/services/campaign-gates.ts`, `journey.ts`, `emails.ts`,
 `src/lib/actions/emails.ts`, `outreach-journey.ts`). Deferred items are
 labelled deferred, never described as done.
@@ -143,9 +143,44 @@ step first, so it is created already due.
 
 Now: a closing (or owner-deferred draft) whose due date is still ahead sits
 in the «مجدولة لاحقاً» lane, ordered by due date, card showing «تستحق <date> ·
-عندها تحتاج اعتمادك، لا ترسل آلياً», with no release/approve action. The
+عندها ترسل آلياً إن لم يرد العميل», with no release/approve action. The
 migration `20261226193000_closing_due_date` stamps unstamped closings with
-due = latest prior sent message + 7 days. Once due, the closing moves to the
-held decision lane and still needs owner release/approval — it never
-auto-sends at its due date. Engine-fired closings stamp `holdUntil = now`
-(due already), removing a previous double `afterDays` wait.
+due = latest prior sent message + 7 days. (Superseded same day by full
+automation below: once due, the closing auto-sends in RestrictedAutoSend.)
+Engine-fired closings are due already, removing a previous double
+`afterDays` wait.
+
+## Full automation + stop/restart semantics (owner, 2026-12-26)
+
+Owner: «ابغى كل شي مؤتمت بشكل آلي» and «بمجرد ايقاف الحملة تقف كل ما
+يتعلق بها واعادة تشغيل الحملة يعيد كل ما يتعلق بها من لحظة اعادة التشغيل».
+
+- **Closing auto-sends at due.** A due closing (`closing_held`,
+  `holdUntil <= now`) in an Active `RestrictedAutoSend` campaign is
+  system-approved and sent by the minute worker (`dispatchDueClosings`)
+  with no owner approval, provided the journey is still active and there is
+  no reply, bounce/complaint, suppression or outreach stop
+  (`isClosingAutoDispatchEligible`). Window/days/caps/spacing/cooldown
+  still apply at send time; a blocked attempt reverts to held-due for the
+  next tick. Engine-fired closing steps likewise auto-send even if the
+  step was configured `queue`. `ManualApproval` campaigns keep the owner
+  decision lane. Contractors closings due ~2027-01-02 therefore send
+  themselves inside the 07:00–15:00 window if no reply.
+- **Stop stops everything.** Pausing/archiving a campaign stops: sending,
+  approval, new drafts (journey drafts included — the former journey
+  exemption is removed), content generation/editing, company/opportunity
+  search-add, research/follow-up task creation, pending-task offering and
+  claiming, journey due-step computation, and open/click step preparation.
+  Open/click/reply TRACKING of already-sent mail still records
+  (measurement only); it prepares nothing while stopped. The separate
+  `sendingPaused` switch stops sending and journey preparation while
+  leaving the campaign Active.
+- **Restart resumes from the restart moment.** On a full resume transition
+  `rescheduleOnResume` reschedules every pending action from the resume
+  moment preserving original order and spacing intervals under the daily
+  cap/send window — however long the pause, nothing is diverted to human
+  review (the former >7-day review diversion is removed). Event steps
+  (opened/clicked) that landed while stopped are re-derived from the
+  recorded opens/clicks and scheduled from the resume moment. Due closings
+  then dispatch under the standing schedule. Insurance stays Paused and
+  untouched until the owner resumes it.

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { randomUUID } from "crypto";
 import type { OperationSource, Prisma, TaskType } from "@prisma/client";
-import { assertCampaignNotStopped } from "./campaign-gates";
+import { assertCampaignNotStopped, isCampaignStopped } from "./campaign-gates";
 
 const CLAIM_TTL_MS = 15 * 60 * 1000; // 15 min lease
 
@@ -89,8 +89,11 @@ export async function getPendingTasks(take = 10) {
     where: { status: "Running", claimExpiresAt: { lt: new Date() } },
     data: { status: "Pending", claimToken: null, claimedAt: null, claimExpiresAt: null },
   });
+  // Stop gate: pending research/follow-up tasks of a stopped campaign are
+  // not offered for execution — search stops with the campaign and resumes
+  // with it. Tasks with no campaign are unaffected.
   return prisma.task.findMany({
-    where: { status: "Pending" },
+    where: { status: "Pending", OR: [{ campaignId: null }, { campaign: { status: { notIn: ["Paused", "Archived"] } } }] },
     orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
     take: Math.min(take, 50),
     include: { campaign: true },
@@ -102,6 +105,13 @@ export async function getPendingTasks(take = 10) {
  * callers cannot both win the same task (prevents duplicate execution).
  */
 export async function claimTask(taskId: string) {
+  // Stop gate: a task belonging to a stopped campaign cannot be claimed —
+  // research/drafting work stops with the campaign, even if the task was
+  // queued before the pause. It becomes claimable again on resume.
+  const existing = await prisma.task.findUnique({ where: { id: taskId }, include: { campaign: { select: { status: true } } } });
+  if (existing?.campaign && isCampaignStopped(existing.campaign.status)) {
+    return { ok: false as const, reason: "campaign_stopped" };
+  }
   // First expire stale leases.
   await prisma.task.updateMany({
     where: { id: taskId, status: "Running", claimExpiresAt: { lt: new Date() } },

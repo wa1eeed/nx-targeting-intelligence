@@ -112,15 +112,16 @@ test("delivery rank never downgrades; held closing", () => {
   assert.equal(shouldApplyDeliveryStatus("Delivered", "Opened"), true);
   assert.equal(isHeld({ sendHoldReason: "closing_held" }), true);
 });
-test("resume reschedule: >7d overdue to review, rest from resume in window", () => {
+test("resume reschedule: everything from resume moment, order preserved, no review diversion", () => {
   const resume = new Date("2026-12-24T08:00:00Z"); // 11:00 Riyadh
   const r = planResumeReschedule([
     { id: "old", dueAt: "2026-12-10T08:00:00Z" },
     { id: "recent", dueAt: "2026-12-23T08:00:00Z" },
-  ], resume, { dailyLimit: 20, sendWindowStart: "10:00", sendWindowEnd: "13:00" });
-  assert.deepEqual(r.review.map((x) => x.id), ["old"]);
-  assert.equal(r.assignments.length, 1);
+  ], resume, { dailyLimit: 20, sendWindowStart: "10:00", sendWindowEnd: "13:00", spacingMinutes: 5 });
+  assert.deepEqual(r.review, []);
+  assert.deepEqual(r.assignments.map((x) => x.id), ["old", "recent"]);
   assert.ok(r.assignments[0].newDueAt.getTime() >= resume.getTime());
+  assert.equal(r.assignments[1].newDueAt.getTime() - r.assignments[0].newDueAt.getTime(), 5 * 60000);
 });
 
 import { holdReasonAr, canReleaseHold, isResumeTransition, isSendingBlocked, isFollowupEnabled, parseDailyLimit } from "../src/lib/services/campaign-gates";
