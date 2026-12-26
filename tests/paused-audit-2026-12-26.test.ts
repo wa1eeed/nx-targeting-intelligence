@@ -21,7 +21,7 @@ test("draft creation inherits opportunity campaign and refuses ResearchOnly", ()
 });
 
 test("journey_stopped hold never expires on a stale holdUntil", async () => {
-  const { isHeld } = await import("../src/lib/services/campaign-gates.ts");
+  const { isHeld } = await import("../src/lib/services/campaign-gates");
   const past = new Date(Date.now() - 86400000);
   assert.equal(isHeld({ sendHoldReason: "journey_stopped", holdUntil: past }), true);
   assert.equal(isHeld({ sendHoldReason: "human_review_overdue", holdUntil: past }), true);
