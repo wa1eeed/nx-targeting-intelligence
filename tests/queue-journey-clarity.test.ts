@@ -137,3 +137,16 @@ test("campaign settings distinguish daily send limit from companies per run", ()
   assert.match(detail, /الحد اليومي للإرسال:/);
   assert.match(detail, /شركات البحث\/جولة:/);
 });
+
+// (4) Scheduled-later cards imply no decision (owner 2026-12-26): preview
+// only, explicit not-due badge, no edit/reject/approve buttons.
+test("scheduled-later card: preview only, not-due label, no decision buttons", () => {
+  const page = read("src/app/(app)/messages/page.tsx");
+  assert.match(page, /ليست مستحقة الآن/);
+  assert.match(page, /لا إجراء منك الآن/);
+  assert.match(page, /\["Draft", "Approved"\]\.includes\(e\.status\) && classifyQueueLane\(e\) !== "scheduled_later"/);
+  assert.match(page, /scheduledLater=\{classifyQueueLane\(e\) === "scheduled_later"\}/);
+  const actions = read("src/app/(app)/messages/message-actions.tsx");
+  assert.match(actions, /scheduledLater && \["Draft", "Approved"\]\.includes\(status\)/);
+  assert.match(actions, /لا إجراء منك الآن — ترسل آلياً في موعدها/);
+});

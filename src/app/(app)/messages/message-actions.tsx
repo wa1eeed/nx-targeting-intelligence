@@ -23,13 +23,18 @@ const reasonLabels: Record<string, string> = {
  *  approved+generated+unheld, retry only failed. Blocked states show the
  *  Arabic reason instead of a doomed button. */
 export function MessageActions({
-  id, status, contentGenerated = true, held = false, holdReason,
+  id, status, contentGenerated = true, held = false, scheduledLater = false, holdReason,
 }: {
-  id: string; status: string; contentGenerated?: boolean; held?: boolean; holdReason?: string | null;
+  id: string; status: string; contentGenerated?: boolean; held?: boolean; scheduledLater?: boolean; holdReason?: string | null;
 }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
 
+  // Scheduled-later (owner 2026-12-26): not due yet, no decision now.
+  // Preview only on the card; no approve/edit/reject buttons implying action.
+  if (scheduledLater && ["Draft", "Approved"].includes(status)) {
+    return <span className="text-xs font-medium text-muted-foreground">لا إجراء منك الآن — ترسل آلياً في موعدها إن لم يرد العميل</span>;
+  }
   if (held && ["Draft", "Approved"].includes(status)) {
     return <span className="text-xs font-medium text-destructive">{holdReasonAr(holdReason)}</span>;
   }
