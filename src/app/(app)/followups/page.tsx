@@ -6,6 +6,7 @@ import { OutreachTabs } from "@/components/outreach/outreach-tabs";
 import { UnifiedQueue } from "@/components/outreach/unified-queue";
 import { countUnifiedQueue } from "@/lib/services/unified-queue";
 import { prisma } from "@/lib/prisma";
+import { ACTIVE_STATUSES } from "@/lib/metrics";
 import { RetargetSection, countRetargetAttention } from "./retarget-section";
 import { ScheduleSection } from "./schedule-section";
 
@@ -14,7 +15,7 @@ export const metadata = { title: "المتابعات" };
 
 const TABS = ["queue", "retarget", "schedule"] as const;
 
-export default async function FollowupsPage({ searchParams }: { searchParams: { tab?: string } }) {
+export default async function FollowupsPage({ searchParams }: { searchParams: { tab?: string; [key: string]: string | undefined } }) {
   // URL tabs (Wave 3): ?tab=queue|retarget|schedule — deep links land right,
   // only the active panel renders. Legacy ?tab=automation maps to the queue.
   const tab = resolveTab(searchParams.tab === "automation" ? "queue" : searchParams.tab, [...TABS], "queue");
@@ -26,16 +27,16 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
     countRetargetAttention().catch(() => 0),
     prisma.opportunity.count({
       where: {
-        followupAt: { not: null, lte: new Date() }, status: { notIn: ["Won", "Lost"] },
+        followupAt: { not: null, lte: new Date() }, status: { in: [...ACTIVE_STATUSES] as any },
         OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
       } as any,
     }).catch(() => 0),
     safeSection("حالة الجدولة", () => LiveStatusPanel({})),
     tab === "queue"
-      ? safeSection("الطابور الموحد", () => UnifiedQueue({}))
+      ? safeSection("الطابور الموحد", () => UnifiedQueue({ searchParams }))
       : tab === "retarget"
-        ? safeSection("إعادة الاستهداف", () => RetargetSection())
-        : safeSection("الجدول الزمني", () => ScheduleSection()),
+        ? safeSection("إعادة الاستهداف", () => RetargetSection({ searchParams }))
+        : safeSection("الجدول الزمني", () => ScheduleSection({ searchParams })),
   ]);
 
   return (

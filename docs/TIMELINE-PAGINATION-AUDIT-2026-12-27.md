@@ -1,0 +1,58 @@
+# Timeline clarity + pagination audit — 2026-12-27
+
+Owner screenshot: timeline showed «قادمة 0» while the live panel showed
+26 «مجدولة لاحقاً» closings. Root cause: «قادمة» counted only manual
+opportunity reminders (`followupAt`); automated journey messages were not
+queried by the timeline at all.
+
+## Timeline now (three named groups, counts never summed)
+1. **Manual follow-ups** (due / upcoming): opportunity reminders, owner's
+   decision, active-or-no-campaign scope, `ACTIVE_STATUSES` (tab badge
+   aligned — it previously included OnHold).
+2. **Automated «مجدولة لاحقاً»**: `queueLaneWhere("scheduled_later")`,
+   Active unpaused campaigns only — identical scope to the live-status
+   panel and `/messages?lane=scheduled_later&campaignId=__active__`, so
+   the 26 agree everywhere. Split named: closings vs owner-deferred;
+   unstamped (no holdUntil) counted with a warning, never given a date.
+   Frozen/paused campaign messages never appear and have no send date.
+3. **Sent history**: dispatched (`sentAt` set), all campaigns, labelled
+   as including bounced — a history, not a queue.
+
+Each list paginates independently (10/page, distinct params
+`duePage/upcomingPage/autoPage/sentPage`, tab preserved, pages clamp).
+
+## Pagination audit (all user-facing lists)
+Already paginated: messages queue, inbox, opportunities, targeting/companies.
+Newly paginated in this change: timeline 4 lists, retarget (grouped order
+preserved, group headers show true totals) + journey-due, unified queue +
+frozen counter, campaigns (12), landing pages (12) + captured leads (20),
+TikTok posts (24), tasks lane (25) + operations log (20), suppression list
+(25). `Pagination` gained `paramName` so lists sharing a page never fight
+over `?page=`; `paginate/clampPage` clamp stale page links to the last page.
+
+Intentional previews (labelled, not silent caps): dashboard top lists,
+opportunities board (100 by priority, labelled, rest in list view), search
+(first 25 per group, labelled), campaign/opportunity/company detail
+sub-lists (recent emails/activities), notifications bell, settings
+activity-image candidates. Deferred: per-column board pagination and
+detail-page sub-list pagination — documented here as deferred, not done.
+
+## Card message preview
+Follow-up (timeline due/upcoming), retarget and journey-due cards show
+«معاينة آخر رسالة» / «معاينة القادمة» — the exact recipient view via the
+existing MessagePreview/renderEmailHtml. Previews fetch only for the
+rendered page's opportunities, never a whole backlog.
+
+## Ordering, typography, sidebar, inbox
+- Nav order = daily decision flow: command centre → messages → inbox →
+  followups → opportunities → companies → campaigns → settings; tools
+  secondary. Mobile tabs: القيادة/المراسلات/الوارد/المتابعات + المزيد.
+- Sidebar type scale: primary 15px/1.45, hints 12px, secondary 14px,
+  44px targets, focus rings, `aria-current`, scrollable nav.
+- Arabic typography: removed negative letter-spacing (breaks connected
+  Arabic letterforms) from headings/badges/buttons; heading line-height
+  1.35; pretty wrapping; bidi isolation for LTR runs.
+- Inbox: triage strip first (open / interested-open / review-open /
+  requested-stop) with counts matching their open-state destinations
+  (`open_<class>` counts), exact labelled received time, result-count
+  sentence, larger filter chips with `aria-current`.

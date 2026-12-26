@@ -9,6 +9,7 @@ import { UNIFIED_KIND_LABEL } from "@/lib/services/scheduling";
 import { releaseHeldStepAction, cancelStepAction, deferStepAction } from "@/lib/actions/queue";
 import { startJourneyStepAction } from "@/lib/actions/opportunities";
 import { sendEmailFormAction } from "@/lib/actions/emails";
+import { Pagination, parsePage, paginate } from "@/components/ui/pagination";
 
 const fmt = (d: Date) =>
   Number.isFinite(new Date(d).getTime())
@@ -87,10 +88,11 @@ function RowActions({ it }: { it: UnifiedQueueItem }) {
 /** Frozen counter: paused-campaign work hidden from the execution queue,
  * openable here. No dates, no actions — resume reschedules from the
  * resume moment, so any date shown now would be invented. */
-function FrozenCounter({ frozen }: { frozen: FrozenQueueItem[] }) {
+function FrozenCounter({ frozen, page = 1, baseParams = {} }: { frozen: FrozenQueueItem[]; page?: number; baseParams?: Record<string, string | undefined> }) {
   if (!frozen.length) return null;
+  const frozenPage = paginate(frozen, page, 20);
   const byCampaign = new Map<string, FrozenQueueItem[]>();
-  for (const f of frozen) {
+  for (const f of frozenPage.pageItems) {
     const key = f.campaignId ?? f.campaignName ?? "حملة موقوفة";
     byCampaign.set(key, [...(byCampaign.get(key) ?? []), f]);
   }
@@ -98,7 +100,7 @@ function FrozenCounter({ frozen }: { frozen: FrozenQueueItem[] }) {
     <details className="group mb-3 rounded-2xl border border-dashed border-border bg-muted/30">
       <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-2.5 text-sm font-bold [&::-webkit-details-marker]:hidden">
         <Snowflake className="size-4 text-muted-foreground" />
-        مجمّدة: {frozen.length} في {byCampaign.size} {byCampaign.size === 1 ? "حملة موقوفة" : "حملات موقوفة"}
+        مجمّدة: {frozen.length} في حملات موقوفة
         <span className="text-xs font-normal text-muted-foreground">بلا موعد إرسال — تُعاد جدولتها من لحظة الاستئناف</span>
         <ChevronDown className="ms-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" />
       </summary>
@@ -132,12 +134,12 @@ function FrozenCounter({ frozen }: { frozen: FrozenQueueItem[] }) {
  * Decision items (held steps) first, then planned-time order with the
  * Arabic defer reason on every row.
  */
-export async function UnifiedQueue({ campaignId }: { campaignId?: string }) {
+export async function UnifiedQueue({ campaignId, searchParams = {} }: { campaignId?: string; searchParams?: Record<string, string | undefined> }) {
   const [items, frozen] = await Promise.all([getUnifiedQueue(campaignId), getFrozenQueue(campaignId)]);
   if (!items.length) {
     return (
       <div>
-        <FrozenCounter frozen={frozen} />
+        <FrozenCounter frozen={frozen} page={parsePage(searchParams.frozenPage)} baseParams={{ tab: "queue" }} />
         <EmptyState
           icon={<CalendarClock className="size-6" />}
           title="الطابور الموحد فاضي"
@@ -147,6 +149,12 @@ export async function UnifiedQueue({ campaignId }: { campaignId?: string }) {
     );
   }
   const held = items.filter((i) => i.kind === "held_step").length;
+  const queuePage = paginate(items, parsePage(searchParams.queuePage), 20);
+  const pagerParams = {
+    tab: "queue",
+    queuePage: queuePage.page > 1 ? String(queuePage.page) : undefined,
+    frozenPage: searchParams.frozenPage,
+  };
   return (
     <div>
       <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
@@ -154,12 +162,12 @@ export async function UnifiedQueue({ campaignId }: { campaignId?: string }) {
         {held ? <> و<b className="text-foreground">{held} محجوبة تحتاج قرارك</b> فوق.</> : null}
         {" "}الموعد محسوب بمعادلة الإرسال (نافذة/أيام/حدود/تهدئة/تباعد). خطوات الحملات الموقوفة لا تظهر هنا: مجمّدة بلا موعد حتى الاستئناف.
       </p>
-      <FrozenCounter frozen={frozen} />
+      <FrozenCounter frozen={frozen} page={parsePage(searchParams.frozenPage)} baseParams={pagerParams} />
       <ol className="divide-y divide-border/60 rounded-2xl border border-border/70 bg-card">
-        {items.map((it, idx) => (
+        {queuePage.pageItems.map((it, idx) => (
           <li key={`${it.kind}-${it.id}`} className="flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary tabular-nums">
-              {idx + 1}
+              {(queuePage.page - 1) * 20 + idx + 1}
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -183,6 +191,7 @@ export async function UnifiedQueue({ campaignId }: { campaignId?: string }) {
           </li>
         ))}
       </ol>
+      <Pagination total={queuePage.total} page={queuePage.page} pageSize={20} basePath="/followups" params={{ ...pagerParams, queuePage: undefined }} paramName="queuePage" />
     </div>
   );
 }

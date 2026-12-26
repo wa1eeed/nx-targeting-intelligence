@@ -11,12 +11,16 @@ export function Pagination({
   pageSize,
   basePath,
   params = {},
+  paramName = "page",
 }: {
   total: number;
   page: number;
   pageSize: number;
   basePath: string;
   params?: Record<string, string | undefined>;
+  /** Query param driving THIS list — distinct per list when a page holds
+   *  several paginated lists (followups schedule/retarget/queue). */
+  paramName?: string;
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages <= 1) return null;
@@ -25,7 +29,7 @@ export function Pagination({
   const href = (p: number) => {
     const sp = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) if (v) sp.set(k, v);
-    if (p > 1) sp.set("page", String(p));
+    if (p > 1) sp.set(paramName, String(p));
     const qs = sp.toString();
     return `${basePath}${qs ? `?${qs}` : ""}`;
   };
@@ -87,4 +91,19 @@ export function Pagination({
 export function parsePage(raw?: string): number {
   const n = Number(raw);
   return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+}
+
+/** Clamp a requested page to the real page count (stale ?page=99 links land
+ *  on the last page instead of an empty list). */
+export function clampPage(page: number, total: number, pageSize: number): number {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  return Math.min(Math.max(1, page), pages);
+}
+
+/** Slice one page out of an in-memory list with the page clamped first —
+ *  for grouped/derived lists whose total is known only after filtering. */
+export function paginate<T>(items: T[], page: number, pageSize: number): { pageItems: T[]; page: number; total: number } {
+  const total = items.length;
+  const current = clampPage(page, total, pageSize);
+  return { pageItems: items.slice((current - 1) * pageSize, current * pageSize), page: current, total };
 }

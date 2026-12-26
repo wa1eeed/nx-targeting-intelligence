@@ -10,7 +10,7 @@ import { formatDateTime, timeAgo, cn } from "@/lib/utils";
 import { getInboxPage, getInboxClassCounts } from "@/lib/services/emails";
 import { getBriefingBounds, roundForDate } from "@/lib/services/briefings";
 import { OpportunityContext } from "@/components/opportunity-context";
-import { Pagination, parsePage } from "@/components/ui/pagination";
+import { Pagination, parsePage, clampPage } from "@/components/ui/pagination";
 import { REPLY_CLASS_LABEL } from "@/lib/reply-classify";
 import { toSafeEmailHtml } from "@/lib/sanitize-html";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
@@ -65,6 +65,28 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
       />
       <OutreachTabs active="inbox" />
 
+      {/* Triage first (expert inbox standard): what needs the owner, in
+          decision order, before the list. Counts are the same class counts
+          the filter chips use — one truth. */}
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="ملخص فرز الردود">
+        {[
+          { label: "مفتوحة تنتظر معالجتك", value: counts.open ?? 0, hint: "ابدأ من هنا", cls: "text-amber-800 dark:text-amber-300", href: "/inbox?state=open" },
+          { label: "مهتم مفتوح", value: counts.open_interested ?? 0, hint: "ردّ وحرّك الفرصة", cls: "text-emerald-700 dark:text-emerald-300", href: "/inbox?class=interested&state=open" },
+          { label: "يحتاج مراجعة مفتوح", value: counts.open_other ?? 0, hint: "صنّف ثم قرّر", cls: "text-primary", href: "/inbox?class=other&state=open" },
+          { label: "طلب إيقاف المراسلة", value: counts.requested_stop ?? 0, hint: "لا تردّ — ممنوع مراسلته", cls: "text-destructive", href: "/inbox?class=requested_stop" },
+        ].map((k) => (
+          <Link key={k.label} href={k.href} className="rounded-2xl border border-border/70 bg-card px-4 py-3 card-elev transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+            <div className={`text-2xl font-extrabold tabular-nums leading-[1.3] ${k.cls}`}>{k.value}</div>
+            <div className="text-sm font-bold leading-[1.45]">{k.label}</div>
+            <div className="text-xs text-muted-foreground leading-[1.5]">{k.hint}</div>
+          </Link>
+        ))}
+      </div>
+      <p className="mb-4 text-[13px] leading-relaxed text-muted-foreground">
+        الترتيب: الأحدث وصولاً أولاً. كل ردّ يوقف مسار الرسائل الآلي لفرصته فور وصوله، فلا تصله متابعات آلية بعد رده.
+        {total ? <> المعروض الآن <b className="text-foreground tabular-nums">{rows.length}</b> من <b className="text-foreground tabular-nums">{total}</b> رداً مطابقاً للتصفية.</> : null}
+      </p>
+
       <form method="get" role="search" className="mb-4 flex flex-wrap items-end gap-3">
         {active !== "all" ? <input type="hidden" name="class" value={active} /> : null}
         <div className="min-w-0 sm:min-w-[14rem] flex-1">
@@ -88,10 +110,11 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
           const n = counts[f.key] ?? 0;
           return (
             <Link scroll={false}
+              aria-current={on ? "page" : undefined}
               key={f.key}
               href={`/inbox?${new URLSearchParams({ ...(f.key !== "all" ? { class: f.key } : {}), ...(q ? { q } : {}), ...(state !== "all" ? { state } : {}) }).toString()}`}
               className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
                 on ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:border-primary/40 hover:text-primary",
               )}
             >
@@ -128,8 +151,8 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           {(m as any).classificationSource === "owner" ? <Badge variant="muted">صنّفه المالك</Badge> : null}
                           {(m as any).doneAt ? <Badge variant="success"><CheckCircle2 className="size-3" />منجز</Badge> : null}
                         </div>
-                        <span className="text-xs text-muted-foreground inline-flex items-center gap-1 shrink-0" title={new Date(m.receivedAt ?? m.createdAt).toISOString()}>
-                          <Clock className="size-3" />{timeAgo(m.receivedAt ?? m.createdAt)}
+                        <span className="text-xs text-muted-foreground inline-flex items-center gap-1 shrink-0">
+                          <Clock className="size-3" />وصل {formatDateTime(m.receivedAt ?? m.createdAt)} · {timeAgo(m.receivedAt ?? m.createdAt)}
                         </span>
                       </div>
                       {m.inReplyTo ? (
@@ -266,7 +289,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
         />
       )}
 
-      <Pagination total={total} page={page} pageSize={PAGE_SIZE} basePath="/inbox" params={{ class: searchParams.class, q: q || undefined, state: state !== "all" ? state : undefined }} />
+      <Pagination total={total} page={clampPage(page, total, PAGE_SIZE)} pageSize={PAGE_SIZE} basePath="/inbox" params={{ class: searchParams.class, q: q || undefined, state: state !== "all" ? state : undefined }} />
     </div>
   );
 }

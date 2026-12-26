@@ -80,8 +80,12 @@ export async function getPriorityOpportunities(take = 6) {
   });
 }
 
-export async function getRecentOperations(take = 12) {
-  return prisma.operationLog.findMany({ orderBy: { createdAt: "desc" }, take });
+export async function getRecentOperations(take = 12, skip = 0) {
+  const [items, total] = await Promise.all([
+    prisma.operationLog.findMany({ orderBy: { createdAt: "desc" }, take, skip }),
+    prisma.operationLog.count(),
+  ]);
+  return Object.assign(items, { total });
 }
 
 export async function getActivityFeed(take = 10) {
@@ -192,38 +196,80 @@ export async function getFunnel() {
 }
 
 /** Timeline/schedule: due + upcoming follow-ups, and recently sent messages. */
-export async function getSchedule() {
+export const SCHEDULE_PAGE_SIZE = 10;
+
+/**
+ * Timeline («الجدول الزمني») truth, owner 2026-12-27: «قادمة 0» beside 26
+ * scheduled-later closings read as a contradiction because "upcoming" only
+ * counted MANUAL follow-up reminders (opportunity.followupAt) while the
+ * automated journey closings lived in the live-status panel above. The
+ * timeline now names both kinds explicitly and counts each from its single
+ * definition:
+ * - due/upcoming: manual reminders the owner set — his decision work.
+ * - scheduledLater: automated journey messages («مجدولة لاحقاً» lane via
+ *   queueLaneWhere, active unpaused campaigns only) — no owner action;
+ *   closings auto-send at due if no reply/bounce/unsubscribe.
+ * - recentSent: dispatched history.
+ * Every list is paginated (SCHEDULE_PAGE_SIZE) with its true total; pages
+ * clamp to the real last page so stale links never render an empty list.
+ */
+export async function getSchedule(pages: { due?: number; upcoming?: number; auto?: number; sent?: number } = {}) {
   const now = new Date();
-  // Frozen campaigns: their follow-up reminders are not due work until resume.
-  const executable = {
-    OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
-  };
-  const [dueList, upcomingList, recentSent] = await Promise.all([
+  const executable = EXECUTABLE_CAMPAIGN;
+  const dueWhere = { followupAt: { lte: now }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [executable] } as any;
+  const upcomingWhere = { followupAt: { gt: now }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [executable] } as any;
+  // Automated lane scope = live-status panel parity: Active unpaused
+  // campaigns ONLY (no campaignId:null branch), so this count, the panel
+  // above the tabs and /messages?lane=scheduled_later&campaignId=__active__
+  // can never disagree (the 26).
+  const autoWhere = {
+    direction: "Outbound",
+    campaign: { is: { status: "Active", sendingPaused: false } },
+    AND: [queueLaneWhere("scheduled_later", now)],
+  } as any;
+  const sentWhere = { direction: "Outbound", sentAt: { not: null } } as any;
+  const [dueTotal, upcomingTotal, scheduledLaterTotal, closingTotal, deferredTotal, unstampedTotal, sentTotal] = await Promise.all([
+    prisma.opportunity.count({ where: dueWhere }),
+    prisma.opportunity.count({ where: upcomingWhere }),
+    prisma.emailMessage.count({ where: autoWhere }),
+    // scheduled_later is not closings-only: owner-deferred rows live there
+    // too, so the KPI names the split instead of calling all 26 «ختامية».
+    prisma.emailMessage.count({ where: { ...autoWhere, sendHoldReason: "closing_held" } }),
+    prisma.emailMessage.count({ where: { ...autoWhere, sendHoldReason: "deferred_by_owner" } }),
+    prisma.emailMessage.count({ where: { ...autoWhere, holdUntil: null } }),
+    prisma.emailMessage.count({ where: sentWhere }),
+  ]);
+  const clamp = (page: number | undefined, total: number) =>
+    Math.min(Math.max(1, Math.floor(page ?? 1) || 1), Math.max(1, Math.ceil(total / SCHEDULE_PAGE_SIZE)));
+  const duePage = clamp(pages.due, dueTotal);
+  const upcomingPage = clamp(pages.upcoming, upcomingTotal);
+  const autoPage = clamp(pages.auto, scheduledLaterTotal);
+  const sentPage = clamp(pages.sent, sentTotal);
+  const skip = (page: number) => (page - 1) * SCHEDULE_PAGE_SIZE;
+  const [due, upcoming, scheduledLater, recentSent] = await Promise.all([
     prisma.opportunity.findMany({
-      where: { followupAt: { lte: now }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [executable] } as any,
-      orderBy: { followupAt: "asc" }, take: 50, include: { company: true },
+      where: dueWhere, orderBy: { followupAt: "asc" },
+      take: SCHEDULE_PAGE_SIZE, skip: skip(duePage), include: { company: true },
     }),
     prisma.opportunity.findMany({
-      where: { followupAt: { gt: now }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [executable] } as any,
-      orderBy: { followupAt: "asc" }, take: 50, include: { company: true },
+      where: upcomingWhere, orderBy: { followupAt: "asc" },
+      take: SCHEDULE_PAGE_SIZE, skip: skip(upcomingPage), include: { company: true },
     }),
     prisma.emailMessage.findMany({
-      where: { direction: "Outbound", sentAt: { not: null } },
-      orderBy: { sentAt: "desc" },
-      take: 30,
-      include: { company: true },
+      where: autoWhere, orderBy: [{ holdUntil: "asc" }, { createdAt: "asc" }],
+      take: SCHEDULE_PAGE_SIZE, skip: skip(autoPage),
+      include: { company: true, campaign: { select: { name: true } } },
+    }),
+    prisma.emailMessage.findMany({
+      where: sentWhere, orderBy: { sentAt: "desc" },
+      take: SCHEDULE_PAGE_SIZE, skip: skip(sentPage), include: { company: true },
     }),
   ]);
-  const due = dueList;
-  const upcoming = upcomingList;
-  // True totals — the lists above are capped (50 follow-ups / 30 sent), the
-  // KPI numbers must not be capped lengths.
-  const [dueTotal, upcomingTotal, sentTotal] = await Promise.all([
-    prisma.opportunity.count({ where: { followupAt: { lte: now }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [executable] } as any }),
-    prisma.opportunity.count({ where: { followupAt: { gt: now }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [executable] } as any }),
-    prisma.emailMessage.count({ where: { direction: "Outbound", sentAt: { not: null } } }),
-  ]);
-  return { due, upcoming, recentSent, dueTotal, upcomingTotal, sentTotal };
+  return {
+    due, upcoming, scheduledLater, recentSent,
+    dueTotal, upcomingTotal, scheduledLaterTotal, closingTotal, deferredTotal, unstampedTotal, sentTotal,
+    duePage, upcomingPage, autoPage, sentPage, pageSize: SCHEDULE_PAGE_SIZE,
+  };
 }
 
 /** Per-campaign performance for the analytics comparison. */

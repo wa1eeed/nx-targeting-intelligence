@@ -4,6 +4,31 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-27 — Timeline clarity, pagination everywhere, card previews, nav/typography/inbox
+
+### Fixed
+- Timeline «قادمة 0» vs 26 scheduled-later closings: manual reminders and
+  automated journey messages are now separate named groups; scheduled-later
+  counted via `queueLaneWhere` in live-panel scope (Active unpaused only),
+  split closings/deferred, unstamped warned, frozen excluded. Schedule tab
+  badge aligned to `ACTIVE_STATUSES` (OnHold parity).
+- Pagination: timeline (4 lists), retarget + journey-due, unified queue +
+  frozen counter, campaigns, landing pages + leads, TikTok, tasks +
+  operations log, suppression list. `Pagination` `paramName` for multi-list
+  pages; stale pages clamp. Audit in `docs/TIMELINE-PAGINATION-AUDIT-2026-12-27.md`
+  (board/detail sub-list pagination deferred there, not claimed done).
+
+### Added
+- «معاينة آخر رسالة / القادمة» on follow-up, retarget and journey-due cards
+  (exact recipient view, fetched only for the rendered page).
+- Inbox triage strip with open-scope class counts, exact received times.
+
+### Changed
+- Nav order = daily decision flow (followups promoted to primary); sidebar
+  15px primary type, focus rings, aria-current; mobile tabs reordered.
+- Arabic typography: no negative letter-spacing (connected script),
+  heading line-height, pretty wrap, bidi isolation.
+
 ## 2026-12-26 — Deep paused/frozen audit: every surface, state matrix, counters
 
 ### Fixed

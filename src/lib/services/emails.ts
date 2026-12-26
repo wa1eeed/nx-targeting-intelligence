@@ -1116,9 +1116,18 @@ export async function getInboxClassCounts(): Promise<Record<string, number>> {
     prisma.emailMessage.count({ where: base }),
     prisma.emailMessage.count({ where: { ...base, raw: { path: ["_doneAt"], not: null as any } } }).catch(() => 0),
     ...classes.map((c) => prisma.emailMessage.count({ where: { ...base, raw: { path: ["_classification"], equals: c } } })),
+    // Open (not-done) per class: triage tiles link to state=open lists, so
+    // their numbers must count that exact scope, not all-time class totals.
+    ...classes.map((c) => prisma.emailMessage.count({
+      where: { ...base, AND: [
+        { raw: { path: ["_classification"], equals: c } },
+        { NOT: { raw: { path: ["_doneAt"], not: null as any } } },
+      ] },
+    }).catch(() => 0)),
   ]);
   const out: Record<string, number> = { all, done, open: Math.max(0, all - done) };
   classes.forEach((c, i) => (out[c] = rest[i]));
+  classes.forEach((c, i) => (out[`open_${c}`] = rest[classes.length + i]));
   return out;
 }
 

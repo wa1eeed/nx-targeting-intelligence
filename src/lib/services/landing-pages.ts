@@ -38,8 +38,12 @@ export async function listLandingPages(opts?: { q?: string; status?: string }) {
   });
 }
 
-export async function listLandingLeads(landingPageId: string, take = 20) {
-  return prisma.landingLead.findMany({ where: { landingPageId }, orderBy: { createdAt: "desc" }, take });
+export async function listLandingLeads(landingPageId: string, take = 20, skip = 0) {
+  const [items, total] = await Promise.all([
+    prisma.landingLead.findMany({ where: { landingPageId }, orderBy: { createdAt: "desc" }, take, skip }),
+    prisma.landingLead.count({ where: { landingPageId } }),
+  ]);
+  return Object.assign(items, { total });
 }
 
 export function getLandingPage(id: string) {

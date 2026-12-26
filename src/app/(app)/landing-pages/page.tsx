@@ -13,16 +13,20 @@ import { landingPublishGate, claudeLandingRequest, landingThumbnail } from "@/li
 import { formatDate } from "@/lib/utils";
 import { env } from "@/lib/env";
 import { LandingRowActions } from "./landing-row-actions";
+import { Pagination, parsePage, paginate, clampPage } from "@/components/ui/pagination";
 
 export const dynamic = "force-dynamic";
 
-export default async function LandingPagesPage({ searchParams }: { searchParams: { q?: string; status?: string; leads?: string } }) {
+export default async function LandingPagesPage({ searchParams }: { searchParams: { q?: string; status?: string; leads?: string; page?: string; leadsPage?: string } }) {
   const q = (searchParams.q ?? "").trim();
   const status = ["draft", "published"].includes(searchParams.status ?? "") ? searchParams.status! : "all";
   const [pages, campaigns, guide] = await Promise.all([listLandingPages({ q, status }), listCampaigns(), getLandingGuide()]);
   const base = env.appUrl.replace(/\/$/, "");
   const leadsFor = searchParams.leads ? pages.find((p: any) => p.id === searchParams.leads) : null;
-  const leads = leadsFor ? await listLandingLeads(leadsFor.id) : [];
+  const leadsPageReq = parsePage(searchParams.leadsPage);
+  const leads = leadsFor ? await listLandingLeads(leadsFor.id, 20, (leadsPageReq - 1) * 20) : Object.assign([], { total: 0 });
+  const leadsPage = clampPage(leadsPageReq, (leads as any).total ?? leads.length, 20);
+  const { pageItems: pageRows, page, total: pagesTotal } = paginate(pages, parsePage(searchParams.page), 12);
 
   return (
     <div>
@@ -88,13 +92,14 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
                 ))}
               </ul>
             ) : <p className="text-sm text-muted-foreground">لا عملاء ملتقطين بعد من هذه الصفحة.</p>}
+            <Pagination total={(leads as any).total ?? leads.length} page={leadsPage} pageSize={20} basePath="/landing-pages" params={{ q: q || undefined, status: status !== "all" ? status : undefined, leads: leadsFor.id, page: page > 1 ? String(page) : undefined }} paramName="leadsPage" />
           </CardContent>
         </Card>
       ) : null}
 
       {pages.length ? (
         <div className="grid gap-3">
-          {pages.map((p: any) => {
+          {pageRows.map((p: any) => {
             const published = p.status === "published";
             const gate = landingPublishGate(p);
             const thumb = p.ogImage || landingThumbnail(p.html);
@@ -160,6 +165,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
           description={q || status !== "all" ? "جرّب بحثاً آخر أو امسح التصفية." : "أنشئ مسودة ثم انسخ طلب Claude من بطاقتها ليصمّمها عبر MCP."}
         />
       )}
+      <Pagination total={pagesTotal} page={page} pageSize={12} basePath="/landing-pages" params={{ q: q || undefined, status: status !== "all" ? status : undefined, leads: searchParams.leads, leadsPage: leadsPage > 1 ? String(leadsPage) : undefined }} />
     </div>
   );
 }
