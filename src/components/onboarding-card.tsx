@@ -31,7 +31,7 @@ export async function OnboardingCard() {
       <CardContent className="pt-5">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg grad-bg text-white shadow-card">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl grad-bg text-white shadow-card">
               <Rocket className="size-5" />
             </span>
             <div className="min-w-0">

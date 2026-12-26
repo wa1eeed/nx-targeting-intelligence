@@ -20,7 +20,7 @@ function fmt(n: number): string {
 export function TiktokConnection({ status, creator }: { status: any; creator?: any }) {
   if (!status.configured) {
     return (
-      <div className="rounded-lg border border-amber-500/30 bg-amber-500/[0.05] p-4 mb-5">
+      <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.05] p-4 mb-5">
         <div className="flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300 mb-1.5">
           <ShieldAlert className="size-4" />التطبيق غير مهيأ
         </div>
@@ -37,7 +37,7 @@ export function TiktokConnection({ status, creator }: { status: any; creator?: a
 
   if (!status.connected) {
     return (
-      <div className="rounded-lg border border-border/70 bg-card p-4 mb-5 flex items-center justify-between gap-4 flex-wrap card-elev">
+      <div className="rounded-2xl border border-border/70 bg-card p-4 mb-5 flex items-center justify-between gap-4 flex-wrap card-elev">
         <div className="flex items-center gap-3 min-w-0">
           <span className="flex size-11 items-center justify-center rounded-xl bg-black text-white"><Music2 className="size-6" /></span>
           <div className="min-w-0">
@@ -54,7 +54,7 @@ export function TiktokConnection({ status, creator }: { status: any; creator?: a
 
   const privacyOptions: string[] = creator?.privacy_level_options ?? [];
   return (
-    <div className="rounded-lg border border-border/70 bg-card p-4 mb-5 card-elev">
+    <div className="rounded-2xl border border-border/70 bg-card p-4 mb-5 card-elev">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3 min-w-0">
           {status.avatarUrl ? (

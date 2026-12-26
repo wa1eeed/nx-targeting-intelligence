@@ -108,7 +108,7 @@ export function GuideEditor({
         </DialogContent>
       </Dialog>
       {/* Version / counts card */}
-      <div className="rounded-lg border bg-card p-5 sheen">
+      <div className="rounded-2xl border bg-card p-5 sheen">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="text-xs text-muted-foreground">الإصدار المعتمد الآن</div>
@@ -135,14 +135,14 @@ export function GuideEditor({
       </div>
 
       {/* Intro */}
-      <div className="rounded-lg border bg-card p-4">
+      <div className="rounded-2xl border bg-card p-4">
         <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-primary" />المقدمة — ما يجب أن يعرفه Claude أولاً</div>
         <Textarea value={intro} onChange={(e) => { setIntro(e.target.value); touch(); }} rows={3} dir="auto" className="text-xs" placeholder="تظهر في أعلى الدليل قبل القواعد." />
       </div>
 
       {/* Sections */}
       {sections.map((sec, si) => (
-        <div key={sec.id} className="rounded-lg border bg-card p-4">
+        <div key={sec.id} className="rounded-2xl border bg-card p-4">
           <div className="flex items-start gap-2">
             <span className="mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-sm font-bold text-primary tabular-nums">{si + 1}</span>
             <div className="flex-1 space-y-2">
@@ -197,7 +197,7 @@ export function GuideEditor({
       <Button type="button" variant="secondary" onClick={addSection} className="w-full"><Plus className="size-4" />إضافة قسم جديد</Button>
 
       {/* Enforcement */}
-      <div className="rounded-lg border bg-card p-4">
+      <div className="rounded-2xl border bg-card p-4">
         <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="size-4 text-primary" />الإلزام</div>
         <label className="flex items-start gap-2.5 rounded-xl border bg-background/60 p-3 cursor-pointer">
           <input type="checkbox" checked={enforceRead} onChange={(e) => { setEnforceRead(e.target.checked); touch(); }} className="mt-0.5 size-4 accent-[hsl(var(--primary))]" />
@@ -237,7 +237,7 @@ export function GuideEditor({
 
       {/* Version history */}
       {initial.history.length ? (
-        <div className="rounded-lg border bg-card p-4">
+        <div className="rounded-2xl border bg-card p-4">
           <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><History className="size-4 text-primary" />سجل الإصدارات</div>
           <ul className="divide-y text-xs">
             {initial.history.map((h) => (

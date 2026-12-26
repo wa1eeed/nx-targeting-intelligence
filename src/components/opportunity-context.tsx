@@ -35,7 +35,7 @@ export function OpportunityContext({
   }
 
   return (
-    <div className="mb-6 rounded-lg border bg-card p-4 card-elev">
+    <div className="mb-6 rounded-2xl border bg-card p-4 card-elev">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">{items}</div>
       {targetingReason ? (
         <p className="mt-3 flex items-start gap-2 border-t pt-3 text-sm leading-relaxed">

@@ -49,7 +49,7 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
   const sm = { label: SOCIAL_STATE_LABEL[state], variant: STATUS_VARIANT[state] };
 
   return (
-    <div className="rounded-lg border border-border/70 bg-card overflow-hidden card-elev flex flex-col">
+    <div className="rounded-2xl border border-border/70 bg-card overflow-hidden card-elev flex flex-col">
       {/* 9:16 cover */}
       <div className="relative aspect-[9/16] bg-muted">
         {cover ? (

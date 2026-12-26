@@ -21,7 +21,7 @@ export default async function UnsubscribePage({
 
   return (
     <div dir="rtl" className="grid min-h-[100dvh] place-items-center bg-[#f4f6f9] px-4 py-10 text-neutral-900">
-      <div className="w-full max-w-md rounded-lg border border-neutral-200 bg-white p-6 text-center shadow-pop sm:p-8">
+      <div className="w-full max-w-md rounded-3xl border border-neutral-200 bg-white p-6 text-center shadow-pop sm:p-8">
         <NxLogo className="mx-auto mb-4 h-14 w-auto" />
 
         {!valid ? (

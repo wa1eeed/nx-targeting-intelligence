@@ -121,10 +121,10 @@ export default async function SettingsPage() {
   return (
     <div className="animate-in">
       {/* Hero */}
-      <div className="relative mb-6 overflow-hidden rounded-lg grad-bg sheen p-6 text-white shadow-pop">
+      <div className="relative mb-6 overflow-hidden rounded-3xl grad-bg sheen p-6 text-white shadow-pop">
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="flex size-12 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/25 backdrop-blur">
+            <span className="flex size-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
               <SettingsIcon className="size-6" />
             </span>
             <div>
@@ -133,7 +133,7 @@ export default async function SettingsPage() {
             </div>
           </div>
           {/* Setup progress ring */}
-          <div className="flex items-center gap-3 rounded-lg bg-white/10 px-4 py-2.5 ring-1 ring-white/20 backdrop-blur">
+          <div className="flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-2.5 ring-1 ring-white/20 backdrop-blur">
             <div className="relative size-11">
               <svg viewBox="0 0 36 36" className="size-11 -rotate-90">
                 <circle cx="18" cy="18" r="15.5" fill="none" stroke="hsl(0 0% 100% / 0.25)" strokeWidth="4" />

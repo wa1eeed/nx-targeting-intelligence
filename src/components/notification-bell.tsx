@@ -45,7 +45,7 @@ export function NotificationBell({ groups, total }: { groups: NotifGroup[]; tota
       </button>
 
       {open ? (
-        <div className="fixed inset-x-3 top-[4.25rem] sm:absolute sm:inset-x-auto sm:end-0 sm:top-auto sm:mt-2 sm:w-[360px] overflow-hidden rounded-lg border border-border bg-card shadow-pop z-50 animate-in">
+        <div className="fixed inset-x-3 top-[4.25rem] sm:absolute sm:inset-x-auto sm:end-0 sm:top-auto sm:mt-2 sm:w-[360px] overflow-hidden rounded-2xl border border-border bg-card shadow-pop z-50 animate-in">
           <div className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
             <span className="text-sm font-bold">الإشعارات</span>
             {total > 0 ? <span className="rounded-full bg-primary/12 px-2 py-0.5 text-xs font-semibold text-primary tabular-nums">{total} بانتظارك</span> : null}
@@ -94,7 +94,7 @@ export function NotificationBell({ groups, total }: { groups: NotifGroup[]; tota
               })
             ) : (
               <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-                <span className="flex size-11 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">
+                <span className="flex size-11 items-center justify-center rounded-2xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">
                   <Check className="size-5" />
                 </span>
                 <div className="text-sm font-semibold">كل شيء على ما يرام</div>

@@ -44,7 +44,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
             const ModeIcon = mm.icon;
             const active = c.status === "Active";
             return (
-            <Link key={c.id} href={`/campaigns/${c.id}`} aria-label={`فتح الحملة: ${c.name}`} className="group animate-in block min-h-11 press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-lg">
+            <Link key={c.id} href={`/campaigns/${c.id}`} aria-label={`فتح الحملة: ${c.name}`} className="group animate-in block min-h-11 press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-2xl">
               <Card className="h-full card-hover hover:border-primary/40 overflow-hidden">
                 <div className={active ? "h-1 grad-bg" : "h-1 bg-border"} />
                 <CardContent className="pt-5">
