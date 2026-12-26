@@ -4,6 +4,36 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-26 — Queue default, bulk approve, journey next step, limit labels
+
+### Added
+- **Queue opens on the active contractors campaign.** With no
+  `?campaignId=`, `/messages` filters to the Active contractors campaign
+  («الافتراضي عند فتح الطابور») instead of «كل الحملات»; all campaigns is
+  now the explicit `__all__` picker choice, and the campaigns overview
+  stays unfiltered. No active contractors campaign → falls back to all.
+  (`src/lib/queue-default.ts`)
+- **Bulk approve ready drafts** («اعتماد كل الجاهزة (N)») in the
+  «١ · يحتاج اعتمادك» lane, scoped to the current campaign filter with a
+  confirm stating scope and exclusions. Only generated, non-held drafts
+  are approved (`selectBulkApprovable`): held/closing/deferred,
+  ungenerated, and stopped or research-only campaign drafts are excluded
+  and reported by reason — a stopped campaign (insurance) is untouched
+  even under «كل الحملات». Approve only; dispatch still follows the
+  standing schedule (days/window, caps, spacing, cooldown). Nothing sent
+  by this change.
+- **Journey next-step clarity** on company and opportunity pages: one
+  next step derived from actual emails + scheduled journey actions, with
+  «الموعد» (due moment when one exists) and «الشرط» (trigger/block
+  condition) chips. (`src/lib/journey-next-step.ts`)
+
+### Changed
+- **Campaign settings labels no longer conflate the two limits:**
+  «الحد اليومي للإرسال لهالحملة (رسالة/يوم)» (enforced send cap) vs
+  «شركات البحث في كل جولة تشغيل (companiesPerRun)» (Claude research
+  instruction, not a send limit), explained in the form, scheduling
+  section, and campaign settings summary.
+
 ## 2026-12-26 — Queue tabs simplified + approval mode explained (owner confusion)
 
 ### Changed

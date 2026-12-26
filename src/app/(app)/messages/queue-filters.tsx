@@ -11,11 +11,14 @@ export function QueueFilters({
   campaignId,
   q,
   lane,
+  isDefaultCampaign,
 }: {
-  campaigns: { id: string; name: string }[];
+  campaigns: { id: string; name: string; status?: string | null }[];
   campaignId?: string;
   q?: string;
   lane?: string;
+  /** No filter was given: campaignId is the active contractors campaign. */
+  isDefaultCampaign?: boolean;
 }) {
   const router = useRouter();
   const [text, setText] = useState(q ?? "");
@@ -51,18 +54,20 @@ export function QueueFilters({
       </form>
 
       <div className="relative w-full min-w-0 sm:w-[260px] sm:shrink-0">
-        <label htmlFor="queue-campaign" className="mb-1.5 block text-[12px] font-semibold text-muted-foreground">الحملة</label>
+        <label htmlFor="queue-campaign" className="mb-1.5 block text-[12px] font-semibold text-muted-foreground">
+          الحملة{isDefaultCampaign ? <span className="font-medium text-primary"> · الافتراضي: المقاولين النشطة</span> : null}
+        </label>
         <Megaphone className="pointer-events-none absolute right-3 bottom-3.5 size-4 text-muted-foreground" />
         <select
           id="queue-campaign"
-          value={campaignId ?? ""}
-          onChange={(e) => build({ campaignId: e.target.value || null })}
+          value={campaignId ?? "__all__"}
+          onChange={(e) => build({ campaignId: e.target.value })}
           className="h-11 w-full appearance-none rounded-xl border border-border/80 bg-background/60 pr-9 pl-8 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/25 sm:max-w-[260px]"
         >
-          <option value="">كل الحملات</option>
+          <option value="__all__">كل الحملات</option>
           <option value="__none__">بدون حملة</option>
           {campaigns.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
+            <option key={c.id} value={c.id}>{c.name}{c.status === "Active" ? " · نشطة" : c.status === "Paused" ? " · موقوفة" : ""}</option>
           ))}
         </select>
         <ChevronDown className="pointer-events-none absolute left-3 bottom-3.5 size-4 text-muted-foreground" />

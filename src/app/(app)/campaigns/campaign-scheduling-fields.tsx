@@ -16,7 +16,7 @@ type RowDef = {
 };
 
 const ROWS: RowDef[] = [
-  { key: "campaignDailyLimit", label: "الحد اليومي لهالحملة", hint: "صفر يعني لا إرسال لهالحملة.", type: "number", min: 0, max: 5000 },
+  { key: "campaignDailyLimit", label: "الحد اليومي للإرسال لهالحملة (رسالة/يوم)", hint: "سقف رسائل مفروض فعلياً بالمحرك كل يوم — غير «شركات البحث في كل جولة» فوق، ذاك بحث لا إرسال. صفر يعني لا إرسال لهالحملة.", type: "number", min: 0, max: 5000 },
   { key: "campaignHourlyLimit", label: "الحد الساعي لهالحملة", hint: "صفر = بدون حد ساعي.", type: "number", min: 0, max: 1000 },
   { key: "windowStart", label: "بداية نافذة الإرسال", hint: "بتوقيت الرياض.", type: "time" },
   { key: "windowEnd", label: "نهاية نافذة الإرسال", hint: "بعدها تنتظر الرسائل لبكرة.", type: "time" },
@@ -46,8 +46,9 @@ export function CampaignSchedulingFields({
   return (
     <div className="space-y-4">
       <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground ring-1 ring-primary/10">
-        كل قيمة <b className="text-foreground">ترث العام</b> من إعدادات الجدولة أو <b className="text-foreground">تخصصها</b> لهالحملة.
-        القيمة الفعلية ظاهرة جنب كل حقل، وتغيير العام ينعكس فوراً على كل حملة وارثة.
+        <b className="text-foreground">إعدادات جدولة الإرسال</b> — حدود مفروضة فعلياً على خروج الرسائل (رسالة/يوم وساعة ونافذة وتباعد).
+        لا تخلطها مع <b className="text-foreground">«شركات البحث في كل جولة تشغيل»</b> في معايير الاستهداف: ذاك عدد شركات يبحثها Claude بالتشغيل الواحد، ولا يقيّد الإرسال.
+        كل قيمة هنا <b className="text-foreground">ترث العام</b> من إعدادات الجدولة أو <b className="text-foreground">تخصصها</b> لهالحملة، والقيمة الفعلية ظاهرة جنب كل حقل.
       </p>
       <div className="grid md:grid-cols-2 gap-4">
         {ROWS.map((r) => {

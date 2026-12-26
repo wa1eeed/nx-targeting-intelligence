@@ -46,6 +46,8 @@ import { WhatsAppPanel } from "@/components/outreach/whatsapp-panel";
 import { WhatsAppFromEmail } from "@/components/outreach/whatsapp-from-email";
 import { buildWhatsappVariants } from "@/lib/services/whatsapp";
 import { OutreachControl, type OutreachStop } from "@/components/outreach/outreach-control";
+import { getScheduledSends } from "@/lib/services/outreach-journey";
+import { opportunityJourneyNextStep } from "@/lib/journey-next-step";
 
 export const dynamic = "force-dynamic";
 
@@ -77,6 +79,16 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
     getBriefingBounds(),
   ]);
   if (!o) notFound();
+  const scheduledSends = await getScheduledSends({ opportunityId: o.id }).catch(() => []);
+  // Journey clarity: one next step + when it is due + its trigger/block
+  // condition, from the actual emails and scheduled journey actions.
+  const journeyStep = opportunityJourneyNextStep({
+    status: o.status, nextAction: o.nextAction, followupAt: o.followupAt,
+    outreachStoppedAt: (o.company as any)?.outreachStoppedAt ?? (o as any).outreachStoppedAt,
+    outreachStoppedReason: (o.company as any)?.outreachStoppedReason ?? (o as any).outreachStoppedReason,
+    emails: o.emails as any,
+    scheduled: scheduledSends,
+  });
   const offerings = (Array.isArray(settings.offerings) ? (settings.offerings as any[]) : []).map((x) => x?.name).filter(Boolean) as string[];
 
   const evidence = Array.isArray(o.evidence) ? (o.evidence as any[]) : [];
@@ -164,6 +176,28 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         targetingReason={o.targetingReason}
         evidenceCount={evidence.length}
       />
+
+      {/* Journey next step: what, when due, and under what condition */}
+      <div className={`mb-6 rounded-2xl border px-4 py-3 ${journeyStep.tone === "danger" ? "border-destructive/35 bg-destructive/[0.06]" : journeyStep.tone === "warning" ? "border-amber-500/35 bg-amber-500/[0.07]" : journeyStep.tone === "success" ? "border-emerald-500/35 bg-emerald-500/[0.06]" : "border-primary/25 bg-primary/[0.04]"}`}>
+        <div className="flex items-start gap-2.5">
+          <CalendarClock className="mt-0.5 size-5 shrink-0 text-primary" />
+          <div className="min-w-0 flex-1">
+            <div className="font-bold">الخطوة التالية في المسار: {journeyStep.title}</div>
+            <div className="text-sm text-muted-foreground">{journeyStep.detail}</div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="inline-flex items-center gap-1 rounded-full bg-background/70 px-2 py-0.5 font-semibold">
+                الموعد: {journeyStep.whenLabel}{journeyStep.dueAt ? ` · ${formatDateTime(journeyStep.dueAt)}` : ""}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-background/70 px-2 py-0.5 text-muted-foreground">
+                الشرط: {journeyStep.conditionLabel}
+              </span>
+            </div>
+          </div>
+          {journeyStep.kind === "awaiting-approval" ? (
+            <Link href={`/messages${o.campaignId ? `?campaignId=${o.campaignId}` : ""}`} className="shrink-0 text-sm font-semibold text-primary hover:underline">افتح الطابور ←</Link>
+          ) : null}
+        </div>
+      </div>
 
       {/* Quick status changer + record deal + outreach stop/resume */}
       <div className="flex items-center gap-2 flex-wrap mb-6">

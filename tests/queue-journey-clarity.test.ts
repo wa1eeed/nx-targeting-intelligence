@@ -1,0 +1,139 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  ALL_CAMPAIGNS, isContractorsCampaignName, pickDefaultQueueCampaign, resolveQueueCampaignFilter,
+} from "../src/lib/queue-default";
+import { selectBulkApprovable } from "../src/lib/services/campaign-gates";
+import { opportunityJourneyNextStep, mostUrgentJourneyStep } from "../src/lib/journey-next-step";
+
+const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const CONTRACTORS = { id: "c1", name: "شركات المقاولات المسجلة في منصة مقاول - السعودية", status: "Active", updatedAt: "2026-12-26" };
+const INSURANCE = { id: "c2", name: "التأمين", status: "Paused", updatedAt: "2026-12-26" };
+
+// (1) Default queue filter = active contractors campaign, not all campaigns.
+test("queue default picks the active contractors campaign only", () => {
+  assert.ok(isContractorsCampaignName(CONTRACTORS.name));
+  assert.ok(isContractorsCampaignName("Muqawil contractors"));
+  assert.equal(pickDefaultQueueCampaign([INSURANCE, CONTRACTORS])?.id, "c1");
+  // A paused contractors campaign is not a default; fall back to all.
+  assert.equal(pickDefaultQueueCampaign([{ ...CONTRACTORS, status: "Paused" }]), null);
+  assert.equal(resolveQueueCampaignFilter(undefined, [INSURANCE, CONTRACTORS]).campaignId, "c1");
+  assert.equal(resolveQueueCampaignFilter(undefined, [INSURANCE, CONTRACTORS]).isDefault, true);
+  assert.equal(resolveQueueCampaignFilter(undefined, [INSURANCE]).campaignId, ALL_CAMPAIGNS);
+  // Explicit choices pass through untouched (all / none / a campaign).
+  assert.equal(resolveQueueCampaignFilter(ALL_CAMPAIGNS, [CONTRACTORS]).campaignId, ALL_CAMPAIGNS);
+  assert.equal(resolveQueueCampaignFilter(ALL_CAMPAIGNS, [CONTRACTORS]).isDefault, false);
+  assert.equal(resolveQueueCampaignFilter("__none__", [CONTRACTORS]).campaignId, "__none__");
+  assert.equal(resolveQueueCampaignFilter("c2", [CONTRACTORS]).campaignId, "c2");
+});
+
+test("queue page resolves the default and labels it; picker offers explicit all", () => {
+  const page = read("src/app/(app)/messages/page.tsx");
+  assert.match(page, /resolveQueueCampaignFilter\(explicitCampaignId, campaignOptions\)/);
+  assert.match(page, /الافتراضي عند فتح الطابور/);
+  const filters = read("src/app/(app)/messages/queue-filters.tsx");
+  assert.match(filters, /value="__all__">كل الحملات/);
+  assert.match(filters, /الافتراضي: المقاولين النشطة/);
+});
+
+// (2) Bulk approve: only generated, non-held drafts; stopped untouched.
+test("bulk approve selects generated non-held drafts only", () => {
+  const now = new Date("2026-12-26T12:00:00Z");
+  const base = { status: "Draft", contentGenerated: true, campaignStatus: "Active", campaignMode: "ManualApproval" };
+  const { selected, excluded } = selectBulkApprovable([
+    { ...base, id: "ready" },
+    { ...base, id: "ungenerated", contentGenerated: false },
+    { ...base, id: "closing", sendHoldReason: "closing_held", holdUntil: "2027-01-05" },
+    { ...base, id: "closing-legacy", isClosing: true },
+    { ...base, id: "deferred", sendHoldReason: "deferred_by_owner", holdUntil: "2026-12-29" },
+    { ...base, id: "stopped-insurance", campaignStatus: "Paused" },
+    { ...base, id: "research", campaignMode: "ResearchOnly" },
+    { ...base, id: "already", status: "Approved" },
+  ] as any, now);
+  assert.deepEqual(selected.map((x) => x.id), ["ready"]);
+  const reasons = Object.fromEntries(excluded.map((x) => [x.id, x.reason]));
+  assert.equal(reasons.ungenerated, "content_not_generated");
+  assert.equal(reasons.closing, "closing_held");
+  assert.equal(reasons["closing-legacy"], "closing_held");
+  assert.equal(reasons.deferred, "deferred_by_owner");
+  assert.equal(reasons["stopped-insurance"], "campaign_paused");
+  assert.equal(reasons.research, "campaign_research_only");
+});
+
+test("bulk approve action approves via approveEmail and never sends", () => {
+  const actions = read("src/lib/actions/emails.ts");
+  const start = actions.indexOf("bulkApproveReadyDraftsAction");
+  const body = actions.slice(start, actions.indexOf("bulkSendCampaignDraftsAction", start));
+  assert.match(body, /selectBulkApprovable/);
+  assert.match(body, /approveEmail\(m\.id/);
+  assert.doesNotMatch(body, /sendApprovedEmail/);
+  const ui = read("src/app/(app)/messages/bulk-approve.tsx");
+  assert.match(ui, /اعتماد كل الجاهزة/);
+  assert.match(ui, /اعتماد فقط، لا إرسال فوري/);
+  assert.match(ui, /المحجوبة لموعدها/);
+  const page = read("src/app/(app)/messages/page.tsx");
+  assert.match(page, /lane === "awaiting" && campaignId && bulkApproveCount/);
+});
+
+// (3) Journey next step: what + due + condition.
+test("journey next step: awaiting draft, scheduled step, held closing, reply", () => {
+  const now = new Date("2026-12-26T12:00:00Z");
+  const awaiting = opportunityJourneyNextStep({
+    status: "Qualified", now,
+    emails: [{ status: "Draft", contentGenerated: true, subject: "عرض" }],
+  });
+  assert.equal(awaiting.kind, "awaiting-approval");
+  assert.match(awaiting.whenLabel, /الآن/);
+  assert.match(awaiting.conditionLabel, /نافذة الإرسال/);
+
+  const scheduled = opportunityJourneyNextStep({
+    status: "Contacted", now,
+    emails: [{ status: "Sent", contentGenerated: true }],
+    scheduled: [{ dueAt: "2026-12-29T07:00:00Z", subject: "متابعة", action: "auto_send", triggeredBy: "no_reply" }],
+  });
+  assert.equal(scheduled.kind, "scheduled");
+  assert.equal(scheduled.dueAt, "2026-12-29T07:00:00.000Z");
+  assert.match(scheduled.conditionLabel, /لم يصل رد/);
+
+  const held = opportunityJourneyNextStep({
+    status: "Contacted", now,
+    emails: [{ status: "Draft", contentGenerated: true, sendHoldReason: "closing_held", holdUntil: "2027-01-05T07:00:00Z", subject: "آخر متابعة" }],
+  });
+  assert.equal(held.kind, "held");
+  assert.equal(held.dueAt, "2027-01-05T07:00:00.000Z");
+  assert.match(held.conditionLabel, /لا تُعتمد وهي محجوبة/);
+
+  const replied = opportunityJourneyNextStep({
+    status: "Contacted", now,
+    emails: [{ status: "Received", direction: "Inbound" }],
+    scheduled: [{ dueAt: "2026-12-29T07:00:00Z", subject: "متابعة", action: "auto_send" }],
+  });
+  assert.equal(replied.kind, "replied");
+  assert.match(replied.conditionLabel, /لا إرسال تلقائي بعد الرد/);
+
+  // Company strip picks the decision-needed step over a future scheduled one.
+  assert.equal(mostUrgentJourneyStep([scheduled, awaiting])?.kind, "awaiting-approval");
+});
+
+test("company and opportunity pages show الموعد + الشرط chips", () => {
+  for (const p of ["src/app/(app)/targeting/[id]/page.tsx", "src/app/(app)/opportunities/[id]/page.tsx"]) {
+    const s = read(p);
+    assert.match(s, /opportunityJourneyNextStep/);
+    assert.match(s, /الموعد: \{journeyStep\.whenLabel\}/);
+    assert.match(s, /الشرط: \{journeyStep\.conditionLabel\}/);
+  }
+});
+
+// (4) Campaign settings: daily send limit vs companiesPerRun are distinct.
+test("campaign settings distinguish daily send limit from companies per run", () => {
+  const form = read("src/app/(app)/campaigns/campaign-form.tsx");
+  assert.match(form, /شركات البحث في كل جولة تشغيل \(companiesPerRun\)/);
+  assert.match(form, /ليست حد إرسال/);
+  const sched = read("src/app/(app)/campaigns/campaign-scheduling-fields.tsx");
+  assert.match(sched, /الحد اليومي للإرسال لهالحملة \(رسالة\/يوم\)/);
+  assert.match(sched, /غير «شركات البحث في كل جولة»/);
+  const detail = read("src/app/(app)/campaigns/[id]/page.tsx");
+  assert.match(detail, /الحد اليومي للإرسال:/);
+  assert.match(detail, /شركات البحث\/جولة:/);
+});
