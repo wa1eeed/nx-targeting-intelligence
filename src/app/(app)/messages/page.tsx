@@ -53,7 +53,15 @@ type PageLane = QueueLane;
 /** Lane where — single source of truth in campaign-gates.queueLaneWhere,
  *  shared with Settings live-status so counts and rows always agree. */
 function laneWhere(lane: PageLane, now: Date): Prisma.EmailMessageWhereInput {
-  return queueLaneWhere(lane, now) as Prisma.EmailMessageWhereInput;
+  // Frozen campaigns never sit in decision lanes promising action/auto-send
+  // (audit 2026-12-27): paused/archived/draft-campaign pending mail is
+  // excluded from awaiting/ready/scheduled-later/held/ungenerated and
+  // surfaced via the frozen counter. Sent/failed are history, kept.
+  const base = queueLaneWhere(lane, now) as Prisma.EmailMessageWhereInput;
+  if (lane === "sent" || lane === "failed") return base;
+  return {
+    AND: [base, { OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }] }],
+  } as Prisma.EmailMessageWhereInput;
 }
 
 /** Campaign-scope where for the picker value (incl. __active__). */
@@ -291,7 +299,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       <QueueFilters campaigns={campaignOptions} campaignId={campaignId} q={q} lane={lane} isDefaultCampaign={isDefaultCampaign} />
       <p className="mb-3 rounded-xl border border-primary/20 bg-primary/[0.04] px-3.5 py-2.5 text-[13px] leading-relaxed">
         <b>مسار كل رسالة:</b> ١ يحتاج اعتمادك ← ٢ معتمدة ترسل آلياً في نافذة الإرسال ← ٣ مُرسلة.
-        كل رسالة في تاب واحد فقط، فلا تجمع الأعداد. «مجدولة لاحقاً» ختاميات لم يحن موعدها فلا إجراء منك، وعند استحقاقها ترسل آلياً إن لم يرد العميل، و«محجوبة» و«ناقصها محتوى» و«مرتدة» حالات جانبية سببها مكتوب على بطاقة الرسالة.
+        كل رسالة في تاب واحد فقط، فلا تجمع الأعداد. «مجدولة لاحقاً» ختاميات لم يحن موعدها ترسل آلياً عند استحقاقها إن لم يرد العميل، أو مسودات أجلتها بقرارك تعود بعد موعدها لتاب يحتاج اعتمادك ولا ترسل وحدها، و«محجوبة» و«ناقصها محتوى» و«مرتدة» حالات جانبية سببها مكتوب على بطاقة الرسالة.
       </p>
       {/* Mutually exclusive lanes — one lane per message, no overlap. Side
           lanes (held/ungenerated/failed) hide at zero: no tab for a scenario
@@ -370,7 +378,9 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                             {frozen ? (
                               <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-muted text-muted-foreground">مجمّدة — الحملة موقوفة، بلا موعد إرسال حتى الاستئناف</span>
                             ) : classifyQueueLane(e) === "scheduled_later" ? (
-                              <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-amber-500/12 text-amber-800 dark:text-amber-300">مجدولة لاحقاً · ليست مستحقة الآن{e.holdUntil ? ` · تستحق ${formatDateTime(e.holdUntil)}` : " · تستحق بعد ٧ أيام من إرسال المتابعة"} · عندها ترسل آلياً إن لم يرد العميل · لا إجراء منك الآن</span>
+                              <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-amber-500/12 text-amber-800 dark:text-amber-300">{e.sendHoldReason === "deferred_by_owner"
+                                ? `مؤجلة بقرارك حتى ${e.holdUntil ? formatDateTime(e.holdUntil) : "موعدها"} · بعدها تعود لتاب يحتاج اعتمادك · لن ترسل وحدها`
+                                : `ختامية مجدولة لاحقاً · ليست مستحقة الآن${e.holdUntil ? ` · تستحق ${formatDateTime(e.holdUntil)}` : " · تستحق بعد ٧ أيام من إرسال المتابعة"} · عندها ترسل آلياً إن لم يرد العميل · لا إجراء منك الآن`}</span>
                             ) : isHeld(e) && ["Draft","Approved"].includes(e.status) ? (
                               <span className="max-w-full whitespace-normal break-words rounded-full px-2.5 py-1 text-center text-xs font-bold leading-relaxed bg-destructive/10 text-destructive">محجوبة: {holdReasonAr(e.sendHoldReason)}{e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · حتى ${formatDateTime(e.holdUntil)}` : ""}</span>
                             ) : !e.contentGenerated && ["Draft","Approved"].includes(e.status) ? (

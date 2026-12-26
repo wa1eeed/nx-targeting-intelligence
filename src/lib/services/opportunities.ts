@@ -316,8 +316,13 @@ export async function listOpportunities(opts: {
   if (opts.campaignId) where.campaignId = opts.campaignId;
   if (opts.companyId) where.companyId = opts.companyId;
   if (opts.followupDue) {
+    // Same scope as the due counters (dashboard/opportunities cards):
+    // active statuses only, frozen campaigns excluded — clicking the
+    // counter must reproduce its number (audit 2026-12-27).
     where.followupAt = { lte: new Date() };
-    if (!opts.status) where.status = { notIn: ["Won", "Lost"] } as any;
+    if (!opts.status) where.status = { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] } as any;
+    where.AND = [...((where.AND as any[]) ?? []),
+      { OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }] }];
   }
   if (typeof opts.minScore === "number") where.qualificationScore = { gte: opts.minScore };
   if (opts.query) {

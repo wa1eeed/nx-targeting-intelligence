@@ -1119,14 +1119,18 @@ export async function getInboxClassCounts(): Promise<Record<string, number>> {
     prisma.emailMessage.count({ where: { direction: "Inbound", AND: [inboxBoxWhere("archive")] } as any }).catch(() => 0),
     prisma.emailMessage.count({ where: { direction: "Inbound", AND: [inboxBoxWhere("trash")] } as any }).catch(() => 0),
     prisma.emailMessage.count({ where: { ...base, raw: { path: ["_doneAt"], not: null as any } } }).catch(() => 0),
-    ...classes.map((c) => prisma.emailMessage.count({ where: { ...base, raw: { path: ["_classification"], equals: c } } })),
+    ...classes.map((c) => prisma.emailMessage.count({ where: c === "other"
+      ? { ...base, AND: [{ OR: [{ raw: { path: ["_classification"], equals: "other" } }, { NOT: { raw: { path: ["_classification"], not: null as any } } }] }] } as any
+      : { ...base, raw: { path: ["_classification"], equals: c } } })),
     // Open (not-done) per class: triage tiles link to state=open lists, so
     // their numbers must count that exact scope, not all-time class totals.
     ...classes.map((c) => prisma.emailMessage.count({
       where: { ...base, AND: [
-        { raw: { path: ["_classification"], equals: c } },
+        c === "other"
+          ? { OR: [{ raw: { path: ["_classification"], equals: "other" } }, { NOT: { raw: { path: ["_classification"], not: null as any } } }] }
+          : { raw: { path: ["_classification"], equals: c } },
         { NOT: { raw: { path: ["_doneAt"], not: null as any } } },
-      ] },
+      ] } as any,
     }).catch(() => 0)),
   ]);
   const out: Record<string, number> = { all, done, archive: archiveCount, trash: trashCount, open: Math.max(0, all - done) };
@@ -1205,7 +1209,11 @@ export async function getInboxPage(opts: { take: number; skip: number; classific
   const where: Prisma.EmailMessageWhereInput = { direction: "Inbound" };
   const and: Prisma.EmailMessageWhereInput[] = [inboxBoxWhere(opts.box ?? "inbox")];
   if (opts.classification && opts.classification !== "all") {
-    and.push({ raw: { path: ["_classification"], equals: opts.classification } });
+    // Unclassified replies display as «يحتاج مراجعة», so other must include
+    // missing classification in filter AND counts (audit 2026-12-27).
+    and.push(opts.classification === "other"
+      ? { OR: [{ raw: { path: ["_classification"], equals: "other" } }, { NOT: { raw: { path: ["_classification"], not: null as any } } }] } as any
+      : { raw: { path: ["_classification"], equals: opts.classification } });
   }
   if (opts.state === "done") and.push({ raw: { path: ["_doneAt"], not: null as any } });
   if (opts.state === "open") and.push({ NOT: { raw: { path: ["_doneAt"], not: null as any } } });
