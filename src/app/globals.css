@@ -80,7 +80,15 @@
   html {
     scroll-behavior: smooth;
     overflow-x: clip;
+    /* ui-ux-pro-max: predictable back/tab state, no scroll anchoring jumps */
+    overflow-anchor: none;
   }
+  /* ui-ux-pro-max touch & interaction: pointer + no tap delay on controls */
+  button:not(:disabled), [role="tab"], [role="button"], summary {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:disabled { cursor: not-allowed; }
   body { overflow-x: clip; }
   /* Mobile: media/embeds never force horizontal scroll */
   img, video, iframe { max-width: 100%; }
@@ -93,6 +101,7 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "cv11", "ss01";
+    line-height: 1.6; /* ui-ux-pro-max typography: >=1.5 body line-height (Arabic) */
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -167,8 +176,10 @@
     transition: box-shadow 0.25s cubic-bezier(0.22,1,0.36,1), transform 0.25s cubic-bezier(0.22,1,0.36,1), border-color 0.25s ease;
   }
   .dark .card-elev { box-shadow: var(--shadow-sm), inset 0 1px 0 0 hsl(0 0% 100% / 0.05); }
-  .card-hover:hover { box-shadow: var(--shadow-md), inset 0 1px 0 0 hsl(0 0% 100% / 0.6); transform: translateY(-3px); border-color: hsl(var(--primary) / 0.28); }
-  .dark .card-hover:hover { box-shadow: var(--shadow-md), inset 0 1px 0 0 hsl(0 0% 100% / 0.07); }
+  @media (hover: hover) and (pointer: fine) {
+    .card-hover:hover { box-shadow: var(--shadow-md), inset 0 1px 0 0 hsl(0 0% 100% / 0.6); transform: translateY(-3px); border-color: hsl(var(--primary) / 0.28); }
+    .dark .card-hover:hover { box-shadow: var(--shadow-md), inset 0 1px 0 0 hsl(0 0% 100% / 0.07); }
+  }
   .shadow-card { box-shadow: var(--shadow-md); }
   .shadow-pop { box-shadow: var(--shadow-lg); }
 
