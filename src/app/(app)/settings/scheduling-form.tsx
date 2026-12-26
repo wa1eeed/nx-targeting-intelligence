@@ -109,7 +109,7 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
           <ul className="space-y-1.5 rounded-xl bg-muted/40 px-4 py-3 text-[13px] leading-relaxed text-muted-foreground">
             <li><b className="text-foreground">إيقاف الحملة = حجز مو إلغاء (ثابت):</b> المجدول يبقى مكانه، وتتبع الفتح والنقر والردود شغال.</li>
             <li><b className="text-foreground">الاستئناف (ثابت):</b> إعادة جدولة من لحظة الاستئناف، بالترتيب، داخل النافذة والحدود والتباعد — ما فيه دفعة وحدة. وتشوف معاينة قبل ما تأكد الاستئناف من صفحة الحملة.</li>
-            <li><b className="text-foreground">مهلة كل خطوة</b> (بعد الفتح/النقر/أيام بدون رد) تضبطها في محرر مسار الحملة، وخطوة الإغلاق باعتماد بشري دائماً — ما تطلع آلياً أبداً.</li>
+            <li><b className="text-foreground">مهلة كل خطوة</b> (بعد الفتح/النقر/أيام بدون رد) تضبطها في محرر مسار الحملة، وخطوة الإغلاق في حملة الإرسال الآلي المقيد ترسل آلياً عند استحقاقها إن لم يرد العميل.</li>
             <li><b className="text-foreground">قالب غير مولّد (ثابت):</b> ما يعتمد ولا يرسل، حتى بعد الاستئناف.</li>
           </ul>
         </CardContent>

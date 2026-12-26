@@ -24,7 +24,7 @@ test("activity image library dedupes and counts uses", () => {
     { media: "bad" },
   ]);
   assert.deepEqual(imgs, [{ url: "https://x/a.webp", caption: "إنشاءات", uses: 2 }]);
-  assert.match(read("src/app/(app)/settings/page.tsx"), /مكتبة صور الأنشطة المعتمدة/);
+  assert.match(read("src/app/(app)/settings/page.tsx"), /مكتبة صور الأنشطة المستعملة/);
 });
 
 test("daily nav is six doors; occasional surfaces behind more", () => {
@@ -48,4 +48,14 @@ test("counter scope fixes: global links, held excluded, bell total, schedule spl
   assert.match(read("src/lib/services/notifications.ts"), /followupCount \+ scheduledSoon/);
   assert.match(read("src/lib/services/stats.ts"), /dueList, upcomingList/);
   assert.match(read("src/lib/services/stats.ts"), /decision-ready only/);
+});
+
+test("settings P0: landing guide column, health panel visible, closing copy, MCP guard", () => {
+  assert.match(read("prisma/schema.prisma"), /landingGuidelines/);
+  const settings = read("src/app/(app)/settings/page.tsx");
+  assert.ok(settings.indexOf("<HealthPanel />") < settings.indexOf('id="scheduling"'));
+  assert.doesNotMatch(read("src/app/(app)/settings/scheduling-form.tsx"), /باعتماد بشري دائماً/);
+  assert.match(read("src/lib/mcp-permissions.ts"), /resendSettings/);
+  assert.match(read("src/lib/services/settings.ts"), /MERGE_JSON/);
+  assert.match(read("src/lib/services/emails.ts"), /escAttr/);
 });

@@ -36,7 +36,15 @@ export async function updateSettings(data: Record<string, unknown>) {
     "landingGuidelines",
   ];
   const patch: Record<string, unknown> = {};
-  for (const k of allowed) if (k in data) patch[k] = data[k];
+  const current: any = await getSettings().catch(() => ({}));
+  const MERGE_JSON = ["companyProfile", "operationLimits", "mcpSettings", "resendSettings"];
+  for (const k of allowed) if (k in data) {
+    // Partial JSON updates merge, never wipe sibling keys (a partial
+    // operationLimits must not silently revert scheduling to defaults).
+    patch[k] = MERGE_JSON.includes(k) && data[k] && typeof data[k] === "object" && !Array.isArray(data[k])
+      ? { ...(current?.[k] ?? {}), ...(data[k] as object) }
+      : data[k];
+  }
 
   return prisma.setting.upsert({
     where: { id: "singleton" },

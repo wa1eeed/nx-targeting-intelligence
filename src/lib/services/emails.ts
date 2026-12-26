@@ -310,14 +310,16 @@ export async function updateEmailDraft(id: string, input: Partial<DraftInput>) {
 export function withMedia(body: string, media: unknown): string {
   const items = Array.isArray(media) ? (media as MediaItem[]) : [];
   if (!items.length) return body;
+  const escAttr = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   const blocks = items
+    .filter((m) => typeof m.url === "string" && /^https:\/\//i.test(m.url))
     .map((m) => {
       if (m.type === "image") {
-        return `<p><img src="${m.url}" alt="${m.caption ?? ""}" style="max-width:100%;height:auto;border-radius:8px" />${
-          m.caption ? `<br/><span style="font-size:12px;color:#666">${m.caption}</span>` : ""
+        return `<p><img src="${escAttr(m.url)}" alt="${escAttr(m.caption ?? "")}" style="max-width:100%;height:auto;border-radius:8px" />${
+          m.caption ? `<br/><span style="font-size:12px;color:#666">${escAttr(m.caption)}</span>` : ""
         }</p>`;
       }
-      return `<p>▶ <a href="${m.url}">${m.caption || "مشاهدة الفيديو"}</a></p>`;
+      return `<p>▶ <a href="${escAttr(m.url)}">${escAttr(m.caption || "مشاهدة الفيديو")}</a></p>`;
     })
     .join("\n");
   return `${body}\n${blocks}`;

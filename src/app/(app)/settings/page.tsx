@@ -215,10 +215,10 @@ export default async function SettingsPage() {
                 </p>
               </CardContent>
             </Card>
+            <HealthPanel />
           </Section>
 
           {/* ── Readiness/health (Wave 5) — inside setup section ── */}
-          <HealthPanel />
 
           {/* ── Scheduling & auto-send (Wave 2) ──────────────────── */}
           <Section id="scheduling" icon={<CalendarClock className="size-5" />} title="الجدولة والإرسال الآلي" desc="القيم العامة الافتراضية لكل الحملات: المفتاح الرئيسي، الأيام والنافذة، الحدود، التهدئة، الاستئناف، الردود، والجماعي. الحملة ترث أو تخصص.">
@@ -437,7 +437,7 @@ export default async function SettingsPage() {
                   </p>
                 )}
                 <div className="border-t border-border pt-3">
-                  <div className="mb-2 flex items-center gap-2 text-sm font-bold"><Images className="size-4 text-primary" />مكتبة صور الأنشطة المعتمدة ({activityImages.length})</div>
+                  <div className="mb-2 flex items-center gap-2 text-sm font-bold"><Images className="size-4 text-primary" />مكتبة صور الأنشطة المستعملة ({activityImages.length})</div>
                   <p className="mb-3 text-xs leading-relaxed text-muted-foreground">الصور المستعملة فعلاً في الرسائل، يختار منها الوكيل صورة تناسب نشاط كل شركة. نشاط جديد بلا صورة: تولد صورة بهوية الحملة وتعرض عليك قبل أول استعمال، ولا تفرض صورة نشاط آخر.</p>
                   {activityImages.length ? (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

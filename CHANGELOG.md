@@ -4,6 +4,17 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-26 — Settings/knowledge P0 fixes from audit
+
+### Fixed
+- Landing guide now persists (`landingGuidelines` column + migration).
+- Readiness/health panel renders inside setup section (was permanently hidden).
+- Stale closing-approval copy corrected to auto-send at due.
+- MCP cannot write resendSettings; partial JSON settings merge instead of wiping.
+- Email media URL/caption escaped, https only.
+- Settings hash deep links switch sections; campaign brief label renamed.
+- Image library relabelled «المستعملة» until an approval registry exists (deferred).
+
 ## 2026-12-26 — Comprehensive UX audit round (web/mobile, counters, settings, knowledge)
 
 ### Added
