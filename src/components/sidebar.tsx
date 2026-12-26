@@ -73,7 +73,7 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
         </div>
       </nav>
       <div className="p-4 text-xs text-muted-foreground border-t border-border leading-relaxed">
-        العقل: Claude Cowork · الذاكرة ومركز القيادة: هذه المنصة
+        العقل: Claude Cowork · الذاكرة والرئيسية: هذه المنصة
       </div>
     </aside>
   );

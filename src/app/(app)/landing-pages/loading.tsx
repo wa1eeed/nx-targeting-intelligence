@@ -1,5 +1,5 @@
 import { RouteLoading } from "@/components/route-states";
 
 export default function Loading() {
-  return <RouteLoading label="جارٍ تحميل صفحات الهبوط…" />;
+  return <RouteLoading label="قاعد يحمل صفحات العرض…" />;
 }

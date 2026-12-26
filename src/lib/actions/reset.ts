@@ -47,7 +47,7 @@ export async function resetDataAction(
   await logOperation({
     tool: "ui.reset_data",
     source: "ui",
-    summary: `تصفير البيانات التشغيلية: ${JSON.stringify(deleted)}`,
+    summary: `احذف كل البيانات التشغيلية: ${JSON.stringify(deleted)}`,
   });
 
   for (const p of ["/", "/settings", "/targeting", "/opportunities", "/campaigns", "/messages", "/tasks", "/funnel"]) {

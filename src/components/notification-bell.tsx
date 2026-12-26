@@ -108,7 +108,7 @@ export function NotificationBell({ groups, total }: { groups: NotifGroup[]; tota
             onClick={() => setOpen(false)}
             className="flex items-center justify-center gap-1.5 border-t border-border/70 px-4 py-2.5 text-[12px] font-medium text-primary hover:bg-accent/50 transition-colors"
           >
-            مركز القيادة<ArrowLeft className="size-3.5" />
+            الرئيسية<ArrowLeft className="size-3.5" />
           </Link>
         </div>
       ) : null}

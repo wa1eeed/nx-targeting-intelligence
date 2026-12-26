@@ -25,7 +25,7 @@ export function SoundSettings() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-sm font-bold leading-[1.45]">أصوات تفاعلية احترافية</div>
+          <div className="text-sm font-bold leading-[1.45]">أصوات التنبيه</div>
           <p className="text-xs leading-[1.6] text-muted-foreground">
             نغمة قصيرة هادئة عند الإرسال والاستقبال ورد العميل والتنبيهات المستحقة فقط، مع الإشعار أعلى الصفحة.
             الإعداد لهذا المتصفح.
@@ -33,7 +33,7 @@ export function SoundSettings() {
         </div>
         <Button type="button" variant={muted ? "outline" : "default"} className="min-h-11" onClick={toggle} aria-pressed={!muted}>
           {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
-          {muted ? "الصوت مكتوم — شغّله" : "الصوت يعمل — اكتمه"}
+          {muted ? "الصوت مكتوم — شغّله" : "الصوت شغال — اكتمه"}
         </Button>
       </div>
       <div className="flex flex-wrap gap-2">

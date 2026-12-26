@@ -31,7 +31,7 @@ export function LandingRowActions({ id, status, title, slug, publicUrl, claudeRe
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <CopyBtn text={publicUrl} label="نسخ الرابط" icon={<Link2 className="size-4" />} />
-      <CopyBtn text={claudeRequest} label="نسخ طلب Claude" icon={<Bot className="size-4" />} />
+      <CopyBtn text={claudeRequest} label="انسخ طلب التصميم" icon={<Bot className="size-4" />} />
       <Dialog open={seoOpen} onOpenChange={setSeoOpen}>
         <DialogTrigger asChild>
           <Button type="button" size="sm" variant="outline" className="min-h-11"><SearchCheck className="size-4" />SEO</Button>
@@ -44,11 +44,11 @@ export function LandingRowActions({ id, status, title, slug, publicUrl, claudeRe
           <form action={async (fd) => { await saveLandingSeoAction(fd); setSeoOpen(false); }} className="space-y-3">
             <input type="hidden" name="id" value={id} />
             <Field label="عنوان الصفحة" htmlFor={`lp-title-${id}`}><Input id={`lp-title-${id}`} name="title" defaultValue={title} /></Field>
-            <Field label="عنوان SEO (يظهر في التبويب والبحث)" htmlFor={`lp-seo-${id}`}><Input id={`lp-seo-${id}`} name="seoTitle" defaultValue={seoTitle ?? ""} placeholder={title} /></Field>
-            <Field label="وصف SEO" htmlFor={`lp-desc-${id}`}><Textarea id={`lp-desc-${id}`} name="seoDescription" defaultValue={seoDescription ?? ""} rows={3} /></Field>
-            <Field label="صورة المشاركة OG (رابط)" htmlFor={`lp-og-${id}`}><Input id={`lp-og-${id}`} name="ogImage" dir="ltr" defaultValue={ogImage ?? ""} placeholder="https://…" /></Field>
+            <Field label="العنوان اللي يطلع في البحث" htmlFor={`lp-seo-${id}`}><Input id={`lp-seo-${id}`} name="seoTitle" defaultValue={seoTitle ?? ""} placeholder={title} /></Field>
+            <Field label="الوصف اللي يطلع في البحث" htmlFor={`lp-desc-${id}`}><Textarea id={`lp-desc-${id}`} name="seoDescription" defaultValue={seoDescription ?? ""} rows={3} /></Field>
+            <Field label="رابط صورة المشاركة" htmlFor={`lp-og-${id}`}><Input id={`lp-og-${id}`} name="ogImage" dir="ltr" defaultValue={ogImage ?? ""} placeholder="https://…" /></Field>
             <div className="flex gap-2">
-              <Button type="submit">حفظ SEO</Button>
+              <Button type="submit">احفظ</Button>
               <Button type="button" variant="ghost" onClick={() => setSeoOpen(false)}>إلغاء</Button>
             </div>
           </form>
@@ -79,7 +79,7 @@ export function LandingRowActions({ id, status, title, slug, publicUrl, claudeRe
         action={deleteLandingPageFormAction}
         fields={{ id }}
         title={`حذف «${title}»`}
-        consequence="تُحذف الصفحة نهائياً مع رابطها ومشاهداتها وعملائها الملتقطين. لا يمكن التراجع."
+        consequence="تُحذف الصفحة نهائياً مع رابطها ومشاهداتها وعملائها الملتقطين. ما تقدر ترجعها."
         confirmLabel="نعم، احذف"
         variant="destructive"
         trigger={

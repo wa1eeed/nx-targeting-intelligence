@@ -109,12 +109,12 @@ export function JourneyEditor({
 
       <label className="flex items-center gap-2 text-sm cursor-pointer rounded-lg border border-border bg-muted/20 px-3 py-2.5">
         <input type="checkbox" name="enabled" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="size-4 accent-[hsl(var(--primary))]" />
-        <span className="font-medium">تفعيل مسار التسويق الآلي لهذه الحملة</span>
+        <span className="font-medium">تشغيل المتابعات التلقائية لهالحملة</span>
       </label>
 
       {!isAutoSendCampaign ? (
         <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
-          هذه الحملة ليست في وضع «الإرسال التلقائي المقيّد»، لذا خطوات «إرسال آلي» ستُوضع كمسودّة/مهمة للمراجعة بدل الإرسال الفوري. غيّر وضع الحملة إلى RestrictedAutoSend للإرسال الآلي الفعلي.
+          هذي الحملة مو على اختيار «الذكاء الاصطناعي يعتمد ويرسل»، عشان كذا المتابعة ما تطلع من نفسها؛ بتجهز كمسودة تنتظر قرارك. إذا تبغاها تطلع من نفسها، غير اختيار الحملة من تعديل الحملة.
         </p>
       ) : null}
 
@@ -136,7 +136,7 @@ export function JourneyEditor({
 
               {/* WHEN */}
               <div className="rounded-lg bg-background/60 border border-border/60 p-2.5 space-y-2">
-                <div className="text-xs font-medium text-muted-foreground flex items-center gap-1"><T.icon className="size-3.5 text-primary" />متى تُرسَل هذه الخطوة؟</div>
+                <div className="text-xs font-medium text-muted-foreground flex items-center gap-1"><T.icon className="size-3.5 text-primary" />متى تطلع هذي الخطوة؟</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <Select value={s.trigger.on} onChange={(e) => updTrigger(i, { on: e.target.value as TriggerOn })} className="text-xs">
                     {TRIGGERS.map((t) => <option key={t.v} value={t.v}>{t.label}</option>)}
@@ -196,7 +196,7 @@ export function JourneyEditor({
               </div>
               <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
                 <input type="checkbox" checked={s.inheritAssets !== false} onChange={(e) => upd(i, { inheritAssets: e.target.checked })} className="size-3.5 accent-[hsl(var(--primary))]" />
-                أرفِق مرفقات الحملة الافتراضية (البروشور/الصور) مع هذه الخطوة
+                أرفِق مرفقات تروح مع كل رسالة (البروشور/الصور) مع هذه الخطوة
               </label>
             </div>
           );

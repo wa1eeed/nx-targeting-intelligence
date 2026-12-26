@@ -60,10 +60,10 @@ export function validateCampaignNumbers(input: {
   inRange(input.spacingMinutes, 0, 120, "التباعد الآلي (دقائق)");
   inRange(input.cooldownHours, 0, 720, "التهدئة (ساعات)");
   inRange(input.bulkBatchSize, 1, 100, "حجم الدفعة الجماعية");
-  if (input.windowStart && !HHMM.test(input.windowStart)) errors.push("بداية نافذة الإرسال بصيغة HH:MM.");
-  if (input.windowEnd && !HHMM.test(input.windowEnd)) errors.push("نهاية نافذة الإرسال بصيغة HH:MM.");
+  if (input.windowStart && !HHMM.test(input.windowStart)) errors.push("نبدأ الإرسال من بصيغة HH:MM.");
+  if (input.windowEnd && !HHMM.test(input.windowEnd)) errors.push("نوقف الإرسال عند بصيغة HH:MM.");
   if (input.windowStart && input.windowEnd && HHMM.test(input.windowStart) && HHMM.test(input.windowEnd) && input.windowEnd <= input.windowStart) {
-    errors.push("نهاية نافذة الإرسال يجب أن تكون بعد بدايتها.");
+    errors.push("نوقف الإرسال عند يجب أن تكون بعد بدايتها.");
   }
   return errors;
 }

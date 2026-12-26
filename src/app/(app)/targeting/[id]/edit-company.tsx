@@ -35,7 +35,7 @@ export function EditCompany({ company, trigger }: { company: any; trigger?: Reac
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>تعديل ملف الشركة</DialogTitle>
-          <DialogDescription>حدّث البيانات وبيانات التواصل. يُحسب مؤشر اكتمال البيانات تلقائياً.</DialogDescription>
+          <DialogDescription>عدل بيانات الشركة وطرق التواصل معها. ونسبة اكتمال البيانات تنحسب من نفسها.</DialogDescription>
         </DialogHeader>
         <form
           action={async (fd) => {
@@ -65,7 +65,7 @@ export function EditCompany({ company, trigger }: { company: any; trigger?: Reac
 
           <SectionTitle>التواصل</SectionTitle>
           <Field label="الموقع الإلكتروني"><Input name="website" defaultValue={c.website ?? ""} dir="ltr" placeholder="example.com" /></Field>
-          <Field label="البريد الرئيسي"><Input name="email" defaultValue={c.email ?? ""} dir="ltr" type="email" /></Field>
+          <Field label="البريد الأساسي"><Input name="email" defaultValue={c.email ?? ""} dir="ltr" type="email" /></Field>
           <Field label="بريد المبيعات"><Input name="salesEmail" defaultValue={c.salesEmail ?? ""} dir="ltr" type="email" /></Field>
           <Field label="بريد المشتريات"><Input name="procurementEmail" defaultValue={c.procurementEmail ?? ""} dir="ltr" type="email" /></Field>
           <Field label="بريد الإدارة"><Input name="adminEmail" defaultValue={c.adminEmail ?? ""} dir="ltr" type="email" /></Field>
@@ -76,14 +76,14 @@ export function EditCompany({ company, trigger }: { company: any; trigger?: Reac
 
           <SectionTitle>الموقع والروابط</SectionTitle>
           <div className="col-span-2">
-            <Field label="رابط خرائط قوقل" hint="رابط الموقع الدقيق إن وُجد؛ وإلا يُولَّد رابط بحث تلقائياً من الاسم والمدينة.">
+            <Field label="رابط خرائط قوقل" hint="رابط موقعهم بالضبط إذا عندك، وإذا ما عندك نسوي رابط بحث من الاسم والمدينة.">
               <Input name="mapsUrl" defaultValue={c.mapsUrl ?? ""} dir="ltr" placeholder="https://maps.google.com/..." />
             </Field>
           </div>
           <Field label="رابط نموذج التواصل"><Input name="contactFormUrl" defaultValue={c.contactFormUrl ?? ""} dir="ltr" /></Field>
           <Field label="رابط تسجيل الموردين"><Input name="supplierRegUrl" defaultValue={c.supplierRegUrl ?? ""} dir="ltr" /></Field>
 
-          <SectionTitle>حسابات التواصل الاجتماعي</SectionTitle>
+          <SectionTitle>حسابات حساباتهم</SectionTitle>
           <Field label="لينكدإن"><Input name="social_linkedin" defaultValue={social.linkedin ?? ""} dir="ltr" /></Field>
           <Field label="X (تويتر)"><Input name="social_x" defaultValue={social.x ?? ""} dir="ltr" /></Field>
           <Field label="إنستغرام"><Input name="social_instagram" defaultValue={social.instagram ?? ""} dir="ltr" /></Field>

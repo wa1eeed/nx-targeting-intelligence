@@ -178,7 +178,7 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
   if (health.bounceLevel !== "ok" || health.complaintLevel !== "ok") {
     groups.push({
       key: "health",
-      label: "تنبيه صحة الإرسال",
+      label: "تنبيه كيف الإرسال ماشي؟",
       icon: "alert",
       tone: "destructive",
       href: "/messages",
@@ -196,7 +196,7 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
   if (leadCount > 0) {
     groups.unshift({
       key: "landing-leads",
-      label: "عملاء من صفحات الهبوط",
+      label: "عملاء من صفحات العرض",
       icon: "inbox",
       tone: "emerald",
       href: "/landing-pages",

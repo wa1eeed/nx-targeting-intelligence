@@ -315,7 +315,7 @@ export async function getFrozenQueue(campaignId?: string): Promise<FrozenQueueIt
       campaignName: campaign.name ?? null,
       campaignId: campaign.id ?? a.campaignId ?? null,
       opportunityId: a.opportunityId,
-      kindLabel: a.status === "held" ? "خطوة محجوبة مجمّدة" : "خطوة مجدولة مجمّدة",
+      kindLabel: a.status === "held" ? "خطوة واقفة" : "خطوة واقفة",
     });
   }
   for (const m of approved as any[]) {
@@ -343,7 +343,7 @@ export async function getFrozenQueue(campaignId?: string): Promise<FrozenQueueIt
       company: m.company?.nameAr || m.company?.nameEn || m.toEmail,
       campaignName: m.campaign.name ?? null, campaignId: m.campaignId ?? null,
       opportunityId: m.opportunityId,
-      kindLabel: m.sendHoldReason === "closing_held" ? "ختامية مجمّدة" : "مسودة مجمّدة",
+      kindLabel: m.sendHoldReason === "closing_held" ? "رسالة أخيرة مجمّدة" : "مسودة مجمّدة",
     });
   }
   return items;

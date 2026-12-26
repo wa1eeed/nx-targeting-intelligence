@@ -16,9 +16,9 @@ export function ResetData() {
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground leading-relaxed">
-        يحذف نهائياً: <span className="text-foreground">الشركات والفرص والحملات والمراسلات</span> وما يتبعها
-        (جهات الاتصال، النشاط، المهام، الموجزات). ويُبقي: الإعدادات والمعرفة التجارية، ربط MCP وResend،
-        قائمة المنع، وسجل العمليات. <span className="text-destructive font-medium">لا يمكن التراجع.</span>
+        يحذف نهائياً: <span className="text-foreground">الشركات والفرص والحملات والرسائل</span> وما يتبعها
+        (جهات الاتصال، النشاط، المهام، الموجزات). ويُبقي: الإعدادات ووش تبيع NX ولمن، ربط MCP وResend،
+        الممنوعين من المراسلة، وسجل العمليات. <span className="text-destructive font-medium">ما تقدر ترجعها.</span>
       </p>
       <div className="flex items-center gap-2">
         <Input
@@ -42,13 +42,13 @@ export function ResetData() {
                 setResult(`تم التصفير: ${d.companies} شركة، ${d.opportunities} فرصة، ${d.campaigns} حملة، ${d.emails} رسالة.`);
                 setConfirm("");
               } else {
-                setErr(r.error === "confirm_mismatch" ? "كلمة التأكيد غير مطابقة." : "تعذّر التصفير — تحقّق من الصلاحية.");
+                setErr(r.error === "confirm_mismatch" ? "كلمة التأكيد غلط." : "تعذّر التصفير — تحقّق من الصلاحية.");
               }
             })
           }
         >
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
-          تصفير البيانات
+          احذف كل البيانات
         </Button>
       </div>
       {result ? (

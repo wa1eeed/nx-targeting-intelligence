@@ -47,7 +47,7 @@ test("frozen counter opens paused work with no date and no actions", () => {
   const ui = read("src/components/outreach/unified-queue.tsx");
   assert.match(ui, /مجمّدة: \{frozen\.length\}/);
   assert.match(ui, /<details/);
-  assert.match(ui, /مجمّدة حتى الاستئناف/);
+  assert.match(ui, /واقفة لين تشغل الحملة/);
   assert.match(ui, /getFrozenQueue\(campaignId\)/);
   // Frozen rows carry no planned date field at all.
   const frozenType = svc.slice(svc.indexOf("FrozenQueueItem"), svc.indexOf("getFrozenQueue"));

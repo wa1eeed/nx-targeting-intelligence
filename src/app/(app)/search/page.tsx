@@ -11,9 +11,9 @@ const GROUPS: { key: keyof SearchGroups; label: string; icon: any }[] = [
   { key: "companies", label: "الشركات", icon: Building2 },
   { key: "opportunities", label: "الفرص", icon: Target },
   { key: "campaigns", label: "الحملات", icon: Megaphone },
-  { key: "messages", label: "المراسلات", icon: Mail },
-  { key: "landingPages", label: "صفحات الهبوط", icon: FileText },
-  { key: "socialPosts", label: "منشورات السوشيال", icon: Share2 },
+  { key: "messages", label: "الرسائل", icon: Mail },
+  { key: "landingPages", label: "صفحات العرض", icon: FileText },
+  { key: "socialPosts", label: "منشورات التواصل", icon: Share2 },
   { key: "tasks", label: "المهام", icon: ListChecks },
   { key: "settings", label: "أقسام الإعدادات", icon: Settings },
 ];
@@ -34,7 +34,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
 
   const form = (
     <form action="/search" className="mx-auto max-w-xl">
-      <label htmlFor="search-q" className="mb-1 block text-xs font-semibold">بحث موحّد</label>
+      <label htmlFor="search-q" className="mb-1 block text-xs font-semibold">ابحث في كل شيء</label>
       <div className="group relative">
         <Search className="absolute right-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground pointer-events-none transition-colors group-focus-within:text-primary" />
         <input
@@ -55,7 +55,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
       <PageHeader
         icon={<Search className="size-5" />}
         title={q ? `نتائج «${q}»` : "البحث"}
-        description="نفس بحث ⌘K بالضبط — نفس المجموعات ونفس النتائج."
+        description="دور على شركة أو فرصة أو رسالة."
       />
       <div className="mb-6">{form}</div>
 
@@ -67,7 +67,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
       ) : !q || q.length < 2 ? (
         <EmptyState icon={<Search className="size-6" />} title="اكتب حرفين على الأقل" description={SEARCH_SCOPE_LABEL} />
       ) : total === 0 ? (
-        <EmptyState icon={<Search className="size-6" />} title="لا نتائج مطابقة" description="جرّب كلمة أخرى أو جزءاً من الاسم/النطاق/البريد." />
+        <EmptyState icon={<Search className="size-6" />} title="ما لقينا شيء" description="جرّب كلمة أخرى أو جزءاً من الاسم/النطاق/البريد." />
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {GROUPS.map(({ key, label, icon: Icon }) => {

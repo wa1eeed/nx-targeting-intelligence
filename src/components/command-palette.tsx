@@ -13,7 +13,7 @@ type Item = { id: string; title: string; subtitle?: string; href: string; group:
 
 const NAV: Item[] = NAV_ITEMS.map((i) => ({ id: `n-${i.href}`, title: i.label, href: i.href, group: "التنقّل", icon: i.icon }));
 
-const GROUP_ICON: Record<string, any> = { الشركات: Building2, الفرص: Target, الحملات: Megaphone, المراسلات: Mail, "صفحات الهبوط": FileText, السوشيال: Share2, المهام: ListChecks, الإعدادات: Settings };
+const GROUP_ICON: Record<string, any> = { الشركات: Building2, الفرص: Target, الحملات: Megaphone, الرسائل: Mail, "صفحات العرض": FileText, السوشيال: Share2, المهام: ListChecks, الإعدادات: Settings };
 
 export function CommandPalette() {
   const router = useRouter();
@@ -67,8 +67,8 @@ export function CommandPalette() {
           ...(d.companies || []).map((x: any) => ({ ...x, group: "الشركات", icon: Building2 })),
           ...(d.opportunities || []).map((x: any) => ({ ...x, group: "الفرص", icon: Target })),
           ...(d.campaigns || []).map((x: any) => ({ ...x, group: "الحملات", icon: Megaphone })),
-          ...(d.messages || []).map((x: any) => ({ ...x, group: "المراسلات", icon: Mail })),
-          ...(d.landingPages || []).map((x: any) => ({ ...x, group: "صفحات الهبوط", icon: FileText })),
+          ...(d.messages || []).map((x: any) => ({ ...x, group: "الرسائل", icon: Mail })),
+          ...(d.landingPages || []).map((x: any) => ({ ...x, group: "صفحات العرض", icon: FileText })),
           ...(d.socialPosts || []).map((x: any) => ({ ...x, group: "السوشيال", icon: Share2 })),
           ...(d.tasks || []).map((x: any) => ({ ...x, group: "المهام", icon: ListChecks })),
           ...(d.settings || []).map((x: any) => ({ ...x, group: "الإعدادات", icon: Settings })),
@@ -100,7 +100,7 @@ export function CommandPalette() {
 
   // Group for rendering, tracking flat index for highlight
   let flatIdx = -1;
-  const groups = ["التنقّل", "الشركات", "الفرص", "الحملات", "المراسلات", "صفحات الهبوط", "السوشيال", "المهام", "الإعدادات"];
+  const groups = ["التنقّل", "الشركات", "الفرص", "الحملات", "الرسائل", "صفحات العرض", "السوشيال", "المهام", "الإعدادات"];
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -130,7 +130,7 @@ export function CommandPalette() {
               </div>
             ) : items.length === 0 ? (
               <div className="py-10 text-center text-sm text-muted-foreground">
-                {q.trim().length >= 2 ? "لا نتائج مطابقة في نطاق البحث." : "اكتب حرفين على الأقل للبحث."}
+                {q.trim().length >= 2 ? "ما لقينا شيء في نطاق البحث." : "اكتب حرفين على الأقل للبحث."}
               </div>
             ) : (
               groups.map((g) => {

@@ -15,7 +15,7 @@ export async function OnboardingCard() {
 
   const steps = [
     { label: "عرّف معلومات شركتك", hint: "الملف التجاري في الإعدادات", done: !!cp.legalName, href: "/settings" },
-    { label: "أضف عرضاً/خدمة واحدة على الأقل", hint: "مع السعر لتوجيه المراسلات", done: offerings > 0, href: "/settings" },
+    { label: "أضف عرضاً/خدمة واحدة على الأقل", hint: "مع السعر لتوجيه الرسائل", done: offerings > 0, href: "/settings" },
     { label: "اربط Claude عبر MCP", hint: "انسخ رابط الموصّل في الإعدادات", done: !!env.mcpToken, href: "/settings" },
     { label: "اضبط الإرسال (Resend)", hint: "المُرسِل وعنوان الردّ", done: providerReady, href: "/settings" },
     { label: "أنشئ أول حملة استهداف", hint: "تعليمات Claude: ماذا تبيع ولمن", done: campaignCount > 0, href: "/campaigns/new" },

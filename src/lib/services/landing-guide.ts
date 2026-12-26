@@ -166,6 +166,6 @@ export async function checkLandingGuideRead(): Promise<{ ok: true } | { ok: fals
   return {
     ok: false,
     error: "read_landing_guide_first",
-    message: `اقرأ get_landing_guide (الإصدار ${guide.version}) أولاً — دليل تصميم صفحات الهبوط مُلزِم قبل إنشاء أو نشر أي صفحة.`,
+    message: `اقرأ get_landing_guide (الإصدار ${guide.version}) أولاً — دليل تصميم صفحات العرض مُلزِم قبل إنشاء أو نشر أي صفحة.`,
   };
 }

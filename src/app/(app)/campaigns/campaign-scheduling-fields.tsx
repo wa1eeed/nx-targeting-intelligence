@@ -18,8 +18,8 @@ type RowDef = {
 const ROWS: RowDef[] = [
   { key: "campaignDailyLimit", label: "الحد اليومي للإرسال لهالحملة (رسالة/يوم)", hint: "سقف رسائل مفروض فعلياً بالمحرك كل يوم — غير «شركات البحث في كل جولة» فوق، ذاك بحث لا إرسال. صفر يعني لا إرسال لهالحملة.", type: "number", min: 0, max: 5000 },
   { key: "campaignHourlyLimit", label: "الحد الساعي لهالحملة", hint: "صفر = بدون حد ساعي.", type: "number", min: 0, max: 1000 },
-  { key: "windowStart", label: "بداية نافذة الإرسال", hint: "بتوقيت الرياض.", type: "time" },
-  { key: "windowEnd", label: "نهاية نافذة الإرسال", hint: "بعدها تنتظر الرسائل لبكرة.", type: "time" },
+  { key: "windowStart", label: "نبدأ الإرسال من", hint: "بتوقيت الرياض.", type: "time" },
+  { key: "windowEnd", label: "نوقف الإرسال عند", hint: "بعدها تنتظر الرسائل لبكرة.", type: "time" },
   { key: "spacingMinutes", label: "التباعد الآلي (دقائق)", hint: "بين الإرسالات الآلية لهالحملة.", type: "number", min: 0, max: 1440 },
   { key: "cooldownHours", label: "التهدئة لنفس الشركة (ساعات)", hint: "بين رسالتين لنفس الشركة.", type: "number", min: 0, max: 1440 },
   { key: "bulkBatchSize", label: "حجم دفعة الجماعي", hint: "أقصى رسائل بضغطة جماعية وحدة.", type: "number", min: 1, max: 500 },

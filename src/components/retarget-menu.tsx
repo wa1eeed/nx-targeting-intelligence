@@ -109,7 +109,7 @@ export function FollowupMenu({ id }: { id: string }) {
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={6} className={content}>
           <div className="px-2.5 py-1.5 text-xs text-muted-foreground leading-snug">
-            يضبط تاريخ التذكير، وتظهر الفرصة في «الجدول الزمني» عند استحقاقها.
+            يضبط تاريخ التذكير، وتظهر الفرصة في «المواعيد» عند استحقاقها.
           </div>
           {options.map((o) => (
             <FormItem

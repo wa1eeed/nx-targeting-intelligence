@@ -22,10 +22,10 @@ import { RetryTask, RecoverStuckTask } from "../task-actions";
 export const dynamic = "force-dynamic";
 
 const typeLabel: Record<string, string> = {
-  Research: "بحث واستهداف",
-  Marketing: "تسويق ومراسلات",
-  Followup: "متابعة وتحليل",
-  Enrichment: "إثراء بيانات",
+  Research: "بحث عن شركات",
+  Marketing: "كتابة وإرسال رسائل",
+  Followup: "متابعة وقراءة نتائج",
+  Enrichment: "تكملة بيانات الشركات",
   Custom: "مخصص",
 };
 
@@ -62,12 +62,12 @@ export default async function TaskDetail({ params }: { params: { id: string } })
     <div className="animate-in">
       <Link href="/tasks" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
         <ArrowRight className="size-4" />
-        عودة إلى المهام
+        ارجع للمهام
       </Link>
 
       <PageHeader
         icon={<ListChecks className="size-5" />}
-        title="تفاصيل المهمة"
+        title="المهمة"
         description={undefined}
       />
 
@@ -95,7 +95,7 @@ export default async function TaskDetail({ params }: { params: { id: string } })
 
           {t.error ? (
             <Card className="border-destructive/40">
-              <CardHeader><CardTitle className="flex items-center gap-2 text-destructive"><XCircle className="size-4" />خطأ التنفيذ</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2 text-destructive"><XCircle className="size-4" />وش الخطأ</CardTitle></CardHeader>
               <CardContent><p className="text-sm text-destructive leading-relaxed whitespace-pre-wrap">{t.error}</p></CardContent>
             </Card>
           ) : null}
@@ -139,7 +139,7 @@ export default async function TaskDetail({ params }: { params: { id: string } })
 
         <div className="space-y-5">
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Clock className="size-4 text-primary" />التوقيت</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Clock className="size-4 text-primary" />الأوقات</CardTitle></CardHeader>
             <CardContent className="divide-y divide-border/60">
               <Row label="أُنشئت"><Timestamp value={t.createdAt} mode="datetime" /></Row>
               <Row label="بدأ التنفيذ">{t.startedAt ? <Timestamp value={t.startedAt} /> : "—"}</Row>
@@ -151,7 +151,7 @@ export default async function TaskDetail({ params }: { params: { id: string } })
 
           {t.opportunity ? (
             <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />الفرصة المرتبطة</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />الفرصة</CardTitle></CardHeader>
               <CardContent>
                 <Link href={`/opportunities/${t.opportunity.id}`} className="block -mx-2 px-2 py-2 rounded-lg hover:bg-accent transition-colors">
                   <div className="text-sm font-medium">{t.opportunity.need}</div>

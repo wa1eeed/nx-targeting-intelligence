@@ -120,7 +120,7 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
                   <ConfirmAction
                     action={setSocialStatusAction}
                     fields={{ id: p.id, status: "published" }}
-                    title="تعليم كمنشور يدوياً"
+                    title="أنا نشرته بنفسي"
                     consequence="هذا لا ينشر شيئاً على أي منصة — يعلّم المنشور داخل iSales فقط بأنك نشرته بنفسك خارجها."
                     confirmLabel="نعم، نشرته بنفسي"
                     trigger={<Button type="button" size="sm" variant="outline" className="min-h-11"><CheckCircle2 className="size-3.5" />نشرته يدوياً</Button>}
@@ -135,7 +135,7 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
             {state === "processing" && p.externalId ? (
               <form action={refreshTiktokStatusAction}>
                 <input type="hidden" name="id" value={p.id} /><input type="hidden" name="publishId" value={p.externalId} />
-                <Button type="submit" size="sm" variant="outline" className="min-h-11"><RefreshCw className="size-3.5" />تحديث الحالة</Button>
+                <Button type="submit" size="sm" variant="outline" className="min-h-11"><RefreshCw className="size-3.5" />حدث الحالة</Button>
               </form>
             ) : null}
             {state === "scheduled" ? (
@@ -159,7 +159,7 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
               action={deleteSocialPostAction}
               fields={{ id: p.id }}
               title="حذف المنشور"
-              consequence="يُحذف المنشور نهائياً من المنصة (لا يؤثر على ما نُشر فعلاً في TikTok). لا يمكن التراجع."
+              consequence="يُحذف المنشور نهائياً من المنصة (لا يؤثر على ما نُشر فعلاً في TikTok). ما تقدر ترجعها."
               confirmLabel="نعم، احذف"
               variant="destructive"
               trigger={<Button type="button" size="icon" variant="ghost" className="size-11 text-muted-foreground hover:text-destructive" aria-label="حذف المنشور"><Trash2 className="size-4" /></Button>}
@@ -196,7 +196,7 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
       <PageHeader
         icon={<Music2 className="size-5" />}
         title="TikTok"
-        description="محتوى تيك توك — يولّده Claude عبر MCP كمسودات (سلايدات/فيديو + نص + هاشتاقات)، تراجعها وتجهّزها للنشر."
+        description="منشورات تيك توك اللي جهزها الذكاء الاصطناعي. راجعها قبل النشر."
         action={<PostEditor />}
       />
 
@@ -251,7 +251,7 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
         <EmptyState
           icon={<Share2 className="size-6" />}
           title="لا منشورات بعد"
-          description="أنشئ منشوراً من زر «منشور جديد»، أو اطلب من Claude توليد محتوى تيك توك عبر MCP (upsert_social_post)."
+          description="سو منشور من زر «منشور جديد»، أو اطلب من الذكاء الاصطناعي يجهزه لك."
         />
       )}
       <Pagination total={(posts as any).total ?? posts.length} page={clampPage(pageReq, (posts as any).total ?? posts.length, 24)} pageSize={24} basePath="/social" params={{ status: status !== "all" ? status : undefined }} />

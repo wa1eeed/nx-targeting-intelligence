@@ -7,11 +7,11 @@ import { sendTestEmailAction } from "@/lib/actions/emails";
 
 const ERRORS: Record<string, string> = {
   invalid_email: "بريد غير صحيح.",
-  not_found: "لم تُوجد المسودة.",
-  provider_not_configured: "مزوّد البريد (Resend) غير مهيأ.",
+  not_found: "ما لقينا الرسالة.",
+  provider_not_configured: "مزوّد البريد (Resend) ما انضبط للحين.",
   no_from_address: "لا يوجد عنوان مُرسِل.",
-  no_recipient: "أدخل بريداً للاختبار.",
-  no_id: "احفظ المسودة أولاً.",
+  no_recipient: "اكتب بريد للاختبار.",
+  no_id: "احفظ الرسالة أول.",
 };
 
 /**

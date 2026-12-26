@@ -199,7 +199,7 @@ export async function getFunnel() {
 export const SCHEDULE_PAGE_SIZE = 10;
 
 /**
- * Timeline («الجدول الزمني») truth, owner 2026-12-27: «قادمة 0» beside 26
+ * Timeline («المواعيد») truth, owner 2026-12-27: «قادمة 0» beside 26
  * scheduled-later closings read as a contradiction because "upcoming" only
  * counted MANUAL follow-up reminders (opportunity.followupAt) while the
  * automated journey closings lived in the live-status panel above. The

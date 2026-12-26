@@ -72,7 +72,7 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
   // Scope truth (owner mismatch 2026-12-26): with no campaign, this panel
   // counts ACTIVE, unpaused campaigns only — the same scope its
   // /messages?campaignId=__active__ link lands on. It never silently pools
-  // stopped campaigns (insurance) into «التالي بالترتيب» or the tiles.
+  // stopped campaigns (insurance) into «اللي بيطلع بعد شوي» or the tiles.
   const activeCampaignIds = campaignId ? null : await prisma.campaign.findMany({
     where: { status: "Active", sendingPaused: false }, select: { id: true },
   }).then((rows) => rows.map((r) => r.id)).catch(() => [] as string[]);

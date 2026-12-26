@@ -87,7 +87,7 @@ export function RecordDeal({ opportunityId, defaultProduct }: { opportunityId: s
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>تسجيل صفقة رابحة</DialogTitle>
-          <DialogDescription>تُحتسب القيمة في لوحة العائد وتُحوّل الفرصة إلى «مكسوبة».</DialogDescription>
+          <DialogDescription>القيمة تدخل في حسابات الدخل، والفرصة تصير «رابحة».</DialogDescription>
         </DialogHeader>
         <form action={async (fd) => { await recordDealAction(fd); setOpen(false); }} className="space-y-3">
           <input type="hidden" name="id" value={opportunityId} />
@@ -123,7 +123,7 @@ export function RecordLoss({ opportunityId }: { opportunityId: string }) {
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>تحويل الفرصة إلى «خاسرة»</DialogTitle>
-          <DialogDescription>سجّل سبب الخسارة لتحليل الأسباب لاحقاً.</DialogDescription>
+          <DialogDescription>اكتب سبب الخسارة عشان نعرف بعدين ليش نخسر.</DialogDescription>
         </DialogHeader>
         <div className="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/[0.06] px-3 py-2.5 text-[13px] leading-relaxed text-destructive">
           <AlertTriangle className="size-4 shrink-0 mt-0.5" />
@@ -230,7 +230,7 @@ export function EditOpportunity({ opp, campaigns, offerings = [] }: { opp: any; 
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>تعديل الفرصة</DialogTitle>
-          <DialogDescription>حدّث الحالة والأولوية والتأهيل والقيمة والإجراء التالي.</DialogDescription>
+          <DialogDescription>عدل الحالة والأولوية والتقييم والقيمة والخطوة الجاية.</DialogDescription>
         </DialogHeader>
         <form
           action={async (fd) => {
@@ -261,17 +261,17 @@ export function EditOpportunity({ opp, campaigns, offerings = [] }: { opp: any; 
           <Field label="الثقة (0-100)"><Input name="confidence" type="number" min={0} max={100} defaultValue={opp.confidence} /></Field>
           <Field label="القيمة التقديرية"><Input name="estimatedValue" type="number" defaultValue={opp.estimatedValue ?? ""} dir="ltr" /></Field>
           <Field label="العملة"><Input name="currency" defaultValue={opp.currency ?? "SAR"} dir="ltr" /></Field>
-          <Field label="المنتج/الخدمة" hint="اختر من عروض NX أو اكتب نصاً.">
+          <Field label="المنتج/الخدمة" hint="اختر من عروض NX أو اكتب بنفسك.">
             <Input name="product" defaultValue={opp.product ?? ""} list="nx-offerings" />
             <datalist id="nx-offerings">
               {offerings.map((o) => <option key={o} value={o} />)}
             </datalist>
           </Field>
           <Field label="موعد المتابعة"><Input name="followupAt" type="date" defaultValue={dateVal(opp.followupAt)} dir="ltr" /></Field>
-          <Field label="قيمة الصفقة (ر.س)" hint="إلزامية عند «مكسوبة».">
+          <Field label="قيمة الصفقة (ر.س)" hint="لازمة إذا صارت «رابحة».">
             <Input name="dealValueSar" type="number" inputMode="decimal" min={0.01} step="0.01" dir="ltr" defaultValue={opp.dealValue ? opp.dealValue / 100 : ""} />
           </Field>
-          <Field label="سبب الخسارة" hint="إلزامي عند «خاسرة».">
+          <Field label="سبب الخسارة" hint="لازم إذا صارت «خاسرة».">
             <Select name="lossReason" defaultValue={(opp.outcomeReason ?? "").split(" — ")[0] || ""}>
               <option value="">— اختر السبب —</option>
               {LOSS_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
@@ -318,7 +318,7 @@ export function DeleteOpportunity({ id }: { id: string }) {
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>حذف الفرصة</DialogTitle>
-          <DialogDescription>سيُحذف هذا نهائياً مع مهامه وتايم‑لاينه. لا يمكن التراجع.</DialogDescription>
+          <DialogDescription>تنحذف الفرصة ومهامها وسجلها نهائي. ما تقدر ترجع بعد الحذف.</DialogDescription>
         </DialogHeader>
         <form action={deleteOpportunityAction} className="flex gap-2 justify-start">
           <input type="hidden" name="id" value={id} />

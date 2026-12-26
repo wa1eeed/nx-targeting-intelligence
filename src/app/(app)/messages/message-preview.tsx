@@ -48,8 +48,8 @@ export function MessagePreview({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>معاينة الرسالة كما يراها المستلم</DialogTitle>
-            <DialogDescription>هذه هي الصيغة النهائية (المحتوى + الوسائط) التي سترسل فعلياً.</DialogDescription>
+            <DialogTitle>شكل الرسالة عند العميل</DialogTitle>
+            <DialogDescription>هذا شكلها بالضبط، بالنص والصور، قبل ما تطلع.</DialogDescription>
           </DialogHeader>
           <div className="rounded-lg border border-border overflow-hidden">
             <div className="bg-muted/50 px-4 py-2.5 text-xs space-y-0.5 border-b border-border">

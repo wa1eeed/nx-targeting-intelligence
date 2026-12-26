@@ -171,7 +171,7 @@ test("status sentence covers the main scenarios in plain Arabic", () => {
   };
   assert.match(buildStatusSentence({ ...base, campaignStatus: "Paused", scheduled: 4 }).sentence, /موقفة/);
   assert.match(buildStatusSentence({ ...base, sendingPaused: true }).sentence, /موقف مؤقتاً/);
-  assert.match(buildStatusSentence({ ...base, campaignMode: "ResearchOnly" }).sentence, /بحث فقط/);
+  assert.match(buildStatusSentence({ ...base, campaignMode: "ResearchOnly" }).sentence, /بحث بس، بدون رسائل/);
   assert.match(buildStatusSentence({ ...base, masterAutoSend: false }).sentence, /المفتاح الرئيسي/);
   assert.match(buildStatusSentence({ ...base, capFull: true, sentToday: 20 }).sentence, /اكتمل حد اليوم \(20 من 20\)/);
   assert.match(buildStatusSentence({ ...base, windowOpen: false }).sentence, /برا نافذة الإرسال/);

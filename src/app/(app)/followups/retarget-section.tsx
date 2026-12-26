@@ -20,10 +20,10 @@ import { OpportunityMessagePreview } from "@/components/outreach/opportunity-mes
 // how much they need a decision: cold first, then due, then waiting.
 type GroupKey = "cold" | "due" | "warn" | "recent";
 const GROUPS: { key: GroupKey; label: string; desc: string; icon: any; dot: string; text: string; border: string; bg: string }[] = [
-  { key: "cold", label: "باردة — قرار مطلوب", desc: "مضى ≥ ٣٠ يوماً دون ردّ. أعِد الاستهداف برسالة جديدة أو علّقها.", icon: Snowflake, dot: "bg-destructive", text: "text-destructive", border: "border-destructive/25", bg: "bg-destructive/[0.04]" },
-  { key: "due", label: "متابعة مستحقّة", desc: "حان موعد المتابعة الذي ضبطته لهذه الفرصة.", icon: CalendarCheck, dot: "bg-primary", text: "text-primary", border: "border-primary/25", bg: "bg-primary/[0.04]" },
-  { key: "warn", label: "بانتظار الرد — حان وقت المتابعة", desc: "أرسلنا ولم يردّوا منذ ≥ ٣ أيام.", icon: MailQuestion, dot: "bg-amber-500", text: "text-amber-800 dark:text-amber-300", border: "border-amber-500/25", bg: "bg-amber-500/[0.04]" },
-  { key: "recent", label: "بانتظار الرد — حديثاً", desc: "أُرسلت مؤخراً ولم يردّوا بعد (أقل من ٣ أيام).", icon: Hourglass, dot: "bg-muted-foreground", text: "text-muted-foreground", border: "border-border", bg: "bg-muted/20" },
+  { key: "cold", label: "ساكتة من زمان — قرر فيها", desc: "مضى ≥ ٣٠ يوماً دون ردّ. أعِد الاستهداف برسالة جديدة أو علّقها.", icon: Snowflake, dot: "bg-destructive", text: "text-destructive", border: "border-destructive/25", bg: "bg-destructive/[0.04]" },
+  { key: "due", label: "جاء وقت متابعتها", desc: "حان موعد المتابعة الذي ضبطته لهذه الفرصة.", icon: CalendarCheck, dot: "bg-primary", text: "text-primary", border: "border-primary/25", bg: "bg-primary/[0.04]" },
+  { key: "warn", label: "ما ردوا — جاء وقت المتابعة", desc: "أرسلنا ولم يردّوا منذ ≥ ٣ أيام.", icon: MailQuestion, dot: "bg-amber-500", text: "text-amber-800 dark:text-amber-300", border: "border-amber-500/25", bg: "bg-amber-500/[0.04]" },
+  { key: "recent", label: "ما ردوا للحين — توّنا مرسلين", desc: "أُرسلت مؤخراً ولم يردّوا بعد (أقل من ٣ أيام).", icon: Hourglass, dot: "bg-muted-foreground", text: "text-muted-foreground", border: "border-border", bg: "bg-muted/20" },
 ];
 
 /** Tab-badge count using the exact same selection as the section below. */
@@ -128,13 +128,13 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
         <div className="space-y-3 px-4 pb-4 text-[12px] leading-relaxed text-muted-foreground">
           <div>
             <div className="font-semibold text-foreground mb-1">متى تظهر الفرصة هنا؟</div>
-            فرصة نشطة (جديدة/مؤهّلة/تم التواصل/ردّ) ليست ضمن «خطوات المسار المستحقّة»، ولها موعد متابعة مضى، أو أرسلنا لها ولم يردّوا. تُرتَّب: الباردة أولاً، فالمستحقّة، فالمنتظِرة.
+            فرصة نشطة (جديدة/مؤهّلة/تم التواصل/ردّ) ليست ضمن «متابعات جاء وقتها»، ولها موعد متابعة مضى، أو أرسلنا لها ولم يردّوا. تُرتَّب: الباردة أولاً، فالمستحقّة، فالمنتظِرة.
           </div>
           <div>
             <div className="font-semibold text-foreground mb-1">ماذا تفعل الإجراءات؟</div>
             <ul className="space-y-1">
               <li><span className="font-medium text-foreground">إعادة الاستهداف ▾</span> — ثلاث طرق تنتهي كلها بمسودة <span className="font-medium">للمراجعة قبل الإرسال</span>: صياغة بواسطة Claude، أو قالب جاهز، أو إدراج في مسار الحملة الآلي (إن وُجد).</li>
-              <li><span className="font-medium text-foreground">متابعة ▾</span> — يضبط تاريخ تذكير (بعد يوم/٣/أسبوع…)؛ تظهر عندها في «الجدول الزمني».</li>
+              <li><span className="font-medium text-foreground">متابعة ▾</span> — يضبط تاريخ تذكير (بعد يوم/٣/أسبوع…)؛ تظهر عندها في «المواعيد».</li>
               <li><span className="font-medium text-foreground">تعليق</span> — يوقف متابعة الفرصة ويزيلها من هذه القائمة.</li>
               <li><span className="font-medium text-foreground">إطلاق إعادة الاستهداف</span> — يجهّز مسودات Claude للباردة/المستحقة/المنتظِرة ≥٣ أيام فقط، بعد تأكيد بالعدد؛ التواصل الحديث وخطوات المسار المستحقة مستبعدة.</li>
             </ul>
@@ -159,7 +159,7 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
 
       <Card className="mb-5">
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2"><PlayCircle className="size-4 text-primary" />خطوات المسار المستحقّة</CardTitle>
+          <CardTitle className="flex items-center gap-2"><PlayCircle className="size-4 text-primary" />متابعات جاء وقتها</CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
           {journeyDue.length ? (
@@ -188,7 +188,7 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
               ))}
             </div>
           ) : (
-            <EmptyState icon={<PlayCircle className="size-6" />} title="لا خطوات مستحقّة" description="تظهر هنا خطوات المسار الزمنية (لم تُفتح/لم يُرد) عند استحقاقها." />
+            <EmptyState icon={<PlayCircle className="size-6" />} title="ما فيه متابعة حان وقتها" description="إذا حان وقت متابعة شركة ما فتحت الرسالة أو ما ردت، تظهر هنا." />
           )}
           <Pagination total={journeyPage.total} page={journeyPage.page} pageSize={10} basePath="/followups" params={{ ...pagerParams, journeyPage: undefined }} paramName="journeyPage" />
         </CardContent>
@@ -196,7 +196,7 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
 
       <Card>
         <CardHeader className="pb-3 flex-row items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2"><Flame className="size-4 text-amber-500" />تحتاج متابعة أو إعادة استهداف</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Flame className="size-4 text-amber-500" />يحتاجون متابعة أو نرجع نكلمهم</CardTitle>
           {allIds.length ? (
             <ConfirmAction
               action={retargetAllViaClaudeAction}
@@ -270,7 +270,7 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
               })}
             </div>
           ) : (
-            <EmptyState icon={<Target className="size-6" />} title="لا شيء يحتاج انتباهاً" description="كل الفرص متابَعة أو حديثة. أحسنت!" />
+            <EmptyState icon={<Target className="size-6" />} title="ما فيه شيء يحتاجك الحين" description="ما فيه فرصة تحتاج متابعة الحين." />
           )}
           <Pagination total={retargetPage.total} page={retargetPage.page} pageSize={15} basePath="/followups" params={{ ...pagerParams, retargetPage: undefined }} paramName="retargetPage" />
         </CardContent>

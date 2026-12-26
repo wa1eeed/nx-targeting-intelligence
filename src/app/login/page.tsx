@@ -29,7 +29,7 @@ export default async function LoginPage({
         <div className="rounded-3xl border border-neutral-200 bg-white shadow-pop p-6">
           <div className="mb-5 text-center">
             <h2 className="text-base font-bold">تسجيل دخول المدير</h2>
-            <p className="text-xs text-neutral-600 mt-1">أدخل بياناتك للوصول إلى مركز القيادة</p>
+            <p className="text-xs text-neutral-600 mt-1">أدخل بياناتك للوصول إلى الرئيسية</p>
           </div>
           <LoginForm next={searchParams.next} />
         </div>

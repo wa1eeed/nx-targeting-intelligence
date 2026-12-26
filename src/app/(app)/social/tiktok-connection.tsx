@@ -22,7 +22,7 @@ export function TiktokConnection({ status, creator }: { status: any; creator?: a
     return (
       <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.05] p-4 mb-5">
         <div className="flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300 mb-1.5">
-          <ShieldAlert className="size-4" />التطبيق غير مهيأ
+          <ShieldAlert className="size-4" />التطبيق ما انضبط للحين
         </div>
         <p className="text-[12px] text-muted-foreground leading-relaxed">
           أنشئ تطبيقاً في TikTok for Developers وأضِف <code className="font-mono">TIKTOK_CLIENT_KEY</code> و
@@ -41,7 +41,7 @@ export function TiktokConnection({ status, creator }: { status: any; creator?: a
         <div className="flex items-center gap-3 min-w-0">
           <span className="flex size-11 items-center justify-center rounded-xl bg-black text-white"><Music2 className="size-6" /></span>
           <div className="min-w-0">
-            <div className="text-sm font-semibold">تيك توك غير مربوط</div>
+            <div className="text-sm font-semibold">تيك توك ما انربط للحين</div>
             <div className="text-xs text-muted-foreground">اربط حساب الأعمال لنشر المحتوى. رابط التحويل المسجّل: <span dir="ltr" className="font-mono">{status.redirectUri}</span></div>
           </div>
         </div>
@@ -74,7 +74,7 @@ export function TiktokConnection({ status, creator }: { status: any; creator?: a
             </div>
             <div className="flex items-center gap-1.5 mt-1 flex-wrap">
               {status.hasUpload ? <Badge variant="success">رفع المسودات</Badge> : null}
-              {status.hasPublish ? <Badge variant="info">نشر مباشر</Badge> : <Badge variant="muted">نشر مباشر غير مُفعّل</Badge>}
+              {status.hasPublish ? <Badge variant="info">نشر مباشر</Badge> : <Badge variant="muted">النشر المباشر مو مفعل</Badge>}
             </div>
           </div>
         </div>

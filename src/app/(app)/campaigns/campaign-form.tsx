@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { saveCampaignAction } from "@/lib/actions/campaigns";
 import { CampaignSchedulingFields } from "./campaign-scheduling-fields";
 import { SCHEDULING_DEFAULTS, type SchedulingConfig } from "@/lib/services/scheduling";
+import { CAMPAIGN_MODE_COPY, CAMPAIGN_MODE_QUESTION } from "@/lib/campaign-mode-copy";
 
 function SaveButtons({ canActivateNow, isNew }: { canActivateNow: boolean; isNew: boolean }) {
   const { pending } = useFormStatus();
@@ -18,11 +19,11 @@ function SaveButtons({ canActivateNow, isNew }: { canActivateNow: boolean; isNew
         {pending ? "جارٍ الحفظ..." : "حفظ كمسودة"}
       </Button>
       <Button type="submit" name="intent" value="activate" disabled={pending || !canActivateNow}
-        title={canActivateNow ? undefined : "أكمل البنود الإلزامية في قائمة الجاهزية أولاً"}>
+        title={canActivateNow ? undefined : "كمل المطلوب في قائمة الجاهزية أول"}>
         {isNew ? "حفظ وتفعيل" : "حفظ وتفعيل الحملة"}
       </Button>
       <Button type="submit" name="intent" value="keep" variant="ghost" disabled={pending}>حفظ دون تغيير الحالة</Button>
-      {!canActivateNow ? <span className="text-xs text-amber-700 dark:text-amber-300">التفعيل مقفل حتى تكتمل البنود الإلزامية — الحفظ كمسودة متاح دائماً.</span> : null}
+      {!canActivateNow ? <span className="text-xs text-amber-700 dark:text-amber-300">ما تقدر تفعّل قبل ما تكمل المطلوب، بس تقدر تحفظها مسودة أي وقت.</span> : null}
     </div>
   );
 }
@@ -51,7 +52,7 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
           <div className="md:col-span-2">
             <Field label="اسم الحملة"><Input name="name" {...bind("name")} required /></Field>
           </div>
-          <Field label="الهدف التجاري" hint="ماذا نريد تحقيقه من هذه الحملة؟">
+          <Field label="الهدف التجاري" hint="وش تبغى تحقق من هالحملة؟">
             <Textarea name="objective" {...bind("objective")} rows={2} />
           </Field>
           <Field label="المنتج أو الخدمة المراد تسويقها">
@@ -71,7 +72,7 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
           <Field label="مؤشرات الاحتياج"><Textarea name="needSignals" defaultValue={c.needSignals} rows={2} /></Field>
           <Field label="معايير الاستبعاد"><Textarea name="exclusionCriteria" {...bind("exclusionCriteria")} rows={2} /></Field>
           <Field label="مصادر البحث المفضلة"><Textarea name="preferredSources" defaultValue={c.preferredSources} rows={2} /></Field>
-          <Field label="الحد الأدنى للتأهيل (0-100)" hint="تعليمات لـ Claude يقرأها عند التأهيل، مو حد برمجي مفروض."><Input name="minQualification" type="number" min={0} max={100} defaultValue={c.minQualification ?? DEFAULT_MIN_QUALIFICATION} /></Field>
+          <Field label="الحد الأدنى للتأهيل (0-100)" hint="الذكاء الاصطناعي يقرأ الرقم وهو يقيّم الشركات، والنظام ما يفرضه عليه."><Input name="minQualification" type="number" min={0} max={100} defaultValue={c.minQualification ?? DEFAULT_MIN_QUALIFICATION} /></Field>
           <Field label="شركات البحث في كل جولة تشغيل (companiesPerRun)" hint="كم شركة يبحثها Claude ويؤهّلها في تشغيل واحد — تعليمات بحث (مو مفروضة برمجياً)، وليست حد إرسال: لا تقيّد عدد الرسائل باليوم. حد الرسائل اليومي في «إعدادات جدولة الإرسال» تحت. قلّل الرقم لتقليل استهلاك اشتراك Max.">
             <Input name="companiesPerRun" type="number" min={1} max={100} defaultValue={c.companiesPerRun ?? 10} />
           </Field>
@@ -87,12 +88,12 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
         <CardHeader><CardTitle>التشغيل والتواصل</CardTitle></CardHeader>
         <CardContent className="grid md:grid-cols-2 gap-4">
           <div className="md:col-span-2">
-            <Field label="من يعتمد الإرسال في هذه الحملة؟" hint="هذا إعداد الحملة نفسها — تختاره عند إنشائها وتقدر تغيّره أي وقت من تعديل الحملة.">
-              <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="من يعتمد الإرسال">
+            <Field label={CAMPAIGN_MODE_QUESTION} hint="اختر طريقة وحدة لهذي الحملة. تقدر تغيرها بعدين من تعديل الحملة.">
+              <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={CAMPAIGN_MODE_QUESTION}>
                 {[
-                  { value: "ManualApproval", title: "اعتمادك قبل الإرسال", desc: "كل مسودة تنتظرك في تاب «١ · يحتاج اعتمادك». بعد اعتمادك ترسل آلياً في نافذة الإرسال وضمن الحد اليومي." },
-                  { value: "RestrictedAutoSend", title: "إرسال آلي مقيّد", desc: "لا اعتماد لكل رسالة: خطوات المتابعة الآلية ترسل وحدها، مقيدة بالنافذة والحد اليومي والتهدئة وقائمة المنع. المسودات الأولى تبقى بانتظار اعتمادك ما لم تعتمدها أنت أو Claude عبر MCP." },
-                  { value: "ResearchOnly", title: "بحث فقط", desc: "اكتشاف شركات وتأهيل فرص فقط — لا مسودات ولا إرسال." },
+                  { value: "ManualApproval", ...CAMPAIGN_MODE_COPY.ManualApproval },
+                  { value: "RestrictedAutoSend", ...CAMPAIGN_MODE_COPY.RestrictedAutoSend },
+                  { value: "ResearchOnly", ...CAMPAIGN_MODE_COPY.ResearchOnly },
                 ].map((o) => (
                   <label key={o.value} className={`cursor-pointer rounded-xl border p-3 text-sm leading-relaxed transition-colors ${mode === o.value ? "border-primary bg-primary/[0.06]" : "border-border hover:border-primary/40"}`}>
                     <span className="flex items-center gap-2 font-bold">
@@ -136,7 +137,7 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>جاهزية التفعيل</CardTitle></CardHeader>
+        <CardHeader><CardTitle>قبل التفعيل</CardTitle></CardHeader>
         <CardContent>
           <ul className="grid gap-2 sm:grid-cols-2" aria-live="polite">
             {readiness.map((i) => (
@@ -144,7 +145,7 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
                 {i.done
                   ? <CheckCircle2 className="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
                   : <Circle className={`size-4 shrink-0 ${i.required ? "text-amber-800 dark:text-amber-300" : "text-muted-foreground"}`} />}
-                <span className={i.done ? "" : "text-muted-foreground"}>{i.label}{i.required ? " (إلزامي للتفعيل)" : " (يُفضّل)"}</span>
+                <span className={i.done ? "" : "text-muted-foreground"}>{i.label}{i.required ? " (لازم)" : " (يفضل)"}</span>
               </li>
             ))}
           </ul>

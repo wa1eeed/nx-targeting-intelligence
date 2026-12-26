@@ -53,7 +53,7 @@ export function BulkSend({ campaignId, count }: { campaignId: string; count: num
             </span>
             {res.remaining ? <span>· متبقّية {res.remaining} (عايِن دفعة أخرى)</span> : null}
             {res.skipped ? (
-              <span>· تُخطّيت {res.skipped}{Object.keys(res.reasons).length ? `: ${Object.entries(res.reasons).map(([k, v]) => `${holdReasonAr(k)} ${v}`).join("، ")}` : ""}</span>
+              <span>· تخطينا {res.skipped}{Object.keys(res.reasons).length ? `: ${Object.entries(res.reasons).map(([k, v]) => `${holdReasonAr(k)} ${v}`).join("، ")}` : ""}</span>
             ) : null}
           </span>
         )
@@ -91,7 +91,7 @@ export function BulkSend({ campaignId, count }: { campaignId: string; count: num
                 <p className="text-sm text-muted-foreground">
                   لا رسالة مؤهلة في هذه الدفعة.
                   {preview.excludedLabels.some((x) => x.reason === "not_approved")
-                    ? " المسودات غير المعتمدة لا تدخل الدفعة (إعداد «الدفعة للمعتمدة فقط») — اعتمِدها أولاً من تاب «١ · يحتاج اعتمادك» بزر «اعتماد كل الجاهزة»، ثم عايِن الدفعة من تاب «٢ · معتمدة»."
+                    ? " المسودات غير المعتمدة لا تدخل الدفعة (إعداد «الدفعة للرسائل المعتمدة بس») — اعتمِدها أولاً من تاب «١ · يحتاج اعتمادك» بزر «اعتماد كل الجاهزة»، ثم عايِن الدفعة من تاب «٢ · معتمدة»."
                     : ""}
                 </p>
               )}

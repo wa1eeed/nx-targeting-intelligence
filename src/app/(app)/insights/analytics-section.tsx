@@ -51,7 +51,7 @@ export async function AnalyticsSection() {
 
       <Card className="overflow-hidden">
         <CardHeader className="border-b border-border/60">
-          <CardTitle className="flex items-center gap-2"><Megaphone className="size-4 text-primary" />أداء الحملات</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Megaphone className="size-4 text-primary" />أرقام كل حملة</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           {campaigns.length ? (
@@ -69,7 +69,7 @@ export async function AnalyticsSection() {
                       { l: "شركات", v: c.companies },
                       { l: "فرص", v: c.opportunities },
                       { l: "ردّ", v: c.replied },
-                      { l: "مكسوبة", v: c.won, tone: "text-emerald-700 dark:text-emerald-300" },
+                      { l: "رابحة", v: c.won, tone: "text-emerald-700 dark:text-emerald-300" },
                     ].map((m) => (
                       <div key={m.l} className="rounded-lg bg-muted/40 py-2">
                         <div className={`text-base font-extrabold tabular-nums ${m.tone ?? ""}`}>{m.v}</div>
@@ -79,7 +79,7 @@ export async function AnalyticsSection() {
                   </div>
                   <div className="mt-2.5 flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">نسبة الرد <span className="inline-flex items-center rounded-md bg-primary/10 px-1.5 font-bold text-primary tabular-nums">{c.replyRate}٪</span></span>
-                    <span className="text-muted-foreground">pipeline <b className="text-foreground tabular-nums">{k(c.pipeline)} ر.س</b></span>
+                    <span className="text-muted-foreground">قيمة الفرص المفتوحة <b className="text-foreground tabular-nums">{k(c.pipeline)} ر.س</b></span>
                   </div>
                 </div>
               ))}
@@ -92,12 +92,12 @@ export async function AnalyticsSection() {
                     <th className="text-right font-semibold px-4 py-3">الحملة</th>
                     <th className="text-center font-semibold px-3 py-3">شركات</th>
                     <th className="text-center font-semibold px-3 py-3">فرص</th>
-                    <th className="text-center font-semibold px-3 py-3">مؤهّلة فأعلى</th>
-                    <th className="text-center font-semibold px-3 py-3">تواصل فأعلى</th>
-                    <th className="text-center font-semibold px-3 py-3">ردّ فأعلى</th>
-                    <th className="text-center font-semibold px-3 py-3">مكسوبة</th>
-                    <th className="text-center font-semibold px-3 py-3">نسبة الرد (من التواصل)</th>
-                    <th className="text-left font-semibold px-4 py-3">pipeline مفتوح تقديري</th>
+                    <th className="text-center font-semibold px-3 py-3">وصلوا للتأهيل</th>
+                    <th className="text-center font-semibold px-3 py-3">تواصلنا معهم</th>
+                    <th className="text-center font-semibold px-3 py-3">ردوا</th>
+                    <th className="text-center font-semibold px-3 py-3">رابحة</th>
+                    <th className="text-center font-semibold px-3 py-3">نسبة الرد</th>
+                    <th className="text-left font-semibold px-4 py-3">قيمة الفرص المفتوحة بالتقدير</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
@@ -126,7 +126,7 @@ export async function AnalyticsSection() {
             </div>
             </>
           ) : (
-            <div className="p-6"><EmptyState icon={<Megaphone className="size-6" />} title="لا حملات بعد" description="أنشئ حملة لتبدأ مقارنة الأداء." /></div>
+            <div className="p-6"><EmptyState icon={<Megaphone className="size-6" />} title="لا حملات بعد" description="سو حملة أول، وبعدها تظهر أرقامها هنا." /></div>
           )}
         </CardContent>
       </Card>

@@ -4,6 +4,22 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-27 — Plain Saudi wording across every page
+
+### Changed
+- Approval choices renamed so they cannot be confused: «أنا أعتمد كل
+  رسالة» (ManualApproval), «الذكاء الاصطناعي يعتمد ويرسل»
+  (RestrictedAutoSend), «بحث بس، بدون رسائل» (ResearchOnly), asked as
+  «من يقرر إن الرسالة تطلع؟». One copy source
+  (`src/lib/campaign-mode-copy.ts`) feeds the campaign form, campaign page,
+  settings and badges; a test bans the old look-alike labels on any screen.
+- Every page section rewritten in plain human Saudi with no filler:
+  navigation (الرئيسية، الرسائل، ردود العملاء، المتابعة والمواعيد،
+  الأرقام والنتائج), home, campaigns, opportunities, companies, messages
+  lanes («واقفة» and «رسالة أخيرة» unified), inbox warnings, follow-ups,
+  settings sections, analytics, landing pages, TikTok and tasks. Meaning,
+  numbers and warnings preserved; no behaviour change.
+
 ## 2026-12-27 — Claim-evidence gate + approval-basis labels (Alariaf incident)
 
 ### Fixed

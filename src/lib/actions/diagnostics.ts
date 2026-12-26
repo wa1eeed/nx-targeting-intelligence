@@ -18,7 +18,7 @@ export async function addResendDomainAction(formData: FormData): Promise<void> {
     setFlash(`أُضيف النطاق ${name} — أضِف سجلاته ثم اضغط «تحقّق»`, "success");
     await logOperation({ tool: "ui.resend_add_domain", source: "ui", summary: `إضافة نطاق Resend: ${name}` }).catch(() => {});
   } else {
-    setFlash(`تعذّر إضافة النطاق: ${r.error ?? ""}`, "error");
+    setFlash(`تعذّر إضافة بنعتمد من: ${r.error ?? ""}`, "error");
   }
   revalidatePath("/settings");
 }

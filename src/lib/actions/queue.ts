@@ -32,7 +32,7 @@ async function stepAction(
       where: { id },
       data: { status: "pending", dueAt: new Date(), holdReason: null } as any,
     });
-    setFlash("حُرّرت الخطوة المحجوبة — رجعت للطابور الموحد وتطلع داخل النافذة والحدود");
+    setFlash("فكينا إيقاف الخطوة، ورجعت لقائمة اللي بيطلع وبتطلع داخل وقت الإرسال والحدود");
   } else if (verb === "cancel") {
     if (!["pending", "held"].includes(action.status)) return;
     await prisma.journeyAction.update({ where: { id }, data: { status: "cancelled" } });
@@ -41,7 +41,7 @@ async function stepAction(
     if (action.status !== "pending") return;
     const dueAt = new Date(Math.max(Date.now(), new Date(action.dueAt).getTime()) + 86400000);
     await prisma.journeyAction.update({ where: { id }, data: { dueAt } });
-    setFlash("أُجّلت الخطوة يوم — موعدها الجديد بالطابور الموحد");
+    setFlash("أُجّلت الخطوة يوم — موعدها الجديد بكل اللي بيطلع");
   }
   await logOperation({
     tool: `ui.queue_step_${verb}`, source: "ui",

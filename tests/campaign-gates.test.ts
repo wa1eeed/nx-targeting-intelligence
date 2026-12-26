@@ -143,10 +143,10 @@ test("wave0: only closing/overdue holds are owner-releasable", () => {
 });
 
 test("wave0: hold reasons render Arabic, never raw codes", () => {
-  assert.match(holdReasonAr("closing_held"), /ختامية/);
+  assert.match(holdReasonAr("closing_held"), /رسالة أخيرة/);
   assert.match(holdReasonAr("global_daily_limit_reached"), /العام/);
   assert.doesNotMatch(holdReasonAr("some_unknown_code"), /some_unknown_code/);
-  assert.match(holdReasonAr(null), /غير مسجل/);
+  assert.match(holdReasonAr(null), /مو مسجل/);
 });
 
 test("wave0: resume transition requires fully unblocked (status + switch)", () => {

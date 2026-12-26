@@ -35,11 +35,11 @@ export function CampaignAssetsEditor({
     >
       <input type="hidden" name="id" value={campaignId} />
       <div>
-        <div className="text-sm font-medium mb-1.5">وسائط افتراضية (صور/فيديو)</div>
+        <div className="text-sm font-medium mb-1.5">صور وفيديو مع كل رسالة</div>
         <MediaEditor initial={media} hint="تظهر داخل كل رسالة في هذه الحملة تلقائياً. ارفع من الجهاز أو ألصق رابطاً." />
       </div>
       <div>
-        <div className="text-sm font-medium mb-1.5">مرفقات افتراضية (ملفات)</div>
+        <div className="text-sm font-medium mb-1.5">ملفات مع كل رسالة</div>
         <AttachmentsEditor initial={attachments} hint="تُرفَق بكل رسالة في الحملة (البروشور/الكتالوج). يمكن لأي مسودة إلغاء وراثتها." />
       </div>
       <div className="flex items-center gap-2">

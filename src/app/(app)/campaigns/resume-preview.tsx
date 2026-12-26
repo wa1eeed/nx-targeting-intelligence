@@ -80,9 +80,9 @@ export function ResumePreviewButton({
                   {" "}(حد يومي {preview.dailyLimit}، تباعد {preview.spacingMinutes} دقائق).</li>
                 <li><b>{preview.review}</b> متأخرة أكثر من {preview.overdueReviewDays} أيام تنحجز لمراجعتك وما تطلع لحالها
                   {preview.reviewCompanies.length ? <>: {preview.reviewCompanies.join("، ")}</> : null}.</li>
-                <li><b>{preview.approved}</b> معتمدة تدخل الطابور الموحد وتطلع بالتباعد والحدود (أو بإرسالك اليدوي إذا الإرسال الآلي موقف).</li>
-                <li><b>{preview.drafts}</b> مسودة تنتظر اعتمادك، و<b>{preview.templates}</b> قالب غير مولّد يبقى محجوباً ما يعتمد ولا يرسل.</li>
-                {preview.heldActions ? <li><b>{preview.heldActions}</b> خطوة محجوبة سابقاً تبقى بانتظار قرارك بالطابور الموحد.</li> : null}
+                <li><b>{preview.approved}</b> معتمدة تدخل كل اللي بيطلع وتطلع بالتباعد والحدود (أو بإرسالك اليدوي إذا الإرسال الآلي موقف).</li>
+                <li><b>{preview.drafts}</b> مسودة تنتظر اعتمادك، و<b>{preview.templates}</b> قالب ما انكتب للحين، يبقى واقف ما يعتمد ولا يرسل.</li>
+                {preview.heldActions ? <li><b>{preview.heldActions}</b> خطوة واقفة من قبل، تبقى تنتظر قرارك في الطابور.</li> : null}
               </ul>
               {preview.assignments.length ? (
                 <div>
@@ -109,7 +109,7 @@ export function ResumePreviewButton({
               </div>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">تعذّرت المعاينة — حدّث الصفحة وحاول ثانية.</p>
+            <p className="text-sm text-muted-foreground">ما قدرنا نعرض المعاينة. حدث الصفحة وحاول مرة ثانية.</p>
           )}
         </DialogContent>
       </Dialog>

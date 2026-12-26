@@ -131,7 +131,7 @@ export function DraftEditor({
               </Select>
             </Field>
           </div>
-          <Field label="المحتوى (HTML)" htmlFor="draft-body"><Textarea id="draft-body" ref={bodyRef} name="body" value={body} onChange={(ev) => setBody(ev.target.value)} onFocus={() => setFocusTarget("body")} rows={6} dir="auto" /></Field>
+          <Field label="نص الرسالة" htmlFor="draft-body"><Textarea id="draft-body" ref={bodyRef} name="body" value={body} onChange={(ev) => setBody(ev.target.value)} onFocus={() => setFocusTarget("body")} rows={6} dir="auto" /></Field>
 
           <div className="rounded-lg border border-dashed border-border/70 bg-muted/20 p-2.5">
             <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mb-1.5">
@@ -174,18 +174,18 @@ export function DraftEditor({
           ) : null}
 
           <details className="rounded-lg border border-border p-3" open>
-            <summary className="text-sm font-medium cursor-pointer">التحليل والنصائح (تظهر تحت الرسالة)</summary>
+            <summary className="text-sm font-medium cursor-pointer">ليش اخترنا هالرسالة؟ (يظهر تحتها)</summary>
             <div className="space-y-3 mt-3">
-              <Field label="سبب اختيار اللغة"><Textarea name="languageReason" defaultValue={e.languageReason ?? ""} rows={2} /></Field>
-              <Field label="تحليل وضع الشركة"><Textarea name="companyAnalysis" defaultValue={e.companyAnalysis ?? ""} rows={2} /></Field>
-              <Field label="سبب اختيار الصيغة/النبرة"><Textarea name="formatRationale" defaultValue={e.formatRationale ?? ""} rows={2} /></Field>
-              <Field label="نصائح الاستهداف"><Textarea name="targetingAdvice" defaultValue={e.targetingAdvice ?? ""} rows={2} /></Field>
+              <Field label="ليش هاللغة؟"><Textarea name="languageReason" defaultValue={e.languageReason ?? ""} rows={2} /></Field>
+              <Field label="وضع الشركة"><Textarea name="companyAnalysis" defaultValue={e.companyAnalysis ?? ""} rows={2} /></Field>
+              <Field label="ليش هالصياغة؟/النبرة"><Textarea name="formatRationale" defaultValue={e.formatRationale ?? ""} rows={2} /></Field>
+              <Field label="نصايح الاستهداف"><Textarea name="targetingAdvice" defaultValue={e.targetingAdvice ?? ""} rows={2} /></Field>
               <Field label="سبب الاستهداف"><Input name="targetingReason" defaultValue={e.targetingReason ?? ""} /></Field>
             </div>
           </details>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <Button type="submit">{mode === "edit" ? "حفظ" : "إنشاء المسودة"}</Button>
+            <Button type="submit">{mode === "edit" ? "حفظ" : "احفظ كمسودة"}</Button>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>إلغاء</Button>
             {mode === "edit" && e.id ? (
               <div className="ms-auto">

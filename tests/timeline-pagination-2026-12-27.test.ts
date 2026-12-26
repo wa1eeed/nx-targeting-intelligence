@@ -23,8 +23,8 @@ test("timeline counts scheduled-later from the single lane definition, panel sco
   assert.match(stats, /deferredTotal/);
   assert.match(stats, /unstampedTotal/);
   const section = read("src/app/(app)/followups/schedule-section.tsx");
-  assert.match(section, /متابعات يدوية قادمة/);
-  assert.match(section, /رسائل آلية مجدولة لاحقاً/);
+  assert.match(section, /متابعاتك الجاية/);
+  assert.match(section, /رسائل بتطلع لحالها/);
   assert.match(section, /lane=scheduled_later&campaignId=__active__/);
   assert.doesNotMatch(section, /قادمة \(الكل\)/);
 });
@@ -80,12 +80,12 @@ test("inbox triage counts match their open-state destinations", () => {
 
 test("inbox requested-stop / needs-review scenarios tell the truth", () => {
   const perm = read("src/lib/mcp-permissions.ts");
-  assert.match(perm, /لا يدخل قائمة المنع تلقائياً/);
+  assert.match(perm, /ما انمنع لحاله/);
   assert.doesNotMatch(perm, /العنوان في قائمة المنع والمسار متوقف/);
-  assert.match(perm, /يحتاج مراجعة: التصنيف الآلي لم يحسم/);
+  assert.match(perm, /مو واضح وش يقصد العميل/);
   const inbox = read("src/app/(app)/inbox/page.tsx");
-  assert.match(inbox, /إضافة لقائمة المنع/);
-  assert.match(inbox, /التصنيف وحده لا يمنع ولا يرسل/);
+  assert.match(inbox, /إضافة للممنوعين/);
+  assert.match(inbox, /تغيير التصنيف لحاله ما يمنع العميل ولا يرسل له شيء/);
 });
 
 test("inbox archive/trash boxes, permanent delete only from trash", () => {
@@ -94,7 +94,7 @@ test("inbox archive/trash boxes, permanent delete only from trash", () => {
   assert.match(svc, /not_in_trash/);
   assert.match(svc, /emptyInboxTrash/);
   const inbox = read("src/app/(app)/inbox/page.tsx");
-  for (const label of ["الأرشيف", "السلة", "أرشفة", "نقل للسلة", "إعادة لصندوق الوارد", "استعادة لصندوق الوارد", "حذف نهائي", "إفراغ السلة"]) {
+  for (const label of ["الأرشيف", "السلة", "أرشفة", "نقل للسلة", "إعادة لردود العملاء", "استعادة لردود العملاء", "حذف نهائي", "إفراغ السلة"]) {
     assert.match(inbox, new RegExp(label), label);
   }
 });

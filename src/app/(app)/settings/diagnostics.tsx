@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { testMcpAction, sendTestEmailAction } from "@/lib/actions/diagnostics";
 
 const emailErrors: Record<string, string> = {
-  provider_not_configured: "مزوّد البريد (Resend) غير مهيأ — أضف RESEND_API_KEY.",
+  provider_not_configured: "مزوّد البريد (Resend) ما انضبط للحين — أضف RESEND_API_KEY.",
   no_from_address: "لا يوجد عنوان مُرسِل — اضبط RESEND_FROM أو عنوان المُرسِل بالأسفل.",
   no_admin_email: "لا يوجد عنوان مدير (ADMIN_EMAIL) لإرسال الاختبار إليه.",
 };
@@ -39,7 +39,7 @@ export function Diagnostics() {
           }
         >
           {p1 ? <Loader2 className="size-4 animate-spin" /> : <Plug className="size-4" />}
-          اختبار اتصال MCP
+          اختبر ربط الذكاء الاصطناعي
         </Button>
         {mcp ? <Result r={mcp} /> : null}
       </div>

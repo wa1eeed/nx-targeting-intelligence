@@ -9,10 +9,10 @@ import { editTaskAction, deleteTaskAction, cancelTaskAction, retryTaskAction, re
 type Task = { id: string; instructions: string; type: string; priority: string; status: string };
 
 const TYPES = [
-  { v: "Research", l: "بحث واستهداف" },
-  { v: "Marketing", l: "تسويق ومراسلات" },
-  { v: "Followup", l: "متابعة وتحليل" },
-  { v: "Enrichment", l: "إثراء بيانات" },
+  { v: "Research", l: "بحث عن شركات" },
+  { v: "Marketing", l: "كتابة وإرسال رسائل" },
+  { v: "Followup", l: "متابعة وقراءة نتائج" },
+  { v: "Enrichment", l: "تكملة بيانات الشركات" },
   { v: "Custom", l: "مخصص" },
 ];
 const PRIORITIES = [
@@ -68,7 +68,7 @@ export function DeleteTask({ id }: { id: string }) {
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>حذف المهمة</DialogTitle>
-          <DialogDescription>تُحذف المهمة نهائياً من الطابور. لا يمكن التراجع.</DialogDescription>
+          <DialogDescription>تُحذف المهمة نهائياً من الطابور. ما تقدر ترجعها.</DialogDescription>
         </DialogHeader>
         <form action={async (fd) => { await deleteTaskAction(fd); setOpen(false); }} className="flex gap-2">
           <input type="hidden" name="id" value={id} />
@@ -107,7 +107,7 @@ export function RecoverStuckTask({ id }: { id: string }) {
     <form action={recoverStuckTaskAction}>
       <input type="hidden" name="id" value={id} />
       <Button variant="outline" size="sm" type="submit" className="min-h-11 text-xs">
-        <LifeBuoy className="size-3.5" />استرداد العالقة
+        <LifeBuoy className="size-3.5" />رجع المهام الواقفة
       </Button>
     </form>
   );
