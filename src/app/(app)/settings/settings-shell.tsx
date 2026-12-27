@@ -35,6 +35,8 @@ export function SettingsShell({
   const stripRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
   const pendingStripTop = useRef<number | null>(null);
+  const pendingActivate = useRef(false);
+  const panelRefs = useRef(new Map<string, HTMLDivElement>());
 
   const scrollTabIntoStrip = useCallback((id: string) => {
     const strip = stripRef.current;
@@ -53,6 +55,7 @@ export function SettingsShell({
       // Remember where the strip sits in the viewport; restore after render
       // so switching sections never throws the owner to the page top.
       pendingStripTop.current = stripRef.current?.getBoundingClientRect().top ?? null;
+      pendingActivate.current = true;
       setActive(id);
       if (opts.updateHash !== false) history.replaceState(null, "", `#${id}`);
       if (opts.focus) tabRefs.current.get(id)?.focus({ preventScroll: true });
@@ -65,8 +68,29 @@ export function SettingsShell({
   // pretending otherwise would be the old jump in disguise).
   useEffect(() => {
     const wanted = pendingStripTop.current;
+    const activated = pendingActivate.current;
     pendingStripTop.current = null;
+    pendingActivate.current = false;
     scrollTabIntoStrip(active);
+    if (!activated) return;
+    // Mobile (owner 2026-12-27: «وقت الإرسال وحدوده» would not open): the
+    // scroll-preserve delta fought the shorter panel — the document clamped
+    // and the opened section landed off-screen, so the tap looked dead.
+    // On small screens, bring the opened panel directly under the sticky
+    // strip instead; desktop keeps the preserve behaviour.
+    if (window.innerWidth < 768) {
+      const panel = panelRefs.current.get(active);
+      const strip = stripRef.current;
+      if (panel && strip) {
+        // Strip is not sticky on mobile (a wrapped 12-tab strip would eat
+        // the screen); land the panel under the 64px topbar instead.
+        const panelTop = panel.getBoundingClientRect().top;
+        if (panelTop < 76 || panelTop > window.innerHeight * 0.6) {
+          window.scrollBy({ top: panelTop - 76, behavior: "auto" });
+        }
+      }
+      return;
+    }
     if (wanted == null || !stripRef.current) return;
     const delta = stripRef.current.getBoundingClientRect().top - wanted;
     if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: "auto" });
@@ -107,7 +131,7 @@ export function SettingsShell({
     <div data-settings-shell>
       <nav
         aria-label="أقسام الإعدادات"
-        className="sticky top-16 z-20 mb-5 rounded-2xl border bg-card/95 p-1.5 shadow-sm backdrop-blur-md"
+        className="mb-5 rounded-2xl border bg-card/95 p-1.5 shadow-sm backdrop-blur-md sm:sticky sm:top-16 sm:z-20"
       >
         <div
           ref={stripRef}
@@ -115,7 +139,7 @@ export function SettingsShell({
           aria-label="أقسام الإعدادات"
           aria-orientation="horizontal"
           onKeyDown={onKeyDown}
-          className="flex gap-1 overflow-x-auto no-scrollbar scroll-px-2"
+          className="flex flex-wrap gap-1 sm:flex-nowrap sm:overflow-x-auto no-scrollbar scroll-px-2"
         >
           {sections.map((s) => {
             const on = active === s.id;
@@ -134,7 +158,7 @@ export function SettingsShell({
                 tabIndex={on ? 0 : -1}
                 onClick={() => activate(s.id)}
                 className={cn(
-                  "relative shrink-0 inline-flex min-h-11 cursor-pointer touch-manipulation items-center gap-2 rounded-xl px-3.5 text-sm transition-colors duration-150 [&_svg]:size-4",
+                  "relative inline-flex min-h-11 flex-1 basis-[46%] cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-xl px-3.5 text-sm transition-colors duration-150 sm:flex-none sm:basis-auto sm:justify-start [&_svg]:size-4",
                   on
                     ? "bg-primary font-extrabold text-primary-foreground shadow-sm after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary-foreground/80"
                     : "font-semibold text-muted-foreground hover:bg-accent/60 hover:text-foreground",
@@ -154,6 +178,10 @@ export function SettingsShell({
         return (
           <div
             key={id}
+            ref={(el) => {
+              if (el) panelRefs.current.set(id, el);
+              else panelRefs.current.delete(id);
+            }}
             id={`panel-${id}`}
             role="tabpanel"
             aria-labelledby={`tab-${id}`}
