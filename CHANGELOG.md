@@ -4,6 +4,20 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-27 — Activity image replaces the old campaign banner
+
+### Fixed
+- Approved contractor mail showed the old campaign default banner instead
+  of the generated activity image. Live audit: 21 approved messages created
+  2026-12-27 carried no media of their own and inherited the banner alone;
+  others carried the activity image with the banner merged in behind it,
+  because `effectiveEmailAssets` merged own media + campaign default media.
+- Own media now REPLACES campaign default media in preview, send and
+  test-send (one `effectiveEmailAssets` definition); campaign default media
+  is only the fallback for a message with no media, and default attachments
+  (brochure) still inherit. The live approved messages without media were
+  given their activity-matched generated image and re-approved.
+
 ## 2026-12-27 — Exact journey-stop reason on held cards (Asas Projects)
 
 ### Fixed
