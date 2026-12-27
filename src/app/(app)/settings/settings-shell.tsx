@@ -2,6 +2,7 @@
 
 import { Children, isValidElement, useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { resolvePanelId } from "./panel-id";
 
 export type ShellSection = { id: string; label: string; icon: React.ReactNode };
 
@@ -125,7 +126,13 @@ export function SettingsShell({
     activate(sections[target].id, { focus: true });
   };
 
-  const panels = Children.toArray(children).filter(isValidElement) as React.ReactElement<{ id?: string }>[];
+  // Children arrive rendered by the server (<section data-section=…>), so
+  // panel identity comes from data-section / order, never props.id alone —
+  // see panel-id.ts (all panels hidden, owner 2026-12-27).
+  const panels = Children.toArray(children).filter(isValidElement) as React.ReactElement<{
+    id?: string;
+    "data-section"?: string;
+  }>[];
 
   return (
     <div data-settings-shell>
@@ -172,8 +179,8 @@ export function SettingsShell({
         </div>
       </nav>
 
-      {panels.map((child) => {
-        const id = child.props.id ?? "";
+      {panels.map((child, index) => {
+        const id = resolvePanelId(child.props, index, sections.map((s) => s.id));
         const on = id === active;
         return (
           <div

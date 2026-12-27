@@ -4,6 +4,18 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-27 — Settings panels actually appear (RSC identity fix)
+
+### Fixed
+- After the mobile tab-strip fix deployed, «وقت الإرسال وحدوده» showed
+  selected but scrolling down revealed nothing. Root cause: the settings
+  page is a Server Component, so children reach the client shell as their
+  rendered `<section data-section="…">` output with no `id` prop; the shell
+  read `props.id`, got `""` for every panel, and hid ALL panels. Panel
+  identity now resolves from `data-section` (section order as fallback) via
+  `panel-id.ts`, with a behavioural test simulating the server→client
+  boundary. Needs owner deploy from main; visual verdict is acceptance.
+
 ## 2026-12-27 — Settings tabs open on mobile
 
 ### Fixed
