@@ -58,7 +58,7 @@ function evalWhere(where: any, row: any): boolean | null {
 const ROWS: Array<Record<string, unknown>> = [];
 for (const status of ["Draft", "Approved", "Queued", "Sent", "Delivered", "Opened", "Clicked", "Failed", "Bounced", "Complained"])
   for (const contentGenerated of [true, false])
-    for (const sendHoldReason of [null, "closing_held", "deferred_by_owner", "journey_stopped", "human_review_overdue"])
+    for (const sendHoldReason of [null, "closing_held", "deferred_by_owner", "journey_stopped", "journey_stopped_replied", "journey_stopped_bounced", "journey_stopped_complained", "journey_stopped_unsubscribed", "journey_stopped_suppressed", "human_review_overdue"])
       for (const holdUntil of [null, future, past])
         ROWS.push({ status, contentGenerated, sendHoldReason, holdUntil });
 

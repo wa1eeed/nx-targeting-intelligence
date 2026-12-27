@@ -10,7 +10,7 @@ import { unsubscribeUrl, unsubscribePostUrl } from "@/lib/unsubscribe";
 import { toSafeEmailHtml, htmlToPlainText, plainTextToHtml } from "@/lib/sanitize-html";
 import { env } from "@/lib/env";
 import type { OperationSource, Prisma } from "@prisma/client";
-import { assertCampaignNotStopped, evaluateSendGate, resolveContentGenerated, evaluateCooldown, isHeld, canReleaseHold, holdReasonAr, riyadhDayStartUtc, shouldApplyDeliveryStatus } from "./campaign-gates";
+import { assertCampaignNotStopped, evaluateSendGate, resolveContentGenerated, evaluateCooldown, isHeld, canReleaseHold, holdReasonAr, riyadhDayStartUtc, shouldApplyDeliveryStatus, isJourneyStoppedHold, journeyStopHoldReason } from "./campaign-gates";
 import { logOperation } from "./logger";
 import { evaluateClaimEvidence } from "@/lib/claim-evidence";
 import {
@@ -309,7 +309,7 @@ export async function updateEmailDraft(id: string, input: Partial<DraftInput>) {
   if (input.body !== undefined || input.contentGenerated !== undefined) {
     data.contentGenerated = resolveContentGenerated(input.body ?? email.body, input.contentGenerated);
     // Editing content never un-holds a journey-stopped / review-held draft.
-    if (data.contentGenerated && !["journey_stopped", "human_review_overdue"].includes((email as any).sendHoldReason ?? "")) {
+    if (data.contentGenerated && !isJourneyStoppedHold((email as any).sendHoldReason) && (email as any).sendHoldReason !== "human_review_overdue") {
       data.sendHoldReason = null;
     }
   }
@@ -841,11 +841,11 @@ export async function getSendingHealth() {
 
 /** Hold every pending draft/approved for an address (reply/bounce/complaint/
  *  unsubscribe): approved revert to Draft so nothing can be sent manually/bulk. */
-export async function holdPendingForRecipient(email: string, reason = "journey_stopped") {
+export async function holdPendingForRecipient(email: string, reason?: string) {
   const e = email.trim().toLowerCase();
   const r = await prisma.emailMessage.updateMany({
     where: { direction: "Outbound", toEmail: e, status: { in: ["Draft", "Approved"] } },
-    data: { status: "Draft", approvedAt: null, approvedBy: null, sendHoldReason: reason } as any,
+    data: { status: "Draft", approvedAt: null, approvedBy: null, sendHoldReason: journeyStopHoldReason(reason) } as any,
   }).catch(() => ({ count: 0 }));
   return r.count;
 }
@@ -853,7 +853,7 @@ export async function holdPendingForRecipient(email: string, reason = "journey_s
 export async function addSuppression(email: string, reason?: string) {
   const e = email.trim().toLowerCase();
   // Bounce/complaint/unsubscribe: hold all pending + stop journeys for address.
-  await holdPendingForRecipient(e).catch(() => 0);
+  await holdPendingForRecipient(e, reason).catch(() => 0);
   const opps = await prisma.opportunity.findMany({
     where: { company: { OR: [{ email: e }, { salesEmail: e }, { adminEmail: e }, { procurementEmail: e }] } },
     select: { id: true },

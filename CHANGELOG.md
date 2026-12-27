@@ -4,6 +4,29 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-27 — Exact journey-stop reason on held cards (Asas Projects)
+
+### Fixed
+- A held closing card said «وقفت المتابعة لأن العميل رد أو ارتدت الرسالة أو
+  اشتكى أو ألغى الاشتراك» — the owner could not tell which event stopped
+  it, although every event was already linked (reply webhook, bounce /
+  complaint webhook, unsubscribe). Root cause: `stopJourney` received the
+  exact reason but stored only the generic `journey_stopped` hold code.
+  Asas Projects in fact stopped because its follow-up **bounced**
+  2026-12-26 18:39 Riyadh (delivered 18:39, bounced seconds later); no
+  reply, complaint or unsubscribe.
+- Stops now store the exact kind — `journey_stopped_replied`,
+  `_bounced`, `_complained`, `_unsubscribed`, `_suppressed` — from
+  `stopJourney`, suppression holds and due-closing dispatch, and each card
+  names that one event («وقفت المتابعة لأن رسالتنا ارتدت وما وصلت»).
+  Every variant stays held, non-releasable, held-lane and bulk-excluded
+  exactly like the generic code; unknown reasons stay generic and its
+  label now honestly says the reason was not recorded.
+- Migration `20261227120000_exact_journey_stop_reason` backfills legacy
+  generic rows from the opportunity's actual events (complained, bounced,
+  inbound reply, suppression reason). Display only; nothing is released,
+  approved or sent.
+
 ## 2026-12-27 — Plain Saudi wording across every page
 
 ### Changed
