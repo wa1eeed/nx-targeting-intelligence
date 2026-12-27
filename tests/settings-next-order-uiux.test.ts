@@ -22,7 +22,7 @@ test("settings tabs preserve scroll position", () => {
   assert.doesNotMatch(shell, /scrollTo\(\{ top: 0/);
   assert.match(shell, /role="tablist"/);
   assert.match(shell, /aria-selected/);
-  assert.match(shell, /sticky top-16/);
+  assert.match(shell, /sm:sticky sm:top-16/);
 });
 
 test("ui-ux-pro-max style rules applied inside NX identity", () => {

@@ -4,6 +4,16 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-27 — Settings tabs open on mobile
+
+### Fixed
+- «وقت الإرسال وحدوده» would not open on mobile: the tab strip scrolled
+  horizontally with tabs hidden off-screen, and the desktop scroll-preserve
+  delta landed the opened shorter panel off-screen so the tap looked dead.
+  On mobile the strip now wraps (every tab reachable, two per row, not
+  sticky) and activating a tab brings its panel under the topbar; desktop
+  keeps the sticky strip and scroll preservation.
+
 ## 2026-12-27 — Activity image replaces the old campaign banner
 
 ### Fixed
