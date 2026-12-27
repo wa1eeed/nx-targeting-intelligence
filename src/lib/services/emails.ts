@@ -1,3 +1,5 @@
+import { effectiveEmailAssets, mergeMedia, mergeAttachments, type MediaItem, type AttachmentItem } from "@/lib/email-assets";
+export { effectiveEmailAssets, mergeMedia, mergeAttachments, type MediaItem, type AttachmentItem };
 import { prisma } from "@/lib/prisma";
 import { DISPATCHED_STATUSES } from "./campaign-gates";
 import { getEmailProvider } from "@/lib/email/provider";
@@ -164,7 +166,6 @@ export async function countSentSince(since: Date, campaignId?: string) {
   });
 }
 
-export type MediaItem = { type: "image" | "video"; url: string; caption?: string };
 
 export type DraftInput = {
   toEmail: string;
@@ -188,46 +189,6 @@ export type DraftInput = {
   /** false = template placeholder, content not generated yet (send gate). */
   contentGenerated?: boolean;
 };
-export type AttachmentItem = { filename: string; url: string };
-
-/** Merge two media lists, de-duplicating by URL (first wins). */
-export function mergeMedia(a: unknown, b: unknown): MediaItem[] {
-  const list = [
-    ...(Array.isArray(a) ? (a as MediaItem[]) : []),
-    ...(Array.isArray(b) ? (b as MediaItem[]) : []),
-  ].filter((m) => m && m.url);
-  const seen = new Set<string>();
-  return list.filter((m) => (seen.has(m.url) ? false : (seen.add(m.url), true)));
-}
-
-/** Merge two attachment lists, de-duplicating by URL (first wins). */
-export function mergeAttachments(a: unknown, b: unknown): AttachmentItem[] {
-  const list = [
-    ...(Array.isArray(a) ? (a as AttachmentItem[]) : []),
-    ...(Array.isArray(b) ? (b as AttachmentItem[]) : []),
-  ].filter((x) => x && x.url && x.filename);
-  const seen = new Set<string>();
-  return list.filter((x) => (seen.has(x.url) ? false : (seen.add(x.url), true)));
-}
-
-/**
- * The media + attachments a message will ACTUALLY send with — the message's own
- * assets merged with the campaign's defaults (brochure/catalogue) unless the
- * message opted out. Use for previews so the manager sees exactly what the
- * recipient receives, including inherited campaign assets.
- */
-export function effectiveEmailAssets(message: {
-  media?: unknown;
-  attachments?: unknown;
-  inheritCampaignAssets?: boolean | null;
-  campaign?: { defaultMedia?: unknown; defaultAttachments?: unknown } | null;
-}): { media: MediaItem[]; attachments: AttachmentItem[] } {
-  const inherit = message.inheritCampaignAssets !== false && !!message.campaign;
-  return {
-    media: mergeMedia(message.media, inherit ? message.campaign!.defaultMedia : []),
-    attachments: mergeAttachments(message.attachments, inherit ? message.campaign!.defaultAttachments : []),
-  };
-}
 
 export async function createEmailDraft(input: DraftInput, source: OperationSource = "mcp") {
   // Stop gate (owner 2026-12-26): a stopped campaign accepts NO new drafts
@@ -652,13 +613,7 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
 
   // Merge the campaign's default assets (brochure, catalogue, …) into this
   // message unless the draft opted out. Draft-specific assets come first.
-  const inherit = email.inheritCampaignAssets && email.campaign;
-  const finalMedia = inherit
-    ? mergeMedia(email.media, email.campaign!.defaultMedia)
-    : email.media;
-  const finalAttachments = inherit
-    ? mergeAttachments(email.attachments, email.campaign!.defaultAttachments)
-    : email.attachments;
+  const { media: finalMedia, attachments: finalAttachments } = effectiveEmailAssets(email as any);
 
   // Resolve merge tags ({{company}}, {{contact}}, …) at send time, against the
   // linked company/contact/opportunity. The stored draft keeps its raw tags.
@@ -751,11 +706,7 @@ export async function sendTestEmail(opts: { id: string; toEmail: string }) {
   if (!from) return { ok: false as const, error: "no_from_address" };
   const signature = await getEmailSignature();
 
-  const inherit = email.inheritCampaignAssets && email.campaign;
-  const finalMedia = inherit ? mergeMedia(email.media, email.campaign!.defaultMedia) : email.media;
-  const finalAttachments = inherit
-    ? mergeAttachments(email.attachments, email.campaign!.defaultAttachments)
-    : email.attachments;
+  const { media: finalMedia, attachments: finalAttachments } = effectiveEmailAssets(email as any);
 
   const ctx = mergeContextFromEmail(email as any, { brand: signature?.brand, sender: signature?.team });
   const res = await provider.send({
