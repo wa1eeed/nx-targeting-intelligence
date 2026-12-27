@@ -143,7 +143,12 @@ export const HOLD_REASON_AR: Record<string, string> = {
   suppressed: "العنوان في الممنوعين من المراسلة",
   content_not_generated: "لسا ما انكتب نصها",
   not_approved: "لسا ما اعتمدتها",
-  journey_stopped: "وقفت المتابعة لأن العميل رد أو ارتدت الرسالة أو اشتكى أو ألغى الاشتراك",
+  journey_stopped: "وقفت المتابعة وسبب التوقف مو مسجل",
+  journey_stopped_replied: "وقفت المتابعة لأن العميل رد علينا",
+  journey_stopped_bounced: "وقفت المتابعة لأن رسالتنا ارتدت وما وصلت",
+  journey_stopped_complained: "وقفت المتابعة لأن العميل اشتكى على الرسالة",
+  journey_stopped_unsubscribed: "وقفت المتابعة لأن العميل ألغى الاشتراك",
+  journey_stopped_suppressed: "وقفت المتابعة لأن العنوان صار في الممنوعين من المراسلة",
   human_review_overdue: "تأخرت أكثر من ٧ أيام وتحتاج تراجعها بنفسك",
   daily_limit: "وصلنا حد الإرسال اليوم",
   campaign_daily_limit_reached: "اكتمل الحد اليومي للحملة",
@@ -182,6 +187,39 @@ export const HOLD_REASON_AR: Record<string, string> = {
 export function holdReasonAr(code: string | null | undefined): string {
   if (!code) return "واقفة وسببها مو مسجل";
   return HOLD_REASON_AR[code] ?? "واقفة — شوف تفاصيل الرسالة";
+}
+
+/** Exact journey-stop kinds (owner 2026-12-27: the card must say WHICH event
+ *  stopped the follow-up — replied, bounced, complained or unsubscribed —
+ *  never the generic list). The gate value stays journey_stopped-prefixed and
+ *  every held/lane check enumerates these codes, so exactness cannot make a
+ *  stopped draft sendable. Legacy generic rows are backfilled by migration
+ *  from the opportunity's actual events. */
+export const JOURNEY_STOPPED_HOLD_REASONS = [
+  "journey_stopped",
+  "journey_stopped_replied",
+  "journey_stopped_bounced",
+  "journey_stopped_complained",
+  "journey_stopped_unsubscribed",
+  "journey_stopped_suppressed",
+] as const;
+
+export function isJourneyStoppedHold(code: string | null | undefined): boolean {
+  return (JOURNEY_STOPPED_HOLD_REASONS as readonly string[]).includes(code ?? "");
+}
+
+/** Map a stop event (Arabic reason from stopJourney callers, Resend event
+ *  type, or suppression reason) to its exact hold code. Unknown stays the
+ *  honest generic code — never guessed. */
+export function journeyStopHoldReason(reason: string | null | undefined): string {
+  const r = (reason ?? "").trim();
+  if (isJourneyStoppedHold(r)) return r;
+  if (/رد/.test(r)) return "journey_stopped_replied";
+  if (/ارتداد|bounced/i.test(r)) return "journey_stopped_bounced";
+  if (/شكوى|complained/i.test(r)) return "journey_stopped_complained";
+  if (/إلغاء اشتراك|unsubscribe/i.test(r)) return "journey_stopped_unsubscribed";
+  if (/منع|manual|suppres/i.test(r)) return "journey_stopped_suppressed";
+  return "journey_stopped";
 }
 
 /** Hold reasons the owner may release manually from the queue (decision list).
@@ -237,7 +275,7 @@ export function parseDailyLimit(value: unknown, fallback = 20): number {
 export function isHeld(input: { sendHoldReason?: string | null; holdUntil?: Date | string | null }, now = new Date()): boolean {
   // journey_stopped / human_review_overdue never expire on a stale holdUntil:
   // a reply-stopped closing must not become sendable when its old due passes.
-  if (["journey_stopped", "human_review_overdue"].includes(input.sendHoldReason ?? "")) return true;
+  if (isJourneyStoppedHold(input.sendHoldReason) || input.sendHoldReason === "human_review_overdue") return true;
   if (input.holdUntil) return new Date(input.holdUntil).getTime() > now.getTime();
   return input.sendHoldReason === "closing_held";
 }
@@ -419,7 +457,7 @@ export const SENT_LANE_STATUSES = ["Queued", "Sent", "Delivered", "Opened", "Cli
 export const DISPATCHED_STATUSES = ["Sent", "Delivered", "Opened", "Clicked", "Bounced", "Complained"] as const;
 export const ENGAGED_STATUSES = ["Sent", "Delivered", "Opened", "Clicked"] as const;
 export const FAILED_LANE_STATUSES = ["Failed", "Bounced", "Complained"] as const;
-export const HOLD_REASONS = ["closing_held", "human_review_overdue", "journey_stopped", "deferred_by_owner"] as const;
+export const HOLD_REASONS = ["closing_held", "human_review_overdue", ...JOURNEY_STOPPED_HOLD_REASONS, "deferred_by_owner"] as const;
 
 /**
  * THE lane definition — single source of truth. Returns a Prisma-shaped
@@ -436,7 +474,7 @@ export function queueLaneWhere(lane: QueueLane, now = new Date()): Record<string
   // any future holdUntil holds regardless of reason.
   const heldOr = [
     { sendHoldReason: { in: [...RELEASABLE_HOLD_REASONS] } },
-    { sendHoldReason: "journey_stopped" },
+    { sendHoldReason: { in: [...JOURNEY_STOPPED_HOLD_REASONS] } },
     { holdUntil: { gt: now } },
   ];
   const scheduledLaterOr = [
@@ -450,7 +488,7 @@ export function queueLaneWhere(lane: QueueLane, now = new Date()): Record<string
   // unheld draft. Negate each column explicitly with its NULL case instead.
   const notHeld = {
     AND: [
-      { OR: [{ sendHoldReason: null }, { sendHoldReason: { notIn: [...RELEASABLE_HOLD_REASONS, "journey_stopped"] } }] },
+      { OR: [{ sendHoldReason: null }, { sendHoldReason: { notIn: [...RELEASABLE_HOLD_REASONS, ...JOURNEY_STOPPED_HOLD_REASONS] } }] },
       { OR: [{ holdUntil: null }, { holdUntil: { lte: now } }] },
     ],
   };
@@ -534,7 +572,7 @@ export function selectBulkApprovable(
     if (isCampaignStopped(c.campaignStatus) || c.campaignSendingPaused) { excluded.push({ id: c.id, reason: "campaign_paused" }); continue; }
     if (c.campaignMode === "ResearchOnly") { excluded.push({ id: c.id, reason: "campaign_research_only" }); continue; }
     const heldReason =
-      c.sendHoldReason && ["closing_held", "human_review_overdue", "journey_stopped", "deferred_by_owner"].includes(c.sendHoldReason)
+      c.sendHoldReason && ["closing_held", "human_review_overdue", "deferred_by_owner", ...JOURNEY_STOPPED_HOLD_REASONS].includes(c.sendHoldReason)
         ? c.sendHoldReason
         : c.holdUntil && new Date(c.holdUntil).getTime() > now.getTime()
           ? "held_until"

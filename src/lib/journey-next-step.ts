@@ -4,7 +4,7 @@
 // status label. Company page picks the most urgent opportunity's step;
 // opportunity page shows its own. Nothing here sends or mutates anything.
 
-import { holdReasonAr, isHeld } from "./services/campaign-gates";
+import { holdReasonAr, isHeld, JOURNEY_STOPPED_HOLD_REASONS } from "./services/campaign-gates";
 
 export type JourneyEmailLike = {
   status: string;
@@ -73,7 +73,7 @@ export function opportunityJourneyNextStep(input: {
   // until the owner releases it) — a held draft is never «awaiting approval».
   const heldLike = (e: JourneyEmailLike) =>
     isHeld(e as any, now) ||
-    ["closing_held", "human_review_overdue", "journey_stopped", "deferred_by_owner"].includes(e.sendHoldReason ?? "");
+    ["closing_held", "human_review_overdue", "deferred_by_owner", ...JOURNEY_STOPPED_HOLD_REASONS].includes(e.sendHoldReason ?? "");
 
   if (input.outreachStoppedAt) {
     return {

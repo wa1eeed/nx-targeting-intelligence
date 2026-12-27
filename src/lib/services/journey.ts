@@ -3,7 +3,7 @@ import { createEmailDraft, approveEmail, sendApprovedEmail } from "./emails";
 import { createTask } from "./tasks";
 import { logActivity } from "./activity";
 import { logOperation } from "./logger";
-import { evaluateStepSequencing, planResumeReschedule, isWithinSendWindow, nextSendWindowStart, isFollowupEnabled, isClosingAutoDispatchEligible } from "./campaign-gates";
+import { evaluateStepSequencing, planResumeReschedule, isWithinSendWindow, nextSendWindowStart, isFollowupEnabled, isClosingAutoDispatchEligible, journeyStopHoldReason } from "./campaign-gates";
 import { getSchedulingConfig, getEffectiveScheduling } from "./settings";
 import { isAutoDispatchEligible, journeyCapReached } from "./scheduling";
 
@@ -107,7 +107,7 @@ export async function stopJourney(opportunityId: string | null | undefined, reas
   // not leave a closing draft sendable manually or via bulk).
   await prisma.emailMessage.updateMany({
     where: { opportunityId, direction: "Outbound", status: { in: ["Draft", "Approved"] } },
-    data: { status: "Draft", approvedAt: null, approvedBy: null, sendHoldReason: "journey_stopped", holdUntil: null } as any,
+    data: { status: "Draft", approvedAt: null, approvedBy: null, sendHoldReason: journeyStopHoldReason(reason), holdUntil: null } as any,
   }).catch(() => ({ count: 0 }));
   const cancelled = await prisma.journeyAction
     .updateMany({ where: { opportunityId, status: "pending" }, data: { status: "cancelled" } })
@@ -400,8 +400,13 @@ export async function dispatchDueClosings(now = new Date()): Promise<{ closings:
     if (!eligible) {
       // Reply/bounce/unsub/stop: the closing must never go out.
       if (inbound > 0 || bounced > 0 || suppressed) {
+        // Exact stop kind from the evidence in hand, never the generic list.
+        const stopKind = bounced > 0
+          ? (await prisma.emailMessage.count({ where: { opportunityId: m.opportunityId, direction: "Outbound", status: "Complained" } }).catch(() => 0)) > 0
+            ? "journey_stopped_complained" : "journey_stopped_bounced"
+          : inbound > 0 ? "journey_stopped_replied" : "journey_stopped_suppressed";
         await prisma.emailMessage.update({ where: { id: m.id },
-          data: { sendHoldReason: "journey_stopped", holdUntil: null } as any }).catch(() => {});
+          data: { sendHoldReason: stopKind, holdUntil: null } as any }).catch(() => {});
       }
       continue;
     }

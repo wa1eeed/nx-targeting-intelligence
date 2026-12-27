@@ -30,7 +30,7 @@ test("journey_stopped hold never expires on a stale holdUntil", async () => {
 
 test("editing a draft does not un-hold journey-stopped mail", () => {
   const s = read("src/lib/services/emails.ts");
-  assert.match(s, /journey_stopped", "human_review_overdue"\]\.includes/);
+  assert.match(s, /isJourneyStoppedHold\(\(email as any\)\.sendHoldReason\)/);
 });
 
 test("release/reject/defer are frozen while the campaign is paused", () => {
