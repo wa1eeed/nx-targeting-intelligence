@@ -22,6 +22,11 @@ semver tags, so entries are grouped by date.
 - All 30 waiting contractor messages were rewritten to the shortened text
   live and the 4 approved re-approved. Needs owner deploy from main for the
   rendering; visual verdict is acceptance.
+- Owner then replaced the fixed closing with «ويسعدنا مكالمة قصيرة
+  لإستعراض التفاصيل. شاكرين وقتكم، ونتشرف بخدمتكم» (English: “We would
+  be glad to have a short call to walk through the details…”). Applied live
+  to all 30 waiting messages (4 approved re-approved), campaign
+  instructions, the daily 07:00 run and the writing guide.
 
 ## 2026-12-27 — Settings panels actually appear (RSC identity fix)
 
