@@ -4,7 +4,7 @@
 
 const ALLOWED_TAGS = new Set([
   "p", "br", "div", "span", "a", "strong", "b", "em", "i", "u",
-  "ul", "ol", "li", "h1", "h2", "h3", "blockquote",
+  "ul", "ol", "li", "h1", "h2", "h3", "blockquote", "hr",
   // Inbound replies can carry images (inline, as data: URIs) and table layouts —
   // keep them so a customer's reply shows as they wrote it.
   "img", "table", "thead", "tbody", "tr", "td", "th",
@@ -45,7 +45,7 @@ export function sanitizeEmailHtml(html: string): string {
       if (name === "style" && /url\s*\(|expression|javascript:/i.test(val)) continue;
       kept.push(`${name}="${val.replace(/"/g, "&quot;")}"`);
     }
-    const selfClose = t === "br" ? " /" : "";
+    const selfClose = t === "br" || t === "hr" ? " /" : "";
     return `<${t}${kept.length ? " " + kept.join(" ") : ""}${selfClose}>`;
   });
   return out;
@@ -54,6 +54,12 @@ export function sanitizeEmailHtml(html: string): string {
 /** Extract a clean plain-text version of an HTML body (for the email's text part). */
 export function htmlToPlainText(html: string): string {
   return (html || "")
+    .replace(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_m, href, label) => {
+      const text = String(label).replace(/<[^>]+>/g, "").trim();
+      const url = String(href).replace(/&amp;/g, "&");
+      return text && text !== url ? `${text}: ${url}` : url;
+    })
+    .replace(/<\s*hr\b[^>]*>/gi, "\n---\n")
     .replace(/<\s*br\s*\/?>/gi, "\n")
     .replace(/<\/\s*(p|div|li|h[1-6]|tr|blockquote)\s*>/gi, "\n")
     .replace(/<\s*li[^>]*>/gi, "• ")
@@ -72,14 +78,59 @@ export function htmlToPlainText(html: string): string {
     .trim();
 }
 
-/** Plain text → safe paragraph HTML (blank line = paragraph, single \n = <br>). */
+const URL_RE = /https?:\/\/[^\s<>"']+/gi;
+
+/** Which script dominates a paragraph? Arabic block vs Latin letters. */
+function paragraphDir(para: string): "rtl" | "ltr" {
+  const ar = (para.match(/[\u0600-\u06FF]/g) || []).length;
+  const en = (para.match(/[A-Za-z]/g) || []).length;
+  return ar >= en ? "rtl" : "ltr";
+}
+
+function buttonHtml(url: string, dir: "rtl" | "ltr"): string {
+  const label = dir === "rtl" ? "شوف النظام كامل" : "See the full system";
+  const href = url.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  return `<p style="margin:18px 0;text-align:${dir === "rtl" ? "right" : "left"};"><a href="${href}" dir="${dir}" style="display:inline-block;background:#0f766e;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;line-height:1;padding:13px 26px;border-radius:10px;">${label}</a></p>`;
+}
+
+/** Inline URLs become a labelled link, never the raw address on screen. */
+function linkify(escaped: string, dir: "rtl" | "ltr"): string {
+  return escaped.replace(URL_RE, (url) => {
+    const clean = url.replace(/[.,;:!?؟،]+$/, "");
+    const tail = url.slice(clean.length);
+    const href = clean.replace(/"/g, "&quot;");
+    const label = dir === "rtl" ? "الرابط" : "this link";
+    return `<a href="${href}" dir="ltr" style="color:#0f766e;font-weight:600;text-decoration:underline;">${label}</a>${tail}`;
+  });
+}
+
+/**
+ * Plain text → safe HTML with per-language direction (owner 2026-12-28):
+ * Arabic paragraphs render RTL/right, English LTR/left, a divider line sits
+ * between the two language sections, and a link on its own line (or after a
+ * short lead-in) renders as a button instead of the raw URL.
+ */
 export function plainTextToHtml(text: string): string {
-  return (text ?? "")
-    .trim()
-    .split(/\n{2,}/)
-    .filter(Boolean)
-    .map((para) => `<p style="margin:0 0 14px;">${escapeHtml(para.trim()).replace(/\n/g, "<br/>")}</p>`)
-    .join("");
+  const paras = (text ?? "").trim().split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+  const out: string[] = [];
+  let prevDir: "rtl" | "ltr" | null = null;
+  for (const para of paras) {
+    const lines = para.split("\n").map((l) => l.trim()).filter(Boolean);
+    const urlLine = lines.find((l) => /^https?:\/\/\S+$/.test(l));
+    const dir = paragraphDir(lines.filter((l) => l !== urlLine).join(" ") || para);
+    if (prevDir && dir !== prevDir) {
+      out.push(`<hr style="border:none;border-top:1px solid #e5e7eb;margin:22px 0;" />`);
+    }
+    prevDir = dir;
+    const align = dir === "rtl" ? "right" : "left";
+    const textLines = lines.filter((l) => l !== urlLine);
+    if (textLines.length) {
+      const html = textLines.map((l) => linkify(escapeHtml(l), dir)).join("<br/>");
+      out.push(`<p dir="${dir}" style="margin:0 0 14px;direction:${dir};text-align:${align};">${html}</p>`);
+    }
+    if (urlLine) out.push(buttonHtml(urlLine, dir));
+  }
+  return out.join("");
 }
 
 function escapeHtml(s: string): string {
