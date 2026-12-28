@@ -27,6 +27,11 @@ semver tags, so entries are grouped by date.
   be glad to have a short call to walk through the details…”). Applied live
   to all 30 waiting messages (4 approved re-approved), campaign
   instructions, the daily 07:00 run and the writing guide.
+- Owner then set the sentence before the link to «إذا حبيتوا الإطلاع على
+  التفاصيل:» and the button label to «شاهد المميزات و التفاصيل» (English:
+  “If you would like to view the details:” / “View features and details”).
+  Applied live to all 30 waiting messages (4 approved re-approved),
+  campaign instructions, the daily run, formula, guide and tests.
 
 ## 2026-12-27 — Settings panels actually appear (RSC identity fix)
 

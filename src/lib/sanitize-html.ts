@@ -88,7 +88,7 @@ function paragraphDir(para: string): "rtl" | "ltr" {
 }
 
 function buttonHtml(url: string, dir: "rtl" | "ltr"): string {
-  const label = dir === "rtl" ? "شوف النظام كامل" : "See the full system";
+  const label = dir === "rtl" ? "شاهد المميزات و التفاصيل" : "View features and details";
   const href = url.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
   return `<p style="margin:18px 0;text-align:${dir === "rtl" ? "right" : "left"};"><a href="${href}" dir="${dir}" style="display:inline-block;background:#0f766e;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;line-height:1;padding:13px 26px;border-radius:10px;">${label}</a></p>`;
 }
