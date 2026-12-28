@@ -6,14 +6,14 @@ const body = `السلام عليكم فريق الشركة،
 
 معكم فريق NX Solutions. بنختصر عليكم الفكرة.
 
-إذا حبيتوا تشوفون النظام كامل، هذي صفحته:
+إذا حبيتوا الإطلاع على التفاصيل:
 https://nx.sa/landing/smart-business-website/?utm_source=isales&utm_medium=email
 
 Dear Company team,
 
 This is the NX Solutions team. We will keep this brief.
 
-If you would like to see the full system, here is its page:
+If you would like to view the details:
 https://nx.sa/landing/smart-business-website/?utm_source=isales&utm_medium=email`;
 
 test("Arabic RTL/right, English LTR/left, one divider between sections", () => {
@@ -27,15 +27,15 @@ test("Arabic RTL/right, English LTR/left, one divider between sections", () => {
 
 test("links render as buttons; raw URL is never visible text", () => {
   const html = toSafeEmailHtml(body);
-  assert.ok(html.includes("شوف النظام كامل"));
-  assert.ok(html.includes("See the full system"));
+  assert.ok(html.includes("شاهد المميزات و التفاصيل"));
+  assert.ok(html.includes("View features and details"));
   assert.ok(!/>https?:\/\//.test(html));
   assert.equal((html.match(/href="https:\/\/nx\.sa\/landing/g) || []).length, 2);
 });
 
 test("plain-text part keeps the real link target and divider", () => {
   const text = htmlToPlainText(toSafeEmailHtml(body));
-  assert.ok(text.includes("شوف النظام كامل: https://nx.sa/landing/smart-business-website/?utm_source=isales&utm_medium=email"));
+  assert.ok(text.includes("شاهد المميزات و التفاصيل: https://nx.sa/landing/smart-business-website/?utm_source=isales&utm_medium=email"));
   assert.ok(text.includes("---"));
 });
 
