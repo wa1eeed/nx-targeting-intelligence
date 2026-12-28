@@ -4,6 +4,25 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-28 — Bilingual email format: RTL/LTR sections, divider, link button
+
+### Changed
+- Owner: English must read LTR, Arabic RTL, separated by a divider line;
+  the link must be a button, not a raw URL breaking the message; and the
+  message should be shorter while keeping its standards.
+- `plainTextToHtml` (the single preview/send choke point) now detects each
+  paragraph's script: Arabic renders `dir=rtl`/right, English `dir=ltr`/left,
+  one `<hr>` divider sits between language sections, and a link on its own
+  line renders as a teal button («شوف النظام كامل / See the full system»)
+  with the raw URL never shown as text. Inline URLs become a labelled link.
+  The plain-text part keeps the real target (`label: url`) and `---` divider.
+- Writing guide gained a canonical «تنسيق الرسالة واختصارها» section that
+  reaches stored guides in-memory; campaign instructions and the daily
+  07:00 run carry formula v5 (shortened fixed marketing text, ~26% shorter).
+- All 30 waiting contractor messages were rewritten to the shortened text
+  live and the 4 approved re-approved. Needs owner deploy from main for the
+  rendering; visual verdict is acceptance.
+
 ## 2026-12-27 — Settings panels actually appear (RSC identity fix)
 
 ### Fixed
