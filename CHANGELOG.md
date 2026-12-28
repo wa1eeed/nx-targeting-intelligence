@@ -32,6 +32,11 @@ semver tags, so entries are grouped by date.
   “If you would like to view the details:” / “View features and details”).
   Applied live to all 30 waiting messages (4 approved re-approved),
   campaign instructions, the daily run, formula, guide and tests.
+- Owner then replaced the website sentence with «نوفر موقع إلكتروني رسمي
+  مدمج مع النظام و لوحة التحكم الذكية» (English: “We provide an official
+  website integrated with the system and the smart dashboard.”). Applied
+  live to all 30 waiting messages (4 approved re-approved), campaign
+  instructions, the daily run, formula and guide.
 
 ## 2026-12-27 — Settings panels actually appear (RSC identity fix)
 
