@@ -135,15 +135,12 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
             </Field>
             <Num name="autoReplyDeferDays" label="كم يوم نأجل المتابعة" value={cfg.autoReplyDeferDays} min={1} max={90}
               hint="يستخدم بس إذا اخترت التأجيل فوق. الافتراضي 3." />
-            <Num name="bounceStopPct" label="نوقف الإرسال إذا وصل الارتداد إلى %" value={cfg.bounceStopPct} max={100} step="0.1"
-              hint="تستخدم بس مع الإيقاف الصحي تحت. الافتراضي 5%." />
-            <Num name="complaintStopPct" label="نوقف الإرسال إذا وصلت الشكاوى إلى %" value={cfg.complaintStopPct} max={100} step="0.1"
-              hint="تستخدم بس مع الإيقاف الصحي تحت. الافتراضي 0.3%." />
-            <Num name="healthMinSample" label="ما نوقف قبل هالعدد من الرسائل" value={cfg.healthMinSample} min={1}
-              hint="ما يشتغل الإيقاف قبل هالعدد من الرسائل المرسلة. الافتراضي 20." />
           </div>
-          <Toggle name="healthAutoStop" label="وقف الإرسال من نفسه إذا زاد الارتداد أو الشكاوى" defaultChecked={cfg.healthAutoStop}
-            hint="إذا بلغ الارتداد أو الشكاوى العتبة يوقف الإرسال كله لين تراجع. الافتراضي: موقف — فعّله بنفسك متى ما وثقت بالأرقام." />
+          <p className="rounded-xl bg-muted/40 px-4 py-3 text-[13px] leading-relaxed text-muted-foreground">
+            إعدادات <b className="text-foreground">إيقاف الإرسال التلقائي إذا ارتفعت الرسائل المرتدة أو الشكاوى</b> موجودة في قسم{" "}
+            <a href="#deliverability" className="font-bold text-primary hover:underline">سلامة الإرسال</a>،
+            مع الأرقام الحالية وشرح كل اختيار. ما فيه إعداد ثانٍ لها هنا عشان ما تتعارض القواعد.
+          </p>
         </CardContent>
       </Card>
 

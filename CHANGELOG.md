@@ -4,6 +4,30 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-30 — Clear, editable delivery stop settings
+
+### Changed
+- The two overlapping bounce/complaint stop rules are now one plain-language
+  rule in Settings → سلامة الإرسال: «إيقاف الإرسال التلقائي إذا ارتفعت
+  الرسائل المرتدة أو الشكاوى». The old scheduling fields were removed and
+  replaced with a pointer, so no duplicate or contradictory settings remain.
+- Every value that was fixed in code is now editable in the platform and
+  enforced at send time: on/off, scope (all automated messages or first
+  messages to new addresses only, with follow-ups to already-delivered
+  addresses continuing), bounce percentage, recent-day window, minimum sent
+  count, complaint on/off and percentage, and the repeated-bounce domain
+  rule (on/off, count, share, window). Defaults preserve the live rule:
+  bounce stop on, above 5%, last 7 days, after 50 sent, all automated
+  messages; complaint stop off at 0.3%; domain rule on at 3 bounces and
+  50% within 90 days.
+- Current numbers, stopped/not-stopped state, exact reason, scope, and next
+  step are shown above the fields. Notifications, dispatcher status, MCP
+  descriptions, and deliverability copy use the same human wording; «حارس
+  الارتداد» and «الديسباتشر» were removed from owner-facing surfaces.
+- Legacy settings migrate on read and stale legacy keys are removed on save.
+  Sending limits, window, spacing, approval modes, and formula v5 unchanged.
+  No database migration.
+
 ## 2026-12-29 — Owner visual verdict corrections
 
 ### Changed

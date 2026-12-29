@@ -103,10 +103,8 @@ export async function saveSchedulingAction(formData: FormData) {
     bulkOnePerCompany: formData.get("bulkOnePerCompany") === "on",
     autoReplyBehavior: String(formData.get("autoReplyBehavior") ?? "continue"),
     autoReplyDeferDays: num("autoReplyDeferDays", prev.autoReplyDeferDays),
-    healthAutoStop: formData.get("healthAutoStop") === "on",
-    bounceStopPct: num("bounceStopPct", prev.bounceStopPct),
-    complaintStopPct: num("complaintStopPct", prev.complaintStopPct),
-    healthMinSample: num("healthMinSample", prev.healthMinSample),
+    // Delivery-stop settings live in «سلامة الإرسال» and are saved by
+    // saveDeliveryStopSettingsAction; spreading prev above preserves them.
   });
   await saveSchedulingConfig(next);
   await logOperation({
@@ -116,6 +114,43 @@ export async function saveSchedulingAction(formData: FormData) {
   setFlash("تم حفظ إعدادات الجدولة — تُفرض من الإرسال الجاي");
   revalidatePath("/settings");
   revalidatePath("/followups");
+}
+
+
+/** Save the one delivery-stop rule from Settings → سلامة الإرسال.
+ *  Only these fields change; sending limits, window, approval modes and
+ *  campaign settings are preserved exactly as they were. */
+export async function saveDeliveryStopSettingsAction(formData: FormData) {
+  const prev = await getSchedulingConfig();
+  const num = (k: string, d: number) => {
+    const v = formData.get(k);
+    if (v === null || v === "") return d;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : d;
+  };
+  const next = parseSchedulingConfig({
+    ...prev,
+    stopAutomatedOnHighBounce: formData.get("stopAutomatedOnHighBounce") === "on",
+    bounceStopScope: String(formData.get("bounceStopScope") ?? prev.bounceStopScope),
+    bounceRateWindowDays: num("bounceRateWindowDays", prev.bounceRateWindowDays),
+    bounceRateMaxPct: num("bounceRateMaxPct", prev.bounceRateMaxPct),
+    bounceRateMinSent: num("bounceRateMinSent", prev.bounceRateMinSent),
+    stopAutomatedOnHighComplaints: formData.get("stopAutomatedOnHighComplaints") === "on",
+    complaintRateMaxPct: num("complaintRateMaxPct", prev.complaintRateMaxPct),
+    blockRepeatedBounceDomain: formData.get("blockRepeatedBounceDomain") === "on",
+    domainBounceWindowDays: num("domainBounceWindowDays", prev.domainBounceWindowDays),
+    domainBounceMinCount: num("domainBounceMinCount", prev.domainBounceMinCount),
+    domainBounceMinSharePct: num("domainBounceMinSharePct", prev.domainBounceMinSharePct),
+  });
+  await saveSchedulingConfig(next);
+  await logOperation({
+    tool: "ui.save_delivery_stop_settings", source: "ui",
+    summary: `حفظ إعدادات إيقاف الإرسال عند ارتفاع الارتداد: ${next.stopAutomatedOnHighBounce ? "شغال" : "مقفل"}، الحد ${next.bounceRateMaxPct}% آخر ${next.bounceRateWindowDays} أيام بعد ${next.bounceRateMinSent} رسالة، النطاق ${next.bounceStopScope === "new_addresses_only" ? "عناوين جديدة فقط" : "كل الرسائل التلقائية"}`,
+  });
+  setFlash("تم حفظ إعدادات إيقاف الإرسال — تُطبق من محاولة الإرسال الجاية");
+  revalidatePath("/settings");
+  revalidatePath("/followups");
+  revalidatePath("/messages");
 }
 
 /** Wave 5: owner-only MCP permission toggles (MCP itself can never set these). */

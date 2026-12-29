@@ -46,10 +46,23 @@ export type SchedulingConfig = {
   bulkOnePerCompany: boolean;
   autoReplyBehavior: "continue" | "defer";
   autoReplyDeferDays: number;
-  healthAutoStop: boolean;
-  bounceStopPct: number;
-  complaintStopPct: number;
-  healthMinSample: number;
+  /** Stop AUTOMATED sending when too many recent messages bounce. Manual
+   *  owner sends are never stopped by this rule. */
+  stopAutomatedOnHighBounce: boolean;
+  bounceRateWindowDays: number;
+  bounceRateMaxPct: number;
+  bounceRateMinSent: number;
+  /** all = every automated message; new_addresses_only = first automated
+   *  message to an address that has never received one successfully.
+   *  Follow-ups to already-delivered addresses keep going in the latter. */
+  bounceStopScope: "all" | "new_addresses_only";
+  stopAutomatedOnHighComplaints: boolean;
+  complaintRateMaxPct: number;
+  /** Block a recipient domain whose addresses keep bouncing. */
+  blockRepeatedBounceDomain: boolean;
+  domainBounceWindowDays: number;
+  domainBounceMinCount: number;
+  domainBounceMinSharePct: number;
 };
 
 export const SCHEDULING_DEFAULTS: SchedulingConfig = {
@@ -76,10 +89,17 @@ export const SCHEDULING_DEFAULTS: SchedulingConfig = {
   bulkOnePerCompany: true,
   autoReplyBehavior: "continue",
   autoReplyDeferDays: 3,
-  healthAutoStop: false,
-  bounceStopPct: 5,
-  complaintStopPct: 0.3,
-  healthMinSample: 20,
+  stopAutomatedOnHighBounce: true,
+  bounceRateWindowDays: 7,
+  bounceRateMaxPct: 5,
+  bounceRateMinSent: 50,
+  bounceStopScope: "all",
+  stopAutomatedOnHighComplaints: false,
+  complaintRateMaxPct: 0.3,
+  blockRepeatedBounceDomain: true,
+  domainBounceWindowDays: 90,
+  domainBounceMinCount: 3,
+  domainBounceMinSharePct: 50,
 };
 
 /** Per-campaign overridable keys. Absent key = inherit the global value. */
@@ -155,20 +175,39 @@ export function parseSchedulingConfig(raw: unknown): SchedulingConfig {
     bulkOnePerCompany: bool(r.bulkOnePerCompany, d.bulkOnePerCompany),
     autoReplyBehavior: r.autoReplyBehavior === "defer" ? "defer" : "continue",
     autoReplyDeferDays: int(r.autoReplyDeferDays, d.autoReplyDeferDays, 1, 90),
-    healthAutoStop: bool(r.healthAutoStop, d.healthAutoStop),
-    bounceStopPct: num(r.bounceStopPct, d.bounceStopPct, 0, 100),
-    complaintStopPct: num(r.complaintStopPct, d.complaintStopPct, 0, 100),
-    healthMinSample: int(r.healthMinSample, d.healthMinSample, 1, 100000),
+    // Migration from the two overlapping rules that existed before
+    // 2026-12-30: the always-on bounce rule (>5% / 7 days / 50 sent) and
+    // the optional all-time health stop. New keys win; legacy thresholds
+    // carry over, while the bounce rule stays on unless the owner turns
+    // the new switch off in Settings.
+    stopAutomatedOnHighBounce: bool(r.stopAutomatedOnHighBounce, d.stopAutomatedOnHighBounce),
+    bounceRateWindowDays: int(r.bounceRateWindowDays, d.bounceRateWindowDays, 1, 365),
+    bounceRateMaxPct: num(r.bounceRateMaxPct ?? r.bounceStopPct, d.bounceRateMaxPct, 0, 100),
+    bounceRateMinSent: int(r.bounceRateMinSent, d.bounceRateMinSent, 1, 100000),
+    bounceStopScope: r.bounceStopScope === "new_addresses_only" ? "new_addresses_only" : "all",
+    stopAutomatedOnHighComplaints: bool(
+      r.stopAutomatedOnHighComplaints,
+      bool(r.healthAutoStop, d.stopAutomatedOnHighComplaints),
+    ),
+    complaintRateMaxPct: num(r.complaintRateMaxPct ?? r.complaintStopPct, d.complaintRateMaxPct, 0, 100),
+    blockRepeatedBounceDomain: bool(r.blockRepeatedBounceDomain, d.blockRepeatedBounceDomain),
+    domainBounceWindowDays: int(r.domainBounceWindowDays, d.domainBounceWindowDays, 1, 730),
+    domainBounceMinCount: int(r.domainBounceMinCount, d.domainBounceMinCount, 1, 1000),
+    domainBounceMinSharePct: num(r.domainBounceMinSharePct, d.domainBounceMinSharePct, 0, 100),
   };
 }
 
 /** Serialize back into operationLimits, keeping legacy keys in sync. */
 export function schedulingConfigToLimits(cfg: SchedulingConfig, prev: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
+  const out: Record<string, unknown> = {
     ...prev,
     ...cfg,
     maxEmailsPerDay: cfg.globalDailyLimit, // legacy readers (MCP limits view)
   };
+  // The unified delivery-stop settings replace these legacy keys; do not
+  // leave stale values behind that a future reader could mistake as live.
+  for (const k of ["healthAutoStop", "bounceStopPct", "complaintStopPct", "healthMinSample"]) delete out[k];
+  return out;
 }
 
 export function parseCampaignOverrides(raw: unknown): CampaignSchedulingOverrides {
@@ -392,18 +431,39 @@ export function journeyCapReached(input: {
   return null;
 }
 
-/** Health auto-stop evaluation (only enforced when healthAutoStop is on). */
-export function healthStopReason(input: {
+export type DeliveryStopConfig = Pick<
+  SchedulingConfig,
+  | "stopAutomatedOnHighBounce"
+  | "bounceRateMaxPct"
+  | "bounceRateMinSent"
+  | "stopAutomatedOnHighComplaints"
+  | "complaintRateMaxPct"
+>;
+
+/** One plain rule for stopping automated sending when delivery results get
+ *  dangerous. Bounce stops only ABOVE the chosen percentage (exactly at the
+ *  limit still sends, matching the rule the owner already had); complaints
+ *  stop when they reach the chosen percentage. Nothing stops before the
+ *  minimum number of sent messages, so a tiny sample cannot mislead. */
+export function deliveryStopReason(input: {
   sent: number;
   bounceRate: number;
   complaintRate: number;
-  cfg: Pick<SchedulingConfig, "healthAutoStop" | "bounceStopPct" | "complaintStopPct" | "healthMinSample">;
+  cfg: DeliveryStopConfig;
 }): "health_bounce_stop" | "health_complaint_stop" | null {
-  if (!input.cfg.healthAutoStop || input.sent < input.cfg.healthMinSample) return null;
-  if (input.bounceRate >= input.cfg.bounceStopPct) return "health_bounce_stop";
-  if (input.complaintRate >= input.cfg.complaintStopPct) return "health_complaint_stop";
+  if (input.sent < input.cfg.bounceRateMinSent) return null;
+  if (input.cfg.stopAutomatedOnHighBounce && input.bounceRate > input.cfg.bounceRateMaxPct) {
+    return "health_bounce_stop";
+  }
+  if (input.cfg.stopAutomatedOnHighComplaints && input.complaintRate >= input.cfg.complaintRateMaxPct) {
+    return "health_complaint_stop";
+  }
   return null;
 }
+
+/** @deprecated Use deliveryStopReason. Kept so older imports fail loudly at
+ *  type-check time if they still pass the removed legacy fields. */
+export const healthStopReason = deliveryStopReason;
 
 export type SentenceInput = {
   campaignStatus?: string | null;
@@ -559,22 +619,30 @@ export function effectiveCaps(
 export const GOVERNING_LAYER_AR =
   "الطبقة الحاكمة: حدود الحملة الفعلية (تخصيص الحملة أو ما ترثه) مع السقف العام — الأضيق يفوز دائماً في الحد اليومي/الساعي، فالسقف العام الأوسع ما يوسّع حدود أي حملة. النافذة والأيام والتباعد من قيم الحملة الفعلية؛ قيم العام افتراضيات للحملات بلا تخصيص وسقف أمان إجمالي، مو حدود الحملة نفسها.";
 
-/** Dispatcher state sentence: master switch AND the bounce guard. Saying
- *  «شغال» while the guard has automated sending stopped was the live
- *  contradiction (2026-12-29: guard blocked, 7-day bounce 8% > 5%). */
+/** Dispatcher state sentence: master switch AND the delivery stop rule.
+ *  Saying «شغال» while automated sending is stopped for high bounces was
+ *  the live contradiction (2026-12-29: 7-day bounce 8% > 5%). */
 export function dispatcherStateAr(input: {
   masterAutoSend: boolean;
   windowStart: string;
   windowEnd: string;
   globalDailyLimit: number;
-  bounceGuard?: { blocked: boolean; reasonAr: string | null; nextStepAr: string | null } | null;
+  bounceGuard?: {
+    blocked: boolean;
+    scope?: "all" | "new_addresses_only";
+    reasonAr: string | null;
+    nextStepAr: string | null;
+  } | null;
 }): string {
   if (!input.masterAutoSend) {
-    return "الديسباتشر واقف: الإرسال التلقائي مقفل من المفتاح الرئيسي — ما تطلع رسائل تلقائياً، والإرسال اليدوي بقرار المالك لسا يشتغل.";
+    return "الإرسال التلقائي واقف: المفتاح الرئيسي مقفل — ما تطلع رسائل تلقائياً، والإرسال اليدوي بقرار المالك لسا يشتغل.";
   }
   const base = `المفتاح الرئيسي شغال: الإرسال التلقائي مفعّل ضمن نافذة كل حملة الفعلية وحدودها (الأضيق يفوز)، والسقف العام ${input.globalDailyLimit}/يوم ونافذته الافتراضية ${input.windowStart}–${input.windowEnd} بتوقيت الرياض للحملات بلا تخصيص.`;
   if (input.bounceGuard?.blocked) {
-    return `${base} لكن الإرسال التلقائي واقف حالياً: ${input.bounceGuard.reasonAr ?? "حارس الارتداد موقف الإرسال التلقائي مؤقتاً."}${input.bounceGuard.nextStepAr ? ` الخطوة التالية: ${input.bounceGuard.nextStepAr}` : ""} الإرسال اليدوي بقرار المالك ما يوقفه الحارس.`;
+    const scope = input.bounceGuard.scope === "new_addresses_only"
+      ? "المتابعات للعناوين اللي وصلتها رسالة قبل تستمر، والإرسال اليدوي بقرارك يستمر."
+      : "الإرسال اليدوي بقرارك يستمر.";
+    return `${base} لكن ${input.bounceGuard.reasonAr ?? "أوقفنا الإرسال التلقائي مؤقتاً لأن نسبة الرسائل المرتدة تجاوزت الحد اللي اخترته في الإعدادات."}${input.bounceGuard.nextStepAr ? ` الخطوة التالية: ${input.bounceGuard.nextStepAr}` : ""} ${scope}`;
   }
   return base;
 }

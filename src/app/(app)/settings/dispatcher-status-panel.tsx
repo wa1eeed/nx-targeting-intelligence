@@ -4,7 +4,7 @@ import { getDispatcherStatus } from "@/lib/services/settings";
 /**
  * Dispatcher truth panel (live audit 2026-12-29): the global layer alone
  * (300/day, 09:00–17:00, Sun–Thu) read as contradicting the owner's
- * campaign limits, and «شغال» hid the bounce-guard stop. This panel names
+ * campaign limits, and «شغال» hid the delivery stop. This panel names
  * the governing layer, shows each active campaign's effective caps
  * (narrower wins), and states the exact current stop reason.
  */
@@ -25,10 +25,10 @@ export async function DispatcherStatusPanel() {
         ) : (
           <Gauge className="size-5 text-primary" aria-hidden />
         )}
-        حالة الديسباتشر الحين
+        حالة الإرسال التلقائي الآن
         {blocked ? (
           <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[13px] font-extrabold text-destructive">
-            الإرسال التلقائي واقف — حارس الارتداد
+            الإرسال التلقائي واقف لارتفاع الرسائل المرتدة أو الشكاوى
           </span>
         ) : null}
       </p>

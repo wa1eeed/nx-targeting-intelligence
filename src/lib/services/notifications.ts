@@ -3,7 +3,6 @@ import { NOT_TEST_EMAIL, NOT_TEST_OPPORTUNITY } from "./test-data";
 import type { OpportunityStatus } from "@prisma/client";
 import { getSendingHealth } from "./emails";
 import { getSchedulingConfig } from "./settings";
-import { healthStopReason } from "./scheduling";
 import { timeAgo } from "@/lib/utils";
 
 const ACTIVE_STATUSES: OpportunityStatus[] = ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"];
@@ -153,24 +152,23 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
     });
   }
 
-  // Wave 5 owner alert: health auto-stop actually engaged right now.
+  // Owner alert: the delivery stop rule is stopping automated sending now.
   const sched = await getSchedulingConfig().catch(() => null);
-  const autoStop = sched
-    ? healthStopReason({ sent: health.sent, bounceRate: health.bounceRate, complaintRate: health.complaintRate, cfg: sched })
-    : null;
-  if (autoStop) {
+  const { getBounceGuardState } = await import("./email-gate");
+  const deliveryStop = sched ? await getBounceGuardState(new Date(), sched).catch(() => null) : null;
+  if (deliveryStop?.blocked) {
     groups.push({
-      key: "health-autostop",
-      label: "الإيقاف الصحي الآلي فعّال",
+      key: "delivery-stop",
+      label: "الإرسال التلقائي واقف لارتفاع الرسائل المرتدة أو الشكاوى",
       icon: "alert",
       tone: "destructive",
-      href: "/settings#scheduling",
+      href: "/settings#deliverability",
       count: 1,
       items: [
         {
-          title: "الإرسال موقوف آلياً لحماية سمعة النطاق",
-          subtitle: `ارتداد ${health.bounceRate}% · شكاوى ${health.complaintRate}% (عينة ${health.sent}) — راجِع القوائم أو عدّل العتبات من الجدولة`,
-          href: "/settings#scheduling",
+          title: deliveryStop.reasonAr ?? "أوقفنا الإرسال التلقائي مؤقتاً لحماية نطاق الإرسال",
+          subtitle: `${deliveryStop.nextStepAr ?? "راجع العناوين المرتدة ومصادرها."} الإعدادات والأرقام في سلامة الإرسال.`,
+          href: "/settings#deliverability",
         },
       ],
     });
@@ -232,6 +230,6 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
     });
   }
 
-  const total = centerCount + leadCount + replyCount + draftCount + followupCount + scheduledSoon + (health.bounceLevel !== "ok" || health.complaintLevel !== "ok" ? 1 : 0) + (autoStop ? 1 : 0);
+  const total = centerCount + leadCount + replyCount + draftCount + followupCount + scheduledSoon + (health.bounceLevel !== "ok" || health.complaintLevel !== "ok" ? 1 : 0) + (deliveryStop?.blocked ? 1 : 0);
   return { groups, total };
 }

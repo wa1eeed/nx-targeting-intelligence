@@ -65,3 +65,29 @@ limits (`maxCompaniesPerRun`, `maxEmailsPerDay`), email signature and templates,
 `resendSettings` (from/replyTo override), and `tiktokSettings` (connection tokens).
 Env values take precedence where both exist (e.g. `RESEND_FROM` over
 `resendSettings.from`).
+
+
+### Delivery stop settings (owner-editable, no code values)
+
+Settings → **سلامة الإرسال** → **إيقاف الإرسال التلقائي إذا ارتفعت الرسائل
+المرتدة أو الشكاوى** is the single place for these rules. Values live in
+`Setting.operationLimits` and are parsed by `parseSchedulingConfig`:
+
+| Setting | Default | Meaning |
+|---|---:|---|
+| `stopAutomatedOnHighBounce` | on | Stop automated sending when the bounce rate crosses the limit |
+| `bounceStopScope` | `all` | `all`, or `new_addresses_only` (follow-ups to already-delivered addresses continue) |
+| `bounceRateMaxPct` | 5 | Stop only above this bounce percentage |
+| `bounceRateWindowDays` | 7 | Recent days included in the rate |
+| `bounceRateMinSent` | 50 | Minimum sent messages before the rule can stop sending |
+| `stopAutomatedOnHighComplaints` | off | Stop all automated sending at the complaint limit |
+| `complaintRateMaxPct` | 0.3 | Complaint percentage that stops sending |
+| `blockRepeatedBounceDomain` | on | Stop one recipient domain whose addresses keep bouncing |
+| `domainBounceMinCount` | 3 | Minimum bounced messages to that domain |
+| `domainBounceMinSharePct` | 50 | Minimum bounced share of messages to that domain |
+| `domainBounceWindowDays` | 90 | Recent days included in the domain rule |
+
+Legacy `healthAutoStop`, `bounceStopPct`, `complaintStopPct`, and
+`healthMinSample` migrate into the unified settings on read and are removed
+on the next scheduling save. Manual owner sends are not stopped by the
+bounce/complaint rule.

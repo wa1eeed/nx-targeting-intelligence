@@ -19,7 +19,6 @@ import { evaluateClaimEvidence } from "@/lib/claim-evidence";
 import {
   resolveEffectiveScheduling,
   closedReason,
-  healthStopReason,
   retryDelayMinutes,
 } from "./scheduling";
 import {
@@ -37,7 +36,7 @@ export type Eligibility = {
   reasons: string[];
   /** Arabic label + next step for every gate reason (UI/MCP copy source). */
   explanations: Array<{ code: string; labelAr: string; nextStepAr: string }>;
-  /** Present when the 7-day bounce guard was evaluated (automated sends). */
+  /** Present when the delivery stop rule was evaluated (automated sends). */
   bounceGuard?: BounceGuardState;
 };
 
@@ -71,7 +70,11 @@ export async function checkEligibility(opts: {
   // this address's bounce/complaint history, repeated-bounce domain block,
   // and confirmed-NXDOMAIN MX check. Blocks the dangerous address only —
   // owner limits/window/approval modes are unchanged below.
-  const gate = await verifyRecipientBeforeSend(email, { excludeEmailId: opts.emailId });
+  const globalCfgForGate = await getSchedulingConfig();
+  const gate = await verifyRecipientBeforeSend(email, {
+    excludeEmailId: opts.emailId,
+    settings: globalCfgForGate,
+  });
   for (const code of gate.reasons) if (!reasons.includes(code)) reasons.push(code);
   explanations.push(...gate.explanations);
 
@@ -97,7 +100,7 @@ export async function checkEligibility(opts: {
 
   // Effective scheduling (Wave 2): global defaults + campaign overrides.
   // Every value shown in Settings is enforced here at send time.
-  const globalCfg = await getSchedulingConfig();
+  const globalCfg = globalCfgForGate;
   let campaign: any = null;
   if (opts.campaignId) {
     campaign = await prisma.campaign.findUnique({ where: { id: opts.campaignId } });
@@ -159,28 +162,39 @@ export async function checkEligibility(opts: {
     }
   }
 
-  // Optional health auto-stop (off by default; thresholds in Settings).
-  if (eff.healthAutoStop) {
-    const health = await getSendingHealth();
-    const stop = healthStopReason({ sent: health.sent, bounceRate: health.bounceRate, complaintRate: health.complaintRate, cfg: eff });
-    if (stop) reasons.push(stop);
-  }
-
-  // Bounce guard (2026-12-29, always on for AUTOMATED sending): 7-day
-  // bounce rate >5% on ≥50 dispatched pauses automated dispatch and
-  // notifies once a day with the Arabic reason + next step. A deliberate
-  // manual owner send is never blocked by the guard.
+  // One delivery stop rule, fully controlled from Settings → سلامة
+  // الإرسال. It applies to AUTOMATED sending only; a deliberate manual
+  // owner send is never stopped by it. When the owner chooses
+  // «الرسائل الأولى لعناوين جديدة فقط», a follow-up to an address that
+  // already received a message successfully keeps going, while a first
+  // automated message to a never-delivered address waits. Complaints stop
+  // all automated sending regardless of that scope.
   let bounceGuard: BounceGuardState | undefined;
   if (opts.automated) {
-    bounceGuard = await getBounceGuardState().catch(() => undefined);
+    bounceGuard = await getBounceGuardState(new Date(), eff).catch(() => undefined);
     if (bounceGuard?.blocked) {
-      reasons.push("bounce_guard_stop");
-      explanations.push({
-        code: "bounce_guard_stop",
-        labelAr: bounceGuard.reasonAr ?? "نسبة الارتداد عالية — الإرسال التلقائي واقف مؤقتاً",
-        nextStepAr: bounceGuard.nextStepAr ?? "",
-      });
-      await maybeNotifyBounceGuard(bounceGuard).catch(() => false);
+      let stoppedByBounceRule = bounceGuard.bounceBlocked;
+      if (stoppedByBounceRule && bounceGuard.scope === "new_addresses_only") {
+        const previouslyDelivered = await prisma.emailMessage.findFirst({
+          where: {
+            direction: "Outbound",
+            toEmail: email,
+            status: { in: ["Delivered", "Opened", "Clicked"] },
+            ...(opts.emailId ? { id: { not: opts.emailId } } : {}),
+          },
+          select: { id: true },
+        }).catch(() => null);
+        if (previouslyDelivered) stoppedByBounceRule = false;
+      }
+      if (stoppedByBounceRule || bounceGuard.complaintBlocked) {
+        reasons.push("bounce_guard_stop");
+        explanations.push({
+          code: "bounce_guard_stop",
+          labelAr: bounceGuard.reasonAr ?? "أوقفنا الإرسال التلقائي مؤقتاً لأن نسبة الرسائل المرتدة تجاوزت الحد اللي اخترته في الإعدادات",
+          nextStepAr: bounceGuard.nextStepAr ?? "",
+        });
+        await maybeNotifyBounceGuard(bounceGuard).catch(() => false);
+      }
     }
   }
 

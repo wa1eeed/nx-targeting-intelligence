@@ -242,7 +242,7 @@ export function DeliverabilityCenter({
           <ul className="mt-1.5 list-disc space-y-1 ps-5 text-[13px] leading-relaxed">
             {alerts.map((a, i) => <li key={i}>{a}</li>)}
           </ul>
-          <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">يصلك نفس التنبيه داخل المنصة مرة باليوم عند تجاوز الحدود. الإيقاف الصحي التلقائي القائم يبقى صاحب قرار إيقاف الإرسال.</p>
+          <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">يصلك تنبيه داخل المنصة مرة باليوم إذا أوقفنا الإرسال التلقائي لارتفاع الرسائل المرتدة أو الشكاوى. تقدر تعدل حدود الإيقاف من أول هذا القسم.</p>
         </div>
       ) : null}
 
@@ -282,7 +282,7 @@ export function DeliverabilityCenter({
           )}
           <p className="border-t border-border/60 pt-3 text-[13px] leading-relaxed text-muted-foreground">
             «منع/إلغاء» = عناوين دخلت قائمة المنع في الفترة (إلغاء اشتراك أو منع يدوي) — ما نرسل لها مرة ثانية أبداً.
-            تجاوز حد الخطر ما يوقف الإرسال من هذي الصفحة؛ الإيقاف الصحي القائم في الحملات هو صاحب القرار.
+            هذي الأرقام للمتابعة والتنبيه. قرار إيقاف الإرسال التلقائي وحدوده موجود في أول هذا القسم: «إيقاف الإرسال التلقائي إذا ارتفعت الرسائل المرتدة أو الشكاوى».
           </p>
         </CardContent>
       </Card>

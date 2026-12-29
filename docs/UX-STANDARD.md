@@ -86,6 +86,13 @@ No dead empty half in RTL; balance comes from columns, not filler.
   replied / unsubscribed states: one short phrasing, one next action.
 - Plain Saudi Arabic, no filler, no tanween, RTL, AA contrast on actual
   colours, 44px touch targets, visible focus, reduced motion.
+- **Name the action, not an internal metaphor.** Owner order 2026-12-30:
+  terms and sentences must be human and immediately clear. Say «إيقاف
+  الإرسال التلقائي إذا ارتفعت الرسائل المرتدة أو الشكاوى», not «حارس
+  الارتداد»; say «الإرسال التلقائي», not «الديسباتشر». A rule that can stop
+  work must show, in one place, whether it is on, its current numbers, what
+  exactly it stops, every editable value with an example, and the next step.
+  No duplicate settings for the same rule in another section.
 - Elegance from restraint: clear type hierarchy, breathing spacing,
   consistent icon meaning, quiet micro-interactions (hover/press/skeleton),
   no ornament. Distinctiveness = precision and consistency.
