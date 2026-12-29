@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Rocket, CheckCircle2, Circle, ArrowLeft } from "lucide-react";
+import { CheckCircle2, Circle, ArrowLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { getSettings } from "@/lib/services/settings";
 import { getEmailProvider } from "@/lib/email/provider";
@@ -26,23 +26,19 @@ export async function OnboardingCard() {
   const next = steps.find((s) => !s.done);
 
   return (
-    <Card className="mb-6 overflow-hidden border-primary/25">
-      <div className="h-1 grad-bg" />
-      <CardContent className="pt-5 sm:pt-6">
+    <Card>
+      <CardContent className="pt-5 sm:pt-5">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl grad-bg text-white shadow-card">
-              <Rocket className="size-5" />
-            </span>
             <div className="min-w-0">
-              <div className="text-sm font-bold">لنجهّز منصتك</div>
-              <div className="text-xs text-muted-foreground">أكمل الإعداد لتبدأ أول استهداف — {done} من {steps.length}</div>
+              <div className="text-[15px] font-extrabold">إعداد المنصة</div>
+              <div className="text-[13px] text-muted-foreground">اكتمل {done} من {steps.length} — الباقي خطوات قصيرة من الإعدادات.</div>
             </div>
           </div>
           {next ? (
             <Link
               href={next.href}
-              className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-lg grad-bg text-white text-xs font-medium px-3 py-2 shadow-sm hover:brightness-110 transition-all max-w-full"
+              className="inline-flex min-h-11 max-w-full shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-primary px-4 text-sm font-bold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
             >
               <span className="truncate">التالي: {next.label}</span><ArrowLeft className="size-3.5 shrink-0" />
             </Link>
@@ -51,16 +47,16 @@ export async function OnboardingCard() {
 
         <div className="flex gap-1.5 mb-4">
           {steps.map((s, i) => (
-            <div key={i} className={s.done ? "h-1.5 flex-1 rounded-full grad-bg" : "h-1.5 flex-1 rounded-full bg-muted"} />
+            <div key={i} className={s.done ? "h-1.5 flex-1 rounded-full bg-primary" : "h-1.5 flex-1 rounded-full bg-muted"} />
           ))}
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-2.5">
+        <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
           {steps.map((s, i) => (
             <Link
               key={i}
               href={s.href}
-              className="flex items-start gap-2.5 rounded-lg p-2 -m-2 hover:bg-accent transition-colors"
+              className="flex min-h-11 items-center gap-2.5 rounded-lg px-2 hover:bg-muted transition-colors"
             >
               {s.done ? (
                 <CheckCircle2 className="size-4 text-emerald-500 shrink-0 mt-0.5" />

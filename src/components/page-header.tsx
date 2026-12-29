@@ -1,5 +1,8 @@
 import * as React from "react";
 
+/** Unified page header (design system v3): one title size and rhythm on
+ *  every page — 22–24px title, plain description, actions on the same line.
+ *  No oversized hero titles, no gradient icon tiles. */
 export function PageHeader({
   title,
   description,
@@ -12,17 +15,17 @@ export function PageHeader({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 border-b border-border/60 pb-5 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-4">
-      <div className="flex min-w-0 items-start gap-3.5">
+    <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-center gap-3">
         {icon ? (
-          <div className="sheen flex size-12 shrink-0 items-center justify-center rounded-2xl grad-bg text-white shadow-card ring-1 ring-white/10 mt-0.5">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-accent text-primary [&_svg]:size-5">
             {icon}
           </div>
         ) : null}
-        <div>
-          <h1 className="font-extrabold leading-[1.3]" style={{ fontSize: "var(--text-display)" }}>{title}</h1>
+        <div className="min-w-0">
+          <h1 className="font-extrabold" style={{ fontSize: "var(--text-display)", lineHeight: 1.35 }}>{title}</h1>
           {description ? (
-            <p className="text-sm text-muted-foreground mt-2 max-w-2xl leading-relaxed text-pretty">{description}</p>
+            <p className="mt-0.5 max-w-2xl text-sm leading-relaxed text-muted-foreground text-pretty">{description}</p>
           ) : null}
         </div>
       </div>
@@ -31,6 +34,7 @@ export function PageHeader({
   );
 }
 
+/** Unified empty state: quiet, one icon, one next step. */
 export function EmptyState({
   title,
   description,
@@ -43,24 +47,17 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed border-border/80 bg-muted/20 px-6 py-16 text-center">
-      {/* Soft spotlight backdrop */}
-      <div className="pointer-events-none absolute left-1/2 top-8 size-48 -translate-x-1/2 rounded-full bg-primary/[0.06] blur-3xl" />
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card px-6 py-10 text-center">
       {icon ? (
-        <div className="relative mb-4">
-          {/* Concentric rings for a composed, intentional feel */}
-          <span className="pointer-events-none absolute inset-0 -m-3 rounded-[1.6rem] ring-1 ring-border/50" />
-          <span className="pointer-events-none absolute inset-0 -m-6 rounded-[2rem] ring-1 ring-border/30" />
-          <div className="relative flex size-16 items-center justify-center rounded-2xl bg-card text-primary shadow-card ring-1 ring-border/60">
-            {icon}
-          </div>
+        <div className="mb-3 flex size-12 items-center justify-center rounded-xl bg-accent text-primary [&_svg]:size-6">
+          {icon}
         </div>
       ) : null}
-      <h3 className="relative text-base font-bold">{title}</h3>
+      <h3 className="text-[15px] font-extrabold">{title}</h3>
       {description ? (
-        <p className="relative mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground text-pretty">{description}</p>
+        <p className="mt-1 max-w-md text-sm leading-relaxed text-muted-foreground text-pretty">{description}</p>
       ) : null}
-      {action ? <div className="relative mt-5">{action}</div> : null}
+      {action ? <div className="mt-4">{action}</div> : null}
     </div>
   );
 }

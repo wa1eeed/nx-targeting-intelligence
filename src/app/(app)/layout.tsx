@@ -14,7 +14,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Sidebar badges={badges} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
-        <main className="page-rhythm mx-auto w-full max-w-[1440px] flex-1 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:p-6 md:p-8 md:pb-10">{children}</main>
+        {/* Bottom padding clears the fixed mobile tab bar + safe area, so
+            navigation never covers content. */}
+        <main className="page-rhythm mx-auto w-full max-w-[1280px] flex-1 px-4 py-5 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:px-6 md:py-7 md:pb-10 lg:px-8">{children}</main>
       </div>
       <CommandPalette />
       <BottomNav badges={badges} />

@@ -22,9 +22,9 @@ export function RouteLoading({ label = "جارٍ التحميل…" }: { label?:
 
 export function RouteError({ reset, label = "هذه الصفحة" }: { reset: () => void; label?: string }) {
   return (
-    <div role="alert" className="mx-auto max-w-md rounded-3xl border border-destructive/25 bg-destructive/[0.04] p-6 text-center">
-      <AlertTriangle className="mx-auto mb-3 size-8 text-destructive" />
-      <h2 className="text-lg font-bold">تعذّر تحميل {label}</h2>
+    <div role="alert" className="mx-auto max-w-md rounded-xl border border-destructive/30 bg-card p-6 text-center shadow-xs">
+      <span className="mx-auto mb-3 flex size-12 items-center justify-center rounded-xl bg-destructive/10 text-destructive"><AlertTriangle className="size-6" /></span>
+      <h2 className="text-base font-extrabold">تعذّر تحميل {label}</h2>
       <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
         صار خطأ أثناء جلب البيانات. بياناتك محفوظة — حاول مرة ثانية، وإن تكرر الخطأ راجِع لوحة الصحة في الإعدادات.
       </p>

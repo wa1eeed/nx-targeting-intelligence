@@ -25,7 +25,7 @@ export function UrlTabs({
   param?: string;
 }) {
   return (
-    <nav aria-label="تبويبات" className="mb-4 flex w-full max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-xl bg-muted/60 p-1 sm:w-fit">
+    <nav aria-label="تبويبات" className="mb-4 flex w-full max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-[10px] border border-border bg-muted/70 p-1 sm:w-fit">
       {tabs.map((t) => {
         const on = active === t.key;
         return (
@@ -36,7 +36,7 @@ export function UrlTabs({
             className={cn(
               "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-center text-[13px] font-semibold leading-tight transition-colors sm:px-3.5 sm:text-sm",
               on
-                ? "bg-background text-foreground shadow-sm ring-1 ring-border"
+                ? "bg-card text-primary shadow-xs ring-1 ring-border"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >

@@ -10,15 +10,15 @@ export async function Topbar() {
   const session = await getSession();
   const notifications = session ? await getNotifications().catch(() => ({ groups: [], total: 0 })) : { groups: [], total: 0 };
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-border/70 px-4 md:px-6 glass">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-border bg-card px-4 sm:px-6">
       <div className="flex items-center gap-2 md:hidden">
 <NxLogo className="h-8 w-auto" />
-        <span className="hidden min-[420px]:inline text-sm font-bold tracking-tight">NX Targeting</span>
+        <span className="hidden min-[420px]:inline text-sm font-extrabold" dir="ltr">iSales</span>
       </div>
       <CommandTrigger />
       <div className="flex items-center gap-1.5 sm:gap-2.5">
         {session ? (
-          <span className="hidden md:inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="hidden lg:inline-flex items-center gap-1.5 text-[13px] text-muted-foreground" dir="ltr">
             <span className="size-1.5 rounded-full bg-emerald-500" />{session.email}
           </span>
         ) : null}

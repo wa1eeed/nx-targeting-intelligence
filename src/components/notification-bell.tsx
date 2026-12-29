@@ -34,7 +34,7 @@ export function NotificationBell({ groups, total }: { groups: NotifGroup[]; tota
         onClick={() => setOpen((o) => !o)}
         aria-label="الإشعارات"
         aria-expanded={open}
-        className="relative inline-flex size-11 items-center justify-center rounded-xl border border-border/70 bg-card text-muted-foreground transition-colors hover:text-foreground hover:border-primary/40"
+        className="relative inline-flex size-11 items-center justify-center rounded-[10px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
         <Bell className="size-[18px]" />
         {total > 0 ? (
@@ -45,7 +45,7 @@ export function NotificationBell({ groups, total }: { groups: NotifGroup[]; tota
       </button>
 
       {open ? (
-        <div className="fixed inset-x-3 top-[4.25rem] sm:absolute sm:inset-x-auto sm:end-0 sm:top-auto sm:mt-2 sm:w-[360px] overflow-hidden rounded-2xl border border-border bg-card shadow-pop z-50 animate-in">
+        <div className="fixed inset-x-3 top-[4.25rem] sm:absolute sm:inset-x-auto sm:end-0 sm:top-auto sm:mt-2 sm:w-[360px] overflow-hidden rounded-xl border border-border bg-card shadow-pop z-50 animate-in">
           <div className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
             <span className="text-sm font-bold">الإشعارات</span>
             {total > 0 ? <span className="rounded-full bg-primary/12 px-2 py-0.5 text-xs font-semibold text-primary tabular-nums">{total} بانتظارك</span> : null}

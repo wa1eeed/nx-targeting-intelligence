@@ -21,10 +21,10 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
   return (
     <>
       <nav
-        className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-border/70 glass"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card shadow-[0_-4px_16px_hsl(217_35%_16%/0.06)] md:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        <div className="grid grid-cols-5 h-16">
+        <div className="grid h-[60px] grid-cols-5 px-1">
           {TABS.map((t) => {
             const active = isNavActive(pathname, t.href);
             const Icon = t.icon;
@@ -33,13 +33,13 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
                 key={t.href}
                 href={t.href}
                 className={cn(
-                  "relative flex min-h-11 flex-col items-center justify-center gap-1 text-xs font-semibold leading-[1.4] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50",
+                  "relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[10px] text-xs font-bold leading-[1.35] transition-colors",
                   active ? "text-primary" : "text-muted-foreground",
                 )}
               >
-                {active ? <span className="absolute top-0 h-0.5 w-8 rounded-full grad-bg" /> : null}
-                <span className="relative">
-                  <Icon className={cn("size-5 transition-transform", active && "scale-110")} />
+                
+                <span className={cn("relative flex h-7 w-12 items-center justify-center rounded-full", active && "bg-accent")}>
+                  <Icon className="size-5" />
                   {badges[t.href] ? (
                     <span className="absolute -top-1.5 -left-2 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] leading-none h-[18px] font-bold text-white tabular-nums ring-2 ring-background" dir="ltr">
                       {badges[t.href] > 99 ? "99+" : badges[t.href]}
@@ -68,7 +68,7 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
         <Dialog.Portal>
           <Dialog.Overlay className="md:hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
           <Dialog.Content
-            className="md:hidden fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-3xl border-t border-border/70 bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-pop data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom focus:outline-none"
+            className="fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t border-border bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-pop focus:outline-none md:hidden"
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border" />
             <div className="flex items-center justify-between mb-2">
@@ -85,8 +85,8 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
                     href={m.href}
                     onClick={() => setOpen(false)}
                     className={cn(
-                      "relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center text-xs font-medium transition-colors",
-                      active ? "border-primary/40 bg-primary/10 text-primary" : "border-border/70 text-muted-foreground hover:bg-accent",
+                      "relative flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-center text-[13px] font-bold transition-colors",
+                      active ? "border-primary/40 bg-accent text-primary" : "border-border text-muted-foreground hover:bg-muted",
                     )}
                   >
                     {badges[m.href] ? (

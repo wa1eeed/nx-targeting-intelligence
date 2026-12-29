@@ -21,7 +21,7 @@ export function TabsLite({
   };
   return (
     <div>
-      <div role="tablist" aria-label="تبويبات" onKeyDown={onKeyDown} className="inline-flex items-center gap-1 rounded-xl bg-muted/60 p-1 mb-4 max-w-full overflow-x-auto no-scrollbar">
+      <div role="tablist" aria-label="تبويبات" onKeyDown={onKeyDown} className="inline-flex items-center gap-1 rounded-[10px] border border-border bg-muted/70 p-1 mb-4 max-w-full overflow-x-auto no-scrollbar">
         {tabs.map((t) => {
           const on = active === t.key;
           return (
@@ -37,7 +37,7 @@ export function TabsLite({
               className={cn(
                 "shrink-0 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 text-sm font-medium transition-all",
                 on
-                  ? "bg-background text-foreground shadow-sm ring-1 ring-border"
+                  ? "bg-card text-primary shadow-xs ring-1 ring-border"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
