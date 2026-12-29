@@ -38,12 +38,11 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CollapsibleCard } from "@/components/ui/collapsible-card";
 import { TabsLite } from "@/components/ui/tabs-lite";
-import { latestLabel } from "@/lib/metrics";
-import { Timeline } from "@/components/ui/timeline";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CompletenessBar } from "@/components/ui/completeness-bar";
-import { FitBadge, OpportunityStatusBadge, PriorityBadge, EmailStatusBadge, opportunityStatusLabel } from "@/lib/labels";
+import { FitBadge, EmailStatusBadge } from "@/lib/labels";
+import { OpportunityCard } from "@/app/(app)/opportunities/opportunity-card";
 import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { getCompany } from "@/lib/services/companies";
 import { getEmailSignature } from "@/lib/services/settings";
@@ -155,11 +154,6 @@ export default async function CompanyProfile({ params }: { params: { id: string 
         )}`
       : undefined);
 
-  // Per-company mini funnel
-  const stages = ["Qualified", "Contacted", "Replied", "Won"] as const;
-  const stageCount = (s: string) => c.opportunities.filter((o) => o.status === s).length;
-  const maxStage = Math.max(1, ...stages.map(stageCount));
-
   const nextStep = companyNextStep({
     archived: c.archived,
     outreachStoppedAt: (c as any).outreachStoppedAt,
@@ -182,7 +176,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
 
   const RoundLink = ({ href, title, children, color }: { href: string; title: string; children: React.ReactNode; color?: string }) => (
     <a href={href} target="_blank" rel="noreferrer" title={title}
-      className="flex size-9 items-center justify-center rounded-full border border-border bg-card hover:bg-accent transition-colors"
+      aria-label={title} className="flex size-11 items-center justify-center rounded-full border border-border bg-card hover:bg-accent transition-colors"
       style={color ? { color } : undefined}>
       {children}
     </a>
@@ -190,92 +184,67 @@ export default async function CompanyProfile({ params }: { params: { id: string 
 
   return (
     <div className="animate-in">
-      <Link href="/targeting" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4">
+      <Link href="/targeting" className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-muted-foreground hover:text-foreground">
         <ArrowRight className="size-4" />عودة إلى الشركات
       </Link>
 
-      {/* Hero */}
-      <div className="mb-5 overflow-hidden rounded-3xl border border-border/70 bg-card card-elev">
-        {/* Cover band + top actions */}
-        <div className="relative h-24 sm:h-28 grad-bg">
-          <div className="absolute inset-0 opacity-[0.12] mix-blend-overlay" style={{ backgroundImage: "radial-gradient(circle at 20% 30%, #fff 0, transparent 40%), radial-gradient(circle at 80% 70%, #fff 0, transparent 35%)" }} />
-          <div className="absolute top-3 left-3 flex items-center gap-1">
+      {/* Entity header: who this company is, one fit badge, quiet actions */}
+      <div className="mb-5 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5">
+        <div className="flex items-start gap-3.5">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-[10px] bg-accent text-xl font-extrabold text-primary">
+            {String(c.nameAr || c.nameEn || "؟").trim().charAt(0) || "؟"}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-extrabold leading-tight sm:text-2xl">{c.nameAr || c.nameEn}</h1>
+              <FitBadge rating={c.fitRating} />
+              {c.archived ? <Badge variant="muted"><Archive className="size-3 ml-1" />مؤرشفة</Badge> : null}
+            </div>
+            {c.nameAr && c.nameEn ? <p className="mt-0.5 truncate text-sm text-muted-foreground" dir="ltr">{c.nameEn}</p> : null}
+            <p className="mt-1 text-sm text-muted-foreground">
+              {[c.sector, [c.city, c.country].filter(Boolean).join("، "), c.companySize].filter(Boolean).join(" · ") || "—"}
+              {c.campaigns?.length ? (
+                <> · {c.campaigns.map((cm: any, i: number) => (
+                  <span key={cm.id}>{i > 0 ? "، " : null}<Link href={`/campaigns/${cm.id}`} className="font-medium hover:text-primary hover:underline">{cm.name}</Link></span>
+                ))}</>
+              ) : c.discoverySource ? ` · ${c.discoverySource}` : null}
+            </p>
+            {c.activity ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{c.activity}</p> : null}
+            {c.dataCompleteness < 100 ? (
+              <div className="mt-3 flex max-w-sm items-center gap-2">
+                <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">اكتمال البيانات {c.dataCompleteness}٪</span>
+                <div className="flex-1"><CompletenessBar value={c.dataCompleteness} /></div>
+              </div>
+            ) : null}
+          </div>
+          <div className="flex shrink-0 items-center">
             <form action={archiveCompanyAction}>
               <input type="hidden" name="id" value={c.id} />
               <input type="hidden" name="archived" value={c.archived ? "false" : "true"} />
-              <Button type="submit" variant="ghost" size="icon" className="size-11 text-white/90 hover:bg-white/15 hover:text-white" aria-label={c.archived ? "استعادة" : "أرشفة"} title={c.archived ? "استعادة" : "أرشفة"}>
+              <Button type="submit" variant="ghost" size="icon" className="size-11 text-muted-foreground hover:text-foreground" aria-label={c.archived ? "استعادة الشركة" : "أرشفة الشركة"} title={c.archived ? "استعادة" : "أرشفة"}>
                 {c.archived ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
               </Button>
             </form>
-            <EditCompany company={c} trigger={<Button variant="ghost" size="icon" className="size-11 text-white/90 hover:bg-white/15 hover:text-white" aria-label="تعديل"><Pencil className="size-4" /></Button>} />
-            <DeleteCompany id={c.id} redirectTo="/targeting" trigger={<Button variant="ghost" size="icon" className="size-11 text-white/90 hover:bg-white/15 hover:text-white" aria-label="حذف"><Trash2 className="size-4" /></Button>} />
+            <EditCompany company={c} trigger={<Button variant="ghost" size="icon" className="size-11 text-muted-foreground" aria-label="تعديل الشركة"><Pencil className="size-4" /></Button>} />
+            <DeleteCompany id={c.id} redirectTo="/targeting" trigger={<Button variant="ghost" size="icon" className="size-11 text-muted-foreground hover:text-destructive" aria-label="حذف الشركة"><Trash2 className="size-4" /></Button>} />
           </div>
         </div>
-
-        <div className="px-4 sm:px-6 pb-5">
-          {/* Avatar + completeness */}
-          <div className="flex items-end justify-between gap-3 -mt-11">
-            <div className="flex size-20 sm:size-24 shrink-0 items-center justify-center rounded-2xl border-4 border-card bg-primary/10 text-primary shadow-pop">
-              <span className="text-3xl font-extrabold">{String(c.nameAr || c.nameEn || "؟").trim().charAt(0) || "؟"}</span>
-            </div>
-            {/* Desktop: completeness rides beside the avatar. On mobile it moves below
-                the cover (see the identity block) so it never overlaps the gradient. */}
-            <div className="mb-1 hidden w-44 shrink-0 sm:block">
-              <div className="text-xs text-muted-foreground mb-1 text-left tabular-nums">اكتمال البيانات · {c.dataCompleteness}٪</div>
-              <CompletenessBar value={c.dataCompleteness} />
-            </div>
-          </div>
-
-          {/* Mobile completeness — full width, clear of the cover */}
-          <div className="mt-3 flex items-center gap-2 sm:hidden">
-            <span className="text-xs text-muted-foreground tabular-nums shrink-0">اكتمال البيانات · {c.dataCompleteness}٪</span>
-            <div className="flex-1"><CompletenessBar value={c.dataCompleteness} /></div>
-          </div>
-
-          {/* Identity */}
-          <div className="mt-3">
-            <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight text-balance">{c.nameAr || c.nameEn}</h1>
-            {c.nameAr && c.nameEn ? <p className="text-sm text-muted-foreground mt-0.5" dir="ltr">{c.nameEn}</p> : null}
-            <div className="flex items-center gap-2 flex-wrap mt-2.5">
-              {c.archived ? <Badge variant="muted"><Archive className="size-3 ml-1" />مؤرشفة</Badge> : null}
-              <FitBadge rating={c.fitRating} />
-              {c.sector ? <Badge variant="secondary">{c.sector}</Badge> : null}
-              {c.city || c.country ? <Badge variant="muted"><MapPin className="size-3 ml-1" />{[c.city, c.country].filter(Boolean).join("، ")}</Badge> : null}
-              {c.companySize ? <Badge variant="muted"><Users className="size-3 ml-1" />{c.companySize}</Badge> : null}
-              {c.campaigns?.length ? (
-                c.campaigns.map((cm: any) => (
-                  <Link key={cm.id} href={`/campaigns/${cm.id}`} className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary">
-                    <Megaphone className="size-3" />{cm.name}
-                  </Link>
-                ))
-              ) : c.discoverySource ? (
-                <Badge variant="muted"><Sparkles className="size-3 ml-1" />{c.discoverySource}</Badge>
-              ) : null}
-            </div>
-            {c.activity ? <p className="text-sm text-muted-foreground mt-2.5 max-w-2xl leading-relaxed">{c.activity}</p> : null}
-          </div>
-
-          {/* Quick actions */}
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            {!companyEmail && !blocked ? (
-              <EditCompany company={c} trigger={<Button size="sm" variant="outline" className="min-h-11"><Mail className="size-4" />أضف بريداً</Button>} />
-            ) : null}
+        {(siteHref || mapsHref || socialEntries.length || c.contactFormUrl) ? (
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
             {siteHref ? (
-              <a href={siteHref} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-card px-3 py-2 text-sm font-medium hover:border-primary/40 hover:bg-accent transition-colors"><Globe className="size-4 text-primary" />الموقع</a>
+              <a href={siteHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-sm font-medium hover:border-primary/40 hover:bg-accent transition-colors"><Globe className="size-4 text-primary" />الموقع</a>
             ) : null}
             {mapsHref ? (
-              <a href={mapsHref} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-card px-3 py-2 text-sm font-medium hover:border-primary/40 hover:bg-accent transition-colors"><MapPin className="size-4" style={{ color: "#1a73e8" }} />الخريطة</a>
+              <a href={mapsHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-sm font-medium hover:border-primary/40 hover:bg-accent transition-colors"><MapPin className="size-4 text-primary" />الخريطة</a>
             ) : null}
-            <div className="flex items-center gap-1.5">
-              {socialEntries.map(([k, v]) => {
-                const S = SOCIAL[k];
-                const Icon = S.icon;
-                return <RoundLink key={k} href={normUrl(v)!} title={S.label} color={S.color}><Icon className="size-4" /></RoundLink>;
-              })}
-              {c.contactFormUrl ? <RoundLink href={normUrl(c.contactFormUrl)!} title="نموذج التواصل"><ClipboardList className="size-4" /></RoundLink> : null}
-            </div>
+            {socialEntries.map(([k, v]) => {
+              const S = SOCIAL[k];
+              const Icon = S.icon;
+              return <RoundLink key={k} href={normUrl(v)!} title={S.label} color={S.color}><Icon className="size-4" /></RoundLink>;
+            })}
+            {c.contactFormUrl ? <RoundLink href={normUrl(c.contactFormUrl)!} title="نموذج التواصل"><ClipboardList className="size-4" /></RoundLink> : null}
           </div>
-        </div>
+        ) : null}
       </div>
 
       {/* Wave 6: one next step by state — owns the email/WhatsApp actions */}
@@ -309,24 +278,6 @@ export default async function CompanyProfile({ params }: { params: { id: string 
         ) : null}
       </div>
 
-      {/* Quick stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
-        {[
-          { label: "الفرص (الكل)", value: c._count.opportunities, tone: "text-primary", icon: Target },
-          { label: "الرسائل (الكل)", value: c._count.emails, tone: "text-emerald-700 dark:text-emerald-300", icon: Mail },
-          { label: "جهات الاتصال (الكل)", value: c._count.contacts, tone: "", icon: Users },
-          { label: "درجة الملاءمة", value: `${c.fitScore}٪`, tone: "text-amber-800 dark:text-amber-300", icon: Target },
-        ].map((s) => {
-          const Icon = s.icon;
-          return (
-            <div key={s.label} className="rounded-2xl border border-border/70 bg-card px-5 py-4 card-elev">
-              <div className={`text-xl font-extrabold tabular-nums ${s.tone} flex items-center gap-1.5`}><Icon className="size-4 opacity-70" />{s.value}</div>
-              <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
-            </div>
-          );
-        })}
-      </div>
-
       {/* Company-wide outreach stop/resume */}
       <div className="mb-5 flex items-center gap-2 flex-wrap">
         <OutreachControl
@@ -355,18 +306,24 @@ export default async function CompanyProfile({ params }: { params: { id: string 
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><Phone className="size-4 text-primary" />قنوات التواصل</CardTitle></CardHeader>
             <CardContent>
-              <div className="grid sm:grid-cols-2 gap-2.5">
-                <Channel icon={<Globe className="size-4" />} label="الموقع الإلكتروني" value={c.website} href={siteHref} />
-                <Channel icon={<MapPin className="size-4" />} label="الموقع على الخريطة" value={mapsHref ? "خرائط قوقل" : null} href={mapsHref} />
-                <Channel icon={<Mail className="size-4" />} label="البريد الأساسي" value={c.email} href={c.email ? `mailto:${c.email}` : undefined} />
-                <Channel icon={<Mail className="size-4" />} label="بريد المبيعات" value={c.salesEmail} href={c.salesEmail ? `mailto:${c.salesEmail}` : undefined} />
-                <Channel icon={<Mail className="size-4" />} label="بريد المشتريات" value={c.procurementEmail} href={c.procurementEmail ? `mailto:${c.procurementEmail}` : undefined} />
-                <Channel icon={<Mail className="size-4" />} label="بريد الإدارة" value={c.adminEmail} href={c.adminEmail ? `mailto:${c.adminEmail}` : undefined} />
-                <Channel icon={<Phone className="size-4" />} label="الهاتف الثابت" value={c.phone} href={c.phone ? `tel:${c.phone}` : undefined} />
-                <Channel icon={<Smartphone className="size-4" />} label="الجوال" value={c.mobile} href={c.mobile ? `tel:${c.mobile}` : undefined} />
-                <Channel icon={<MessageCircle className="size-4" />} label="واتساب" value={c.whatsapp} href={waHref} />
-                <Channel icon={<FileText className="size-4" />} label="السجل التجاري" value={c.commercialReg} />
-              </div>
+              {(() => {
+                const channels = [
+                  { icon: <Mail className="size-4" />, label: "البريد الأساسي", value: c.email, href: c.email ? `mailto:${c.email}` : undefined },
+                  { icon: <Mail className="size-4" />, label: "بريد المبيعات", value: c.salesEmail, href: c.salesEmail ? `mailto:${c.salesEmail}` : undefined },
+                  { icon: <Mail className="size-4" />, label: "بريد المشتريات", value: c.procurementEmail, href: c.procurementEmail ? `mailto:${c.procurementEmail}` : undefined },
+                  { icon: <Mail className="size-4" />, label: "بريد الإدارة", value: c.adminEmail, href: c.adminEmail ? `mailto:${c.adminEmail}` : undefined },
+                  { icon: <Phone className="size-4" />, label: "الهاتف الثابت", value: c.phone, href: c.phone ? `tel:${c.phone}` : undefined },
+                  { icon: <Smartphone className="size-4" />, label: "الجوال", value: c.mobile, href: c.mobile ? `tel:${c.mobile}` : undefined },
+                  { icon: <MessageCircle className="size-4" />, label: "واتساب", value: c.whatsapp, href: waHref },
+                ].filter((ch) => ch.value);
+                return channels.length ? (
+                  <div className="grid sm:grid-cols-2 gap-2.5">
+                    {channels.map((ch) => <Channel key={ch.label} {...ch} />)}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">ما عندنا أي قناة تواصل للحين. أضف بريداً أو جوالاً من تعديل الشركة.</p>
+                );
+              })()}
               {(() => {
                 const ce: any[] = Array.isArray((c as any).contactEmails) ? (c as any).contactEmails : [];
                 const cp: any[] = Array.isArray((c as any).contactPhones) ? (c as any).contactPhones : [];
@@ -376,12 +333,12 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                     <div className="text-xs text-muted-foreground mb-1.5">طرق تواصل ثانية لقيناها</div>
                     <div className="flex flex-wrap gap-1.5">
                       {ce.map((x: any, i: number) => (
-                        <a key={`e${i}`} href={`mailto:${x.value}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs hover:bg-accent">
+                        <a key={`e${i}`} href={`mailto:${x.value}`} dir="ltr" className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border px-3 text-[13px] hover:bg-accent">
                           <Mail className="size-3" />{x.value}{x.label ? <span className="text-muted-foreground">· {x.label}</span> : null}
                         </a>
                       ))}
                       {cp.map((x: any, i: number) => (
-                        <a key={`p${i}`} href={`tel:${x.value}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs hover:bg-accent">
+                        <a key={`p${i}`} href={`tel:${x.value}`} dir="ltr" className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border px-3 text-[13px] hover:bg-accent">
                           <Phone className="size-3" />{x.value}{x.label ? <span className="text-muted-foreground">· {x.label}</span> : null}
                         </a>
                       ))}
@@ -392,45 +349,15 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             </CardContent>
           </Card>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="size-4 text-primary" />تقييم الشركة</CardTitle></CardHeader>
-              <CardContent>
-                <QualificationBar fitScore={c.fitScore} qualification={(c as any).qualification} hasOpportunity={c.opportunities.length > 0} />
-              </CardContent>
-            </Card>
-
-            {/* Mini funnel */}
-            <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />فرصها حسب المرحلة</CardTitle></CardHeader>
-              <CardContent>
-                {c.opportunities.length ? (
-                  <div className="space-y-2.5">
-                    <p className="text-xs leading-relaxed text-muted-foreground">كل مرحلة بعدد الفرص فيها الآن، من التأهيل حتى الإغلاق. الصفر يعني لا فرصة في هذه المرحلة بعد.</p>
-                    {stages.map((s) => {
-                      const n = stageCount(s);
-                      const cls = s === "Won" ? "grad-bg" : s === "Replied" ? "bg-emerald-500/75" : s === "Contacted" ? "bg-primary/70" : "bg-foreground/25";
-                      const pct = n ? Math.max(14, (n / maxStage) * 100) : 0;
-                      return (
-                        <div key={s} className="grid grid-cols-[5.5rem_1fr_2rem] items-center gap-2">
-                          <span className="text-xs font-semibold text-muted-foreground">{opportunityStatusLabel[s]}</span>
-                          <div className="h-6 min-w-0 overflow-hidden rounded-lg bg-muted" role="img" aria-label={`${opportunityStatusLabel[s]}: ${n}`}>
-                            <div className={`h-full rounded-lg ${cls} transition-all`} style={{ width: `${pct}%` }} />
-                          </div>
-                          <span className="text-center text-sm font-extrabold tabular-nums">{n}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">ما فيه فرص للحين عشان نعرض مراحلها.</p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="size-4 text-primary" />تقييم الشركة</CardTitle></CardHeader>
+            <CardContent>
+              <QualificationBar fitScore={c.fitScore} qualification={(c as any).qualification} hasOpportunity={c.opportunities.length > 0} />
+            </CardContent>
+          </Card>
 
           {c.claudeAnalysis ? (
-            <CollapsibleCard title="تحليل Claude" icon={<Sparkles className="size-4 text-primary" />}>
+            <CollapsibleCard title="تحليل الذكاء الاصطناعي" icon={<Sparkles className="size-4 text-primary" />}>
               <p className="text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">{c.claudeAnalysis}</p>
             </CollapsibleCard>
           ) : null}
@@ -442,31 +369,26 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                   {
                     key: "opportunities",
                     label: "فرص هذه الشركة",
-                    count: c._count.opportunities,
                     content: (
                       <div className="space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           {c.opportunities.length ? (
-                            <Link href={`/opportunities?companyId=${c.id}`} className="text-xs text-primary hover:underline inline-flex items-center gap-1">
+                            <Link href={`/opportunities?companyId=${c.id}`} className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-primary hover:underline">
                               عرض في صفحة الفرص<ArrowRight className="size-3.5" />
                             </Link>
                           ) : <span />}
                           <AddOpportunity companyId={c.id} />
                         </div>
                         {c.opportunities.length ? (
-                          <div className="space-y-3">
+                          <div className="space-y-2">
                             {c.opportunities.map((o) => (
-                              <Link key={o.id} href={`/opportunities/${o.id}`} className="block rounded-lg border border-border p-3 hover:border-primary/50 hover:bg-accent/40 transition-colors">
-                                <div className="flex items-center justify-between gap-2 mb-1">
-                                  <div className="font-medium text-sm">{o.need}</div>
-                                  <div className="flex items-center gap-2 shrink-0">
-                                    <span className="text-xs text-muted-foreground tabular-nums">{o.qualificationScore}٪</span>
-                                    <PriorityBadge priority={o.priority} />
-                                    <OpportunityStatusBadge status={o.status} />
-                                  </div>
-                                </div>
-                                {o.nextAction ? <div className="text-xs text-muted-foreground">الإجراء التالي: {o.nextAction}{o.followupAt ? ` (${formatDate(o.followupAt)})` : ""}</div> : null}
-                              </Link>
+                              <OpportunityCard
+                                key={o.id}
+                                o={o as any}
+                                hideCompany
+                                meta={o.campaign ? [o.campaign.name] : undefined}
+                                nextStep={o.nextAction ? <>الخطوة الجاية: {o.nextAction}{o.followupAt ? ` · ${formatDate(o.followupAt)}` : ""}</> : "ما حددت خطوة جاية"}
+                              />
                             ))}
                           </div>
                         ) : (
@@ -478,7 +400,6 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                   {
                     key: "messages",
                     label: "الرسائل",
-                    count: c._count.emails,
                     content: (
                       <div className="space-y-5">
                         <div className="grid sm:grid-cols-2 gap-4">
@@ -504,7 +425,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                         </div>
 
                         <div>
-                          <div className="text-sm font-semibold mb-2">السجل ({latestLabel(50, c._count.emails)})</div>
+                          <div className="text-sm font-semibold mb-2">سجل الرسائل</div>
                           {c.emails.length ? (
                             <div className="divide-y divide-border/60">
                               {c.emails.map((e) => (
@@ -548,7 +469,6 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                   {
                     key: "scheduled",
                     label: "الإرسال الآلي",
-                    count: scheduledSends.length,
                     content: (
                       <div className="space-y-3">
                         <p className="text-xs text-muted-foreground">
@@ -565,7 +485,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
 
           <Card>
             <CardHeader className="flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2"><Users className="size-4 text-primary" />جهات الاتصال ({c.contacts.length})</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Users className="size-4 text-primary" />جهات الاتصال</CardTitle>
               <AddContact companyId={c.id} />
             </CardHeader>
             <CardContent>
@@ -588,13 +508,13 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                         ) : null}
                         <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
                           {ct.email ? (
-                            <a href={`mailto:${ct.email}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs hover:border-primary/40 hover:text-primary transition-colors"><Mail className="size-3" />{ct.email}</a>
+                            <a href={`mailto:${ct.email}`} dir="ltr" className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border px-3 text-[13px] hover:border-primary/40 hover:text-primary transition-colors"><Mail className="size-3" />{ct.email}</a>
                           ) : null}
                           {ct.mobile ? (
-                            <a href={`tel:${ct.mobile}`} dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs hover:border-primary/40 hover:text-primary transition-colors"><Phone className="size-3" />{ct.mobile}</a>
+                            <a href={`tel:${ct.mobile}`} dir="ltr" className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border px-3 text-[13px] hover:border-primary/40 hover:text-primary transition-colors"><Phone className="size-3" />{ct.mobile}</a>
                           ) : null}
                           {ct.whatsapp ? (
-                            <a href={`https://wa.me/${ct.whatsapp.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" dir="ltr" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs hover:border-[#25d366]/50 transition-colors" style={{ color: "#1da851" }}><MessageCircle className="size-3" />واتساب</a>
+                            <a href={`https://wa.me/${ct.whatsapp.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" dir="ltr" className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border px-3 text-[13px] hover:border-[#25d366]/50 transition-colors" style={{ color: "#1da851" }}><MessageCircle className="size-3" />واتساب</a>
                           ) : null}
                         </div>
                       </div>
@@ -615,7 +535,6 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             <CardHeader><CardTitle className="flex items-center gap-2"><Info className="size-4 text-primary" />معلومات</CardTitle></CardHeader>
             <CardContent className="divide-y divide-border/60">
               <InfoRow icon={<MapPin className="size-4" />} label="العنوان" value={c.address || [c.city, c.region, c.country].filter(Boolean).join("، ")} href={mapsHref} />
-              <InfoRow icon={<Globe className="size-4" />} label="الموقع" value={c.website} href={siteHref} />
               <InfoRow icon={<Users className="size-4" />} label="الحجم" value={c.companySize} />
               <InfoRow icon={<Building2 className="size-4" />} label="النشاط" value={c.activity} />
               <InfoRow icon={<FileText className="size-4" />} label="السجل التجاري" value={c.commercialReg} />
@@ -666,12 +585,6 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             })()}
           </CollapsibleCard>
 
-          {c.activities.length ? (
-            <CollapsibleCard title={`سجل اللي صار (${latestLabel(50, c._count.activities)})`} icon={<ActivityIcon className="size-4 text-primary" />}>
-              <Timeline items={c.activities.map((a) => ({ id: a.id, type: a.type, summary: a.summary, createdAt: a.createdAt, source: a.source as string | null }))} />
-            </CollapsibleCard>
-          ) : null}
-
           {socialEntries.length ? (
             <CollapsibleCard title="حساباتهم">
               <div className="space-y-2">
@@ -679,7 +592,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                   const S = SOCIAL[k];
                   const Icon = S.icon;
                   return (
-                    <a key={k} href={normUrl(v)!} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 text-sm hover:text-primary">
+                    <a key={k} href={normUrl(v)!} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2.5 text-sm hover:text-primary">
                       <Icon className="size-4" style={{ color: S.color }} />
                       <span>{S.label}</span>
                       <ExternalLink className="size-3 text-muted-foreground mr-auto" />

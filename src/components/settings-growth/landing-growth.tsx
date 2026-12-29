@@ -60,7 +60,7 @@ function Funnel({ c }: { c: Conversion }) {
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
             <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(s.value ? 4 : 0, (s.value / max) * 100)}%` }} />
           </div>
-          <p className="mt-1.5 text-[13px] text-muted-foreground tabular-nums">{s.sub}</p>
+          <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">{s.sub}</p>
         </div>
       ))}
     </div>
@@ -166,7 +166,7 @@ export function LandingGrowth({ conversion, subscribers, counts, visits, appUrl 
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center gap-2">
             <Users className="size-5 text-primary" aria-hidden />المشتركون والتغذية
-            <span className="ms-auto flex flex-wrap gap-1.5 text-[13px] font-normal text-muted-foreground tabular-nums">
+            <span className="ms-auto flex flex-wrap gap-1.5 text-xs font-normal text-muted-foreground tabular-nums">
               <Badge variant="success">مؤكد {num(counts.confirmed ?? 0)}</Badge>
               <Badge variant="warning">بانتظار التأكيد {num(counts.pending ?? 0)}</Badge>
               <Badge variant="muted">ألغى {num(counts.unsubscribed ?? 0)}</Badge>
@@ -211,20 +211,20 @@ export function LandingGrowth({ conversion, subscribers, counts, visits, appUrl 
                         {s.name || "بدون اسم"} <span dir="ltr" className="font-normal text-muted-foreground">{s.email}</span>
                         {s.companyName ? <span className="font-normal text-muted-foreground"> · {s.companyName}</span> : null}
                       </p>
-                      <p className="text-[13px] leading-relaxed text-muted-foreground">
+                      <p className="text-xs leading-relaxed text-muted-foreground">
                         وافق {fmtDateTime(s.consentAt)}{s.consentSource ? ` عبر ${s.consentSource}` : ""}
                         {s.confirmedAt ? ` · أكّد ${fmtDateTime(s.confirmedAt)}` : ""}
                         {s.unsubscribedAt ? ` · ألغى ${fmtDateTime(s.unsubscribedAt)}` : ""}
                       </p>
                       {en ? (
-                        <p className="text-[13px] leading-relaxed text-muted-foreground">
+                        <p className="text-xs leading-relaxed text-muted-foreground">
                           التغذية: {en.status === "active"
                             ? <>نشطة — الخطوة {Math.min(en.currentStep + 1, 3)} من 3 ({NURTURE_STEP[Math.min(en.currentStep, 2)]}){en.nextDueAt ? ` · الجاية ${fmtDateTime(en.nextDueAt)}` : ""}</>
                             : en.status === "completed" ? "اكتملت خطواتها الثلاث"
                             : <>خرج{en.exitReason ? ` (${EXIT_LABEL[en.exitReason] ?? en.exitReason})` : ""}</>}
                         </p>
                       ) : s.status === "pending" ? (
-                        <p className="text-[13px] text-muted-foreground">التغذية ما تبدأ إلا بعد تأكيده بنفسه.</p>
+                        <p className="text-xs text-muted-foreground">التغذية ما تبدأ إلا بعد تأكيده بنفسه.</p>
                       ) : null}
                     </div>
                     <Badge variant={st.variant}>{st.label}</Badge>
@@ -255,7 +255,7 @@ export function LandingGrowth({ conversion, subscribers, counts, visits, appUrl 
                         <span dir="ltr" className="font-mono text-[13px]">{v.path}</span>
                         {who ? <span className="font-normal text-muted-foreground"> · {who}</span> : <span className="font-normal text-muted-foreground"> · زائر غير معروف</span>}
                       </p>
-                      <p className="flex flex-wrap gap-x-2 text-[13px] text-muted-foreground">
+                      <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
                         <span>{fmtDateTime(v.createdAt)}</span>
                         {v.utmCampaign ? <span>حملة <span dir="ltr" className="font-semibold">{v.utmCampaign}</span></span> : null}
                         {v.utmSource ? <span>مصدر <span dir="ltr" className="font-semibold">{v.utmSource}{v.utmMedium ? `/${v.utmMedium}` : ""}</span></span> : null}

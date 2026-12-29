@@ -12,23 +12,18 @@ export async function FunnelSection() {
   const first = Math.max(1, f.stages[0].count);
   return (
     <div>
-      <div className="grid grid-cols-1 gap-3 mb-3 sm:grid-cols-3">
-        <StatCard label="قيمة الفرص المفتوحة (تقديرية)" value={money(f.pipelineValue)} icon={<Wallet className="size-4" />} tone="primary" hint={`${f.openCount} فرصة مفتوحة`} href="/opportunities?stage=open" />
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6">
+        <StatCard label="قيمة الفرص المفتوحة (تقديرية)" value={money(f.pipelineValue)} icon={<Wallet className="size-4" />} tone="primary" href="/opportunities?stage=open" />
+        <StatCard label="القيمة بعد حساب فرصة الفوز" value={money(f.weightedValue)} icon={<Scale className="size-4" />} hint="للترتيب بس، مو توقع فلوس" href="/opportunities?stage=open" />
         <StatCard label="قيمة الصفقات اللي كسبناها" value={money(f.wonValue)} icon={<Trophy className="size-4" />} tone="success" href="/opportunities?status=Won" />
+        <StatCard label="نسبة الفوز من كل الفرص" value={`${f.winRate}%`} icon={<Percent className="size-4" />} hint="من كل الفرص المسجلة" href="/opportunities?status=Won" />
         <StatCard label="نسبة الفوز من اللي انتهت" value={`${f.winRateDecided}%`} icon={<Percent className="size-4" />} hint="من الصفقات والخساير بس" href="/opportunities?stage=decided" />
       </div>
-      <details className="mb-6 rounded-xl border border-border bg-card px-4 py-1 shadow-xs">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold [&::-webkit-details-marker]:hidden">أرقام متقدمة للترتيب<span aria-hidden className="text-muted-foreground">▾</span></summary>
-        <div className="grid gap-3 pb-4 sm:grid-cols-2">
-          <StatCard label="القيمة بعد حساب فرصة الفوز" value={money(f.weightedValue)} icon={<Scale className="size-4" />} hint="للترتيب بس، مو توقع فلوس" href="/opportunities?stage=open" />
-          <StatCard label="نسبة الفوز من كل الفرص" value={`${f.winRate}%`} icon={<Percent className="size-4" />} hint="من كل الفرص المسجلة، حتى المفتوحة" href="/opportunities?status=Won" />
-        </div>
-      </details>
 
       <Card >
         <CardHeader className="flex-row items-center justify-between">
           <CardTitle className="flex items-center gap-2"><Filter className="size-4 text-primary" />الفرص حسب المرحلة</CardTitle>
-          <Link href="/targeting" className="inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-primary transition-colors">
+          <Link href="/targeting" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors">
             من {f.companies} شركة لقيناها <ArrowLeft className="size-3" />
           </Link>
         </CardHeader>
@@ -41,7 +36,7 @@ export async function FunnelSection() {
               return (
                 <div key={s.key}>
                   {conv !== null ? (
-                    <div className="flex items-center gap-1.5 py-1 ps-36 text-[13px] font-medium text-muted-foreground">
+                    <div className="flex items-center gap-1.5 py-1 ps-36 text-xs font-medium text-muted-foreground">
                       <TrendingDown className="size-3" />كمل من اللي قبلها {conv}%
                     </div>
                   ) : null}
@@ -75,11 +70,10 @@ export async function FunnelSection() {
       </Card>
 
       {aging.active.length ? (
-        <details className="group mt-6"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl border border-border bg-card px-4 text-sm font-bold shadow-xs [&::-webkit-details-marker]:hidden">كم تقعد الفرصة في كل مرحلة؟<span aria-hidden className="text-muted-foreground">▾</span></summary>
-        <Card className="mt-3">
+        <Card className="mt-6">
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2"><Hourglass className="size-4 text-primary" />كم تقعد الفرصة في كل مرحلة</CardTitle>
-            <span className="text-[13px] text-muted-foreground">من آخر مرة تحركت</span>
+            <span className="text-xs text-muted-foreground">من آخر مرة تحركت</span>
           </CardHeader>
           <CardContent className="pt-5 sm:pt-6">
             <div className="space-y-3">
@@ -88,17 +82,17 @@ export async function FunnelSection() {
                 const isSlow = aging.slowest?.status === r.status && aging.active.length > 1;
                 return (
                   <div key={r.status} className="flex items-center gap-3">
-                    <span className="w-20 shrink-0 text-[13px] font-medium text-left">{r.label}</span>
+                    <span className="w-20 shrink-0 text-xs font-medium text-left">{r.label}</span>
                     <div className="flex-1 h-6 rounded-lg bg-muted overflow-hidden relative">
                       <div
                         className={`h-full rounded-lg ${isSlow ? "bg-amber-500/70" : "bg-primary/60"}`}
                         style={{ width: `${Math.max(6, pct)}%` }}
                       />
-                      <span className="absolute inset-y-0 right-2 flex items-center text-[13px] font-bold tabular-nums text-foreground/80">
+                      <span className="absolute inset-y-0 right-2 flex items-center text-xs font-bold tabular-nums text-foreground/80">
                         {r.avgDays} يوم متوسطاً
                       </span>
                     </div>
-                    <span className="w-24 shrink-0 text-[13px] text-muted-foreground tabular-nums text-left">
+                    <span className="w-24 shrink-0 text-xs text-muted-foreground tabular-nums text-left">
                       {r.count} فرصة · أقدم {r.maxDays}ي
                     </span>
                   </div>
@@ -113,26 +107,24 @@ export async function FunnelSection() {
             ) : null}
           </CardContent>
         </Card>
-      </details>
       ) : null}
 
       {loss.total > 0 ? (
-        <details className="group mt-6"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl border border-border bg-card px-4 text-sm font-bold shadow-xs [&::-webkit-details-marker]:hidden">ليش خسرنا؟ ({loss.total} فرصة)<span aria-hidden className="text-muted-foreground">▾</span></summary>
-        <Card className="mt-3">
+        <Card className="mt-6">
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2"><XCircle className="size-4 text-destructive" />ليش خسرنا</CardTitle>
-            <span className="text-[13px] text-muted-foreground">{loss.total} فرصة خاسرة</span>
+            <span className="text-xs text-muted-foreground">{loss.total} فرصة خاسرة</span>
           </CardHeader>
           <CardContent className="pt-5 sm:pt-6">
             <div className="space-y-3">
               {loss.rows.map((r) => (
                 <div key={r.reason} className="flex items-center gap-3">
-                  <span className="w-28 shrink-0 text-[13px] font-medium">{r.reason}</span>
+                  <span className="w-28 shrink-0 text-xs font-medium">{r.reason}</span>
                   <div className="relative h-6 flex-1 overflow-hidden rounded-lg bg-muted">
                     <div className="h-full rounded-lg bg-destructive/55" style={{ width: `${Math.max(6, r.pct)}%` }} />
-                    <span className="absolute inset-y-0 right-2 flex items-center text-[13px] font-bold tabular-nums text-foreground/80">{r.pct}%</span>
+                    <span className="absolute inset-y-0 right-2 flex items-center text-xs font-bold tabular-nums text-foreground/80">{r.pct}%</span>
                   </div>
-                  <span className="w-12 shrink-0 text-[13px] text-muted-foreground tabular-nums text-left">{r.count} فرصة</span>
+                  <span className="w-12 shrink-0 text-xs text-muted-foreground tabular-nums text-left">{r.count} فرصة</span>
                 </div>
               ))}
             </div>
@@ -141,7 +133,6 @@ export async function FunnelSection() {
             </p>
           </CardContent>
         </Card>
-      </details>
       ) : null}
       <div className="mt-6">
         <MetricDictionary keys={["pipeline", "weighted", "qualifiedPlus", "winAll", "winDecided", "replyRate"]} />

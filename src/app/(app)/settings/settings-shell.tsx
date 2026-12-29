@@ -4,7 +4,7 @@ import { Children, isValidElement, useCallback, useEffect, useRef, useState } fr
 import { cn } from "@/lib/utils";
 import { resolvePanelId } from "./panel-id";
 
-export type ShellSection = { id: string; label: string; group: string; icon: React.ReactNode };
+export type ShellSection = { id: string; label: string; icon: React.ReactNode };
 
 /**
  * Settings shell — one section at a time, inactive panels stay mounted so
@@ -134,71 +134,51 @@ export function SettingsShell({
     "data-section"?: string;
   }>[];
 
-  const groups: { label: string; items: ShellSection[] }[] = [];
-  for (const sec of sections) {
-    const g = groups.find((x) => x.label === sec.group);
-    if (g) g.items.push(sec);
-    else groups.push({ label: sec.group, items: [sec] });
-  }
-
   return (
-    <div data-settings-shell className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-5">
+    <div data-settings-shell>
       <nav
         aria-label="أقسام الإعدادات"
-        className="mb-5 rounded-2xl border bg-card/95 p-2 shadow-sm backdrop-blur-md sm:sticky sm:top-16 sm:z-20 lg:mb-0"
+        className="mb-5 rounded-2xl border bg-card/95 p-1.5 shadow-sm backdrop-blur-md sm:sticky sm:top-16 sm:z-20"
       >
         <div
           ref={stripRef}
           role="tablist"
           aria-label="أقسام الإعدادات"
-          aria-orientation="vertical"
+          aria-orientation="horizontal"
           onKeyDown={onKeyDown}
-          className="flex flex-col gap-3"
+          className="flex flex-wrap gap-1 sm:flex-nowrap sm:overflow-x-auto no-scrollbar scroll-px-2"
         >
-          {groups.map((g) => (
-            <div key={g.label} role="group" aria-label={g.label}>
-              <div aria-hidden className="px-2.5 pb-1 text-[13px] font-extrabold text-muted-foreground">{g.label}</div>
-              <div className="flex flex-wrap gap-1 lg:flex-col lg:flex-nowrap">
-                {g.items.map((sec) => {
-                  const on = active === sec.id;
-                  const danger = sec.id === "danger";
-                  return (
-                    <button
-                      key={sec.id}
-                      ref={(el) => {
-                        if (el) tabRefs.current.set(sec.id, el);
-                        else tabRefs.current.delete(sec.id);
-                      }}
-                      id={`tab-${sec.id}`}
-                      type="button"
-                      role="tab"
-                      aria-selected={on}
-                      aria-controls={`panel-${sec.id}`}
-                      tabIndex={on ? 0 : -1}
-                      onClick={() => activate(sec.id)}
-                      className={cn(
-                        "inline-flex min-h-11 flex-1 basis-[46%] cursor-pointer touch-manipulation items-center gap-2 rounded-xl px-3 text-start text-sm transition-colors duration-150 lg:flex-none lg:basis-auto [&_svg]:size-4 [&_svg]:shrink-0",
-                        on
-                          ? danger
-                            ? "bg-destructive/10 font-extrabold text-destructive ring-1 ring-destructive/30"
-                            : "bg-primary font-extrabold text-primary-foreground shadow-sm"
-                          : danger
-                            ? "font-semibold text-destructive hover:bg-destructive/5"
-                            : "font-semibold text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-                      )}
-                    >
-                      <span className={cn("shrink-0", !on && (danger ? "text-destructive/70" : "text-primary/70"))} aria-hidden="true">{sec.icon}</span>
-                      {sec.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+          {sections.map((s) => {
+            const on = active === s.id;
+            return (
+              <button
+                key={s.id}
+                ref={(el) => {
+                  if (el) tabRefs.current.set(s.id, el);
+                  else tabRefs.current.delete(s.id);
+                }}
+                id={`tab-${s.id}`}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                aria-controls={`panel-${s.id}`}
+                tabIndex={on ? 0 : -1}
+                onClick={() => activate(s.id)}
+                className={cn(
+                  "relative inline-flex min-h-11 flex-1 basis-[46%] cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-xl px-3.5 text-sm transition-colors duration-150 sm:flex-none sm:basis-auto sm:justify-start [&_svg]:size-4",
+                  on
+                    ? "bg-primary font-extrabold text-primary-foreground shadow-sm after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary-foreground/80"
+                    : "font-semibold text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                )}
+              >
+                <span className={cn("transition-colors", !on && "text-primary/70")} aria-hidden="true">{s.icon}</span>
+                {s.label}
+              </button>
+            );
+          })}
         </div>
       </nav>
 
-      <div className="min-w-0">
       {panels.map((child, index) => {
         const id = resolvePanelId(child.props, index, sections.map((s) => s.id));
         const on = id === active;
@@ -218,7 +198,6 @@ export function SettingsShell({
           </div>
         );
       })}
-      </div>
     </div>
   );
 }
