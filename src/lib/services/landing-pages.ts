@@ -201,6 +201,12 @@ export async function captureLandingLead(slug: string, input: LeadInput) {
   });
   if (dupe) return { ok: true as const, duplicate: true };
   const lead = await prisma.landingLead.create({ data: { landingPageId: page.id, ...v.lead } });
+  // Nurture step 1 (2026-12-29): a consented lead becomes one follow-up task
+  // immediately. No outbound email/WhatsApp is auto-sent from the form.
+  await prisma.task.create({ data: {
+    instructions: `عميل سجّل بنفسه من صفحة «${page.title}»: ${v.lead.name}${v.lead.phone ? ` — ${v.lead.phone}` : ""}${v.lead.email ? ` — ${v.lead.email}` : ""}${v.lead.message ? `\nرسالته: ${v.lead.message}` : ""}\nتواصل معه اليوم واعرض مكالمة عرض قصيرة.`,
+    type: "Followup", priority: "High", createdBy: "system",
+  } }).catch(() => null);
   await logOperation({
     tool: "public.landing_lead",
     source: "system",

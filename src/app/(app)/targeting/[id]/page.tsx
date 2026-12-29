@@ -599,6 +599,24 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             </CardContent>
           </Card>
 
+          <CollapsibleCard title="كل اللي صار مع الشركة — خط واحد" icon={<ActivityIcon className="size-4 text-primary" />}>
+            <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
+              رسائل وردود وأحداث كل فرص الشركة وجهاتها في خط واحد، الأحدث أولاً. ردّ بشري واحد يوقف المتابعات الآلية عن الشركة كلها.
+            </p>
+            {(() => {
+              const merged = [
+                ...c.activities.map((a: any) => ({ id: `a-${a.id}`, type: a.type, summary: a.summary, createdAt: a.createdAt, source: a.source as string | null })),
+                ...c.emails.map((e: any) => ({
+                  id: `e-${e.id}`, type: "email",
+                  summary: e.direction === "Inbound" ? `ردّ وارد: ${e.subject || "(بلا موضوع)"}` : `رسالة ${e.status === "Clicked" ? "نُقرت" : e.status === "Opened" ? "فُتحت" : e.status === "Bounced" ? "ارتدت" : "أُرسلت/جُهزت"}: ${e.subject || "(بلا موضوع)"}${e.abVariant ? ` · نسخة ${e.abVariant}` : ""}`,
+                  createdAt: e.receivedAt ?? e.sentAt ?? e.createdAt, source: null,
+                })),
+              ].sort((x, y) => new Date(y.createdAt).getTime() - new Date(x.createdAt).getTime()).slice(0, 60);
+              return merged.length ? <Timeline items={merged} />
+                : <p className="text-sm text-muted-foreground leading-relaxed">ما صار شي مع هذي الشركة للحين. أول رسالة أو حدث بيظهر هنا.</p>;
+            })()}
+          </CollapsibleCard>
+
           {c.activities.length ? (
             <CollapsibleCard title={`سجل اللي صار (${latestLabel(50, c._count.activities)})`} icon={<ActivityIcon className="size-4 text-primary" />}>
               <Timeline items={c.activities.map((a) => ({ id: a.id, type: a.type, summary: a.summary, createdAt: a.createdAt, source: a.source as string | null }))} />

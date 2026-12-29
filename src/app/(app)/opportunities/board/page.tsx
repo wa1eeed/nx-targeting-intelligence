@@ -6,6 +6,7 @@ import { listOpportunities } from "@/lib/services/opportunities";
 import { outreachState } from "@/lib/labels";
 import { OPPORTUNITY_STATUSES, sliceLabel } from "@/lib/metrics";
 import { Board } from "./board-client";
+import { weightedForecast } from "@/lib/growth";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,8 @@ export default async function BoardPage() {
       estimatedValue: o.estimatedValue,
       currency: o.currency,
       outreach: outreachState(o.company, (o as any).emails),
+      nextAction: o.nextAction ?? null,
+      followupAt: o.followupAt ? new Date(o.followupAt).toISOString() : null,
     });
   }
 
@@ -43,6 +46,13 @@ export default async function BoardPage() {
           </Button>
         }
       />
+      {(() => { const f = weightedForecast(items.map((o: any) => ({ status: o.status, valueSar: o.estimatedValue ?? 0 }))); return (
+        <section aria-label="توقع المبيعات" className="mb-4 grid grid-cols-3 gap-2 rounded-2xl border border-border/70 bg-card p-4 card-elev">
+          <div><div className="text-xl font-extrabold tabular-nums">{f.openCount}</div><div className="text-xs text-muted-foreground">فرصة مفتوحة معروضة</div></div>
+          <div><div className="text-xl font-extrabold tabular-nums">{f.pipelineSar.toLocaleString("en")} ر.س</div><div className="text-xs text-muted-foreground">قيمة الفرص المفتوحة</div></div>
+          <div><div className="text-xl font-extrabold tabular-nums text-primary">{f.weightedSar.toLocaleString("en")} ر.س</div><div className="text-xs text-muted-foreground">المتوقع مرجحاً بمرحلة كل فرصة</div></div>
+          <p className="col-span-3 text-xs leading-relaxed text-muted-foreground">الترجيح: رد 30%، اجتماع 50%، عرض سعر 70%. أرقام المعروض هنا فقط، وتتحدث مع نقل البطاقات بعد تحديث الصفحة.</p>
+        </section> ); })()}
       <Board initial={grouped} />
     </div>
   );

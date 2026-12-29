@@ -5,22 +5,22 @@ import {
 
 /** Wave 6: ONE nav definition — sidebar, bottom nav, and command palette
  *  labels can never drift apart again. */
-// Order = daily decision flow (owner card/block ordering 2026-12-27):
-// command centre, then where decisions/replies/schedule live, then the
-// entities behind them, settings last. Tools are secondary.
+// Information architecture (design system v2, 2026-12-29): three groups only —
+// «شغل اليوم» decisions first, «البيع» entities, «النمو والأدوات» growth/settings.
+// One definition feeds sidebar, bottom nav and command palette.
 export const NAV_ITEMS = [
-  { href: "/", label: "الرئيسية", icon: LayoutDashboard, primary: true },
-  { href: "/messages", label: "الرسائل", hint: "اعتمد أو ارفض", icon: Mail, primary: true },
-  { href: "/inbox", label: "ردود العملاء", hint: "ردود العملاء", icon: Inbox, primary: true },
-  { href: "/followups", label: "المتابعة والمواعيد", hint: "وش بيطلع ومتى", icon: CalendarClock, primary: true },
-  { href: "/opportunities", label: "فرص البيع", hint: "محاولة بيع لكل شركة", icon: Target, primary: true },
-  { href: "/targeting", label: "الشركات", hint: "بياناتها وطرق التواصل", icon: Crosshair, primary: true },
-  { href: "/campaigns", label: "الحملات", icon: Megaphone, primary: true },
-  { href: "/settings", label: "الإعدادات", icon: Settings, primary: true },
-  { href: "/social", label: "TikTok", icon: Share2, primary: false },
-  { href: "/landing-pages", label: "صفحات العرض", icon: Globe, primary: false },
-  { href: "/insights", label: "الأرقام والنتائج", icon: BarChart3, primary: false },
-  { href: "/tasks", label: "المهام ووش تنفذ", icon: ListChecks, primary: false },
+  { href: "/", group: "شغل اليوم", label: "الرئيسية", icon: LayoutDashboard, primary: true },
+  { href: "/messages", group: "شغل اليوم", label: "الرسائل", hint: "اعتمد أو ارفض", icon: Mail, primary: true },
+  { href: "/inbox", group: "شغل اليوم", label: "ردود العملاء", hint: "ردود العملاء", icon: Inbox, primary: true },
+  { href: "/followups", group: "شغل اليوم", label: "المتابعة والمواعيد", hint: "وش بيطلع ومتى", icon: CalendarClock, primary: true },
+  { href: "/opportunities", group: "البيع", label: "فرص البيع", hint: "محاولة بيع لكل شركة", icon: Target, primary: true },
+  { href: "/targeting", group: "البيع", label: "الشركات", hint: "بياناتها وطرق التواصل", icon: Crosshair, primary: true },
+  { href: "/campaigns", group: "البيع", label: "الحملات", icon: Megaphone, primary: true },
+  { href: "/insights", group: "النمو والأدوات", label: "الأرقام والنتائج", icon: BarChart3, primary: false },
+  { href: "/landing-pages", group: "النمو والأدوات", label: "صفحات العرض", icon: Globe, primary: false },
+  { href: "/social", group: "النمو والأدوات", label: "TikTok", icon: Share2, primary: false },
+  { href: "/tasks", group: "النمو والأدوات", label: "المهام ووش تنفذ", icon: ListChecks, primary: false },
+  { href: "/settings", group: "النمو والأدوات", label: "الإعدادات", icon: Settings, primary: true },
 ] as const;
 
 export const isNavActive = (pathname: string, href: string) =>

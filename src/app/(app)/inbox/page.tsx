@@ -14,6 +14,7 @@ import { Pagination, parsePage, clampPage } from "@/components/ui/pagination";
 import { REPLY_CLASS_LABEL } from "@/lib/reply-classify";
 import { toSafeEmailHtml } from "@/lib/sanitize-html";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
+import { SavedReplies } from "./saved-replies";
 import { replySafety } from "@/lib/mcp-permissions";
 import { Input, Field, Select } from "@/components/ui/input";
 import {
@@ -90,7 +91,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
         ))}
       </div>
       <p className="mb-4 text-[13px] leading-relaxed text-muted-foreground">
-        الترتيب: الأحدث وصولاً أولاً. كل ردّ يوقف مسار الرسائل الآلي لفرصته فور وصوله، فلا تصله متابعات آلية بعد رده.
+        الترتيب: الأحدث وصولاً أولاً. كل ردّ بشري يوقف المتابعات الآلية عن الشركة كلها فور وصوله، فلا تصل أي جهة فيها متابعات بعد رده.
         {total ? <> المعروض الآن <b className="text-foreground tabular-nums">{rows.length}</b> من <b className="text-foreground tabular-nums">{total}</b> رداً مطابقاً للتصفية.</> : null}
       </p>
 
@@ -242,6 +243,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           <span>{replySafety(cls).warning}</span>
                         </div>
                       ) : null}
+                      {replySafety(cls).canReply ? <SavedReplies bodyText={(m.body || "").replace(/<[^>]+>/g, " ")} /> : null}
                       <div className="flex items-center gap-2 mt-3 flex-wrap">
                         {replySafety(cls).canReply ? (
                         <DraftEditor

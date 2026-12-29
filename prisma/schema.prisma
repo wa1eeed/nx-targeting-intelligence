@@ -492,6 +492,9 @@ model EmailMessage {
   // Which marketing-journey step produced this email (null = initial outreach).
   // Lets the engine avoid re-firing a step and read an opportunity's journey progress.
   journeyStepId   String?
+  // A/B variant that produced this message ("A" | "B"); null = no test ran.
+  // Additive column (2026-12-29); existing rows and the live v5 campaign are untouched.
+  abVariant       String?
 
   status         EmailStatus @default(Draft)
   // Send gate (campaign-gates): false = template placeholder whose real content
