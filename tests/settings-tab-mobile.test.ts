@@ -9,8 +9,10 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "u
 // scroll-preserve delta landed the opened (shorter) panel off-screen.
 test("mobile settings tabs: all reachable, opened panel brought into view", () => {
   const s = read("src/app/(app)/settings/settings-shell.tsx");
-  assert.match(s, /flex flex-wrap gap-1 sm:flex-nowrap sm:overflow-x-auto/);
+  // Grouped rail: every section visible under its group, no hidden overflow strip.
+  assert.match(s, /role="group" aria-label=\{g\.label\}/);
   assert.match(s, /basis-\[46%\]/);
+  assert.match(s, /lg:grid-cols-\[15rem_minmax\(0,1fr\)\]/);
   assert.match(s, /sm:sticky sm:top-16/);
   assert.doesNotMatch(s, /className="sticky top-16/);
   assert.match(s, /window\.innerWidth < 768/);

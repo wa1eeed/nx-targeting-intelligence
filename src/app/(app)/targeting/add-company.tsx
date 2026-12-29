@@ -131,7 +131,7 @@ export function AddCompany({ campaigns = [] }: { campaigns?: { id: string; name:
                 ) : null}
               </div>
               <div className="space-y-1">
-                <span className="block text-xs text-muted-foreground">الرسالة الأولى (اختياري — اتركها فارغة ليكتبها الذكاء الاصطناعي في الجولة)</span>
+                <span className="block text-xs text-muted-foreground">الرسالة الأولى (اختياري — اتركها فارغة ليكتبها Claude في الجولة)</span>
                 <Input name="firstSubject" placeholder="الموضوع" className="mb-1.5" />
                 <Textarea name="firstBody" rows={3} placeholder="نصّ الرسالة — بلا توقيع (تضيفه المنصة)." dir="auto" />
               </div>

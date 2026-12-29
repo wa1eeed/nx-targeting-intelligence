@@ -59,10 +59,10 @@ export function QuickStatus({ opportunityId, current }: { opportunityId: string;
               });
             }}
             className={
-              "inline-flex min-h-11 items-center rounded-full px-3.5 text-[13px] font-bold transition-colors disabled:opacity-100 " +
+              "rounded-full px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-100 " +
               (active
                 ? won
-                  ? "bg-emerald-600 text-white"
+                  ? "grad-bg text-white"
                   : lost
                     ? "bg-destructive text-white"
                     : "bg-primary text-white"
@@ -82,7 +82,7 @@ export function RecordDeal({ opportunityId, defaultProduct }: { opportunityId: s
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" className="min-h-11 bg-emerald-600 text-white hover:bg-emerald-700"><Check className="size-4" />تسجيل صفقة</Button>
+        <Button size="sm" className="grad-bg text-white"><Check className="size-4" />تسجيل صفقة</Button>
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>

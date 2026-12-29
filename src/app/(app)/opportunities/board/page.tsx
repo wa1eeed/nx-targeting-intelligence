@@ -29,10 +29,7 @@ export default async function BoardPage() {
     grouped[key].push({
       id: o.id,
       need: o.need,
-      product: o.product ?? null,
-      dealProduct: (o as any).dealProduct ?? null,
       companyName: o.company?.nameAr || o.company?.nameEn || "—",
-      companyExtra: o.company?.city || o.company?.sector || null,
       companyId: o.companyId,
       qualificationScore: o.qualificationScore,
       priority: o.priority,
@@ -49,65 +46,60 @@ export default async function BoardPage() {
       <PageHeader
         icon={<Target className="size-5" />}
         title="الفرص حسب المرحلة"
-        description={`اسحب الفرصة بين المراحل أو انقلها من قائمة «نقل إلى» في بطاقتها.${sliceLabel(items.length, total) ? ` ${sliceLabel(items.length, total)} فرصة بالأولوية — الباقي في القائمة.` : ""}`}
+        description={`اسحب الفرصة بين المراحل أو انقلها من قائمة «نقل إلى» في البطاقة (لمس ولوحة مفاتيح). النقل لرابحة/خاسرة يطلب القيمة/السبب أولاً.${sliceLabel(items.length, total) ? ` ${sliceLabel(items.length, total)} فرصة بالأولوية — الباقي في عرض القائمة.` : ""}`}
         action={
           <Button asChild variant="outline">
             <Link href="/opportunities"><List className="size-4" />عرض قائمة</Link>
           </Button>
         }
       />
-      <Board initial={grouped} />
-      <details className="mt-4 rounded-xl border border-border bg-card shadow-xs">
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold">توقع المبيعات وحجوزات الاجتماعات</summary>
-        <div className="space-y-4 px-4 pb-4">
-        {forecast ? (
-          <section aria-label="توقع المبيعات المرجح" className="rounded-xl border border-border bg-card p-4">
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div><div className="text-xl font-extrabold tabular-nums">{forecast.openCount}</div><div className="text-xs text-muted-foreground">فرصة مفتوحة</div></div>
-              <div><div className="text-xl font-extrabold tabular-nums">{forecast.pipelineSar.toLocaleString("en")} ر.س</div><div className="text-xs text-muted-foreground">قيمة الفرص المفتوحة</div></div>
-              <div><div className="text-xl font-extrabold tabular-nums text-primary">{forecast.weightedSar.toLocaleString("en")} ر.س</div><div className="text-xs text-muted-foreground">المتوقع مرجحاً بمرحلة كل فرصة</div></div>
-            </div>
-            <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground" role="status">{forecast.note}</p>
-            {forecast.byStage.length ? (
-              <div className="mt-3 overflow-x-auto">
-                <table className="w-full min-w-[34rem] text-sm">
-                  <caption className="pb-2 text-start text-xs font-bold text-muted-foreground">من وين جاء الرقم؟ كل مرحلة بقيمتها واحتمالها ومساهمتها في التوقع</caption>
-                  <thead>
-                    <tr className="border-b border-border/70 text-xs text-muted-foreground">
-                      <th scope="col" className="py-2 pe-2 text-start font-bold">المرحلة</th>
-                      <th scope="col" className="py-2 px-2 text-start font-bold">الفرص</th>
-                      <th scope="col" className="py-2 px-2 text-start font-bold">القيمة</th>
-                      <th scope="col" className="py-2 px-2 text-start font-bold">احتمال الإغلاق</th>
-                      <th scope="col" className="py-2 ps-2 text-start font-bold">المساهمة المرجحة</th>
+      {forecast ? (
+        <section aria-label="توقع المبيعات المرجح" className="mb-4 rounded-2xl border border-border/70 bg-card p-4 card-elev">
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div><div className="text-xl font-extrabold tabular-nums">{forecast.openCount}</div><div className="text-xs text-muted-foreground">فرصة مفتوحة</div></div>
+            <div><div className="text-xl font-extrabold tabular-nums">{forecast.pipelineSar.toLocaleString("en")} ر.س</div><div className="text-xs text-muted-foreground">قيمة الفرص المفتوحة</div></div>
+            <div><div className="text-xl font-extrabold tabular-nums text-primary">{forecast.weightedSar.toLocaleString("en")} ر.س</div><div className="text-xs text-muted-foreground">المتوقع مرجحاً بمرحلة كل فرصة</div></div>
+          </div>
+          <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground" role="status">{forecast.note}</p>
+          {forecast.byStage.length ? (
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[34rem] text-sm">
+                <caption className="pb-2 text-start text-xs font-bold text-muted-foreground">من وين جاء الرقم؟ كل مرحلة بقيمتها واحتمالها ومساهمتها في التوقع</caption>
+                <thead>
+                  <tr className="border-b border-border/70 text-xs text-muted-foreground">
+                    <th scope="col" className="py-2 pe-2 text-start font-bold">المرحلة</th>
+                    <th scope="col" className="py-2 px-2 text-start font-bold">الفرص</th>
+                    <th scope="col" className="py-2 px-2 text-start font-bold">القيمة</th>
+                    <th scope="col" className="py-2 px-2 text-start font-bold">احتمال الإغلاق</th>
+                    <th scope="col" className="py-2 ps-2 text-start font-bold">المساهمة المرجحة</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {forecast.byStage.map((r) => (
+                    <tr key={r.status} className="border-b border-border/40 last:border-0">
+                      <td className="py-2 pe-2 font-bold">{r.label}</td>
+                      <td className="py-2 px-2 tabular-nums">{r.count}</td>
+                      <td className="py-2 px-2 tabular-nums">{r.valueSar.toLocaleString("en")} ر.س</td>
+                      <td className="py-2 px-2 tabular-nums">{r.probabilityPercent}%</td>
+                      <td className="py-2 ps-2 font-extrabold tabular-nums text-primary">{r.weightedSar.toLocaleString("en")} ر.س</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {forecast.byStage.map((r) => (
-                      <tr key={r.status} className="border-b border-border/40 last:border-0">
-                        <td className="py-2 pe-2 font-bold">{r.label}</td>
-                        <td className="py-2 px-2 tabular-nums">{r.count}</td>
-                        <td className="py-2 px-2 tabular-nums">{r.valueSar.toLocaleString("en")} ر.س</td>
-                        <td className="py-2 px-2 tabular-nums">{r.probabilityPercent}%</td>
-                        <td className="py-2 ps-2 font-extrabold tabular-nums text-primary">{r.weightedSar.toLocaleString("en")} ر.س</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="mt-2 rounded-xl bg-muted/40 px-4 py-3 text-sm leading-relaxed">ما فيه قيم تقديرية على الفرص المفتوحة — التوقع بيظهر أول ما تضيف قيمة لفرصة من صفحتها.</p>
-            )}
-          </section>
-        ) : null}
-        {bookingSettings ? (
-          <BookingPanel
-            settings={{ ...(bookingSettings as any), weeklyHours: (bookingSettings as any).weeklyHours ?? {} }}
-            bookings={(bookings as any[]).map((b) => ({ ...b, startsAt: new Date(b.startsAt).toISOString(), endsAt: new Date(b.endsAt).toISOString() }))}
-            publicPath={`/booking/${(bookingSettings as any).slug}`}
-          />
-        ) : null}
-        </div>
-      </details>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="mt-2 rounded-xl bg-muted/40 px-4 py-3 text-sm leading-relaxed">ما فيه قيم تقديرية على الفرص المفتوحة — التوقع بيظهر أول ما تضيف قيمة لفرصة من صفحتها.</p>
+          )}
+        </section>
+      ) : null}
+      <Board initial={grouped} />
+      {bookingSettings ? (
+        <BookingPanel
+          settings={{ ...(bookingSettings as any), weeklyHours: (bookingSettings as any).weeklyHours ?? {} }}
+          bookings={(bookings as any[]).map((b) => ({ ...b, startsAt: new Date(b.startsAt).toISOString(), endsAt: new Date(b.endsAt).toISOString() }))}
+          publicPath={`/booking/${(bookingSettings as any).slug}`}
+        />
+      ) : null}
     </div>
   );
 }

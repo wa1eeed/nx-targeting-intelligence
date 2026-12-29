@@ -1,19 +1,21 @@
 import Link from "next/link";
-import { Search, Building2, Crosshair } from "lucide-react";
+import { Search, Building2, Radar, Crosshair } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { searchCompanies, getCompanyFacets, type CompanyBucket } from "@/lib/services/companies";
+import { getActivityFeed } from "@/lib/services/stats";
 import { listCampaigns } from "@/lib/services/campaigns";
 import { AddCompany } from "./add-company";
 import { ExportButton } from "@/components/export-button";
 import { Pagination, parsePage } from "@/components/ui/pagination";
+
+const PAGE_SIZE = 50;
 import { TargetingList } from "./targeting-list";
 
 export const dynamic = "force-dynamic";
-
-const PAGE_SIZE = 50;
 
 const BUCKETS: { key: CompanyBucket; label: string }[] = [
   { key: "active", label: "الكل" },
@@ -22,11 +24,6 @@ const BUCKETS: { key: CompanyBucket; label: string }[] = [
   { key: "archived", label: "مؤرشفة" },
 ];
 
-/**
- * الشركات — one job: find a company and open it (or bulk-act on several).
- * No duplicate "latest companies" rail, no counters on buckets (sidebar
- * only), one compact filter toolbar, calm unified cards.
- */
 export default async function TargetingPage({
   searchParams,
 }: {
@@ -37,7 +34,7 @@ export default async function TargetingPage({
     : "active") as CompanyBucket;
   const page = parsePage(searchParams.page);
 
-  const [{ items, total }, facets, campaignsList] = await Promise.all([
+  const [{ items, total }, facets, feed] = await Promise.all([
     searchCompanies({
       query: searchParams.q,
       fitRating: searchParams.fit,
@@ -50,10 +47,11 @@ export default async function TargetingPage({
       skip: (page - 1) * PAGE_SIZE,
     }),
     getCompanyFacets(),
-    listCampaigns().then((cs) => cs.map((c) => ({ id: c.id, name: c.name }))),
+    getActivityFeed(10),
   ]);
+  const campaignsList = (await listCampaigns()).map((c) => ({ id: c.id, name: c.name }));
 
-  const hasFilter = Boolean(searchParams.q || searchParams.fit || searchParams.sector || searchParams.city || searchParams.discovered);
+  // Preserve the current filters when switching buckets.
   const bucketHref = (b: CompanyBucket) => {
     const p = new URLSearchParams();
     if (b !== "active") p.set("bucket", b);
@@ -71,7 +69,7 @@ export default async function TargetingPage({
       <PageHeader
         icon={<Crosshair className="size-5" />}
         title="الشركات"
-        description="بيانات الشركات وطرق التواصل معها. محاولة البيع لكل شركة في فرص البيع."
+        description="هنا بيانات الشركات وطرق التواصل معها. محاولة البيع لكل شركة تلقاها في صفحة فرص البيع."
         action={
           <div className="flex items-center gap-2">
             <ExportButton kind="companies" />
@@ -80,103 +78,138 @@ export default async function TargetingPage({
         }
       />
 
-      <nav aria-label="تصنيف الشركات" className="mb-4 flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-[10px] border border-border bg-muted/70 p-1 sm:w-fit">
-        {BUCKETS.map((b) => {
-          const active = bucket === b.key;
-          return (
-            <Link
-              scroll={false}
-              key={b.key}
-              href={bucketHref(b.key)}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "inline-flex min-h-11 shrink-0 items-center rounded-lg px-3.5 text-sm font-bold transition-colors",
-                active ? "bg-card text-primary shadow-xs ring-1 ring-border" : "text-muted-foreground hover:text-foreground",
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="lg:col-span-2 space-y-4">
+          {/* Bucket tabs */}
+          <div className="flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-xl border border-border/70 bg-card/60 p-1 card-elev">
+            {BUCKETS.map((b) => {
+              const active = bucket === b.key;
+              const count = facets.counts[b.key];
+              return (
+                <Link scroll={false}
+                  key={b.key}
+                  href={bucketHref(b.key)}
+                  className={cn(
+                    "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                    active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                  )}
+                >
+                  {b.label}
+                  <span className={cn("rounded-full px-1.5 text-xs tabular-nums", active ? "bg-primary/15" : "bg-muted")}>{count}</span>
+                </Link>
+              );
+            })}
+          </div>
+
+          <form method="get" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center rounded-2xl border border-border/70 bg-card/60 p-2 card-elev">
+            {bucket !== "active" ? <input type="hidden" name="bucket" value={bucket} /> : null}
+            <div className="relative col-span-2 flex-1 min-w-0 sm:col-span-1 sm:min-w-[200px]">
+              <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+              <Input name="q" defaultValue={searchParams.q} placeholder="ابحث بالاسم أو النطاق أو القطاع أو المدينة" className="pr-9 border-transparent bg-transparent focus:bg-background" />
+            </div>
+            <Select name="sector" defaultValue={searchParams.sector ?? ""} className="w-full min-w-0 sm:w-auto">
+              <option value="">كل القطاعات</option>
+              {facets.sectors.map((s) => <option key={s} value={s}>{s}</option>)}
+            </Select>
+            <Select name="city" defaultValue={searchParams.city ?? ""} className="w-full min-w-0 sm:w-auto">
+              <option value="">كل المدن</option>
+              {facets.cities.map((c) => <option key={c} value={c}>{c}</option>)}
+            </Select>
+            <Select name="fit" defaultValue={searchParams.fit ?? ""} className="w-full min-w-0 sm:w-auto">
+              <option value="">كل الملاءمات</option>
+              <option value="High">ملاءمة عالية</option>
+              <option value="Medium">ملاءمة متوسطة</option>
+              <option value="Low">ملاءمة منخفضة</option>
+              <option value="Unknown">غير محددة</option>
+            </Select>
+            <Select name="order" defaultValue={searchParams.order ?? "recent"} className="w-full min-w-0 sm:w-auto">
+              <option value="recent">الأحدث</option>
+              <option value="fit">الأعلى ملاءمة</option>
+              <option value="completeness">الأنقص بياناتٍ</option>
+            </Select>
+            <Button type="submit" variant="secondary">تطبيق</Button>
+          </form>
+
+          <div>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                <Building2 className="size-5 text-primary" />
+                الشركات
+              </h2>
+              <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground">{total}</span>
+            </div>
+            {bucket === "missing" && items.length ? (
+              <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-[13px] leading-relaxed text-amber-700 dark:text-amber-300">
+                <Crosshair className="mt-0.5 size-4 shrink-0" />
+                <span>هذه الشركات بلا أي قناة تواصل (بريد أو جوال/واتساب) فلا يمكن استهدافها بعد. افتح كل شركة وأضِف جهة اتصال، أو كلّف Claude بإثرائها — ثم تخرج من هذا الطابور تلقائياً.</span>
+              </div>
+            ) : null}
+            {items.length ? (
+              <>
+                <TargetingList companies={items} bucket={bucket} campaigns={campaignsList} />
+                <Pagination
+                  total={total}
+                  page={page}
+                  pageSize={PAGE_SIZE}
+                  basePath="/targeting"
+                  params={{ q: searchParams.q, fit: searchParams.fit, sector: searchParams.sector, city: searchParams.city, order: searchParams.order, bucket: searchParams.bucket }}
+                />
+              </>
+            ) : bucket === "missing" ? (
+              <EmptyState
+                icon={<Crosshair className="size-6" />}
+                title="كل الشركات عندها طريقة تواصل"
+                description="كل الشركات عندها طريقة تواصل وحدة على الأقل."
+              />
+            ) : (
+              <EmptyState
+                icon={<Building2 className="size-6" />}
+                title="لا توجد شركات بعد"
+                description="ما فيه شركات للحين. سو حملة وخلي الذكاء الاصطناعي يبحث، أو أضف شركة بنفسك."
+              />
+            )}
+          </div>
+        </div>
+
+        {/* Market radar / activity feed */}
+        <div>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <span className="relative flex size-2.5">
+                  <span className="animate-pulse-ring absolute inline-flex size-full rounded-full bg-primary/60" />
+                  <span className="relative inline-flex size-2.5 rounded-full bg-primary" />
+                </span>
+                آخر الشركات اللي لقيناها
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {feed.length ? (
+                <ul className="space-y-3">
+                  {feed.map((c) => (
+                    <li key={c.id} className="flex items-start gap-2.5">
+                      <Radar className="size-4 mt-0.5 text-muted-foreground shrink-0" />
+                      <div className="min-w-0">
+                        <Link href={`/targeting/${c.id}`} className="text-sm font-medium truncate hover:text-primary block">
+                          {c.nameAr || c.nameEn}
+                        </Link>
+                        <div className="text-xs text-muted-foreground">
+                          {c.discoverySource || "اكتشاف"} · {formatDate(c.discoveredAt)}
+                          {c._count.opportunities ? ` · ${c._count.opportunities} فرصة` : ""}
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  ستظهر هنا أحدث الشركات ومؤشرات الاحتياج التي يكتشفها Claude، كتدفق نشاط حي.
+                </p>
               )}
-            >
-              {b.label}
-            </Link>
-          );
-        })}
-      </nav>
-
-      <form method="get" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-2 shadow-xs">
-        {bucket !== "active" ? <input type="hidden" name="bucket" value={bucket} /> : null}
-        {searchParams.discovered ? <input type="hidden" name="discovered" value={searchParams.discovered} /> : null}
-        <div className="relative min-w-0 flex-1 basis-56">
-          <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input name="q" defaultValue={searchParams.q} placeholder="ابحث بالاسم أو النطاق أو القطاع أو المدينة" aria-label="بحث" className="min-h-11 pr-9" />
+            </CardContent>
+          </Card>
         </div>
-        <Select name="sector" defaultValue={searchParams.sector ?? ""} aria-label="القطاع" className="min-h-11 w-auto max-w-full">
-          <option value="">كل القطاعات</option>
-          {facets.sectors.map((s) => <option key={s} value={s}>{s}</option>)}
-        </Select>
-        <Select name="city" defaultValue={searchParams.city ?? ""} aria-label="المدينة" className="min-h-11 w-auto max-w-full">
-          <option value="">كل المدن</option>
-          {facets.cities.map((c) => <option key={c} value={c}>{c}</option>)}
-        </Select>
-        <Select name="fit" defaultValue={searchParams.fit ?? ""} aria-label="الملاءمة" className="min-h-11 w-auto">
-          <option value="">كل الملاءمات</option>
-          <option value="High">ملاءمة عالية</option>
-          <option value="Medium">ملاءمة متوسطة</option>
-          <option value="Low">ملاءمة منخفضة</option>
-          <option value="Unknown">غير محددة</option>
-        </Select>
-        <Select name="order" defaultValue={searchParams.order ?? "recent"} aria-label="الترتيب" className="min-h-11 w-auto">
-          <option value="recent">الأحدث</option>
-          <option value="fit">الأعلى ملاءمة</option>
-          <option value="completeness">الأنقص بيانات</option>
-        </Select>
-        <Button type="submit" variant="secondary" className="min-h-11">تطبيق</Button>
-        {hasFilter ? (
-          <Button asChild variant="ghost" className="min-h-11">
-            <Link href={bucket === "active" ? "/targeting" : `/targeting?bucket=${bucket}`}>مسح الفلاتر</Link>
-          </Button>
-        ) : null}
-      </form>
-
-      {bucket === "missing" && items.length ? (
-        <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-[13px] leading-relaxed text-amber-800 dark:text-amber-300">
-          <Crosshair className="mt-0.5 size-4 shrink-0" />
-          <span>هذي الشركات ما عندها أي قناة تواصل، فما نقدر نستهدفها للحين. افتح الشركة وأضف جهة اتصال، أو خلي الذكاء الاصطناعي يكمل بياناتها — وتطلع من هنا من نفسها.</span>
-        </div>
-      ) : null}
-
-      {items.length ? (
-        <>
-          <TargetingList companies={items} bucket={bucket} campaigns={campaignsList} />
-          <Pagination
-            total={total}
-            page={page}
-            pageSize={PAGE_SIZE}
-            basePath="/targeting"
-            params={{ q: searchParams.q, fit: searchParams.fit, sector: searchParams.sector, city: searchParams.city, order: searchParams.order, bucket: searchParams.bucket }}
-          />
-        </>
-      ) : bucket === "missing" && !hasFilter ? (
-        <EmptyState
-          icon={<Crosshair className="size-6" />}
-          title="كل الشركات عندها طريقة تواصل"
-          description="ما فيه شركة ناقصة التواصل الحين."
-        />
-      ) : hasFilter ? (
-        <EmptyState
-          icon={<Building2 className="size-6" />}
-          title="لا شركات مطابقة"
-          description="غير البحث أو الفلاتر."
-          action={(
-            <Button asChild variant="outline">
-              <Link href={bucket === "active" ? "/targeting" : `/targeting?bucket=${bucket}`}>مسح الفلاتر</Link>
-            </Button>
-          )}
-        />
-      ) : (
-        <EmptyState
-          icon={<Building2 className="size-6" />}
-          title="لا شركات بعد"
-          description="سو حملة وخلي الذكاء الاصطناعي يبحث، أو أضف شركة بنفسك."
-        />
-      )}
+      </div>
     </div>
   );
 }

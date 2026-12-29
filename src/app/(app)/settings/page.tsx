@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Plug, Mail, ShieldCheck, Settings as SettingsIcon, CheckCircle2, Circle, Stethoscope, Trash2, HardDrive, Music2, MessageCircle, ArrowLeft, PenLine, Building2, Globe } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
@@ -28,7 +29,6 @@ import { saveMcpPermissionsAction } from "@/lib/actions/settings";
 import { formatDateTime } from "@/lib/utils";
 import { SettingsShell } from "./settings-shell";
 import { SchedulingForm } from "./scheduling-form";
-import { LiveStatusPanel } from "@/components/outreach/live-status-panel";
 import { getSchedulingConfig } from "@/lib/services/settings";
 import { CalendarClock } from "lucide-react";
 import { ResendDomains } from "./resend-domains";
@@ -61,25 +61,25 @@ import { approveActivityImageFormAction, removeActivityImageFormAction } from "@
 export const dynamic = "force-dynamic";
 
 const SECTIONS = [
-  { id: "setup", label: "الربط والإعداد", icon: <SettingsIcon /> },
-  { id: "scheduling", label: "وقت الإرسال وحدوده", icon: <CalendarClock /> },
-  { id: "business", label: "وش تبيع NX ولمن", icon: <Building2 /> },
-  { id: "writing", label: "دليل الرسائل", icon: <PenLine /> },
-  { id: "landing", label: "دليل الهبوط", icon: <Globe /> },
-  { id: "sending", label: "الإرسال والردود", icon: <Mail /> },
-  { id: "deliverability", label: "سلامة الإرسال", icon: <ShieldCheckIcon /> },
-  { id: "triggers", label: "المحفزات السعودية", icon: <Zap /> },
-  { id: "booking", label: "حجز الاجتماعات", icon: <CalendarClockIcon /> },
-  { id: "whatsapp", label: "واتساب", icon: <MessageCircle /> },
-  { id: "phone", label: "الهاتف", icon: <Phone /> },
-  { id: "connectors", label: "موصلات CRM", icon: <Blocks /> },
-  { id: "webhooks", label: "Webhooks", icon: <Webhook /> },
-  { id: "connect", label: "ربط Claude", icon: <Plug /> },
-  { id: "storage", label: "التخزين وصور الأنشطة", icon: <HardDrive /> },
-  { id: "tools", label: "الاختبار والصلاحيات", icon: <Stethoscope /> },
-  { id: "sounds", label: "الأصوات والتنبيهات", icon: <Volume2 /> },
-  { id: "templates", label: "القوالب والدروس", icon: <LayoutTemplate /> },
-  { id: "danger", label: "حذف كل البيانات", icon: <Trash2 /> },
+  { id: "setup", label: "الربط والإعداد", group: "الأساس", icon: <SettingsIcon /> },
+  { id: "business", label: "وش تبيع NX ولمن", group: "الأساس", icon: <Building2 /> },
+  { id: "writing", label: "دليل الرسائل", group: "الأساس", icon: <PenLine /> },
+  { id: "landing", label: "دليل صفحات العرض", group: "الأساس", icon: <Globe /> },
+  { id: "templates", label: "القوالب والدروس", group: "الأساس", icon: <LayoutTemplate /> },
+  { id: "scheduling", label: "وقت الإرسال وحدوده", group: "الإرسال", icon: <CalendarClock /> },
+  { id: "sending", label: "الإرسال والردود", group: "الإرسال", icon: <Mail /> },
+  { id: "deliverability", label: "سلامة الإرسال", group: "الإرسال", icon: <ShieldCheckIcon /> },
+  { id: "booking", label: "حجز الاجتماعات", group: "التواصل", icon: <CalendarClockIcon /> },
+  { id: "whatsapp", label: "واتساب", group: "التواصل", icon: <MessageCircle /> },
+  { id: "phone", label: "الهاتف", group: "التواصل", icon: <Phone /> },
+  { id: "triggers", label: "المحفزات السعودية", group: "التواصل", icon: <Zap /> },
+  { id: "connect", label: "ربط Claude", group: "الربط الخارجي", icon: <Plug /> },
+  { id: "connectors", label: "موصلات CRM", group: "الربط الخارجي", icon: <Blocks /> },
+  { id: "webhooks", label: "Webhooks", group: "الربط الخارجي", icon: <Webhook /> },
+  { id: "storage", label: "التخزين وصور الأنشطة", group: "الربط الخارجي", icon: <HardDrive /> },
+  { id: "tools", label: "الاختبار والصلاحيات", group: "النظام", icon: <Stethoscope /> },
+  { id: "sounds", label: "الأصوات والتنبيهات", group: "النظام", icon: <Volume2 /> },
+  { id: "danger", label: "حذف كل البيانات", group: "النظام", icon: <Trash2 /> },
 ];
 
 /** A titled settings section with an icon chip, heading, and one-line description. */
@@ -113,7 +113,7 @@ function Section({
         </span>
         <div className="min-w-0">
           <h2 className="text-lg font-bold leading-tight">{title}</h2>
-          <p className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">{desc}</p>
+          <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">{desc}</p>
         </div>
       </div>
       <div className="space-y-5">{children}</div>
@@ -159,9 +159,9 @@ export default async function SettingsPage() {
   const effectiveReplyTo = env.resendReplyTo || rs.replyTo || "";
   const offeringsCount = Array.isArray(settings.offerings) ? settings.offerings.length : 0;
   const checklist = [
-    { label: "معلومات الشركة", done: !!cp.legalName },
-    { label: "عرض/خدمة واحدة على الأقل", done: offeringsCount > 0 },
-    { label: "ربط Claude عبر MCP", done: !!env.mcpToken },
+    { label: "معلومات الشركة", done: !!cp.legalName, href: "#business" },
+    { label: "عرض/خدمة واحدة على الأقل", done: offeringsCount > 0, href: "#business" },
+    { label: "ربط Claude عبر MCP", done: !!env.mcpToken, href: "#connect" },
     { label: "أول حملة استهداف", done: campaignCount > 0, href: "/campaigns/new" },
   ];
   const doneCount = checklist.filter((i) => i.done).length;
@@ -169,36 +169,11 @@ export default async function SettingsPage() {
 
   return (
     <div className="animate-in">
-      {/* Hero */}
-      <div className="relative mb-6 overflow-hidden rounded-3xl grad-bg sheen p-6 text-white shadow-pop">
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
-              <SettingsIcon className="size-6" />
-            </span>
-            <div>
-              <h1 className="text-2xl font-extrabold leading-tight">الإعدادات ووش تبيع NX ولمن</h1>
-              <p className="mt-0.5 max-w-xl text-[13px] text-white/80">من هنا يعرف الذكاء الاصطناعي وش تبيع NX ووش حدودها. حدثها ويمشي عليها.</p>
-            </div>
-          </div>
-          {/* Setup progress ring */}
-          <div className="flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-2.5 ring-1 ring-white/20 backdrop-blur">
-            <div className="relative size-11">
-              <svg viewBox="0 0 36 36" className="size-11 -rotate-90">
-                <circle cx="18" cy="18" r="15.5" fill="none" stroke="hsl(0 0% 100% / 0.25)" strokeWidth="4" />
-                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${(pct / 100) * 97.4} 97.4`} />
-              </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold tabular-nums">{pct}%</span>
-            </div>
-            <div className="text-[12px] leading-tight">
-              <div className="font-bold">كم خلصت من الإعداد</div>
-              <div className="text-white/75 tabular-nums">{doneCount} من {checklist.length} خطوات</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <LiveStatusPanel />
+      <PageHeader
+        icon={<SettingsIcon className="size-5" />}
+        title="الإعدادات"
+        description="اختر قسم من القائمة. كل قسم مهمة وحدة، والتغيير ينحفظ من نفس القسم."
+      />
 
       {/* Settings shell: NX Admin Hub-style pill nav, one section at a time */}
       <SettingsShell sections={SECTIONS} initialId="setup">
@@ -212,7 +187,7 @@ export default async function SettingsPage() {
                     <span className="text-xs font-semibold text-muted-foreground tabular-nums">{doneCount} من {checklist.length}</span>
                   </div>
                   <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full grad-bg transition-all" style={{ width: `${pct}%` }} />
+                    <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} />
                   </div>
                   <div className="grid sm:grid-cols-2 gap-2.5">
                     {checklist.map((i, idx) => {
@@ -220,13 +195,13 @@ export default async function SettingsPage() {
                         <div className="flex items-center gap-2.5 text-sm">
                           {i.done ? <CheckCircle2 className="size-4 text-emerald-500 shrink-0" /> : <Circle className="size-4 text-muted-foreground shrink-0" />}
                           <span className={i.done ? "text-muted-foreground line-through" : ""}>{i.label}</span>
-                          {!i.done && i.href ? <span className="text-xs text-primary mr-auto">إعداد ←</span> : null}
+                          {!i.done && i.href ? <span className="ms-auto text-[13px] font-bold text-primary">كمّلها ←</span> : null}
                         </div>
                       );
                       return !i.done && i.href ? (
-                        <Link key={idx} href={i.href} className="hover:opacity-80">{content}</Link>
+                        <a key={idx} href={i.href} className="flex min-h-11 items-center rounded-lg px-2 transition-colors hover:bg-accent/60">{content}</a>
                       ) : (
-                        <div key={idx}>{content}</div>
+                        <div key={idx} className="flex min-h-11 items-center px-2">{content}</div>
                       );
                     })}
                   </div>
@@ -241,13 +216,13 @@ export default async function SettingsPage() {
                   {[
                     { name: "بريد الإرسال (Resend)", icon: Mail, color: "text-primary", badge: providerReady ? { v: "success", t: "متّصل" } : { v: "danger", t: "ما انضبط للحين" }, detail: providerReady ? effectiveFrom || "جاهز للإرسال" : "أضف RESEND_API_KEY" },
                     { name: "تيك توك", icon: Music2, wa: false, badge: tiktok.connected ? { v: "success", t: "مربوط" } : { v: "muted", t: tiktok.configured ? "غير مربوط" : "ما انضبط للحين" }, detail: tiktok.connected ? tiktok.nickname || "حساب مربوط" : "اربط من صفحة TikTok", href: "/social" },
-                    { name: "واتساب", icon: MessageCircle, wa: true, badge: { v: "info", t: "يدوي افتراضياً" }, detail: "مهمة ونص جاهز ورابط wa.me يعمل الآن — المزود معطّل بقسم واتساب لين تفعّله بقرارك.", href: "/settings#whatsapp" },
+                    { name: "واتساب", icon: MessageCircle, wa: true, badge: { v: "info", t: "يدوي افتراضياً" }, detail: "يدوي الحين: مهمة ونص جاهز ورابط wa.me", href: "/settings#whatsapp" },
                     { name: "ربط Claude (MCP)", icon: Plug, color: "text-primary", badge: env.mcpToken ? { v: "success", t: "جاهز" } : { v: "danger", t: "غير مُعد" }, detail: "الموصّل في بطاقة «ربط Claude»" },
                     { name: "حفظ الصور والمرفقات", icon: HardDrive, badge: r2Ready ? { v: "success", t: "متّصل" } : { v: "muted", t: "ما انضبط للحين" }, detail: r2Ready ? "جاهز للصور والمرفقات" : "أضف مفاتيح R2" },
                   ].map((it: any) => {
                     const Icon = it.icon;
                     const body = (
-                      <div className="flex items-center gap-3 rounded-xl border border-border/70 p-3 h-full hover:border-primary/40 hover:bg-accent/30 transition-colors">
+                      <div className={`flex min-h-11 items-center gap-3 rounded-xl border border-border/70 p-3 h-full ${it.href ? "transition-colors hover:border-primary/40 hover:bg-accent/30" : ""}`}>
                         <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted ${it.color ?? ""}`} style={it.wa ? { color: "#25d366" } : undefined}>
                           <Icon className="size-5" />
                         </span>
@@ -262,9 +237,6 @@ export default async function SettingsPage() {
                     return it.href ? <Link key={it.name} href={it.href} className="block">{body}</Link> : <div key={it.name}>{body}</div>;
                   })}
                 </div>
-                <p className="mt-3 text-xs text-muted-foreground leading-relaxed border-t border-border/60 pt-3">
-                  كل قناة تربطها هنا تخصّ حسابك. عند تحويل المنصة إلى خدمة متعددة المستخدمين، سيربط كل مشترِك قنواته بشكل مستقل ومعزول.
-                </p>
               </CardContent>
             </Card>
             <HealthPanel />
@@ -272,18 +244,13 @@ export default async function SettingsPage() {
 
           {/* ── Readiness/health (Wave 5) — inside setup section ── */}
 
-          {/* ── Scheduling & auto-send (Wave 2) ──────────────────── */}
-          <Section id="scheduling" icon={<CalendarClock className="size-5" />} title="وقت الإرسال وحدوده" desc="هذي الإعدادات تمشي على كل الحملات، إلا إذا غيرتها داخل حملة معينة.">
-            <SchedulingForm cfg={scheduling} />
-          </Section>
-
           {/* ── Business knowledge ───────────────────────────────── */}
           <Section id="business" icon={<Building2 className="size-5" />} title="وش تبيع NX ولمن" desc="وش تبيع NX، ولمن، ووش الممنوع. الذكاء الاصطناعي يرجع لها قبل الاستهداف وكتابة الرسائل.">
             <SettingsForm settings={settings} />
           </Section>
 
           {/* ── Message writing guide (MCP-enforced rules engine) ──────── */}
-          <Section id="writing" icon={<PenLine className="size-5" />} title="دليل صياغة الرسائل" desc="القواعد اللي يمشي عليها الذكاء الاصطناعي قبل ما يكتب أي رسالة.">
+          <Section id="writing" icon={<PenLine className="size-5" />} title="دليل الرسائل" desc="القواعد اللي يمشي عليها الذكاء الاصطناعي قبل ما يكتب أي رسالة.">
             <GuideEditor
               initial={guide}
               save={saveMessageGuideAction}
@@ -304,6 +271,26 @@ export default async function SettingsPage() {
               noun="تصميم صفحات هبوط"
               toolName="get_landing_guide"
             />
+          </Section>
+
+          <Section id="templates" icon={<LayoutTemplate className="size-5" />} title="القوالب والدروس" desc="قوالب جاهزة للرسائل، وملاحظات تعلمناها من الشغل السابق.">
+            <Card>
+              <CardHeader><CardTitle>قوالب البريد</CardTitle></CardHeader>
+              <CardContent>
+                <TemplatesEditor initial={Array.isArray(settings.emailTemplates) ? (settings.emailTemplates as any[]) : []} />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle>الدروس المتراكمة</CardTitle></CardHeader>
+              <CardContent>
+                <LessonsEditor initial={Array.isArray(settings.learnings) ? (settings.learnings as any[]) : []} />
+              </CardContent>
+            </Card>
+          </Section>
+
+          {/* ── Scheduling & auto-send (Wave 2) ──────────────────── */}
+          <Section id="scheduling" icon={<CalendarClock className="size-5" />} title="وقت الإرسال وحدوده" desc="هذي الإعدادات تمشي على كل الحملات، إلا إذا غيرتها داخل حملة معينة.">
+            <SchedulingForm cfg={scheduling} />
           </Section>
 
           {/* ── Sending & replies ────────────────────────────────── */}
@@ -354,10 +341,7 @@ export default async function SettingsPage() {
                     </div>
                     <Button type="submit" size="sm" variant="secondary">حفظ</Button>
                   </form>
-                  <p className="text-xs text-muted-foreground leading-relaxed border-t border-border pt-2.5">
-                    المفتاح يُضبط عبر <code className="font-mono">RESEND_API_KEY</code> في البيئة (سرّي، لا يُدار من هنا).
-                    وجّه Webhook التسليم إلى <code className="font-mono">/api/webhooks/resend</code>.
-                  </p>
+                  <details className="border-t border-border pt-1"><summary className="flex min-h-11 cursor-pointer list-none items-center text-[13px] font-bold text-primary [&::-webkit-details-marker]:hidden">المفتاح والـ Webhook</summary><p className="pb-2 text-[13px] leading-relaxed text-muted-foreground">المفتاح يضبط عبر <code className="font-mono">RESEND_API_KEY</code> في البيئة (سرّي، ما يدار من هنا). وجّه Webhook التسليم إلى <code className="font-mono">/api/webhooks/resend</code>.</p></details>
                 </CardContent>
               </Card>
 
@@ -394,12 +378,12 @@ export default async function SettingsPage() {
             </div>
 
             <p className="text-[13px] leading-relaxed text-muted-foreground">
-              أرقام الارتداد والشكاوى وفحص SPF وDKIM وDMARC ونطاقات Resend كلها في قسم «سلامة الإرسال» اللي بعده.
+              أرقام الارتداد والشكاوى وفحص النطاق في قسم <a href="#deliverability" className="font-bold text-primary hover:underline">سلامة الإرسال</a>.
             </p>
           </Section>
 
           {/* ── Deliverability center ─────────────────────────────── */}
-          <Section id="deliverability" icon={<ShieldCheckIcon className="size-5" />} title="مركز سلامة الإرسال" desc="أرقام الارتداد والشكاوى والمنع بفترات 7 و30 و90 يوم، واتجاه يومي، وفحص SPF وDKIM وDMARC مع إصلاح خطوة بخطوة، ونطاقات Resend.">
+          <Section id="deliverability" icon={<ShieldCheckIcon className="size-5" />} title="سلامة الإرسال" desc="أرقام الارتداد والشكاوى والمنع بفترات 7 و30 و90 يوم، واتجاه يومي، وفحص SPF وDKIM وDMARC مع إصلاح خطوة بخطوة، ونطاقات Resend.">
             <BounceGuardPanel />
             <TestDataPanel />
             {deliverability ? (
@@ -420,15 +404,6 @@ export default async function SettingsPage() {
                 <ResendDomains sendingDomain={(rs as any).sendingDomain} replyDomain={(rs as any).replyDomain} />
               </CardContent>
             </Card>
-          </Section>
-
-          {/* ── Saudi triggers ────────────────────────────────────── */}
-          <Section id="triggers" icon={<Zap className="size-5" />} title="المحفزات السعودية" desc="قواعد تراقب انتهاء سجل أو ترخيص أو فرعاً جديداً على حقائق محفوظة عندنا — مصدر كل قاعدة وحدث مكتوب صراحة: موجودة في المنصة، إدخال يدوي، أو Webhook وارد.">
-            <TriggersPanel
-              rules={plain(triggerRules)}
-              events={plain((triggerEvents as any[]).map((e) => ({ ...e, companyName: companyName(e.companyId) ?? "شركة" })))}
-              companies={companyOptions}
-            />
           </Section>
 
           {/* ── Booking ───────────────────────────────────────────── */}
@@ -466,14 +441,13 @@ export default async function SettingsPage() {
             />
           </Section>
 
-          {/* ── CRM connectors ────────────────────────────────────── */}
-          <Section id="connectors" icon={<Blocks className="size-5" />} title="موصلات CRM" desc="Brevo وHubSpot وZoho — وضع تجريبي واضح بلا مفاتيح، ومزامنة للمهتمين فقط (ساخن ودافئ) عند التفعيل بمفتاحك.">
-            <ConnectorsPanel connectors={plain(connectors)} />
-          </Section>
-
-          {/* ── Webhooks ──────────────────────────────────────────── */}
-          <Section id="webhooks" icon={<Webhook className="size-5" />} title="Webhooks" desc="نقاط صادرة موقّعة بسجل تسليم وإعادة محاولة، وWebhook وارد موقّع موثق بأمثلة جاهزة للنسخ.">
-            <WebhooksPanel endpoints={plain(webhookEndpoints)} deliveries={plain(webhookDeliveries)} appUrl={base} />
+          {/* ── Saudi triggers ────────────────────────────────────── */}
+          <Section id="triggers" icon={<Zap className="size-5" />} title="المحفزات السعودية" desc="قواعد تراقب انتهاء سجل أو ترخيص أو فرعاً جديداً على حقائق محفوظة عندنا — مصدر كل قاعدة وحدث مكتوب صراحة: موجودة في المنصة، إدخال يدوي، أو Webhook وارد.">
+            <TriggersPanel
+              rules={plain(triggerRules)}
+              events={plain((triggerEvents as any[]).map((e) => ({ ...e, companyName: companyName(e.companyId) ?? "شركة" })))}
+              companies={companyOptions}
+            />
           </Section>
 
           {/* ── Connect Claude (MCP) ─────────────────────────────── */}
@@ -487,8 +461,8 @@ export default async function SettingsPage() {
                   </div>
                   <MaskedCopyField value={connectorUrl} masked={maskedConnectorUrl} />
                 </div>
-                <div>
-                  <div className="text-xs font-medium mb-1.5">كيف تربطه</div>
+                <details>
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">كيف تربطه خطوة بخطوة<span aria-hidden className="text-muted-foreground">▾</span></summary>
                   <ol className="text-xs text-muted-foreground space-y-1.5 leading-relaxed list-decimal pr-4">
                     <li>في Claude: <span className="text-foreground">Settings → Connectors → Add custom connector</span>.</li>
                     <li>الاسم: <span className="text-foreground">NX Targeting</span>، والرابط: الصق الرابط أعلاه كاملاً.</li>
@@ -496,7 +470,7 @@ export default async function SettingsPage() {
                     <li>اضغط Add. إن ظهر «Couldn't determine sign-in» فاضغط <span className="text-foreground">Continue anyway</span>.</li>
                     <li>لا تضغط زر Connect الأسود. المفروض يطلع مربوط على طول.</li>
                   </ol>
-                </div>
+                </details>
                 <div className="border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
                   <p>
                     الرمز مقنّع أعلاه ({maskToken(env.mcpToken)}) — الإظهار والنسخ بضغطك فقط.
@@ -523,27 +497,32 @@ export default async function SettingsPage() {
                   ))}
                   <Button type="submit" className="min-h-11">حفظ الصلاحيات</Button>
                   {mcpActivity.guardLog.length ? (
-                    <div className="rounded-xl bg-muted/40 p-3">
-                      <div className="mb-1.5 text-xs font-bold">سجل الحارس (آخر {mcpActivity.guardLog.length})</div>
+                    <details className="rounded-xl bg-muted/40 px-3 py-1">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center text-[13px] font-bold [&::-webkit-details-marker]:hidden">سجل محاولات التغيير الممنوعة (آخر {mcpActivity.guardLog.length})</summary>
                       <ul className="space-y-1 text-xs text-muted-foreground">
                         {mcpActivity.guardLog.map((g: any, i: number) => (
                           <li key={i}>{formatDateTime(g.createdAt)} — {g.summary}</li>
                         ))}
                       </ul>
-                    </div>
+                    </details>
                   ) : null}
                 </form>
-                <p className="text-xs text-muted-foreground leading-relaxed border-t border-border pt-3">
-                  الرمز مضمّن في الرابط، فعامله كسرّ. لمختبِر MCP أو curl يمكن استخدام
-                  <code className="font-mono mx-1">{base}/api/mcp</code> مع ترويسة
-                  <code className="font-mono mx-1" dir="ltr">Authorization: Bearer &lt;token&gt;</code>.
-                </p>
               </CardContent>
             </Card>
           </Section>
 
+          {/* ── CRM connectors ────────────────────────────────────── */}
+          <Section id="connectors" icon={<Blocks className="size-5" />} title="موصلات CRM" desc="Brevo وHubSpot وZoho — وضع تجريبي واضح بلا مفاتيح، ومزامنة للمهتمين فقط (ساخن ودافئ) عند التفعيل بمفتاحك.">
+            <ConnectorsPanel connectors={plain(connectors)} />
+          </Section>
+
+          {/* ── Webhooks ──────────────────────────────────────────── */}
+          <Section id="webhooks" icon={<Webhook className="size-5" />} title="Webhooks" desc="نقاط صادرة موقّعة بسجل تسليم وإعادة محاولة، وWebhook وارد موقّع موثق بأمثلة جاهزة للنسخ.">
+            <WebhooksPanel endpoints={plain(webhookEndpoints)} deliveries={plain(webhookDeliveries)} appUrl={base} />
+          </Section>
+
           {/* ── Storage (R2) ─────────────────────────────────────── */}
-          <Section id="storage" icon={<HardDrive className="size-5" />} title="حفظ الصور والمرفقات" desc="مكان حفظ صور الرسائل ومرفقاتها وروابطها.">
+          <Section id="storage" icon={<HardDrive className="size-5" />} title="التخزين وصور الأنشطة" desc="مكان حفظ صور الرسائل ومرفقاتها وروابطها.">
             <Card>
               <CardContent className="space-y-3 pt-5 sm:pt-6 text-sm">
                 <div className="flex items-center gap-2">
@@ -606,9 +585,7 @@ export default async function SettingsPage() {
                     </div>
                   ) : <p className="text-xs text-muted-foreground">ما فيه صور أنشطة في الرسائل للحين.</p>}
                 </div>
-                <p className="text-xs text-muted-foreground leading-relaxed border-t border-border pt-2.5">
-                  اضبط في البيئة: <code className="font-mono">R2_ACCOUNT_ID</code>، <code className="font-mono">R2_ACCESS_KEY_ID</code>، <code className="font-mono">R2_SECRET_ACCESS_KEY</code>، <code className="font-mono">R2_BUCKET</code>، <code className="font-mono">R2_PUBLIC_URL</code> (كلها سرّية، لا تُدار من هنا).
-                </p>
+                <details><summary className="flex min-h-11 cursor-pointer list-none items-center text-[13px] font-bold text-primary [&::-webkit-details-marker]:hidden">مفاتيح البيئة المطلوبة</summary><p className="pb-2 text-[13px] leading-relaxed text-muted-foreground">اضبط في البيئة: <code className="font-mono">R2_ACCOUNT_ID</code>، <code className="font-mono">R2_ACCESS_KEY_ID</code>، <code className="font-mono">R2_SECRET_ACCESS_KEY</code>، <code className="font-mono">R2_BUCKET</code>، <code className="font-mono">R2_PUBLIC_URL</code> (سرّية، ما تدار من هنا).</p></details>
               </CardContent>
             </Card>
           </Section>
@@ -637,21 +614,6 @@ export default async function SettingsPage() {
           {/* ── Danger zone ──────────────────────────────────────── */}
           <Section id="sounds" icon={<Volume2 className="size-5" />} title="الأصوات والتنبيهات" desc="صوت خفيف عند الإرسال ووصول رد، وتقدر تكتمه.">
             <Card><CardContent className="pt-5 sm:pt-6"><SoundSettings /></CardContent></Card>
-          </Section>
-
-          <Section id="templates" icon={<LayoutTemplate className="size-5" />} title="قوالب الرسائل وملاحظات سابقة" desc="قوالب جاهزة للرسائل، وملاحظات تعلمناها من الشغل السابق.">
-            <Card>
-              <CardHeader><CardTitle>قوالب البريد</CardTitle></CardHeader>
-              <CardContent>
-                <TemplatesEditor initial={Array.isArray(settings.emailTemplates) ? (settings.emailTemplates as any[]) : []} />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader><CardTitle>الدروس المتراكمة</CardTitle></CardHeader>
-              <CardContent>
-                <LessonsEditor initial={Array.isArray(settings.learnings) ? (settings.learnings as any[]) : []} />
-              </CardContent>
-            </Card>
           </Section>
 
           <Section id="danger" icon={<Trash2 className="size-5" />} title="حذف كل البيانات" desc="حذف كل بيانات المنصة. ما تقدر ترجعها بعد الحذف." tone="danger">
