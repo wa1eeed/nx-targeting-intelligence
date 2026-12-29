@@ -79,12 +79,14 @@ export function formatDateTimeFull(d: Date | string | null | undefined): string 
   }).format(date) + " (KSA)";
 }
 
-/** Relative "time ago" in clear English (e.g. "3 days ago"). */
+/** Relative time in plain Arabic with Latin digits (UX standard
+ *  2026-12-29: one date language across the platform, never English
+ *  "minute ago" inside an Arabic surface). */
 export function timeAgo(d: Date | string | null | undefined): string {
   if (!d) return "—";
   const date = typeof d === "string" ? new Date(d) : d;
   const sec = Math.round((Date.now() - date.getTime()) / 1000);
-  const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  const rtf = new Intl.RelativeTimeFormat("ar-SA-u-nu-latn", { numeric: "auto" });
   const units: [Intl.RelativeTimeFormatUnit, number][] = [
     ["year", 31536000],
     ["month", 2592000],
@@ -92,11 +94,11 @@ export function timeAgo(d: Date | string | null | undefined): string {
     ["hour", 3600],
     ["minute", 60],
   ];
-  if (sec < 45) return "just now";
+  if (sec < 45) return "الآن";
   for (const [unit, s] of units) {
     if (Math.abs(sec) >= s || unit === "minute") {
       return rtf.format(-Math.round(sec / s), unit);
     }
   }
-  return "just now";
+  return "الآن";
 }
