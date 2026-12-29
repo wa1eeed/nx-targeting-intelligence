@@ -91,7 +91,7 @@ export async function AnalyticsSection() {
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-xs text-muted-foreground bg-muted/40">
+                  <tr className="text-[13px] text-muted-foreground bg-muted/40">
                     <th className="text-right font-semibold px-4 py-3">الحملة</th>
                     <th className="text-center font-semibold px-3 py-3">شركات</th>
                     <th className="text-center font-semibold px-3 py-3">فرص</th>

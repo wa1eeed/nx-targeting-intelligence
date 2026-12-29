@@ -83,7 +83,7 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
         {hashtags.length ? (
           <div className="flex flex-wrap gap-1">
             {hashtags.slice(0, 3).map((h, i) => (
-              <span key={i} className="inline-flex items-center gap-0.5 text-xs text-primary" dir="ltr"><Hash className="size-2.5" />{h.replace(/^#/, "")}</span>
+              <span key={i} className="inline-flex items-center gap-0.5 text-[13px] text-primary" dir="ltr"><Hash className="size-2.5" />{h.replace(/^#/, "")}</span>
             ))}
             {hashtags.length > 3 ? <span className="text-[13px] text-muted-foreground">+{hashtags.length - 3}</span> : null}
           </div>

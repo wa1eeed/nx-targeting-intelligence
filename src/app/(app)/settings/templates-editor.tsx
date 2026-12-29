@@ -72,7 +72,7 @@ export function LessonsEditor({ initial }: { initial: Lesson[] }) {
             <Textarea id={`lesson-${i}`} value={l.note} rows={2} dir="auto"
               onChange={(e) => setList((x) => x.map((y, j) => (j === i ? { ...y, note: e.target.value } : y)))} />
           </Field>
-          {l.context ? <p className="text-xs text-muted-foreground">السياق: {l.context}</p> : null}
+          {l.context ? <p className="text-[13px] text-muted-foreground">السياق: {l.context}</p> : null}
           <Button type="button" variant="ghost" className="min-h-11 text-destructive hover:bg-destructive/10"
             onClick={() => setList((x) => x.filter((_, j) => j !== i))}>
             <Trash2 className="size-4" />حذف الدرس (يُحفظ عند «حفظ الدروس»)

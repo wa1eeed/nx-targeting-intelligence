@@ -21,7 +21,7 @@ export async function HealthPanel() {
         <CardTitle className="flex flex-wrap items-center gap-2">
           <Stethoscope className="size-4 text-primary" />
           وش شغال ووش ناقص
-          <span className="text-xs font-medium text-muted-foreground">
+          <span className="text-[13px] font-medium text-muted-foreground">
             فُحص فعلياً {formatDateTime(checkedAt)} — {bad === 0 ? "كل البنود سليمة" : `${bad} بند يحتاج انتباهك`}
           </span>
         </CardTitle>
@@ -39,13 +39,13 @@ export async function HealthPanel() {
                     <span className="text-sm font-bold">{it.label}</span>
                     <Badge variant={s.variant}>{s.label}</Badge>
                     {it.href && it.state !== "ok" ? (
-                      <Link href={it.href} className="inline-flex min-h-11 items-center text-xs font-semibold text-primary hover:underline">
+                      <Link href={it.href} className="inline-flex min-h-11 items-center text-[13px] font-semibold text-primary hover:underline">
                         روح صلحه
                       </Link>
                     ) : null}
                   </div>
-                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{it.detail}</p>
-                  <p className="mt-1 text-xs leading-relaxed">
+                  <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">{it.detail}</p>
+                  <p className="mt-1 text-[13px] leading-relaxed">
                     <span className="font-bold">وش تسوي؟ </span>
                     {it.action}
                   </p>
@@ -54,7 +54,7 @@ export async function HealthPanel() {
             );
           })}
         </ul>
-        <p className="border-t border-border/60 pt-3 text-xs leading-relaxed text-muted-foreground">
+        <p className="border-t border-border/60 pt-3 text-[13px] leading-relaxed text-muted-foreground">
           الفحوص حقيقية (استعلام قاعدة، استدعاء Resend، فحص حاوية R2، نبضة مجدول، آخر حدث) — ليست مجرد وجود متغيرات بيئة. حدّث الصفحة لإعادة الفحص.
         </p>
       </CardContent>

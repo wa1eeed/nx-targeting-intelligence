@@ -184,7 +184,7 @@ export default async function SettingsPage() {
                 <CardContent className="pt-5 sm:pt-6">
                   <div className="flex items-center justify-between mb-2.5">
                     <span className="text-sm font-bold">خطوات الإعداد</span>
-                    <span className="text-xs font-semibold text-muted-foreground tabular-nums">{doneCount} من {checklist.length}</span>
+                    <span className="text-[13px] font-semibold text-muted-foreground tabular-nums">{doneCount} من {checklist.length}</span>
                   </div>
                   <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                     <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} />
@@ -228,7 +228,7 @@ export default async function SettingsPage() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-semibold truncate">{it.name}</div>
-                          <div className="text-xs text-muted-foreground truncate">{it.detail}</div>
+                          <div className="text-[13px] text-muted-foreground truncate">{it.detail}</div>
                         </div>
                         <Badge variant={it.badge.v}>{it.badge.t}</Badge>
                         {it.href ? <ArrowLeft className="size-4 text-muted-foreground shrink-0" /> : null}
@@ -302,42 +302,42 @@ export default async function SettingsPage() {
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">الحالة:</span>
+                    <span className="text-[13px] text-muted-foreground">الحالة:</span>
                     {providerReady ? <Badge variant="success">مهيأ</Badge> : <Badge variant="warning">ما انضبط للحين</Badge>}
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground">نرسل من:</span>
-                      <span dir="ltr" className="text-xs">{effectiveFrom || "—"}</span>
+                      <span className="text-[13px] text-muted-foreground">نرسل من:</span>
+                      <span dir="ltr" className="text-[13px]">{effectiveFrom || "—"}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground">الردود توصل إلى:</span>
-                      <span dir="ltr" className="text-xs">{effectiveReplyTo || "—"}</span>
+                      <span className="text-[13px] text-muted-foreground">الردود توصل إلى:</span>
+                      <span dir="ltr" className="text-[13px]">{effectiveReplyTo || "—"}</span>
                     </div>
                   </div>
                   <form action={saveResendFromAction} className="space-y-2">
                     <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">بريد الإرسال</label>
-                      <Input name="from" defaultValue={rs.from ?? ""} dir="ltr" placeholder="NX <sales@nx.sa>" disabled={!!env.resendFrom} className="text-xs" />
-                      {env.resendFrom ? <p className="text-xs text-muted-foreground">محطوط من إعدادات الخادم (RESEND_FROM)، ما يتغير من هنا.</p> : null}
+                      <label className="text-[13px] text-muted-foreground">بريد الإرسال</label>
+                      <Input name="from" defaultValue={rs.from ?? ""} dir="ltr" placeholder="NX <sales@nx.sa>" disabled={!!env.resendFrom} className="text-[13px]" />
+                      {env.resendFrom ? <p className="text-[13px] text-muted-foreground">محطوط من إعدادات الخادم (RESEND_FROM)، ما يتغير من هنا.</p> : null}
                     </div>
                     <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">بريد الردود — ردود العملاء توصل هنا</label>
-                      <Input name="replyTo" defaultValue={rs.replyTo ?? ""} dir="ltr" placeholder="sales@nx.sa" disabled={!!env.resendReplyTo} className="text-xs" />
-                      {env.resendReplyTo ? <p className="text-xs text-muted-foreground">مضبوط من RESEND_REPLY_TO.</p> : null}
+                      <label className="text-[13px] text-muted-foreground">بريد الردود — ردود العملاء توصل هنا</label>
+                      <Input name="replyTo" defaultValue={rs.replyTo ?? ""} dir="ltr" placeholder="sales@nx.sa" disabled={!!env.resendReplyTo} className="text-[13px]" />
+                      {env.resendReplyTo ? <p className="text-[13px] text-muted-foreground">مضبوط من RESEND_REPLY_TO.</p> : null}
                     </div>
                     <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">نطاق الإرسال الموثق في Resend</label>
-                      <Input name="sendingDomain" defaultValue={(rs as any).sendingDomain ?? ""} dir="ltr" placeholder="nx.sa" className="text-xs" />
+                      <label className="text-[13px] text-muted-foreground">نطاق الإرسال الموثق في Resend</label>
+                      <Input name="sendingDomain" defaultValue={(rs as any).sendingDomain ?? ""} dir="ltr" placeholder="nx.sa" className="text-[13px]" />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">نطاق استقبال الردود</label>
-                      <Input name="replyDomain" defaultValue={(rs as any).replyDomain ?? ""} dir="ltr" placeholder="reply.nx.sa" className="text-xs" />
-                      <p className="text-xs text-muted-foreground">عند ضبطه، كل رسالة تحصل على عنوان ردّ فريد <code className="font-mono">r-…@{(rs as any).replyDomain || "reply.nx.sa"}</code> يربط الردّ بالفرصة.</p>
+                      <label className="text-[13px] text-muted-foreground">نطاق استقبال الردود</label>
+                      <Input name="replyDomain" defaultValue={(rs as any).replyDomain ?? ""} dir="ltr" placeholder="reply.nx.sa" className="text-[13px]" />
+                      <p className="text-[13px] text-muted-foreground">عند ضبطه، كل رسالة تحصل على عنوان ردّ فريد <code className="font-mono">r-…@{(rs as any).replyDomain || "reply.nx.sa"}</code> يربط الردّ بالفرصة.</p>
                     </div>
                     <div className="space-y-1">
-                      <label className="text-xs text-muted-foreground">ارسل نسخة من كل رد إلى</label>
-                      <Input name="forwardEmail" defaultValue={(rs as any).forwardEmail ?? ""} dir="ltr" placeholder="founder@nx.sa" className="text-xs" />
+                      <label className="text-[13px] text-muted-foreground">ارسل نسخة من كل رد إلى</label>
+                      <Input name="forwardEmail" defaultValue={(rs as any).forwardEmail ?? ""} dir="ltr" placeholder="founder@nx.sa" className="text-[13px]" />
                     </div>
                     <Button type="submit" size="sm" variant="secondary">حفظ</Button>
                   </form>
@@ -350,26 +350,26 @@ export default async function SettingsPage() {
                   <CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />توقيع الرسائل</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
-                  <p className="text-xs text-muted-foreground leading-relaxed">ينحط تحت كل رسالة من نفسه، عشان التوقيع يكون واحد دايم.</p>
+                  <p className="text-[13px] text-muted-foreground leading-relaxed">ينحط تحت كل رسالة من نفسه، عشان التوقيع يكون واحد دايم.</p>
                   <form action={saveSignatureAction} className="space-y-2.5">
-                    <label className="flex items-center gap-2 text-xs cursor-pointer">
+                    <label className="flex items-center gap-2 text-[13px] cursor-pointer">
                       <input type="checkbox" name="enabled" defaultChecked={signature.enabled} className="size-4 accent-[hsl(var(--primary))]" />
                       تفعيل التوقيع التلقائي
                     </label>
-                    <div className="space-y-1"><label className="text-xs text-muted-foreground">الختام</label><Input name="closing" defaultValue={signature.closing} placeholder="مع التحية،" className="text-xs" /></div>
-                    <div className="space-y-1"><label className="text-xs text-muted-foreground">اسم الفريق</label><Input name="team" defaultValue={signature.team} placeholder="فريق إن إكس سولوشنز" className="text-xs" /></div>
+                    <div className="space-y-1"><label className="text-[13px] text-muted-foreground">الختام</label><Input name="closing" defaultValue={signature.closing} placeholder="مع التحية،" className="text-[13px]" /></div>
+                    <div className="space-y-1"><label className="text-[13px] text-muted-foreground">اسم الفريق</label><Input name="team" defaultValue={signature.team} placeholder="فريق إن إكس سولوشنز" className="text-[13px]" /></div>
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1"><label className="text-xs text-muted-foreground">كلمة قبل رقم التواصل</label><Input name="contactLabel" defaultValue={signature.contactLabel} placeholder="للاستفسار والتواصل" className="text-xs" /></div>
-                      <div className="space-y-1"><label className="text-xs text-muted-foreground">رقم التواصل</label><Input name="phone" defaultValue={signature.phone} dir="ltr" placeholder="0570009449" className="text-xs" /></div>
+                      <div className="space-y-1"><label className="text-[13px] text-muted-foreground">كلمة قبل رقم التواصل</label><Input name="contactLabel" defaultValue={signature.contactLabel} placeholder="للاستفسار والتواصل" className="text-[13px]" /></div>
+                      <div className="space-y-1"><label className="text-[13px] text-muted-foreground">رقم التواصل</label><Input name="phone" defaultValue={signature.phone} dir="ltr" placeholder="0570009449" className="text-[13px]" /></div>
                     </div>
-                    <div className="space-y-1"><label className="text-xs text-muted-foreground">الاسم التجاري</label><Input name="brand" defaultValue={signature.brand} dir="ltr" placeholder="NX Solutions" className="text-xs" /></div>
+                    <div className="space-y-1"><label className="text-[13px] text-muted-foreground">الاسم التجاري</label><Input name="brand" defaultValue={signature.brand} dir="ltr" placeholder="NX Solutions" className="text-[13px]" /></div>
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1"><label className="text-xs text-muted-foreground">البريد</label><Input name="email" defaultValue={signature.email} dir="ltr" placeholder="info@nx.sa" className="text-xs" /></div>
-                      <div className="space-y-1"><label className="text-xs text-muted-foreground">الموقع</label><Input name="website" defaultValue={signature.website} dir="ltr" placeholder="www.nx.sa" className="text-xs" /></div>
+                      <div className="space-y-1"><label className="text-[13px] text-muted-foreground">البريد</label><Input name="email" defaultValue={signature.email} dir="ltr" placeholder="info@nx.sa" className="text-[13px]" /></div>
+                      <div className="space-y-1"><label className="text-[13px] text-muted-foreground">الموقع</label><Input name="website" defaultValue={signature.website} dir="ltr" placeholder="www.nx.sa" className="text-[13px]" /></div>
                     </div>
                     <Button type="submit" size="sm" variant="secondary">حفظ التوقيع</Button>
                   </form>
-                  <div className="rounded-lg border border-border bg-muted/40 p-2.5 text-xs leading-relaxed">
+                  <div className="rounded-lg border border-border bg-muted/40 p-2.5 text-[13px] leading-relaxed">
                     <span className="text-muted-foreground">ردود العملاء تصل إلى: </span>
                     <span dir="ltr" className="font-medium">{effectiveReplyTo || "— لم يُحدَّد Reply-To (اضبطه في بطاقة Resend أعلاه)"}</span>
                   </div>
@@ -456,14 +456,14 @@ export default async function SettingsPage() {
               <CardContent className="space-y-4 pt-5 sm:pt-6 text-sm">
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs text-muted-foreground">رابط الربط — انسخه مثل ما هو</span>
+                    <span className="text-[13px] text-muted-foreground">رابط الربط — انسخه مثل ما هو</span>
                     {env.mcpToken ? <Badge variant="success">جاهز</Badge> : <Badge variant="danger">الرمز ما انحط للحين</Badge>}
                   </div>
                   <MaskedCopyField value={connectorUrl} masked={maskedConnectorUrl} />
                 </div>
                 <details>
                   <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">كيف تربطه خطوة بخطوة<span aria-hidden className="text-muted-foreground">▾</span></summary>
-                  <ol className="text-xs text-muted-foreground space-y-1.5 leading-relaxed list-decimal pr-4">
+                  <ol className="text-[13px] text-muted-foreground space-y-1.5 leading-relaxed list-decimal pr-4">
                     <li>في Claude: <span className="text-foreground">Settings → Connectors → Add custom connector</span>.</li>
                     <li>الاسم: <span className="text-foreground">NX Targeting</span>، والرابط: الصق الرابط أعلاه كاملاً.</li>
                     <li><span className="text-foreground">بدون</span> إضافة أي Header و<span className="text-foreground">بدون</span> OAuth.</li>
@@ -471,7 +471,7 @@ export default async function SettingsPage() {
                     <li>لا تضغط زر Connect الأسود. المفروض يطلع مربوط على طول.</li>
                   </ol>
                 </details>
-                <div className="border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
+                <div className="border-t border-border pt-3 text-[13px] leading-relaxed text-muted-foreground">
                   <p>
                     الرمز مقنّع أعلاه ({maskToken(env.mcpToken)}) — الإظهار والنسخ بضغطك فقط.
                     {mcpActivity.last ? <> آخر نشاط MCP: <b className="text-foreground">{formatDateTime(mcpActivity.last.createdAt)}</b> ({mcpActivity.last.tool}).</> : " ما فيه نشاط مسجل للحين."}
@@ -481,7 +481,7 @@ export default async function SettingsPage() {
                 <form action={saveMcpPermissionsAction} className="space-y-3 border-t border-border pt-4">
                   <div>
                     <div className="text-sm font-bold">وش يقدر الذكاء الاصطناعي يغير</div>
-                    <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                    <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
                       افتراضياً ممنوع على Claude تغيير ما يلي — المنع يُفرض على الخادم وكل محاولة تُسجَّل. فعّل فقط ما تريده، ويمكنك إيقافه أي وقت.
                     </p>
                   </div>
@@ -490,7 +490,7 @@ export default async function SettingsPage() {
                       <input type="checkbox" name={key} defaultChecked={mcpPerms[key]} className="mt-1 size-5 shrink-0 accent-[hsl(var(--primary))]" />
                       <span>
                         <span className="block text-sm font-bold">{MCP_PERMISSION_LABELS[key].label}</span>
-                        <span className="block text-xs leading-relaxed text-muted-foreground">{MCP_PERMISSION_LABELS[key].desc}</span>
+                        <span className="block text-[13px] leading-relaxed text-muted-foreground">{MCP_PERMISSION_LABELS[key].desc}</span>
                       </span>
                       <Badge variant={mcpPerms[key] ? "warning" : "success"}>{mcpPerms[key] ? "مسموح" : "ممنوع"}</Badge>
                     </label>
@@ -499,7 +499,7 @@ export default async function SettingsPage() {
                   {mcpActivity.guardLog.length ? (
                     <details className="rounded-xl bg-muted/40 px-3 py-1">
                       <summary className="flex min-h-11 cursor-pointer list-none items-center text-[13px] font-bold [&::-webkit-details-marker]:hidden">سجل محاولات التغيير الممنوعة (آخر {mcpActivity.guardLog.length})</summary>
-                      <ul className="space-y-1 text-xs text-muted-foreground">
+                      <ul className="space-y-1 text-[13px] text-muted-foreground">
                         {mcpActivity.guardLog.map((g: any, i: number) => (
                           <li key={i}>{formatDateTime(g.createdAt)} — {g.summary}</li>
                         ))}
@@ -526,39 +526,39 @@ export default async function SettingsPage() {
             <Card>
               <CardContent className="space-y-3 pt-5 sm:pt-6 text-sm">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground">الحالة:</span>
+                  <span className="text-[13px] text-muted-foreground">الحالة:</span>
                   {r2Ready ? <Badge variant="success">مهيأ</Badge> : <Badge variant="warning">ما انضبط للحين</Badge>}
                 </div>
                 {r2Ready ? (
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">الرابط العام:</span>
-                    <span dir="ltr" className="text-xs truncate">{env.r2PublicUrl}</span>
+                    <span className="text-[13px] text-muted-foreground">الرابط العام:</span>
+                    <span dir="ltr" className="text-[13px] truncate">{env.r2PublicUrl}</span>
                   </div>
                 ) : (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-[13px] text-muted-foreground">
                     ينقصه: <span dir="ltr" className="font-mono">{r2Missing.join("، ")}</span>
                   </p>
                 )}
                 <div className="border-t border-border pt-3">
                   <div className="mb-2 flex items-center gap-2 text-sm font-bold"><Images className="size-4 text-primary" />صور الأنشطة اللي اعتمدتها ({approvedImages.length})</div>
-                  <p className="mb-3 text-xs leading-relaxed text-muted-foreground">هذه فقط ما يختار منه الوكيل عبر MCP، كل صورة موسومة بنشاطها ومعتمدة منك. الصور المستعملة أدناه مرشحة فقط حتى تعتمدها بنشاطها. نشاط جديد بلا صورة معتمدة: تولد صورة بهوية الحملة وتعرض عليك قبل أول استعمال، ولا تفرض صورة نشاط آخر.</p>
+                  <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">هذه فقط ما يختار منه الوكيل عبر MCP، كل صورة موسومة بنشاطها ومعتمدة منك. الصور المستعملة أدناه مرشحة فقط حتى تعتمدها بنشاطها. نشاط جديد بلا صورة معتمدة: تولد صورة بهوية الحملة وتعرض عليك قبل أول استعمال، ولا تفرض صورة نشاط آخر.</p>
                   {approvedImages.length ? (
                     <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                       {approvedImages.map((img) => (
                         <figure key={img.url} className="min-w-0 overflow-hidden rounded-xl border border-emerald-500/40">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={img.url} alt={img.caption} loading="lazy" className="aspect-[16/10] w-full object-cover" />
-                          <figcaption className="px-2 py-1.5 text-[11px] text-muted-foreground">
+                          <figcaption className="px-2 py-1.5 text-[13px] text-muted-foreground">
                             <span className="font-bold text-foreground">{img.activity}</span> · {img.caption}
                             <form action={removeActivityImageFormAction} className="mt-1">
                               <input type="hidden" name="url" value={img.url} />
-                              <button type="submit" className="inline-flex min-h-11 items-center text-xs font-semibold text-destructive hover:underline">إزالة من السجل</button>
+                              <button type="submit" className="inline-flex min-h-11 items-center text-[13px] font-semibold text-destructive hover:underline">إزالة من السجل</button>
                             </form>
                           </figcaption>
                         </figure>
                       ))}
                     </div>
-                  ) : <p className="mb-4 text-xs text-amber-700 dark:text-amber-300">لا صورة معتمدة بعد — اعتمد من المرشحة أدناه بنشاط كل صورة حتى يختار الوكيل منها.</p>}
+                  ) : <p className="mb-4 text-[13px] text-amber-700 dark:text-amber-300">لا صورة معتمدة بعد — اعتمد من المرشحة أدناه بنشاط كل صورة حتى يختار الوكيل منها.</p>}
                   <div className="mb-2 text-sm font-bold">صور استخدمناها — اعتمدها إذا تناسبك ({activityImages.length})</div>
                   {activityImages.length ? (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -566,7 +566,7 @@ export default async function SettingsPage() {
                         <figure key={img.url} className="min-w-0 overflow-hidden rounded-xl border border-border">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={img.url} alt={img.caption} loading="lazy" className="aspect-[16/10] w-full object-cover" />
-                          <figcaption className="px-2 py-1.5 text-[11px] text-muted-foreground" title={img.caption}>
+                          <figcaption className="px-2 py-1.5 text-[13px] text-muted-foreground" title={img.caption}>
                             <span className="block truncate">{img.caption} · استعملت {img.uses}</span>
                             {approvedImages.some((a) => a.url === img.url)
                               ? <span className="font-bold text-emerald-600 dark:text-emerald-400">معتمدة في السجل</span>
@@ -575,15 +575,15 @@ export default async function SettingsPage() {
                                   <input type="hidden" name="url" value={img.url} />
                                   <input type="hidden" name="caption" value={img.caption} />
                                   <label className="sr-only" htmlFor={`activity-${img.url}`}>نشاط الصورة</label>
-                                  <input id={`activity-${img.url}`} name="activity" required placeholder="النشاط: إنشاءات…" className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-2 text-base sm:text-xs" />
-                                  <button type="submit" className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-primary px-2.5 text-xs font-bold text-primary-foreground">اعتماد</button>
+                                  <input id={`activity-${img.url}`} name="activity" required placeholder="النشاط: إنشاءات…" className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-2 text-base sm:text-[13px]" />
+                                  <button type="submit" className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-primary px-2.5 text-[13px] font-bold text-primary-foreground">اعتماد</button>
                                 </form>
                               )}
                           </figcaption>
                         </figure>
                       ))}
                     </div>
-                  ) : <p className="text-xs text-muted-foreground">ما فيه صور أنشطة في الرسائل للحين.</p>}
+                  ) : <p className="text-[13px] text-muted-foreground">ما فيه صور أنشطة في الرسائل للحين.</p>}
                 </div>
                 <details><summary className="flex min-h-11 cursor-pointer list-none items-center text-[13px] font-bold text-primary [&::-webkit-details-marker]:hidden">مفاتيح البيئة المطلوبة</summary><p className="pb-2 text-[13px] leading-relaxed text-muted-foreground">اضبط في البيئة: <code className="font-mono">R2_ACCOUNT_ID</code>، <code className="font-mono">R2_ACCESS_KEY_ID</code>، <code className="font-mono">R2_SECRET_ACCESS_KEY</code>، <code className="font-mono">R2_BUCKET</code>، <code className="font-mono">R2_PUBLIC_URL</code> (سرّية، ما تدار من هنا).</p></details>
               </CardContent>
@@ -600,7 +600,7 @@ export default async function SettingsPage() {
               <Card>
                 <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" />وش يقدر الذكاء الاصطناعي يسوي ووش ما يقدر</CardTitle></CardHeader>
                 <CardContent>
-                  <ul className="text-xs text-muted-foreground space-y-1.5 leading-relaxed list-disc pr-4">
+                  <ul className="text-[13px] text-muted-foreground space-y-1.5 leading-relaxed list-disc pr-4">
                     <li>الذكاء الاصطناعي ما يوصل لقاعدة البيانات مباشرة.</li>
                     <li>من يقرر إن الرسالة تطلع؟ اختيارك في الحملة: «أنا أعتمد كل رسالة»، أو «الذكاء الاصطناعي يعتمد ويرسل»، أو «بحث بس، بدون رسائل». وقبل أي إرسال، المنصة تتأكد من العنوان والحدود ودليل الكلام المكتوب عن الشركة.</li>
                     <li>لا يمكن تجاوز ضوابط الإرسال عبر MCP، ولا تغيير الحدود/الوضع/الحالة/قواعد المسار إلا بإذنك أعلاه.</li>

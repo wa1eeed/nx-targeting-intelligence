@@ -21,11 +21,11 @@ export default async function BookingPage({ params }: { params: { slug: string }
   return (
     <main dir="rtl" className="min-h-dvh bg-[#f4f7fb] text-neutral-900">
       <div className="bg-[#16314f] text-white">
-        <div className="mx-auto max-w-2xl px-5 py-10 text-center">
+        <div className="mx-auto max-w-2xl px-5 py-8 text-center">
           <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/25">
             <CalendarClock className="size-7" aria-hidden />
           </span>
-          <h1 className="mt-4 text-3xl font-extrabold leading-tight">
+          <h1 className="mt-4 text-2xl font-extrabold leading-tight">
             {res?.settings?.title ?? "احجز مكالمة قصيرة"}
           </h1>
           {res?.settings?.description ? (
@@ -48,7 +48,7 @@ export default async function BookingPage({ params }: { params: { slug: string }
       </div>
 
       <div className="mx-auto max-w-2xl px-4 pb-14 sm:px-5">
-        <section className="-mt-5 rounded-3xl border border-neutral-200 bg-white p-5 shadow-[0_12px_40px_-16px_rgba(22,49,79,0.35)] sm:p-7">
+        <section className="-mt-5 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-7">
           {!res || !res.enabled ? (
             <div className="py-8 text-center" role="status">
               <CalendarClock className="mx-auto size-14 text-neutral-400" aria-hidden />

@@ -110,7 +110,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
                     <b>{l.name}</b>
                     {l.email ? <span dir="ltr" className="ms-2 text-muted-foreground">{l.email}</span> : null}
                     {l.phone ? <span dir="ltr" className="ms-2 text-muted-foreground">{l.phone}</span> : null}
-                    <span className="ms-2 text-xs text-muted-foreground">{formatDate(l.createdAt)}</span>
+                    <span className="ms-2 text-[13px] text-muted-foreground">{formatDate(l.createdAt)}</span>
                     {l.message ? <p className="mt-1 text-muted-foreground">{l.message}</p> : null}
                   </li>
                 ))}

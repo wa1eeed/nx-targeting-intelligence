@@ -38,7 +38,7 @@ function RateBar({ label, rate, watch, danger, count }: { label: string; rate: n
       <div className="flex flex-wrap items-baseline gap-x-2">
         <span className="text-sm font-bold">{label}</span>
         <span className="text-lg font-extrabold tabular-nums" dir="ltr">{rate}%</span>
-        <span className="text-xs text-muted-foreground tabular-nums">({num(count)} رسالة)</span>
+        <span className="text-[13px] text-muted-foreground tabular-nums">({num(count)} رسالة)</span>
         <Badge variant={state === "danger" ? "danger" : state === "watch" ? "warning" : "success"} className="ms-auto">
           {state === "danger" ? "فوق حد الخطر" : state === "watch" ? "فوق حد الانتباه" : "ضمن الأمان"}
         </Badge>
@@ -49,7 +49,7 @@ function RateBar({ label, rate, watch, danger, count }: { label: string; rate: n
         <span className="absolute -top-0.5 h-3.5 w-0.5 bg-amber-600" style={{ insetInlineStart: `${(watch / scale) * 100}%` }} aria-hidden />
         <span className="absolute -top-0.5 h-3.5 w-0.5 bg-destructive" style={{ insetInlineStart: `${(danger / scale) * 100}%` }} aria-hidden />
       </div>
-      <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
         حد الانتباه <b dir="ltr">{watch}%</b> · حد الخطر <b dir="ltr">{danger}%</b>
       </p>
     </div>
@@ -65,7 +65,7 @@ function Trend({ trend }: { trend: TrendDay[] }) {
   }
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-hidden>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground" aria-hidden>
         <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-primary" />مرسلة</span>
         <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-destructive" />ارتدت أو اشتكت</span>
         <span className="ms-auto tabular-nums">المجموع {num(totalSent)} رسالة</span>
@@ -84,7 +84,7 @@ function Trend({ trend }: { trend: TrendDay[] }) {
           );
         })}
       </div>
-      <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground" aria-hidden>
+      <div className="mt-1.5 flex justify-between text-[13px] text-muted-foreground" aria-hidden>
         <span dir="ltr">{trend[0]?.date}</span>
         <span>كل عمود = يوم (بتوقيت الرياض)</span>
         <span dir="ltr">{trend[trend.length - 1]?.date}</span>
@@ -185,7 +185,7 @@ function DnsChecker({ defaultDomain }: { defaultDomain: string }) {
             <Badge variant={result.overall === "ok" ? "success" : result.overall === "warn" ? "warning" : "danger"}>
               {result.overall === "ok" ? "كل الفحوص سليمة" : result.overall === "warn" ? "فيه ما يحتاج انتباه" : "فيه نقص لازم يتصلح"}
             </Badge>
-            <span className="text-xs font-normal text-muted-foreground">محددات DKIM المفحوصة: <span dir="ltr">{result.dkimSelectorsChecked.join(", ")}</span></span>
+            <span className="text-[13px] font-normal text-muted-foreground">محددات DKIM المفحوصة: <span dir="ltr">{result.dkimSelectorsChecked.join(", ")}</span></span>
           </p>
           {result.checks.map((c) => {
             const meta = DNS_META[c.kind];
@@ -199,7 +199,7 @@ function DnsChecker({ defaultDomain }: { defaultDomain: string }) {
                 <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{meta?.what}</p>
                 <p className="mt-2 text-[13px] font-semibold leading-relaxed">{c.detail}</p>
                 {c.record ? (
-                  <p className="mt-2 break-all rounded-lg bg-muted/50 px-3 py-2 font-mono text-xs leading-relaxed" dir="ltr">{c.record}</p>
+                  <p className="mt-2 break-all rounded-lg bg-muted/50 px-3 py-2 font-mono text-[13px] leading-relaxed" dir="ltr">{c.record}</p>
                 ) : null}
                 {c.status !== "ok" ? (
                   <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3">
@@ -242,7 +242,7 @@ export function DeliverabilityCenter({
           <ul className="mt-1.5 list-disc space-y-1 ps-5 text-[13px] leading-relaxed">
             {alerts.map((a, i) => <li key={i}>{a}</li>)}
           </ul>
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">يصلك نفس التنبيه داخل المنصة مرة باليوم عند تجاوز الحدود. الإيقاف الصحي التلقائي القائم يبقى صاحب قرار إيقاف الإرسال.</p>
+          <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">يصلك نفس التنبيه داخل المنصة مرة باليوم عند تجاوز الحدود. الإيقاف الصحي التلقائي القائم يبقى صاحب قرار إيقاف الإرسال.</p>
         </div>
       ) : null}
 
@@ -280,7 +280,7 @@ export function DeliverabilityCenter({
               {p.health.notes.map((n) => <p key={n} className="text-[13px] font-semibold leading-relaxed" role="status">{n}</p>)}
             </>
           )}
-          <p className="border-t border-border/60 pt-3 text-xs leading-relaxed text-muted-foreground">
+          <p className="border-t border-border/60 pt-3 text-[13px] leading-relaxed text-muted-foreground">
             «منع/إلغاء» = عناوين دخلت قائمة المنع في الفترة (إلغاء اشتراك أو منع يدوي) — ما نرسل لها مرة ثانية أبداً.
             تجاوز حد الخطر ما يوقف الإرسال من هذي الصفحة؛ الإيقاف الصحي القائم في الحملات هو صاحب القرار.
           </p>
