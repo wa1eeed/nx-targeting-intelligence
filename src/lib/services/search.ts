@@ -1,5 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { matchSettingsEntries, OPPORTUNITY_STATUS_LABEL } from "@/lib/metrics";
+import { opportunityDisplayName } from "@/lib/opportunity-display";
+
+// Arabic status labels — raw English enums never reach the UI (UX standard).
+const CAMPAIGN_STATUS_LABEL: Record<string,string> = { Draft:"مسودة", Active:"شغالة", Paused:"موقوفة", Completed:"منتهية", Archived:"مؤرشفة" };
+const TASK_STATUS_LABEL: Record<string,string> = { Pending:"بانتظار التنفيذ", Running:"قيد التنفيذ", Completed:"منجزة", Failed:"فشلت", Cancelled:"ملغية" };
+const SOCIAL_STATUS_LABEL: Record<string,string> = { draft:"مسودة", ready:"جاهز", scheduled:"مجدول", published:"منشور", failed:"فشل النشر" };
 
 /**
  * Wave 4 — ONE unified search behind both ⌘K (/api/command-search) and the
@@ -52,7 +58,7 @@ export async function unifiedSearch(qRaw: string, perGroup = 6): Promise<SearchG
     }),
     prisma.opportunity.findMany({
       where: { OR: [{ need: ci }, { company: { is: companyWhere } }] },
-      select: { id: true, need: true, status: true, company: { select: { nameAr: true, nameEn: true } } },
+      select: { id: true, need: true, product: true, dealProduct: true, status: true, company: { select: { nameAr: true, nameEn: true } } },
       take: perGroup, orderBy: { updatedAt: "desc" },
     }),
     prisma.campaign.findMany({
@@ -89,11 +95,11 @@ export async function unifiedSearch(qRaw: string, perGroup = 6): Promise<SearchG
       href: `/targeting/${c.id}`,
     })),
     opportunities: opportunities.map((o: any) => ({
-      id: o.id, title: o.need,
+      id: o.id, title: opportunityDisplayName(o),
       subtitle: [o.company?.nameAr || o.company?.nameEn, OPPORTUNITY_STATUS_LABEL[o.status] ?? o.status].filter(Boolean).join(" · "),
       href: `/opportunities/${o.id}`,
     })),
-    campaigns: campaigns.map((c: any) => ({ id: c.id, title: c.name, subtitle: c.status, href: `/campaigns/${c.id}` })),
+    campaigns: campaigns.map((c: any) => ({ id: c.id, title: c.name, subtitle: CAMPAIGN_STATUS_LABEL[c.status] ?? c.status, href: `/campaigns/${c.id}` })),
     messages: messages.map((m: any) => ({
       id: m.id, title: m.subject || "(بلا موضوع)",
       subtitle: [m.direction === "Inbound" ? "وارد" : "صادر", m.toEmail, m.company?.nameAr || m.company?.nameEn].filter(Boolean).join(" · "),
@@ -102,15 +108,15 @@ export async function unifiedSearch(qRaw: string, perGroup = 6): Promise<SearchG
     landingPages: landingPages.map((p: any) => ({
       id: p.id, title: p.title,
       subtitle: [p.status === "published" ? "منشورة" : "مسودة", `/landing/${p.slug}`].join(" · "),
-      href: "/landing-pages",
+      href: `/landing-pages?leads=${p.id}`,
     })),
     socialPosts: socialPosts.map((p: any) => ({
       id: p.id, title: p.title || (p.caption || "").slice(0, 80) || "منشور سوشيال",
-      subtitle: [p.platform, p.status].filter(Boolean).join(" · "),
-      href: "/social",
+      subtitle: [p.platform === "tiktok" ? "TikTok" : p.platform, SOCIAL_STATUS_LABEL[p.status] ?? p.status].filter(Boolean).join(" · "),
+      href: `/social?status=${p.status}`,
     })),
     tasks: tasks.map((t: any) => ({
-      id: t.id, title: t.instructions.slice(0, 100), subtitle: t.status, href: `/tasks/${t.id}`,
+      id: t.id, title: t.instructions.slice(0, 100), subtitle: TASK_STATUS_LABEL[t.status] ?? t.status, href: `/tasks/${t.id}`,
     })),
     settings: matchSettingsEntries(q).map((e) => ({ id: e.href, title: e.title, subtitle: "قسم إعدادات", href: e.href })),
   };
