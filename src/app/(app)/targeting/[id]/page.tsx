@@ -387,7 +387,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                                 o={o as any}
                                 hideCompany
                                 meta={o.campaign ? [o.campaign.name] : undefined}
-                                nextStep={o.nextAction ? <>الخطوة الجاية: {o.nextAction}{o.followupAt ? ` · ${formatDate(o.followupAt)}` : ""}</> : "ما حددت خطوة جاية"}
+                                nextStep={o.nextAction ? <>{o.nextAction}{o.followupAt ? ` · ${formatDate(o.followupAt)}` : ""}</> : "ما حددت خطوة جاية"}
                               />
                             ))}
                           </div>

@@ -30,9 +30,13 @@ One anatomy everywhere — opportunities, companies, campaigns, tasks,
 messages, hot board, landing pages (`src/components/ui/entity-card.tsx`):
 
 ```
-[leading]  Title — one line, truncated cleanly      [one status badge] [›]
-           Context — one line, secondary weight
-           Meta: max 3 short items · next step / date
+Wide card (container ≥64rem): labeled data columns, fixed widths,
+aligned across every card in the list — reads like a calm table.
+[leading]  Title — one line        [stat column] [stat column]  [badge] [›]
+           Context — one line      label/value   label/value
+Narrow card (mobile, half panels): same stats as a divided grid under
+the title. Badge always in the end zone, never crowding the title.
+No dead empty half in RTL; balance comes from columns, not filler.
 ```
 
 - No paragraphs, no text stuffing inside a card. Full text lives on the
