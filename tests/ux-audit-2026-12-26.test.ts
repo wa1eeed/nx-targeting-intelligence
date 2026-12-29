@@ -5,11 +5,11 @@ import { collectActivityImages } from "../src/lib/activity-images";
 import { weeklyWindow, ratePct } from "../src/lib/weekly-result";
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-test("weekly result card: outcomes first on dashboard", () => {
+test("weekly result card: decision first, outcomes right after on dashboard", () => {
   const page = read("src/app/(app)/page.tsx");
   assert.match(page, /نتيجة آخر 7 أيام/);
   assert.match(page, /ردود مهتمة/);
-  assert.ok(page.indexOf("نتيجة آخر 7 أيام") < page.indexOf("وش يحتاجك الحين"));
+  assert.ok(page.indexOf("وش يحتاجك الحين") < page.indexOf("نتيجة آخر 7 أيام"));
   const stats = read("src/lib/services/stats.ts");
   assert.match(stats, /getWeeklyResult/);
   assert.match(stats, /_classification.*interested/);

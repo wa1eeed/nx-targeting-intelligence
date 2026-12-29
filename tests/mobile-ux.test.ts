@@ -34,7 +34,7 @@ test("queue lane filters are a 2-column grid on mobile, never cut chips", () => 
   const s = read("src/app/(app)/messages/page.tsx");
   assert.match(s, /aria-label="أقسام الرسائل حسب حالتها" className="mb-4 grid grid-cols-2/);
   assert.match(s, /flex flex-col gap-3 xl:flex-row/); // card stacks on mobile
-  assert.match(s, /max-w-full whitespace-normal break-words rounded-full/); // held badge wraps
+  assert.match(s, /w-full whitespace-normal break-words rounded-lg/); // held badge wraps
 });
 
 test("sales path shows stage, bar and count in fixed columns", () => {
@@ -46,5 +46,5 @@ test("sales path shows stage, bar and count in fixed columns", () => {
 test("global mobile safeguards: wrap anywhere, 16px inputs, card min-w-0", () => {
   assert.match(read("src/app/globals.css"), /overflow-wrap: anywhere/);
   assert.match(read("src/app/globals.css"), /input, select, textarea \{ font-size: 16px; \}/);
-  assert.match(read("src/components/ui/card.tsx"), /min-w-0 rounded-2xl/);
+  assert.match(read("src/components/ui/card.tsx"), /min-w-0 rounded-xl/);
 });

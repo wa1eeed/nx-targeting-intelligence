@@ -218,3 +218,15 @@ copy) and screenshot-verified desktop + mobile on the demo environment
 Safety: no real send, number activation, or subscription was performed;
 secrets are masked after save everywhere; WhatsApp stays manual until the
 owner enables a provider with his own account data.
+
+## Completion verification (final gate, 2026-12-29)
+
+All twelve points plus the WhatsApp provider layer are complete in code and UI,
+section by section, each screenshot-gated desktop + mobile against a local
+Postgres demo (12 companies, 77 emails). Final checks: 223/223 tests,
+typecheck clean, production build succeeds, final screenshot pass over the
+main surfaces with counters reconciling to demo data (inbox 5 replies).
+External activation only remains owner-gated: Meta WhatsApp account/number,
+SIP phone line, calendar connection. Saudi registry/tender live data is out
+of scope by owner decision; triggers run on existing/manual/webhook data
+with the source shown on every rule and event.

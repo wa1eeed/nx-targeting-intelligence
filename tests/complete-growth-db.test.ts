@@ -252,13 +252,13 @@ maybe("triggers: rule with explicit source converts to task, deduped", async () 
 
 maybe("webhooks: endpoint secret encrypted, delivery + retry backoff, test send", async () => {
   const wh = await import("../src/lib/services/webhooks-out");
-  const created = await wh.createWebhookEndpoint({ name: `اختبار ${stamp}`, url: "https://example.com/hook", events: ["test.ping"] });
+  const created = await wh.createWebhookEndpoint({ name: `اختبار ${stamp}`, url: `https://example.com/hook-${stamp}`, events: [`test.ping.${stamp}`] });
   assert.equal(created.ok, true);
   const row = await prisma.webhookEndpoint.findUnique({ where: { id: (created as any).endpoint.id } });
   assert.ok(!row.secretEncrypted.includes((created as any).secretOnce));
   let calls = 0;
-  const flaky = async () => { calls++; return calls === 1 ? { ok: false, status: 500 } : { ok: true, status: 200 }; };
-  const dispatched = await wh.dispatchWebhookEvent("test.ping", { hello: 1 }, flaky as any);
+  const flaky = async (url: string) => { if (!String(url).includes(`hook-${stamp}`)) return { ok: true, status: 200 }; calls++; return calls === 1 ? { ok: false, status: 500 } : { ok: true, status: 200 }; };
+  const dispatched = await wh.dispatchWebhookEvent(`test.ping.${stamp}`, { hello: 1 }, flaky as any);
   assert.ok(dispatched.dispatched >= 1);
   const failed = await prisma.webhookDelivery.findFirst({ where: { endpointId: row.id, status: "failed" } });
   assert.ok(failed);

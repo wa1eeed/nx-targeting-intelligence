@@ -73,11 +73,11 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
           <Field label="معايير الاستبعاد"><Textarea name="exclusionCriteria" {...bind("exclusionCriteria")} rows={2} /></Field>
           <Field label="مصادر البحث المفضلة"><Textarea name="preferredSources" defaultValue={c.preferredSources} rows={2} /></Field>
           <Field label="الحد الأدنى للتأهيل (0-100)" hint="الذكاء الاصطناعي يقرأ الرقم وهو يقيّم الشركات، والنظام ما يفرضه عليه."><Input name="minQualification" type="number" min={0} max={100} defaultValue={c.minQualification ?? DEFAULT_MIN_QUALIFICATION} /></Field>
-          <Field label="شركات البحث في كل جولة" hint="كم شركة تُبحث وتؤهّل في التشغيل الواحد. هذا مو حد إرسال؛ حد الرسائل اليومي في جدولة الإرسال تحت.">
+          <Field label="شركات البحث في كل جولة تشغيل (companiesPerRun)" hint="كم شركة تُبحث وتؤهّل في التشغيل الواحد. ليست حد إرسال؛ حد الرسائل اليومي في جدولة الإرسال تحت.">
             <Input name="companiesPerRun" type="number" min={1} max={100} defaultValue={c.companiesPerRun ?? 10} />
           </Field>
           <div className="md:col-span-2">
-            <Field label="تعليمات صياغة رسائل هذي الحملة" hint="اكتب ما يخص هذي الحملة بس: العرض، الممنوعات، زاوية الرسالة، صورة النشاط. الدليل العام من الإعدادات.">
+            <Field label="نهج صياغة رسائل هذه الحملة" hint="اكتب ما يخص هذي الحملة بس: العرض، الممنوعات، زاوية الرسالة، صورة النشاط. الدليل العام من الإعدادات.">
               <Textarea name="extraInstructions" defaultValue={c.extraInstructions} rows={4} placeholder="مثال: سوق Business Hub لشركات مقاول مهما كان نشاطها. ابدأ بوضع كل شركة الفعلي من موقعها أو سجل مقاول، صورة حسب نشاطها، رابط utm_campaign لهذه الحملة، لا سعر في الرسالة الأولى." />
             </Field>
           </div>

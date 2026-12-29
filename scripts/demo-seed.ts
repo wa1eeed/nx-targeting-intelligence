@@ -84,7 +84,7 @@ async function main() {
       create: { id: oppId, companyId: id, campaignId: i % 3 === 0 ? "demo-camp2" : camp.id,
         need: "موقع رسمي مدمج مع لوحة تحكم ذكية", status: stages[i] as never, qualificationScore: fit,
         nextAction: ["رد على استفسار السعر", "اجتماع تعريفي", "إرسال العرض النهائي", "أول رسالة"][i % 4],
-        followupAt: ahead(i % 5), dealValue: stages[i] === "Won" ? 490000 : 490000,
+        followupAt: ahead(i % 5), dealValue: stages[i] === "Won" ? 490000 : null, estimatedValue: 4900,
         journeyStatus: stages[i] === "Lost" ? "stopped" : "active" },
     });
     // outbound history across 30 days with opens/clicks/bounces
