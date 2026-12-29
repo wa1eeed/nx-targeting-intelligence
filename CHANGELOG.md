@@ -4,6 +4,60 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-29 — Complete growth backend (owner: full completion, not partial)
+
+### Added
+- Additive migration `20261229120000_complete_growth_backend`: Notification,
+  JourneyTask, SavedReply, BookingSettings/Booking, Subscriber/
+  NurtureEnrollment, PageVisit, TriggerRule/TriggerEvent (explicit source:
+  existing/manual/webhook — no live registry/tender data source),
+  WebhookEndpoint/WebhookDelivery, ConnectorConfig (AES-256-GCM secrets),
+  CallLog, WhatsAppOptIn/WhatsAppMessage/WhatsAppTemplate, plus additive
+  columns (company trigger facts, EmailMessage.replyIntent, LandingLead
+  consent/UTM).
+- A/B two-proportion z-test significance + suggested winner + per-step live
+  results + apply-winner (loser stops; existing messages untouched).
+- Interest factors in Arabic, hot search/filters, in-platform notifications
+  (hot/booking/trigger/deliverability) in the existing bell feed.
+- Channel tasks (call/WhatsApp/LinkedIn) with due/snooze/complete/cancel and
+  a unified stop rule; company summary service.
+- Deliverability center: 7/30/90-day periods, 30-day daily trend, real
+  SPF/DKIM/DMARC DNS checks with Arabic fix guidance, threshold alerts.
+- SavedReply CRUD, reply-intent classification/correction, inbox intent
+  search + counts, reply-to-next-task linking. Fixed inbox box filter hiding
+  replies whose raw JSON lacked archive keys (AnyNull semantics).
+- Pipeline stage moves with activity + explained weighted forecast; meeting
+  booking (settings, public link, timezone slots, conflict prevention,
+  reminder task, swappable CalendarSync demo adapter).
+- Journey validation with Arabic error per problem, pure simulation,
+  step add/remove/reorder/update with validate-before-save.
+- Consented subscribers with double opt-in, page-visit UTM tracking linked
+  to company/contact, separate nurture (confirmed only, exits on
+  reply/booking/unsubscribe), conversion reports.
+- Saudi trigger rules evaluated on existing/manual/webhook facts only,
+  converting to task/opportunity; outgoing webhooks with delivery log,
+  backoff retries and test send; Brevo/HubSpot/Zoho connectors (encrypted
+  secrets, demo mode without keys, interested-only sync).
+- Phone provider adapter (demo; live seam for the owner's SIP line) with
+  CallLog on the timeline, outcome follow-ups, optional transcript/summary.
+- WhatsApp provider layer: manual task + ready text + wa.me default;
+  Meta WhatsApp Cloud API direct (primary, no intermediary subscription)
+  and 360dialog alternative behind one interface, explicit opt-in, 24h
+  window/template rules, template registry, signed Meta webhook for
+  delivery states/inbound/opt-out. Default disabled — no subscription,
+  number activation, or real sending without owner decision/credentials.
+- Server actions (`actions/growth-complete.ts`), session admin API
+  (`/api/growth/[...path]`), public booking/subscriber/page-visit APIs,
+  WhatsApp webhook route, cron housekeeping (triggers/webhook retries/
+  nurture/snoozed tasks/deliverability alert — none auto-send), MCP read
+  tools + write tools gated by new owner permission `allowGrowthWrites`.
+- Contracts for UI teams: `docs/COMPLETE-GROWTH-CONTRACTS.md`. Tests:
+  217/217 (logic + DB integration against local test Postgres), typecheck
+  clean. Formula v5, send limits/window, approval modes unchanged; A/B off
+  by default; no new auto-send anywhere.
+- Integration step for UI teams: add `/api/booking`, `/api/subscribers`,
+  `/api/page-visits` to middleware PUBLIC_PATHS for the public pages.
+
 ## 2026-12-29 — Growth features (Brevo-inspired) + design system v2
 
 ### Added

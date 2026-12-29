@@ -29,33 +29,10 @@ import { buildWhatsappDraft } from "./whatsapp";
  * with that opportunityId + journeyStepId, so steps never double-fire.
  */
 
-export type JourneyTriggerOn = "clicked" | "opened" | "no_open" | "no_reply";
-export type JourneyChannel = "email" | "call" | "whatsapp" | "linkedin";
-export const JOURNEY_CHANNEL_LABEL: Record<JourneyChannel, string> = {
-  email: "بريد", call: "مهمة اتصال", whatsapp: "واتساب (مسودة ومهمة)", linkedin: "مهمة LinkedIn",
-};
-export type JourneyStep = {
-  id: string;
-  name?: string;
-  // Multichannel step (2026-12-29): email sends/queues as before; call,
-  // whatsapp and linkedin NEVER auto-send — they create one follow-up task
-  // with a ready script/draft for the owner. Default email (legacy steps).
-  channel?: JourneyChannel;
-  // A/B test on this step, OFF unless enabled here. Deterministic per
-  // opportunity; variant B swaps subject/body; judged on reply then click.
-  abTest?: { enabled?: boolean; splitPercentB?: number; subjectB?: string; bodyB?: string };
-  // afterDays: threshold for time triggers (no_open/no_reply).
-  trigger: { on: JourneyTriggerOn; afterDays?: number };
-  // delayMinutes: wait this long AFTER an event trigger (opened/clicked) before
-  // sending. 0 = immediate (sent straight from the webhook). > 0 schedules a
-  // JourneyAction the internal worker fires at the due time.
-  delayMinutes?: number;
-  action: "auto_send" | "queue";
-  subject?: string;
-  body?: string;
-  inheritAssets?: boolean;
-};
-export type Journey = { enabled?: boolean; steps?: JourneyStep[] };
+export type { JourneyTriggerOn, JourneyChannel, JourneyStep, Journey } from "./journey-types";
+import type { JourneyTriggerOn, JourneyChannel, JourneyStep, Journey } from "./journey-types";
+import { JOURNEY_CHANNEL_LABEL } from "./journey-types";
+export { JOURNEY_CHANNEL_LABEL };
 
 const VALID_TRIGGERS: JourneyTriggerOn[] = ["clicked", "opened", "no_open", "no_reply"];
 
@@ -110,7 +87,15 @@ async function stepFired(opportunityId: string, stepId: string): Promise<boolean
   const acts = await prisma.activity.findMany({
     where: { opportunityId, type: "followup" }, select: { meta: true }, take: 200,
   }).catch(() => []);
-  return acts.some((a: any) => a?.meta?.journeyStepId === stepId);
+  if (acts.some((a: any) => a?.meta?.journeyStepId === stepId)) return true;
+  const task = await prisma.journeyTask.findUnique({
+    where: { dedupeKey: `journey-step:${opportunityId}:${stepId}` }, select: { id: true },
+  }).catch(() => null);
+  if (task) return true;
+  const wa = await prisma.whatsAppMessage.count({
+    where: { opportunityId, stepId, direction: "outbound", status: { in: ["sent", "delivered", "read"] } },
+  }).catch(() => 0);
+  return wa > 0;
 }
 
 /** Stop EVERY active journey of a company (2026-12-29): one human reply from
@@ -149,6 +134,9 @@ export async function stopJourney(opportunityId: string | null | undefined, reas
   const cancelled = await prisma.journeyAction
     .updateMany({ where: { opportunityId, status: "pending" }, data: { status: "cancelled" } })
     .catch(() => ({ count: 0 }));
+  // Unified stop: pending channel tasks (call/WhatsApp/LinkedIn) cancel too.
+  const { cancelChannelTasksFor } = await import("./channel-tasks");
+  await cancelChannelTasksFor({ opportunityId, reason }).catch(() => 0);
   await logActivity({
     type: "followup",
     summary: `توقّف مسار التسويق: ${reason}${cancelled.count ? ` — أُلغيت ${cancelled.count} رسالة مجدولة` : ""}`,
@@ -188,8 +176,30 @@ async function executeStep(opp: OppWithRels, step: JourneyStep): Promise<void> {
   const companyName = opp.company?.nameAr || opp.company?.nameEn || "";
   // Multichannel step: one owner task with a ready script/draft. Nothing is
   // sent on call/WhatsApp/LinkedIn by the platform — the owner acts.
+  // WhatsApp exception (owner 2026-12-29): ONLY when WhatsApp settings
+  // enable a provider (Meta Cloud API primary / 360dialog alternative),
+  // the contact has explicit opt-in, and template/window rules pass does
+  // the step send via provider; any refusal falls back to the manual task
+  // with ready text + wa.me link. Default settings = manual, always.
   if (step.channel && step.channel !== "email") {
     const phone = opp.company?.whatsapp || opp.company?.mobile || opp.company?.phone || "";
+    if (step.channel === "whatsapp" && phone) {
+      const draftText = step.body?.trim() ? step.body.trim() : buildWhatsappDraft({ emails: [], company: opp.company, need: opp.need }).text;
+      const { sendWhatsAppMessage } = await import("./whatsapp-provider");
+      const sent = await sendWhatsAppMessage({
+        phone, body: draftText,
+        templateName: step.whatsappTemplateName, templateLanguage: step.whatsappTemplateLanguage,
+        companyId: opp.companyId, opportunityId: opp.id, campaignId: opp.campaignId, stepId: step.id,
+      }).catch(() => ({ ok: false as const, error: "whatsapp_send_error", fallback: "manual" as const }));
+      if (sent.ok) {
+        await logActivity({ type: "followup",
+          summary: `خطوة واتساب أُرسلت عبر المزود (${(sent as any).provider}): ${step.name || step.id}`,
+          opportunityId: opp.id, companyId: opp.companyId, source: "system",
+          meta: { journeyStepId: step.id, channel: "whatsapp", providerMessageId: (sent as any).providerMessageId ?? null } }).catch(() => {});
+        return;
+      }
+      // fall through to the manual task below — the step is never lost
+    }
     let instructions: string;
     if (step.channel === "whatsapp") {
       const draft = step.body?.trim() ? { text: step.body.trim() } : buildWhatsappDraft({ emails: [], company: opp.company, need: opp.need });
@@ -201,8 +211,14 @@ async function executeStep(opp: OppWithRels, step: JourneyStep): Promise<void> {
     } else {
       instructions = `تواصل LinkedIn مع صانع قرار في ${companyName}. ${step.body?.trim() || "اذكر نشاطهم أو توسعهم، بدون بيع مباشر."}`;
     }
-    await createTask({ instructions, type: "Followup", priority: "High",
-      campaignId: opp.campaignId, opportunityId: opp.id, createdBy: "system" }).catch(() => {});
+    const { createChannelTask } = await import("./channel-tasks");
+    await createChannelTask({
+      channel: step.channel,
+      title: `خطوة ${JOURNEY_CHANNEL_LABEL[step.channel]}: ${step.name || step.id} — ${companyName}`,
+      instructions, dueAt: new Date(),
+      companyId: opp.companyId, opportunityId: opp.id, campaignId: opp.campaignId, stepId: step.id,
+      dedupeKey: `journey-step:${opp.id}:${step.id}`,
+    }).catch(() => null);
     await prisma.opportunity.update({ where: { id: opp.id }, data: { followupAt: new Date() } }).catch(() => {});
     await logActivity({ type: "followup",
       summary: `خطوة ${JOURNEY_CHANNEL_LABEL[step.channel]} جاهزة كمهمة: ${step.name || step.id}`,

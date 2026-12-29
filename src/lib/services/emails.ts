@@ -5,13 +5,14 @@ import { DISPATCHED_STATUSES } from "./campaign-gates";
 import { getEmailProvider } from "@/lib/email/provider";
 import { getSchedulingConfig, getResendFrom, getResendReplyTo, getReplyDomain, getFounderForwardEmail, getEmailSignature, type EmailSignature } from "./settings";
 import { replyToAddress, parseReplyAddress } from "@/lib/reply-token";
+import { classifyReplyIntent } from "@/lib/growth";
 import { classifyReply, stripQuotedReply, REPLY_CLASS_LABEL, type ReplyClass } from "@/lib/reply-classify";
 import { logActivity } from "./activity";
 import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import { unsubscribeUrl, unsubscribePostUrl } from "@/lib/unsubscribe";
 import { toSafeEmailHtml, htmlToPlainText, plainTextToHtml } from "@/lib/sanitize-html";
 import { env } from "@/lib/env";
-import type { OperationSource, Prisma } from "@prisma/client";
+import { Prisma, type OperationSource } from "@prisma/client";
 import { assertCampaignNotStopped, evaluateSendGate, resolveContentGenerated, evaluateCooldown, isHeld, canReleaseHold, holdReasonAr, riyadhDayStartUtc, shouldApplyDeliveryStatus, isJourneyStoppedHold, journeyStopHoldReason } from "./campaign-gates";
 import { logOperation } from "./logger";
 import { evaluateClaimEvidence } from "@/lib/claim-evidence";
@@ -901,6 +902,8 @@ export async function recordInbound(input: {
       body,
       attachments: inboundAttachments as any,
       receivedAt: input.receivedAt ?? new Date(),
+      replyIntent: classifyReplyIntent(`${subject}\n${textForClass}`),
+      replyIntentSource: "rule",
       raw: { ...(receivedRaw && typeof receivedRaw === "object" ? (receivedRaw as object) : {}), _classification: replyClass } as any,
       companyId: company?.id,
       contactId: contact?.id,
@@ -947,6 +950,14 @@ export async function recordInbound(input: {
         ? await stopCompanyJourneys(opp.companyId, "ردّ العميل").catch(() => 0)
         : 0;
       if (!stopped) await stopJourney(parent.opportunityId, "ردّ العميل").catch(() => {});
+      // Reply exits nurture immediately and cancels chasing channel tasks.
+      const { exitNurtureForEmail, exitNurtureForCompany } = await import("./subscribers");
+      await exitNurtureForEmail(from, "replied").catch(() => 0);
+      if (opp?.companyId) {
+        await exitNurtureForCompany(opp.companyId, "replied").catch(() => 0);
+        const { cancelChannelTasksFor } = await import("./channel-tasks");
+        await cancelChannelTasksFor({ companyId: opp.companyId, reason: "ردّ العميل" }).catch(() => 0);
+      }
     }
     await logActivity({
       type: "email",
@@ -1105,16 +1116,16 @@ export async function getInboxClassCounts(): Promise<Record<string, number>> {
     prisma.emailMessage.count({ where: { direction: "Inbound", AND: [inboxBoxWhere("trash")] } as any }).catch(() => 0),
     prisma.emailMessage.count({ where: { ...base, raw: { path: ["_doneAt"], not: null as any } } }).catch(() => 0),
     ...classes.map((c) => prisma.emailMessage.count({ where: c === "other"
-      ? { ...base, AND: [{ OR: [{ raw: { path: ["_classification"], equals: "other" } }, { NOT: { raw: { path: ["_classification"], not: null as any } } }] }] } as any
+      ? { ...base, AND: [{ OR: [{ raw: { path: ["_classification"], equals: "other" } }, { raw: { path: ["_classification"], equals: Prisma.AnyNull } }] }] } as any
       : { ...base, raw: { path: ["_classification"], equals: c } } })),
     // Open (not-done) per class: triage tiles link to state=open lists, so
     // their numbers must count that exact scope, not all-time class totals.
     ...classes.map((c) => prisma.emailMessage.count({
       where: { ...base, AND: [
         c === "other"
-          ? { OR: [{ raw: { path: ["_classification"], equals: "other" } }, { NOT: { raw: { path: ["_classification"], not: null as any } } }] }
+          ? { OR: [{ raw: { path: ["_classification"], equals: "other" } }, { raw: { path: ["_classification"], equals: Prisma.AnyNull } }] }
           : { raw: { path: ["_classification"], equals: c } },
-        { NOT: { raw: { path: ["_doneAt"], not: null as any } } },
+        { raw: { path: ["_doneAt"], equals: Prisma.AnyNull } },
       ] } as any,
     }).catch(() => 0)),
   ]);
@@ -1148,8 +1159,16 @@ export function inboxBoxWhere(box: InboxBox): Prisma.EmailMessageWhereInput {
   const archived = { raw: { path: ["_archivedAt"], not: null as any } };
   const trashed = { raw: { path: ["_trashedAt"], not: null as any } };
   if (box === "trash") return trashed as any;
-  if (box === "archive") return { AND: [archived, { NOT: trashed }] } as any;
-  return { AND: [{ NOT: archived }, { NOT: trashed }] } as any;
+  if (box === "archive") return { AND: [archived, { raw: { path: ["_trashedAt"], equals: Prisma.AnyNull } }] } as any;
+  // Inbox = not archived and not trashed. JSON-path NOT on a missing key is
+  // SQL NULL (not true) in Postgres, which hid real replies whose raw had
+  // no _archivedAt key; AnyNull matches missing key, JSON null and DB null.
+  return {
+    AND: [
+      { raw: { path: ["_archivedAt"], equals: Prisma.AnyNull } },
+      { raw: { path: ["_trashedAt"], equals: Prisma.AnyNull } },
+    ],
+  } as any;
 }
 
 async function patchInboxRaw(emailId: string, patch: Record<string, unknown>) {
@@ -1190,18 +1209,19 @@ export async function emptyInboxTrash() {
 
 /** One page of inbound replies, optionally filtered by classification (server-side via
  *  the JSON path), newest first. */
-export async function getInboxPage(opts: { take: number; skip: number; classification?: string; q?: string; state?: string; box?: InboxBox }) {
+export async function getInboxPage(opts: { take: number; skip: number; classification?: string; q?: string; state?: string; box?: InboxBox; intent?: string }) {
   const where: Prisma.EmailMessageWhereInput = { direction: "Inbound" };
   const and: Prisma.EmailMessageWhereInput[] = [inboxBoxWhere(opts.box ?? "inbox")];
   if (opts.classification && opts.classification !== "all") {
     // Unclassified replies display as «يحتاج مراجعة», so other must include
     // missing classification in filter AND counts (audit 2026-12-27).
     and.push(opts.classification === "other"
-      ? { OR: [{ raw: { path: ["_classification"], equals: "other" } }, { NOT: { raw: { path: ["_classification"], not: null as any } } }] } as any
+      ? { OR: [{ raw: { path: ["_classification"], equals: "other" } }, { raw: { path: ["_classification"], equals: Prisma.AnyNull } }] } as any
       : { raw: { path: ["_classification"], equals: opts.classification } });
   }
+  if (opts.intent && opts.intent !== "all") and.push({ replyIntent: opts.intent } as any);
   if (opts.state === "done") and.push({ raw: { path: ["_doneAt"], not: null as any } });
-  if (opts.state === "open") and.push({ NOT: { raw: { path: ["_doneAt"], not: null as any } } });
+  if (opts.state === "open") and.push({ raw: { path: ["_doneAt"], equals: Prisma.AnyNull } });
   const q = (opts.q ?? "").trim();
   if (q) {
     and.push({
@@ -1305,4 +1325,74 @@ export async function applyDeliveryEvent(event: {
     await maybeCreateHotTask(email.opportunityId).catch(() => false);
   }
   return { ok: true };
+}
+
+
+// ------------------------------------------------- reply intent + inbox v2
+import { REPLY_INTENT_LABEL, type ReplyIntent } from "@/lib/growth";
+
+/** Owner correction of reply intent. Label only — never sends or suppresses. */
+export async function setReplyIntent(emailId: string, intent: ReplyIntent, by?: string) {
+  if (!(intent in REPLY_INTENT_LABEL)) return { ok: false as const, error: "نية غير معروفة" };
+  const m = await prisma.emailMessage.findUnique({ where: { id: emailId }, select: { id: true, direction: true, opportunityId: true, companyId: true } });
+  if (!m || m.direction !== "Inbound") return { ok: false as const, error: "الرد غير موجود" };
+  await prisma.emailMessage.update({ where: { id: emailId }, data: { replyIntent: intent, replyIntentSource: "owner" } as any });
+  await logActivity({
+    type: "email", summary: `صُححت نية الرد: ${REPLY_INTENT_LABEL[intent]}${by ? ` (${by})` : ""}`,
+    opportunityId: m.opportunityId ?? undefined, companyId: m.companyId ?? undefined, source: "ui",
+  }).catch(() => {});
+  return { ok: true as const, intent, label: REPLY_INTENT_LABEL[intent] };
+}
+
+/** Inbox search with intent/classification/state/box filters + counts. */
+export async function searchInbox(opts: {
+  q?: string; intent?: string; classification?: string; state?: string; box?: InboxBox;
+  take?: number; skip?: number;
+} = {}) {
+  const page = await getInboxPage({
+    take: Math.min(opts.take ?? 50, 120), skip: opts.skip ?? 0,
+    classification: opts.classification, q: opts.q, state: opts.state, box: opts.box, intent: opts.intent,
+  });
+  let items = page.items.map((m: any) => ({
+    ...m,
+    replyIntent: m.replyIntent ?? classifyReplyIntent(`${m.subject ?? ""}\n${htmlToPlainText(m.body || "")}`),
+    replyIntentLabel: REPLY_INTENT_LABEL[(m.replyIntent ?? "unknown") as ReplyIntent] ?? REPLY_INTENT_LABEL.unknown,
+  }));
+  const [intentCounts, classCounts] = await Promise.all([
+    prisma.emailMessage.groupBy({
+      by: ["replyIntent"] as any,
+      where: { direction: "Inbound", AND: [inboxBoxWhere(opts.box ?? "inbox")] } as any,
+      _count: true,
+    }).catch(() => []),
+    getInboxClassCounts().catch(() => ({})),
+  ]);
+  return {
+    items, total: page.total,
+    intentCounts: Object.fromEntries((intentCounts as any[]).map((c) => [c.replyIntent ?? "unknown", c._count])),
+    classCounts,
+  };
+}
+
+/** Link a reply to the next owner task (call/WhatsApp/review) with due date. */
+export async function linkReplyToNextTask(emailId: string, input: {
+  channel?: string; title?: string; instructions?: string; dueAt?: Date;
+} = {}) {
+  const m = await prisma.emailMessage.findUnique({
+    where: { id: emailId },
+    include: { company: { select: { nameAr: true, nameEn: true, whatsapp: true, mobile: true, phone: true } } },
+  });
+  if (!m || m.direction !== "Inbound") return { ok: false as const, error: "الرد غير موجود" };
+  const intent = ((m as any).replyIntent ?? classifyReplyIntent(m.body || "")) as ReplyIntent;
+  const channel = input.channel ?? (intent === "meeting" ? "call" : "reply_followup");
+  const name = m.company?.nameAr || m.company?.nameEn || m.fromEmail || "عميل";
+  const { createChannelTask } = await import("./channel-tasks");
+  const res = await createChannelTask({
+    channel,
+    title: input.title ?? `متابعة رد ${name}: ${REPLY_INTENT_LABEL[intent] ?? intent}`,
+    instructions: input.instructions ?? `ردّ ${name} (${REPLY_INTENT_LABEL[intent] ?? intent}): «${stripQuotedReply(htmlToPlainText(m.body || "")).slice(0, 300)}» — تابعه اليوم.`,
+    dueAt: input.dueAt ?? new Date(),
+    companyId: m.companyId, opportunityId: m.opportunityId,
+    dedupeKey: `reply-task:${emailId}:${channel}`,
+  });
+  return { ok: true as const, created: res.created, task: res.task, intent };
 }

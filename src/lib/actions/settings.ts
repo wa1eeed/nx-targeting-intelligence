@@ -126,6 +126,7 @@ export async function saveMcpPermissionsAction(formData: FormData) {
     allowCampaignMode: formData.get("allowCampaignMode") === "on",
     allowCampaignStatus: formData.get("allowCampaignStatus") === "on",
     allowJourneyRules: formData.get("allowJourneyRules") === "on",
+    allowGrowthWrites: formData.get("allowGrowthWrites") === "on",
   };
   await saveMcpPermissions(perms, by);
   await logOperation({

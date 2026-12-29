@@ -87,6 +87,15 @@ export async function maybeCreateHotTask(opportunityId: string | null | undefine
     detail: { opportunityId, score: interest.score, reasons: interest.reasons } }).catch(() => {});
   await logActivity({ type: "followup", summary: `صار عميلاً ساخناً (${interest.score}/100): ${interest.reasons.join("، ")} — أُنشئت مهمة متابعة اليوم`,
     opportunityId: opp.id, companyId: opp.companyId, source: "system" }).catch(() => {});
+  const { createNotification } = await import("./notifications-center");
+  await createNotification({
+    kind: "hot_company",
+    title: `عميل ساخن: ${name} (${interest.score}/100)`,
+    body: interest.reasons.join("، "),
+    href: `/opportunities/${opp.id}`,
+    companyId: opp.companyId, opportunityId: opp.id,
+    dedupeKey: `hot-notif:${marker}`,
+  }).catch(() => {});
   return true;
 }
 
@@ -129,4 +138,167 @@ export async function getDeliverability(days = 30) {
     unsubscribed: suppressions,
   };
   return { days, input, health: deliverabilityHealth(input) };
+}
+
+// ------------------------------------------------------- complete growth
+import { parseJourney } from "./journey";
+import { createNotification } from "./notifications-center";
+
+/** Hot/warm search with filters (query, level, min score, campaign). */
+export async function searchHotCompanies(opts: {
+  q?: string; level?: "hot" | "warm"; minScore?: number; campaignId?: string; limit?: number;
+} = {}): Promise<HotCompany[]> {
+  const all = await getHotCompanies(300);
+  const q = (opts.q ?? "").trim().toLowerCase();
+  let rows = all;
+  if (opts.campaignId) {
+    const opps = await prisma.opportunity.findMany({
+      where: { campaignId: opts.campaignId }, select: { id: true },
+    }).catch(() => []);
+    const ids = new Set(opps.map((o: any) => o.id));
+    rows = rows.filter((r) => ids.has(r.opportunityId));
+  }
+  return rows
+    .filter((r) => !q || r.companyName.toLowerCase().includes(q))
+    .filter((r) => !opts.level || r.interest.level === opts.level)
+    .filter((r) => r.interest.score >= (opts.minScore ?? 25))
+    .slice(0, Math.min(opts.limit ?? 50, 200));
+}
+
+function abStatsFor(rows: any[], repliedOpps: Set<string>, v: string) {
+  const mine = rows.filter((r) => r.abVariant === v && r.sentAt);
+  return {
+    sent: mine.length,
+    clicked: mine.filter((r) => r.clickedAt || r.status === "Clicked").length,
+    replied: new Set(mine.filter((r) => repliedOpps.has(r.opportunityId)).map((r) => r.opportunityId)).size,
+  };
+}
+
+/** Live A/B results per campaign AND per journey step, with significance. */
+export async function getAbResultsByStep(campaignId: string) {
+  const campaign = await prisma.campaign.findUnique({
+    where: { id: campaignId }, select: { id: true, name: true, journey: true },
+  }).catch(() => null);
+  if (!campaign) return null;
+  const rows = await prisma.emailMessage.findMany({
+    where: { campaignId, direction: "Outbound", abVariant: { in: ["A", "B"] } } as any,
+    select: { abVariant: true, status: true, clickedAt: true, sentAt: true, opportunityId: true, journeyStepId: true } as any,
+    take: 10000,
+  }).catch(() => []) as any[];
+  const inbound = await prisma.emailMessage.findMany({
+    where: { campaignId, direction: "Inbound" }, select: { opportunityId: true }, take: 10000,
+  }).catch(() => []);
+  const repliedOpps = new Set(inbound.map((m: any) => m.opportunityId).filter(Boolean));
+  const journey = parseJourney(campaign.journey);
+  const steps = (journey.steps ?? [])
+    .filter((s) => s.abTest?.enabled || rows.some((r) => r.journeyStepId === s.id))
+    .map((s) => {
+      const stepRows = rows.filter((r) => r.journeyStepId === s.id);
+      return {
+        stepId: s.id, stepName: s.name || s.id,
+        abEnabled: !!s.abTest?.enabled,
+        splitPercentB: s.abTest?.splitPercentB ?? 50,
+        verdict: abVerdict(abStatsFor(stepRows, repliedOpps, "A"), abStatsFor(stepRows, repliedOpps, "B")),
+      };
+    });
+  return {
+    campaignId, campaignName: campaign.name,
+    overall: rows.length ? abVerdict(abStatsFor(rows, repliedOpps, "A"), abStatsFor(rows, repliedOpps, "B")) : null,
+    steps,
+  };
+}
+
+/** Apply the A/B winner to a journey step: the loser stops, the winner's
+ *  copy becomes the step copy for FUTURE messages only. Existing messages
+ *  are never touched. Requires a significant suggested winner unless the
+ *  owner explicitly forces a variant. */
+export async function applyAbWinner(campaignId: string, stepId: string, opts: {
+  winner?: "A" | "B"; force?: boolean; by?: string;
+} = {}) {
+  const results = await getAbResultsByStep(campaignId);
+  if (!results) return { ok: false as const, error: "الحملة غير موجودة" };
+  const stepResult = results.steps.find((s) => s.stepId === stepId);
+  if (!stepResult) return { ok: false as const, error: "الخطوة غير موجودة أو ما عليها اختبار A/B" };
+  const winner = opts.winner ?? stepResult.verdict.suggestedWinner;
+  if (!winner) {
+    return { ok: false as const, error: `ما فيه فائز مؤكد إحصائياً بعد (ثقة ${stepResult.verdict.confidencePercent}%) — كمّل جمع الرسائل أو طبّق يدوياً بـ force` };
+  }
+  if (winner !== stepResult.verdict.suggestedWinner && !opts.force) {
+    return { ok: false as const, error: "النسخة المختارة مو الفائز المؤكد — استخدم force للتطبيق اليدوي" };
+  }
+  const campaign = await prisma.campaign.findUnique({ where: { id: campaignId }, select: { journey: true, name: true } });
+  const journey = parseJourney(campaign?.journey);
+  const steps = (journey.steps ?? []).map((s) => {
+    if (s.id !== stepId) return s;
+    const next: any = { ...s };
+    if (winner === "B") {
+      if (s.abTest?.subjectB?.trim()) next.subject = s.abTest.subjectB.trim();
+      if (s.abTest?.bodyB?.trim()) next.body = s.abTest.bodyB.trim();
+    }
+    next.abTest = { ...(s.abTest ?? {}), enabled: false, winnerApplied: winner, winnerAppliedAt: new Date().toISOString(), winnerAppliedBy: opts.by ?? "owner" };
+    return next;
+  });
+  await prisma.campaign.update({ where: { id: campaignId }, data: { journey: { enabled: journey.enabled, steps } as any } });
+  await logOperation({
+    tool: "ab.apply_winner", source: "ui",
+    summary: `${opts.by ?? "المالك"} اعتمد النسخة ${winner} فائزة لخطوة ${stepId} في «${campaign?.name}» — أُوقفت النسخة الخاسرة، والرسائل القائمة ما تغيرت`,
+    detail: { campaignId, stepId, winner, verdict: stepResult.verdict },
+  }).catch(() => {});
+  return { ok: true as const, winner, loserStopped: winner === "A" ? "B" : "A", verdict: stepResult.verdict };
+}
+
+/** Company summary: interest, pipeline, mail engagement, stop state,
+ *  pending channel work, bookings and calls — one contract for the UI. */
+export async function getCompanySummary(companyId: string) {
+  const company = await prisma.company.findUnique({ where: { id: companyId } }).catch(() => null);
+  if (!company) return null;
+  const [opps, emails, pendingTasks, bookings, calls] = await Promise.all([
+    prisma.opportunity.findMany({ where: { companyId }, orderBy: { updatedAt: "desc" } }).catch(() => []),
+    prisma.emailMessage.findMany({
+      where: { companyId },
+      select: { direction: true, status: true, openedAt: true, clickedAt: true, deliveryEvents: true, receivedAt: true, raw: true },
+      take: 1000,
+    }).catch(() => []),
+    prisma.journeyTask.count({ where: { companyId, status: { in: ["pending", "snoozed"] } } }).catch(() => 0),
+    prisma.booking.count({ where: { companyId, status: "confirmed", startsAt: { gte: new Date() } } }).catch(() => 0),
+    prisma.callLog.count({ where: { companyId } }).catch(() => 0),
+  ]);
+  const outbound = (emails as any[]).filter((e) => e.direction === "Outbound");
+  const inbound = (emails as any[]).filter((e) => e.direction === "Inbound");
+  const interest = interestScore(signalsFromEmails(outbound, inbound));
+  const byStatus: Record<string, number> = {};
+  for (const o of opps as any[]) byStatus[o.status] = (byStatus[o.status] ?? 0) + 1;
+  const nextFollowup = (opps as any[])
+    .filter((o) => o.followupAt && !["Won", "Lost"].includes(o.status))
+    .sort((a, b) => new Date(a.followupAt).getTime() - new Date(b.followupAt).getTime())[0]?.followupAt ?? null;
+  return {
+    company: {
+      id: company.id, nameAr: company.nameAr, nameEn: company.nameEn,
+      sector: company.sector, activity: company.activity, city: company.city,
+      email: company.email, phone: company.phone, mobile: company.mobile, whatsapp: company.whatsapp,
+      website: company.website, fitScore: company.fitScore, archived: company.archived,
+    },
+    outreach: {
+      stopped: !!company.outreachStoppedAt,
+      stoppedAt: company.outreachStoppedAt, stoppedReason: company.outreachStoppedReason, stoppedBy: company.outreachStoppedBy,
+    },
+    interest,
+    opportunities: { total: opps.length, byStatus, nextFollowupAt: nextFollowup },
+    email: {
+      sent: outbound.filter((e: any) => e.status !== "Draft").length,
+      opened: outbound.filter((e: any) => e.openedAt).length,
+      clicked: outbound.filter((e: any) => e.clickedAt).length,
+      replied: inbound.length,
+      bounced: outbound.filter((e: any) => e.status === "Bounced").length,
+    },
+    pendingChannelTasks: pendingTasks,
+    upcomingBookings: bookings,
+    callLogs: calls,
+    triggerFacts: {
+      commercialRegExpiresAt: company.commercialRegExpiresAt,
+      licenseExpiresAt: company.licenseExpiresAt,
+      tenderMatches: company.tenderMatches,
+      newBranchAt: company.newBranchAt,
+    },
+  };
 }

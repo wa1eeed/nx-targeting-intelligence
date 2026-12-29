@@ -16,6 +16,7 @@ test("defaults deny every guarded capability", () => {
     allowCampaignMode: false,
     allowCampaignStatus: false,
     allowJourneyRules: false,
+    allowGrowthWrites: false,
   });
   assert.deepEqual(parseMcpPermissions(null), MCP_PERMISSION_DEFAULTS);
   assert.deepEqual(parseMcpPermissions({ permissions: { allowCampaignMode: true } }), {
@@ -36,7 +37,7 @@ test("operationLimits blocked by default, allowed when owner toggles", () => {
 
 test("MCP can never grant itself permissions (mcpSettings always blocked)", () => {
   const attempts = guardedAttempts("update_settings", { mcpSettings: { permissions: { allowCampaignMode: true } } }, null);
-  const allOn = { allowSchedulingLimits: true, allowCampaignMode: true, allowCampaignStatus: true, allowJourneyRules: true };
+  const allOn = { allowSchedulingLimits: true, allowCampaignMode: true, allowCampaignStatus: true, allowJourneyRules: true, allowGrowthWrites: true };
   assert.deepEqual(blockedAttempts(allOn, attempts).map((a) => a.permission), ["self"]);
 });
 
@@ -80,4 +81,13 @@ test("retarget selection excludes recent-contact and journey-due", () => {
   assert.deepEqual(sel.included.map((x) => x.id), ["b", "d"]);
   assert.equal(sel.excludedRecent, 1);
   assert.equal(sel.excludedJourneyDue, 1);
+});
+
+
+test("growth writes need allowGrowthWrites; growth reads are free", () => {
+  const attempts = guardedAttempts("apply_ab_winner", {}, null);
+  assert.deepEqual(attempts.map((a) => a.permission), ["allowGrowthWrites"]);
+  assert.equal(blockedAttempts(MCP_PERMISSION_DEFAULTS, attempts).length, 1);
+  assert.deepEqual(guardedAttempts("get_ab_results_by_step", {}, null), []);
+  assert.deepEqual(guardedAttempts("list_trigger_rules", {}, null), []);
 });

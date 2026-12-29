@@ -752,6 +752,187 @@ export const tools: McpTool[] = [
     }),
     handler: async (a) => listSocialPosts(a),
   },
+// ------------------------------------------------ complete growth (2026-12-29)
+  // Read tools are free; write tools require allowGrowthWrites (owner toggle
+  // in Settings). Secrets are never accepted or returned via MCP.
+  {
+    name: "get_ab_results_by_step",
+    description: "نتائج A/B حية لكل خطوة مسار مع الدلالة الإحصائية (z-test) والفائز المقترح. campaignId مطلوب.",
+    schema: z.object({ campaignId: z.string() }),
+    handler: async (a) => (await import("@/lib/services/growth")).getAbResultsByStep(a.campaignId),
+  },
+  {
+    name: "apply_ab_winner",
+    description: "اعتماد فائز A/B لخطوة (إيقاف الخاسر للرسائل القادمة فقط، القائمة ما تتغير). يحتاج إذن كتابة النمو وفائزاً مؤكداً إحصائياً أو force.",
+    schema: z.object({ campaignId: z.string(), stepId: z.string(), winner: z.enum(["A", "B"]).optional(), force: z.boolean().optional() }),
+    handler: async (a) => (await import("@/lib/services/growth")).applyAbWinner(a.campaignId, a.stepId, { winner: a.winner, force: a.force, by: "mcp" }),
+  },
+  {
+    name: "search_hot_companies",
+    description: "بحث/فلترة الشركات الساخنة والمهتمة مع عوامل الدرجة المفسرة بالعربي.",
+    schema: z.object({ q: z.string().optional(), level: z.enum(["hot", "warm"]).optional(), minScore: z.number().optional(), campaignId: z.string().optional(), limit: z.number().int().min(1).max(100).optional() }),
+    handler: async (a) => (await import("@/lib/services/growth")).searchHotCompanies(a),
+  },
+  {
+    name: "get_company_summary",
+    description: "ملخص شركة: درجة اهتمام بعواملها، فرص، تفاعل بريد، حالة إيقاف، مهام قنوات، حجوزات ومكالمات.",
+    schema: z.object({ companyId: z.string() }),
+    handler: async (a) => (await import("@/lib/services/growth")).getCompanySummary(a.companyId),
+  },
+  {
+    name: "get_channel_tasks",
+    description: "مهام القنوات (اتصال/واتساب يدوي/LinkedIn) المستحقة مع روابط إجراء يدوية. واتساب مهمة ونص ورابط wa.me — ما يُرسل تلقائياً إلا بمزود مفعّل وموافقة صريحة.",
+    schema: z.object({ status: z.string().optional(), channel: z.string().optional(), companyId: z.string().optional() }),
+    handler: async (a) => (await import("@/lib/services/channel-tasks")).listChannelTasks(a),
+  },
+  {
+    name: "complete_channel_task",
+    description: "إنجاز مهمة قناة مع نتيجة اختيارية. يحتاج إذن كتابة النمو.",
+    schema: z.object({ id: z.string(), result: z.string().optional() }),
+    handler: async (a) => (await import("@/lib/services/channel-tasks")).completeChannelTask(a.id, a.result),
+  },
+  {
+    name: "get_deliverability_center",
+    description: "مركز سلامة الإرسال: فترات 7/30/90 يوماً واتجاه يومي 30 يوماً وتنبيهات الحدود.",
+    schema: z.object({}),
+    handler: async () => (await import("@/lib/services/deliverability-center")).getDeliverabilityCenter(),
+  },
+  {
+    name: "check_domain_dns",
+    description: "فحص SPF/DKIM/DMARC فعلي عبر DNS لنطاق إرسال مع إرشاد إصلاح عربي لكل فشل.",
+    schema: z.object({ domain: z.string(), dkimSelectors: z.array(z.string()).optional() }),
+    handler: async (a) => (await import("@/lib/services/deliverability-center")).checkDomainDns(a.domain, { dkimSelectors: a.dkimSelectors }),
+  },
+  {
+    name: "list_saved_replies",
+    description: "الردود المحفوظة القابلة للتحرير (نسخ/إدراج فقط — ما تُرسل تلقائياً).",
+    schema: z.object({ intent: z.string().optional() }),
+    handler: async (a) => (await import("@/lib/services/saved-replies")).listSavedReplies(a),
+  },
+  {
+    name: "upsert_saved_reply",
+    description: "إنشاء/تحديث رد محفوظ. يحتاج إذن كتابة النمو.",
+    schema: z.object({ id: z.string().optional(), label: z.string().optional(), body: z.string().optional(), intent: z.string().nullable().optional(), active: z.boolean().optional() }),
+    handler: async (a) => {
+      const svc = await import("@/lib/services/saved-replies");
+      return a.id ? svc.updateSavedReply(a.id, a) : svc.createSavedReply({ label: a.label ?? "", body: a.body ?? "", intent: a.intent });
+    },
+  },
+  {
+    name: "delete_saved_reply",
+    description: "حذف رد محفوظ. يحتاج إذن كتابة النمو.",
+    schema: z.object({ id: z.string() }),
+    handler: async (a) => (await import("@/lib/services/saved-replies")).deleteSavedReply(a.id),
+  },
+  {
+    name: "search_inbox",
+    description: "بحث الوارد بفلاتر نية الرد والتصنيف والحالة والصندوق، مع عدّادات.",
+    schema: z.object({ q: z.string().optional(), intent: z.string().optional(), classification: z.string().optional(), state: z.string().optional(), take: z.number().int().min(1).max(100).optional() }),
+    handler: async (a) => (await import("@/lib/services/emails")).searchInbox(a),
+  },
+  {
+    name: "set_reply_intent",
+    description: "تصحيح نية رد وارد وحفظها. يحتاج إذن كتابة النمو.",
+    schema: z.object({ id: z.string(), intent: z.enum(["price", "meeting", "details", "not_now", "not_interested", "has_solution", "unknown"]) }),
+    handler: async (a) => (await import("@/lib/services/emails")).setReplyIntent(a.id, a.intent, "mcp"),
+  },
+  {
+    name: "get_pipeline_forecast",
+    description: "توقع Pipeline مفسر لكل مرحلة (احتمال وقيمة مرجحة).",
+    schema: z.object({ campaignId: z.string().optional() }),
+    handler: async (a) => (await import("@/lib/services/pipeline")).getPipelineForecast(a),
+  },
+  {
+    name: "move_opportunity_stage",
+    description: "نقل مرحلة فرصة بإجراء واضح وسجل نشاط. يحتاج إذن كتابة النمو؛ قواعد إغلاق Won/Lost قائمة.",
+    schema: z.object({ opportunityId: z.string(), status: z.string(), nextAction: z.string().optional(), followupAt: z.string().nullable().optional(), outcomeReason: z.string().optional(), dealValueSar: z.number().optional() }),
+    handler: async (a) => (await import("@/lib/services/pipeline")).moveOpportunityStage(a.opportunityId, a.status, { ...a, by: "mcp", source: "mcp" }),
+  },
+  {
+    name: "get_booking_slots",
+    description: "مواعيد الحجز المتاحة من إعدادات الأيام/الساعات/المنطقة الزمنية مع منع التعارض.",
+    schema: z.object({ slug: z.string().optional() }),
+    handler: async (a) => (await import("@/lib/services/booking")).getAvailableSlots(a.slug ?? "meeting"),
+  },
+  {
+    name: "update_booking_settings",
+    description: "تحديث إعدادات الحجز (تفعيل/مدة/أيام وساعات/منطقة زمنية). يحتاج إذن كتابة النمو.",
+    schema: z.object({ slug: z.string().optional(), enabled: z.boolean().optional(), title: z.string().optional(), durationMinutes: z.number().optional(), bufferMinutes: z.number().optional(), minNoticeHours: z.number().optional(), maxDaysAhead: z.number().optional(), timezone: z.string().optional(), weeklyHours: z.record(z.array(z.tuple([z.string(), z.string()]))).optional() }),
+    handler: async (a) => (await import("@/lib/services/booking")).updateBookingSettings(a.slug ?? "meeting", a),
+  },
+  {
+    name: "validate_journey",
+    description: "تحقق كامل من مسار قبل الحفظ برسائل عربية لكل خطأ، ومحاكاة شركة افتراضية اختيارياً عبر events.",
+    schema: z.object({ journey: z.object({ enabled: z.boolean().optional(), steps: z.array(z.any()).optional() }), events: z.array(z.enum(["opened", "clicked", "replied", "bounced", "booked", "none"])).optional() }),
+    handler: async (a) => {
+      const { validateJourney, simulateJourney } = await import("@/lib/growth-complete");
+      return { validation: validateJourney(a.journey as any), simulation: a.events ? simulateJourney(a.journey as any, a.events) : undefined };
+    },
+  },
+  {
+    name: "save_journey",
+    description: "حفظ مسار حملة بعد تحقق كامل. يحتاج إذن كتابة النمو؛ حدود الإرسال والنافذة وأوضاع الاعتماد ما تتغير.",
+    schema: z.object({ campaignId: z.string(), journey: z.object({ enabled: z.boolean().optional(), steps: z.array(z.any()).optional() }) }),
+    handler: async (a) => (await import("@/lib/services/journey-builder")).saveJourney(a.campaignId, a.journey as any, "mcp"),
+  },
+  {
+    name: "get_conversion_report",
+    description: "تقارير تحويل: زيارات صفحات العرض ← عملاء ← مشتركون مؤكدون ← حجوزات، وبحسب UTM.",
+    schema: z.object({ days: z.number().int().min(1).max(365).optional() }),
+    handler: async (a) => (await import("@/lib/services/subscribers")).conversionReport(a.days ?? 30),
+  },
+  {
+    name: "list_trigger_rules",
+    description: "قواعد المحفزات السعودية مع مصدر كل قاعدة صراحة (existing/manual/webhook). لا مصدر سجل/مناقصات حي — بيانات موجودة أو يدوية أو webhook فقط.",
+    schema: z.object({}),
+    handler: async () => (await import("@/lib/services/triggers")).listTriggerRules(),
+  },
+  {
+    name: "upsert_trigger_rule",
+    description: "إنشاء/تحديث قاعدة محفز سعودي بمصدر صريح. يحتاج إذن كتابة النمو.",
+    schema: z.object({ id: z.string().optional(), name: z.string().optional(), kind: z.enum(["cr_expiry", "license_expiry", "tender_match", "new_branch"]).optional(), source: z.enum(["existing", "manual", "webhook"]).optional(), withinDays: z.number().optional(), action: z.enum(["task", "opportunity"]).optional(), intervalHours: z.number().optional(), enabled: z.boolean().optional() }),
+    handler: async (a) => {
+      const svc = await import("@/lib/services/triggers");
+      return a.id ? svc.updateTriggerRule(a.id, a) : svc.createTriggerRule({ name: a.name ?? "", kind: a.kind ?? "cr_expiry", source: a.source, withinDays: a.withinDays, action: a.action, intervalHours: a.intervalHours, enabled: a.enabled });
+    },
+  },
+  {
+    name: "evaluate_trigger_rule",
+    description: "تقييم قاعدة محفز الآن وتحويل النتائج لمهمة/فرصة. يحتاج إذن كتابة النمو.",
+    schema: z.object({ id: z.string() }),
+    handler: async (a) => (await import("@/lib/services/triggers")).evaluateTriggerRule(a.id),
+  },
+  {
+    name: "list_webhook_endpoints",
+    description: "نقاط Webhook الصادرة وحالتها (الأسرار مقنّعة دايم).",
+    schema: z.object({}),
+    handler: async () => (await import("@/lib/services/webhooks-out")).listWebhookEndpoints(),
+  },
+  {
+    name: "create_webhook_endpoint",
+    description: "إنشاء نقطة Webhook صادرة (يُولّد سر توقيع ويُعرض مرة وحدة). يحتاج إذن كتابة النمو.",
+    schema: z.object({ name: z.string(), url: z.string(), events: z.array(z.string()).optional() }),
+    handler: async (a) => (await import("@/lib/services/webhooks-out")).createWebhookEndpoint(a),
+  },
+  {
+    name: "list_connectors",
+    description: "حالة الموصلات (Brevo/HubSpot/Zoho/هاتف/تقويم) مقنّعة الأسرار، ووضعها التجريبي/الحي.",
+    schema: z.object({}),
+    handler: async () => (await import("@/lib/services/connectors")).listConnectors(),
+  },
+  {
+    name: "get_whatsapp_settings",
+    description: "إعدادات واتساب: الوضع (يدوي افتراضياً/تجريبي/حي) والمزود (Meta أساسي، 360dialog بديل) بحالة مقنّعة. التفعيل الحي بقرار المالك وبيانات حسابه فقط.",
+    schema: z.object({}),
+    handler: async () => (await import("@/lib/services/whatsapp-provider")).getWhatsAppSettings(),
+  },
+  {
+    name: "log_call",
+    description: "تسجيل مكالمة على الخط الزمني مع نتيجة ومتابعة وتفريغ/ملخص اختياري. يحتاج إذن كتابة النمو.",
+    schema: z.object({ phone: z.string(), companyId: z.string().optional(), opportunityId: z.string().optional(), outcome: z.string().optional(), status: z.string().optional(), durationSec: z.number().optional(), summary: z.string().optional(), transcript: z.string().optional(), nextAction: z.string().optional() }),
+    handler: async (a) => (await import("@/lib/services/phone")).logCall(a),
+  },
+
 ];
 
 export const toolMap = new Map(tools.map((t) => [t.name, t]));
@@ -775,7 +956,7 @@ export async function runTool(name: string, rawArgs: unknown, ctx: ToolContext) 
   // cannot change scheduling limits / campaign mode / campaign status /
   // journey rules; the owner toggles each in Settings. Blocked calls save
   // nothing (the handler never runs).
-  if (ctx.source === "mcp" && (name === "upsert_campaign" || name === "update_settings")) {
+  if (ctx.source === "mcp" && (name === "upsert_campaign" || name === "update_settings" || guardedAttempts(name, parsed.data as any, null).length > 0)) {
     const args = parsed.data as Record<string, any>;
     let before: Record<string, any> | null = null;
     if (name === "upsert_campaign" && args.id) {

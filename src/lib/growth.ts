@@ -22,25 +22,76 @@ export type AbVariantStats = { sent: number; clicked: number; replied: number };
 export type AbVerdict = {
   a: AbVariantStats & { clickRate: number; replyRate: number };
   b: AbVariantStats & { clickRate: number; replyRate: number };
-  /** "A" | "B" only with enough evidence; otherwise null = keep collecting. */
+  /** Leading variant once the minimum sample is met (reply weighted over click). */
   winner: "A" | "B" | null;
+  /** Variant safe to apply: only when the two-proportion z-test is significant. */
+  suggestedWinner: "A" | "B" | null;
+  /** Metric the significance test judged: reply if any replies, else click. */
+  metric: "reply" | "click";
+  zScore: number;
+  /** Two-sided p-value of the z-test (0..1). */
+  pValue: number;
+  /** 1 - pValue, as a percent with one decimal. */
+  confidencePercent: number;
+  significant: boolean;
   note: string;
 };
+
+/** Standard-normal CDF (Abramowitz–Stegun 7.1.26 erf approximation). */
+export function normalCdf(z: number): number {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const poly = t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  const upper = poly * Math.exp(-(z * z) / 2) / Math.sqrt(2 * Math.PI);
+  return z >= 0 ? 1 - upper : upper;
+}
+
+/** Two-proportion z-test. Returns z (B minus A), two-sided p, significance at 95%. */
+export function twoProportionZTest(
+  a: { successes: number; total: number },
+  b: { successes: number; total: number },
+): { zScore: number; pValue: number; significant: boolean } {
+  if (a.total <= 0 || b.total <= 0) return { zScore: 0, pValue: 1, significant: false };
+  const pa = a.successes / a.total;
+  const pb = b.successes / b.total;
+  const pooled = (a.successes + b.successes) / (a.total + b.total);
+  const se = Math.sqrt(pooled * (1 - pooled) * (1 / a.total + 1 / b.total));
+  if (se === 0) return { zScore: 0, pValue: 1, significant: false };
+  const z = (pb - pa) / se;
+  const pValue = Math.min(1, Math.max(0, 2 * (1 - normalCdf(Math.abs(z)))));
+  return { zScore: Math.round(z * 1000) / 1000, pValue: Math.round(pValue * 10000) / 10000, significant: pValue < 0.05 };
+}
 
 const rate = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 1000) / 10 : 0);
 
 /** Winner is judged on reply first, then click — opens are too noisy
- *  (privacy proxies) to decide anything. Needs >=30 sent per variant. */
+ *  (privacy proxies) to decide anything. Needs >=30 sent per variant.
+ *  `winner` = current leader; `suggestedWinner` = leader only when the
+ *  two-proportion z-test on the deciding metric is significant (p<0.05),
+ *  which is the only state where applying the winner is recommended. */
 export function abVerdict(a: AbVariantStats, b: AbVariantStats, minPerVariant = 30): AbVerdict {
   const A = { ...a, clickRate: rate(a.clicked, a.sent), replyRate: rate(a.replied, a.sent) };
   const B = { ...b, clickRate: rate(b.clicked, b.sent), replyRate: rate(b.replied, b.sent) };
+  const metric: "reply" | "click" = a.replied + b.replied > 0 ? "reply" : "click";
+  const z = twoProportionZTest(
+    { successes: metric === "reply" ? a.replied : a.clicked, total: a.sent },
+    { successes: metric === "reply" ? b.replied : b.clicked, total: b.sent },
+  );
+  const stats = {
+    metric, zScore: z.zScore, pValue: z.pValue, significant: z.significant,
+    confidencePercent: Math.round((1 - z.pValue) * 1000) / 10,
+  };
   if (a.sent < minPerVariant || b.sent < minPerVariant) {
-    return { a: A, b: B, winner: null, note: `لسا نجمع دليل — نحتاج ${minPerVariant} رسالة مرسلة على الأقل لكل نسخة قبل الحكم.` };
+    return { a: A, b: B, winner: null, suggestedWinner: null, ...stats, note: `لسا نجمع دليل — نحتاج ${minPerVariant} رسالة مرسلة على الأقل لكل نسخة قبل الحكم.` };
   }
   const score = (v: typeof A) => v.replyRate * 3 + v.clickRate;
-  if (score(A) === score(B)) return { a: A, b: B, winner: null, note: "النسختان متعادلتان في الرد والنقر — خلّ الاختبار يكمل أو غيّر عنصراً أوضح." };
+  if (score(A) === score(B)) return { a: A, b: B, winner: null, suggestedWinner: null, ...stats, note: "النسختان متعادلتان في الرد والنقر — خلّ الاختبار يكمل أو غيّر عنصراً أوضح." };
   const winner = score(B) > score(A) ? "B" : "A";
-  return { a: A, b: B, winner, note: `النسخة ${winner} متقدمة بالرد والنقر — اعتمدها وابدأ اختبار عنصر جديد.` };
+  if (!z.significant) {
+    return { a: A, b: B, winner, suggestedWinner: null, ...stats,
+      note: `النسخة ${winner} متقدمة ظاهرياً لكن الفرق غير مؤكد إحصائياً (ثقة ${stats.confidencePercent}%، نحتاج 95%) — كمّل جمع الرسائل قبل اعتماد فائز.` };
+  }
+  return { a: A, b: B, winner, suggestedWinner: winner, ...stats,
+    note: `النسخة ${winner} فائزة بثقة ${stats.confidencePercent}% في ${metric === "reply" ? "الرد" : "النقر"} — اعتمدها وابدأ اختبار عنصر جديد.` };
 }
 
 // ---------------------------------------------------------- interest score
@@ -54,27 +105,32 @@ export type InterestSignals = {
   complained?: boolean;
   unsubscribed?: boolean;
 };
-export type Interest = { score: number; level: "hot" | "warm" | "cold" | "stopped"; reasons: string[] };
+export type InterestFactor = { key: string; label: string; points: number };
+export type Interest = { score: number; level: "hot" | "warm" | "cold" | "stopped"; reasons: string[]; factors: InterestFactor[] };
 
 /** 0..100. Click and reply dominate; repeated opens help a little; anything
- *  negative stops the score cold. Recency decays after 7/30 days. */
+ *  negative stops the score cold. Recency decays after 7/30 days.
+ *  `factors` explains every point in Arabic so any surface can show why. */
 export function interestScore(s: InterestSignals, now = new Date()): Interest {
-  if (s.complained || s.unsubscribed) return { score: 0, level: "stopped", reasons: [s.complained ? "اشتكى من الرسالة" : "ألغى الاشتراك"] };
-  if (s.bounced) return { score: 0, level: "stopped", reasons: ["ارتدت الرسالة وما وصلت"] };
-  const reasons: string[] = [];
-  let score = 0;
-  if (s.interestedReply) { score += 60; reasons.push("ردّ وأبدى اهتماماً"); }
-  else if (s.replies > 0) { score += 35; reasons.push("ردّ على رسالتنا"); }
-  if (s.clicks > 0) { score += Math.min(50, 35 + (s.clicks - 1) * 8); reasons.push(s.clicks > 1 ? `نقر الرابط ${s.clicks} مرات` : "نقر رابط التفاصيل"); }
-  if (s.opens > 0) { score += Math.min(20, 8 + (s.opens - 1) * 4); reasons.push(s.opens > 1 ? `فتح الرسالة ${s.opens} مرات` : "فتح الرسالة"); }
-  if (s.lastEventAt) {
+  if (s.complained || s.unsubscribed) {
+    const label = s.complained ? "اشتكى من الرسالة" : "ألغى الاشتراك";
+    return { score: 0, level: "stopped", reasons: [label], factors: [{ key: "stopped", label, points: 0 }] };
+  }
+  if (s.bounced) return { score: 0, level: "stopped", reasons: ["ارتدت الرسالة وما وصلت"], factors: [{ key: "bounced", label: "ارتدت الرسالة وما وصلت", points: 0 }] };
+  const factors: InterestFactor[] = [];
+  if (s.interestedReply) factors.push({ key: "interested_reply", label: "ردّ وأبدى اهتماماً", points: 60 });
+  else if (s.replies > 0) factors.push({ key: "reply", label: "ردّ على رسالتنا", points: 35 });
+  if (s.clicks > 0) factors.push({ key: "clicks", label: s.clicks > 1 ? `نقر الرابط ${s.clicks} مرات` : "نقر رابط التفاصيل", points: Math.min(50, 35 + (s.clicks - 1) * 8) });
+  if (s.opens > 0) factors.push({ key: "opens", label: s.opens > 1 ? `فتح الرسالة ${s.opens} مرات` : "فتح الرسالة", points: Math.min(20, 8 + (s.opens - 1) * 4) });
+  let score = factors.reduce((sum, f) => sum + f.points, 0);
+  if (s.lastEventAt && score > 0) {
     const days = (now.getTime() - new Date(s.lastEventAt).getTime()) / 86400000;
-    if (days > 30) { score = Math.round(score * 0.4); reasons.push("آخر تفاعل قبل أكثر من شهر"); }
-    else if (days > 7) { score = Math.round(score * 0.7); reasons.push("آخر تفاعل قبل أكثر من أسبوع"); }
+    if (days > 30) { const cut = score - Math.round(score * 0.4); score -= cut; factors.push({ key: "decay_30", label: "آخر تفاعل قبل أكثر من شهر", points: -cut }); }
+    else if (days > 7) { const cut = score - Math.round(score * 0.7); score -= cut; factors.push({ key: "decay_7", label: "آخر تفاعل قبل أكثر من أسبوع", points: -cut }); }
   }
   score = Math.max(0, Math.min(100, score));
   const level = score >= 50 ? "hot" : score >= 25 ? "warm" : "cold";
-  return { score, level, reasons };
+  return { score, level, reasons: factors.map((f) => f.label), factors };
 }
 export const INTEREST_LABEL: Record<Interest["level"], string> = {
   hot: "ساخن — تابعه اليوم",
@@ -144,6 +200,33 @@ export const SAVED_REPLIES: { id: string; label: string; intent?: ReplyIntent; t
 export const STAGE_PROBABILITY: Record<string, number> = {
   New: 0.05, Qualified: 0.1, Contacted: 0.15, Replied: 0.3, Meeting: 0.5, Quote: 0.7, Won: 1, Lost: 0, OnHold: 0.05,
 };
+export const STAGE_LABEL_AR: Record<string, string> = {
+  New: "جديدة", Qualified: "مؤهلة", Contacted: "تم التواصل", Replied: "ردّت", Meeting: "اجتماع",
+  Quote: "عرض سعر", Won: "مكسوبة", Lost: "خاسرة", OnHold: "معلّقة",
+};
+export type ForecastExplanation = {
+  pipelineSar: number; weightedSar: number; openCount: number;
+  byStage: { status: string; label: string; count: number; valueSar: number; probabilityPercent: number; weightedSar: number }[];
+  note: string;
+};
+/** Weighted forecast with a per-stage explanation of every riyal. */
+export function explainForecast(items: { status: string; valueSar: number }[]): ForecastExplanation {
+  const map = new Map<string, ForecastExplanation["byStage"][number]>();
+  for (const i of items) {
+    if (i.status === "Won" || i.status === "Lost") continue;
+    const prob = STAGE_PROBABILITY[i.status] ?? 0.05;
+    const row = map.get(i.status) ?? { status: i.status, label: STAGE_LABEL_AR[i.status] ?? i.status, count: 0, valueSar: 0, probabilityPercent: Math.round(prob * 100), weightedSar: 0 };
+    row.count++; row.valueSar += i.valueSar || 0; row.weightedSar += (i.valueSar || 0) * prob;
+    map.set(i.status, row);
+  }
+  const byStage = [...map.values()].map((r) => ({ ...r, valueSar: Math.round(r.valueSar), weightedSar: Math.round(r.weightedSar) }))
+    .sort((x, y) => y.weightedSar - x.weightedSar);
+  const pipelineSar = byStage.reduce((s, r) => s + r.valueSar, 0);
+  const weightedSar = byStage.reduce((s, r) => s + r.weightedSar, 0);
+  const openCount = byStage.reduce((s, r) => s + r.count, 0);
+  return { pipelineSar, weightedSar, openCount, byStage,
+    note: openCount ? `التوقع ${weightedSar.toLocaleString("en-US")} ريال من خط ${pipelineSar.toLocaleString("en-US")} ريال، محسوب باحتمال كل مرحلة (رد 30%، اجتماع 50%، عرض سعر 70%).` : "ما فيه فرص مفتوحة بقيمة — التوقع يظهر بعد إضافة قيمة تقديرية للفرص." };
+}
 export function weightedForecast(items: { status: string; valueSar: number }[]): { pipelineSar: number; weightedSar: number; openCount: number } {
   let pipelineSar = 0, weightedSar = 0, openCount = 0;
   for (const i of items) {

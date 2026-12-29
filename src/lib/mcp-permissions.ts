@@ -12,12 +12,17 @@ export type McpPermissions = {
   allowCampaignMode: boolean;
   allowCampaignStatus: boolean;
   allowJourneyRules: boolean;
+  /** Complete-growth writes via MCP (A/B winner, saved replies, trigger
+   *  rules, webhook endpoints, booking settings, stage moves, call logs).
+   *  Read tools are always allowed; secrets are never accepted via MCP. */
+  allowGrowthWrites: boolean;
 };
 export const MCP_PERMISSION_DEFAULTS: McpPermissions = {
   allowSchedulingLimits: false,
   allowCampaignMode: false,
   allowCampaignStatus: false,
   allowJourneyRules: false,
+  allowGrowthWrites: false,
 };
 export const MCP_PERMISSION_LABELS: Record<keyof McpPermissions, { label: string; desc: string }> = {
   allowSchedulingLimits: {
@@ -36,6 +41,10 @@ export const MCP_PERMISSION_LABELS: Record<keyof McpPermissions, { label: string
     label: "تغيير خطوات المتابعة",
     desc: "يغير رسائل المتابعة وتوقيتها وشروطها.",
   },
+  allowGrowthWrites: {
+    label: "كتابة أدوات النمو",
+    desc: "اعتماد فائز A/B، الردود المحفوظة، قواعد المحفزات، نقاط Webhook، إعدادات الحجز، نقل المراحل وتسجيل المكالمات. القراءة مسموحة دايم، والمفاتيح ما تمر عبر MCP أبداً.",
+  },
 };
 
 export function parseMcpPermissions(raw: unknown): McpPermissions {
@@ -46,8 +55,17 @@ export function parseMcpPermissions(raw: unknown): McpPermissions {
     allowCampaignMode: p.allowCampaignMode === true,
     allowCampaignStatus: p.allowCampaignStatus === true,
     allowJourneyRules: p.allowJourneyRules === true,
+    allowGrowthWrites: p.allowGrowthWrites === true,
   };
 }
+
+/** MCP tools that write complete-growth state — owner permission required. */
+export const GROWTH_WRITE_TOOLS = new Set([
+  "apply_ab_winner", "upsert_saved_reply", "delete_saved_reply",
+  "upsert_trigger_rule", "evaluate_trigger_rule", "create_webhook_endpoint",
+  "update_booking_settings", "move_opportunity_stage", "log_call",
+  "complete_channel_task", "set_reply_intent", "save_journey",
+]);
 
 export type GuardAttempt = { permission: keyof McpPermissions | "self"; field: string; label: string };
 
@@ -86,6 +104,9 @@ export function guardedAttempts(
       const same = before && JSON.stringify(before.operationLimits ?? null) === JSON.stringify(args.operationLimits ?? null);
       if (!same) out.push({ permission: "allowSchedulingLimits", field: "operationLimits", label: "الحدود العامة للجدولة والإرسال" });
     }
+  }
+  if (GROWTH_WRITE_TOOLS.has(tool)) {
+    out.push({ permission: "allowGrowthWrites", field: tool, label: `كتابة نمو عبر MCP (${tool})` });
   }
   if (tool === "upsert_campaign") {
     if (changed(before, args, "status")) out.push({ permission: "allowCampaignStatus", field: "status", label: "حالة الحملة" });

@@ -44,23 +44,54 @@ default; interest alerts create tasks only (no auto WhatsApp/email).
 10. **Saudi triggers** — pure evaluation (CR/license expiry window, tender
     match, new branch) + signed incoming webhook `POST /api/webhooks/incoming`
     (`ISALES_WEBHOOK_SECRET`, HMAC-SHA256) that records trigger facts on the
-    company timeline. Live registry/tender feeds are partner data — deferred.
+    company timeline. Owner scope: triggers run only on data already in
+    iSales, manual entry, or the incoming webhook — every rule/event carries
+    its source explicitly (existing/manual/webhook).
 11. **Webhooks / MCP** — incoming signed webhook above, outgoing signed
     dispatch helper, and read-only MCP tools `get_hot_companies`,
     `get_ab_results`, `get_deliverability`.
 12. **Phone** — click-to-call / WhatsApp links everywhere through one helper
-    (`callLink`/`whatsappLink`), the single switch point for a future Saudi
-    cloud-PBX. Saudi number/9200, recording and Arabic transcription need a
-    partner account — deferred, not claimed.
+    (`callLink`/`whatsappLink`); completed below with a provider adapter +
+    CallLog (demo until the owner's SIP line is wired).
+
+## Complete backend (same day, owner rejected the first pass as partial)
+
+The 12 items above were completed as a full backend layer — schema +
+additive migration, services, server actions, admin/public APIs, MCP tools
+with a new owner-gated `allowGrowthWrites` permission, and logic + DB
+integration tests (217/217). Contracts for the UI teams:
+`docs/COMPLETE-GROWTH-CONTRACTS.md`. Highlights: A/B z-test significance +
+suggested winner + apply-winner (loser stops, existing messages untouched);
+interest factors in Arabic + in-platform notifications; channel tasks with
+due/snooze/complete/cancel and a unified stop rule; deliverability periods
+7/30/90 + 30-day trend + real SPF/DKIM/DMARC DNS checks with Arabic fixes;
+SavedReply CRUD + reply-intent correction + inbox intent search + next-task
+linking; pipeline stage moves with activity + explained forecast; booking
+(settings, public link, timezone slots, conflict prevention, reminder task,
+swappable CalendarSync with demo mode); journey validation with Arabic
+errors + pure simulation + step add/remove/reorder; consented subscribers
+with double opt-in, page-visit UTM tracking, separate nurture exiting on
+reply/booking, conversion reports; trigger rules with explicit source
+(existing/manual/webhook) converting to task/opportunity; outgoing webhooks
+with delivery log + backoff retries + test send; Brevo/HubSpot/Zoho
+connectors (encrypted secrets, demo mode, interested-only sync); phone
+provider adapter with CallLog timeline (demo until the owner's SIP line).
+WhatsApp: manual task + ready text + wa.me link stays the default; a
+swappable provider layer sits behind it — Meta WhatsApp Cloud API direct on
+NX's account primary (Meta fees only, no intermediary subscription),
+360dialog as ready alternative — with explicit opt-in, 24h window/template
+rules, template registry, message/delivery log via signed Meta webhook.
+Default disabled; no subscription, number activation, or real sending
+without the owner's decision and account credentials.
 
 ## Deferred (explicitly not done)
 
-- Saudi telephony partner (local/9200 number, IVR, recording, Arabic
-  transcription) and WhatsApp BSP sending — integration points built only.
-- Live Saudi registry/tender data feeds for triggers (webhook intake ready).
+- Live Saudi telephony provider wiring (owner will provide a SIP line;
+  adapter + demo + CallLog built), live calendar provider wiring (adapter +
+  demo built), WhatsApp live activation (provider layer built, disabled by
+  default pending owner decision/credentials).
 - Drag-and-drop journey canvas; full email editor; landing builder; dedicated
   IP infrastructure — deliberately not built (commodity elsewhere).
-- Calendar-sync meeting booking (needs owner calendar connection decision).
 
 ## Design system v2 (radical pass, identity unchanged)
 
