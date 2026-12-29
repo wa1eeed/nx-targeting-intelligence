@@ -32,6 +32,18 @@ semver tags, so entries are grouped by date.
   approval — nothing was approved on the owner's behalf and what gets
   sent did not change.
 
+## 2026-12-29 — Owner decisions execution pack
+
+### Added
+- `approve_activity_images` MCP tool (growth-write guarded): bulk-approve
+  candidate activity images, each with its documented activity; images
+  without an activity or an https URL are skipped and reported.
+
+### Changed
+- Message lane tabs: ordinal numbers (1/2/3) removed; each tab carries a
+  count circle with its real message count under the current
+  campaign/search filters. Zero shows as a muted 0, never hidden.
+
 ## 2026-12-29 — UX page-by-page product reorganization
 
 ### Changed

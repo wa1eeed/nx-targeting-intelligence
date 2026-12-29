@@ -64,7 +64,7 @@ export const GROWTH_WRITE_TOOLS = new Set([
   "apply_ab_winner", "upsert_saved_reply", "delete_saved_reply",
   "upsert_trigger_rule", "evaluate_trigger_rule", "create_webhook_endpoint",
   "update_booking_settings", "move_opportunity_stage", "log_call",
-  "complete_channel_task", "set_reply_intent", "save_journey",
+  "complete_channel_task", "set_reply_intent", "save_journey", "approve_activity_images",
 ]);
 
 export type GuardAttempt = { permission: keyof McpPermissions | "self"; field: string; label: string };

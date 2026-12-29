@@ -184,6 +184,22 @@ export const tools: McpTool[] = [
     },
   },
   {
+    name: "approve_activity_images",
+    description: "اعتماد صور أنشطة مرشحة في سجل الصور المعتمدة دفعة واحدة، كل صورة بنشاطها الموثق (قرار مالك صريح). صورة بلا نشاط أو رابط غير https تُتخطى وتُذكر ولا تُعتمد. يحتاج إذن كتابة النمو.",
+    schema: z.object({
+      images: z.array(z.object({
+        url: z.string(),
+        caption: z.string().optional(),
+        activity: z.string(),
+      })).min(1).max(50),
+    }),
+    handler: async (a) => {
+      const { approveActivityImagesAction } = await import("@/lib/services/settings");
+      const result = await approveActivityImagesAction(a.images, "owner-via-mcp");
+      return { approvedCount: result.approvedCount, approved: result.approved, skipped: result.skipped, registryCount: result.registryCount };
+    },
+  },
+  {
     name: "search_companies",
     description: "ابحث وصفِّ الشركات. يدعم البحث النصي والتصفية والترقيم.",
     schema: z.object({
