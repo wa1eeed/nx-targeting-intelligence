@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "./activity";
-import { whatsappLink, callLink } from "@/lib/growth";
+import { whatsappLink, callLink, resolveHotContact } from "@/lib/growth";
+import { testCompanyIds } from "./test-data";
 
 /** Channel tasks: call / WhatsApp / LinkedIn steps as owner work with a due
  *  date and a full lifecycle. WhatsApp is MANUAL only (owner decision
@@ -8,13 +9,14 @@ import { whatsappLink, callLink } from "@/lib/growth";
  *  no platform sending on these channels, ever. The channel adapter seam
  *  (channelActionLink) is where a future provider would plug in if asked. */
 
-export const CHANNEL_TASK_CHANNELS = ["call", "whatsapp", "linkedin", "email_review", "meeting_reminder", "nurture", "trigger", "reply_followup"] as const;
+export const CHANNEL_TASK_CHANNELS = ["call", "whatsapp", "linkedin", "email_review", "meeting_reminder", "nurture", "trigger", "reply_followup", "number_search"] as const;
 export type ChannelTaskChannel = (typeof CHANNEL_TASK_CHANNELS)[number];
 
 export const CHANNEL_TASK_LABEL: Record<string, string> = {
   call: "مهمة اتصال", whatsapp: "واتساب (يدوي)", linkedin: "مهمة LinkedIn",
   email_review: "مراجعة بريد", meeting_reminder: "تذكير اجتماع",
   nurture: "تغذية مشترك", trigger: "محفز سعودي", reply_followup: "متابعة رد",
+  number_search: "بحث عن رقم",
 };
 
 /** The one switch point for channel action links. WhatsApp/call return a
@@ -58,8 +60,13 @@ export async function createChannelTask(input: {
  *  enriched with the company phone + manual action link. */
 export async function listChannelTasks(opts: {
   status?: string; channel?: string; dueBefore?: Date; companyId?: string; opportunityId?: string; take?: number;
+  includeTest?: boolean;
 } = {}) {
   const where: any = {};
+  if (!opts.includeTest && !opts.companyId) {
+    const testIds = await testCompanyIds();
+    if (testIds.length) where.NOT = { companyId: { in: testIds } };
+  }
   if (opts.status) where.status = opts.status;
   if (opts.channel) where.channel = opts.channel;
   if (opts.companyId) where.companyId = opts.companyId;
@@ -70,17 +77,22 @@ export async function listChannelTasks(opts: {
   });
   const companyIds = [...new Set(rows.map((r) => r.companyId).filter(Boolean))] as string[];
   const companies = companyIds.length
-    ? await prisma.company.findMany({ where: { id: { in: companyIds } }, select: { id: true, nameAr: true, nameEn: true, phone: true, mobile: true, whatsapp: true } })
+    ? await prisma.company.findMany({
+        where: { id: { in: companyIds } },
+        select: { id: true, nameAr: true, nameEn: true, phone: true, mobile: true, whatsapp: true, whatsappLink: true, contactPhones: true, contacts: true },
+      })
     : [];
   const byId = new Map(companies.map((c) => [c.id, c]));
   const now = Date.now();
   return rows.map((r) => {
-    const company = r.companyId ? byId.get(r.companyId) : undefined;
-    const phone = company?.whatsapp || company?.mobile || company?.phone || null;
+    const company: any = r.companyId ? byId.get(r.companyId) : undefined;
+    const contact = resolveHotContact(company, company?.contacts ?? []);
+    const phone = contact.whatsapp || contact.phone || null;
     return {
       ...r,
       companyName: company?.nameAr || company?.nameEn || null,
       phone,
+      contact,
       actionLink: channelActionLink(r.channel, phone, r.channel === "whatsapp" ? r.instructions : undefined),
       overdue: r.status === "pending" && r.dueAt.getTime() < now,
       label: CHANNEL_TASK_LABEL[r.channel] ?? r.channel,
@@ -95,6 +107,24 @@ export async function completeChannelTask(id: string, result?: string) {
   });
   if (res.count) {
     const t = await prisma.journeyTask.findUnique({ where: { id } });
+    // Number-search completed and a number now exists → the call task that
+    // was waiting behind it is created (dedupe per opportunity per day).
+    if (t?.channel === "number_search" && t.companyId) {
+      const company: any = await prisma.company.findUnique({
+        where: { id: t.companyId }, include: { contacts: true },
+      }).catch(() => null);
+      const contact = resolveHotContact(company, company?.contacts ?? []);
+      if (!contact.needsNumberSearch) {
+        await createChannelTask({
+          channel: "call",
+          title: `اتصل: ${company?.nameAr || company?.nameEn || "شركة ساخنة"} على ${contact.whatsapp || contact.phone}`,
+          instructions: `لقينا الرقم (${contact.whatsapp || contact.phone}) — اتصل أو راسل واتساب اليوم واعرض مكالمة عرض قصيرة.`,
+          companyId: t.companyId, opportunityId: t.opportunityId, campaignId: t.campaignId,
+          dedupeKey: `hot-call-after-number:${t.opportunityId ?? t.companyId}:${new Date().toISOString().slice(0, 10)}`,
+          createdBy: "system",
+        }).catch(() => null);
+      }
+    }
     await logActivity({ type: "task", summary: `أُنجزت ${CHANNEL_TASK_LABEL[t?.channel ?? ""] ?? "مهمة"}: ${t?.title}${result ? ` — ${result.slice(0, 120)}` : ""}`,
       opportunityId: t?.opportunityId, companyId: t?.companyId, source: "ui" }).catch(() => {});
   }

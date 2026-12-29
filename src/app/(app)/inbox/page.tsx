@@ -1,8 +1,11 @@
 import Link from "next/link";
-import { Inbox as InboxIcon, Mail, Phone, MessageCircle, Building2, Target, Megaphone, Reply, CornerUpLeft, Clock, Sparkles, Paperclip } from "lucide-react";
+import {
+  Inbox as InboxIcon, Mail, Phone, MessageCircle, Building2, Target, Megaphone,
+  Reply, Clock, Sparkles, Paperclip, CheckCircle2, Undo2, Archive, ArchiveRestore,
+  Trash2, RotateCcw, ShieldAlert, Search, X,
+} from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
-import { OutreachTabs } from "@/components/outreach/outreach-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { OpportunityStatusBadge } from "@/lib/labels";
@@ -11,17 +14,14 @@ import { getInboxPage, getInboxClassCounts } from "@/lib/services/emails";
 import { getBriefingBounds, roundForDate } from "@/lib/services/briefings";
 import { OpportunityContext } from "@/components/opportunity-context";
 import { Pagination, parsePage, clampPage } from "@/components/ui/pagination";
-import { REPLY_CLASS_LABEL } from "@/lib/reply-classify";
+import { REPLY_CLASS_LABEL, stripQuotedReply } from "@/lib/reply-classify";
 import { toSafeEmailHtml } from "@/lib/sanitize-html";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
 import { SavedReplies } from "./saved-replies";
+import { IntentCorrect, NextStep, StageMove } from "./action-panel";
 import { SavedRepliesManager } from "@/components/outreach/saved-replies-manager";
-import { ReplyNextStep } from "@/components/outreach/reply-next-step";
 import { listSavedReplies } from "@/lib/services/saved-replies";
-import { inboxBoxWhere } from "@/lib/services/emails";
-import { prisma } from "@/lib/prisma";
 import { REPLY_INTENT_LABEL, classifyReplyIntent, type ReplyIntent } from "@/lib/growth";
-import { stripQuotedReply } from "@/lib/reply-classify";
 import { replySafety } from "@/lib/mcp-permissions";
 import { Input, Field, Select } from "@/components/ui/input";
 import {
@@ -31,18 +31,26 @@ import {
 } from "@/lib/actions/inbox";
 import { suppressAction } from "@/lib/actions/emails";
 import { ConfirmAction } from "@/components/ui/confirm-action";
-import { CheckCircle2, Undo2, Archive, ArchiveRestore, Trash2, RotateCcw } from "lucide-react";
-import { ShieldAlert } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "ردود العملاء" };
 
-type Cls = "interested" | "requested_stop" | "auto_reply" | "other";
 function fmtSize(bytes?: number): string {
   if (!bytes || bytes < 1024) return `${bytes || 0} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+/** Saudi number → international digits for tel:/wa.me, or null if unusable. */
+function intlPhone(raw?: string | null): string | null {
+  if (!raw) return null;
+  let d = raw.replace(/[^\d]/g, "");
+  if (d.startsWith("00966")) d = d.slice(2);
+  else if (d.startsWith("05") && d.length === 10) d = `966${d.slice(1)}`;
+  else if (d.startsWith("5") && d.length === 9) d = `966${d}`;
+  return d.length >= 11 ? d : null;
+}
+
 const CLASS_BADGE: Record<string, { variant: any; label: string; accent: string }> = {
   interested: { variant: "success", label: REPLY_CLASS_LABEL.interested, accent: "bg-emerald-500" },
   requested_stop: { variant: "danger", label: REPLY_CLASS_LABEL.requested_stop, accent: "bg-destructive" },
@@ -58,6 +66,23 @@ const FILTERS: { key: string; label: string }[] = [
 ];
 
 const PAGE_SIZE = 25;
+const chipCls = (on: boolean) =>
+  cn("inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+    on ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-primary");
+
+/** One numbered decision step in the action panel — the order the owner
+ *  actually decides in, top to bottom, same on mobile and desktop. */
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <section className="border-t border-border/60 pt-4 first:border-t-0 first:pt-0" aria-label={title}>
+      <h3 className="mb-2 flex items-center gap-2 text-sm font-extrabold">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-extrabold tabular-nums text-primary" aria-hidden>{n}</span>
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
 
 export default async function InboxPage({ searchParams }: { searchParams: { class?: string; page?: string; q?: string; state?: string; box?: string; intent?: string } }) {
   const active = FILTERS.some((f) => f.key === searchParams.class) ? searchParams.class! : "all";
@@ -71,7 +96,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
   // counts never disagree with the list (legacy replies have no saved intent).
   const effectiveIntent = (m: any): string =>
     m.replyIntent || classifyReplyIntent(stripQuotedReply(`${m.subject ?? ""} ${(m.body || "").replace(/<[^>]+>/g, " ")}`));
-  const [pageResult, counts, briefingBounds, savedReplies, intentRows] = await Promise.all([
+  const [pageResult, counts, briefingBounds, savedReplies] = await Promise.all([
     intent === "all"
       ? getInboxPage({ take: PAGE_SIZE, skip: (page - 1) * PAGE_SIZE, classification: active, q, state, box })
       : getInboxPage({ take: 500, skip: 0, classification: active, q, state, box }).then((r) => {
@@ -81,62 +106,45 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
     getInboxClassCounts(),
     getBriefingBounds(),
     listSavedReplies({ activeOnly: false }).catch(() => []),
-    prisma.emailMessage.findMany({
-      where: { direction: "Inbound", AND: [inboxBoxWhere(box)] } as any,
-      select: { replyIntent: true, subject: true, body: true } as any, take: 2000,
-    }).catch(() => [] as any[]),
   ]);
   const { items: rows, total } = pageResult;
-  const intentCounts: Record<string, number> = {};
-  for (const m of intentRows as any[]) { const k = effectiveIntent(m); intentCounts[k] = (intentCounts[k] ?? 0) + 1; }
+  const filtered = Boolean(q || state !== "all" || active !== "all" || intent !== "all");
+  const qs = (patch: Record<string, string | undefined>) => {
+    const base: Record<string, string> = {};
+    if (active !== "all") base.class = active;
+    if (q) base.q = q;
+    if (state !== "all") base.state = state;
+    if (box !== "inbox") base.box = box;
+    if (intent !== "all") base.intent = intent;
+    for (const [k, v] of Object.entries(patch)) { if (v) base[k] = v; else delete base[k]; }
+    const s = new URLSearchParams(base).toString();
+    return s ? `/inbox?${s}` : "/inbox";
+  };
 
   return (
-    <div className="animate-in">
+    <div className="animate-in motion-reduce:animate-none">
       <PageHeader
         icon={<InboxIcon className="size-5" />}
         title="ردود العملاء"
-        description="ردود العملاء على رسائلنا، مع رسالتنا الأصلية وبيانات الشركة."
+        description="اقرأ رد العميل أولاً، ثم قرّر من صناديق الإجراء جنبه. كل رد بشري يوقف المتابعات الآلية عن شركته فور وصوله."
       />
-      <OutreachTabs active="inbox" />
-      <SavedRepliesManager replies={savedReplies as any} />
 
-      {/* Triage first (expert inbox standard): what needs the owner, in
-          decision order, before the list. Counts are the same class counts
-          the filter chips use — one truth. */}
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="ملخص فرز الردود">
-        {[
-          { label: "تنتظرك", value: counts.open ?? 0, hint: "ابدأ من هنا", cls: "text-amber-800 dark:text-amber-300", href: "/inbox?state=open" },
-          { label: "مهتم ولسا ما خلصت منه", value: counts.open_interested ?? 0, hint: "ردّ وحرّك الفرصة", cls: "text-emerald-700 dark:text-emerald-300", href: "/inbox?class=interested&state=open" },
-          { label: "يحتاج تراجعه ولسا ما خلصت منه", value: counts.open_other ?? 0, hint: "صنّف ثم قرّر", cls: "text-primary", href: "/inbox?class=other&state=open" },
-          { label: "طلب إيقاف المراسلة", value: counts.requested_stop ?? 0, hint: "لا تردّ — راجِع وأضف للمنع إن تأكدت", cls: "text-destructive", href: "/inbox?class=requested_stop" },
-        ].map((k) => (
-          <Link key={k.label} href={k.href} className="rounded-2xl border border-border/70 bg-card px-5 py-4 card-elev transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
-            <div className={`text-2xl font-extrabold tabular-nums leading-[1.3] ${k.cls}`}>{k.value}</div>
-            <div className="text-sm font-bold leading-[1.45]">{k.label}</div>
-            <div className="text-xs text-muted-foreground leading-[1.5]">{k.hint}</div>
-          </Link>
-        ))}
-      </div>
-      <p className="mb-4 text-[13px] leading-relaxed text-muted-foreground">
-        الترتيب: الأحدث وصولاً أولاً. كل ردّ بشري يوقف المتابعات الآلية عن الشركة كلها فور وصوله، فلا تصل أي جهة فيها متابعات بعد رده.
-        {total ? <> المعروض الآن <b className="text-foreground tabular-nums">{rows.length}</b> من <b className="text-foreground tabular-nums">{total}</b> رداً مطابقاً للتصفية.</> : null}
-      </p>
-
-      {/* Boxes: inbox / archive / trash — one box per reply, counts match lists */}
-      <div className="mb-4 flex flex-wrap items-center gap-1.5" role="tablist" aria-label="صناديق الردود">
-        {[
-          { key: "inbox", label: "ردود العملاء", count: counts.all ?? 0, icon: InboxIcon },
-          { key: "archive", label: "الأرشيف", count: counts.archive ?? 0, icon: Archive },
-          { key: "trash", label: "السلة", count: counts.trash ?? 0, icon: Trash2 },
-        ].map((b) => (
-          <Link key={b.key} scroll={false} role="tab" aria-selected={box === b.key}
-            href={b.key === "inbox" ? "/inbox" : `/inbox?box=${b.key}`}
-            className={cn("inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
-              box === b.key ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:border-primary/40 hover:text-primary")}>
-            <b.icon className="size-4" />{b.label}
-            <span className={cn("rounded-full px-1.5 text-xs font-bold tabular-nums", box === b.key ? "bg-white/20" : "bg-muted")}>{b.count}</span>
-          </Link>
-        ))}
+      {/* Boxes + search on one toolbar */}
+      <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="صناديق الردود">
+          {[
+            { key: "inbox", label: "ردود العملاء", count: counts.all ?? 0, icon: InboxIcon },
+            { key: "archive", label: "الأرشيف", count: counts.archive ?? 0, icon: Archive },
+            { key: "trash", label: "السلة", count: counts.trash ?? 0, icon: Trash2 },
+          ].map((b) => (
+            <Link key={b.key} scroll={false} role="tab" aria-selected={box === b.key}
+              href={b.key === "inbox" ? "/inbox" : `/inbox?box=${b.key}`}
+              className={cn("inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+                box === b.key ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-primary")}>
+              <b.icon className="size-4" aria-hidden />{b.label}
+            </Link>
+          ))}
+        </div>
         {box === "trash" && (counts.trash ?? 0) > 0 ? (
           <ConfirmAction
             action={emptyInboxTrashAction}
@@ -145,278 +153,195 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
             consequence="بينحذف كل اللي في السلة نهائي وما تقدر ترجعه. الردود اللي برا السلة والأرشيف ما بتتأثر."
             confirmLabel="نعم، احذف الكل نهائياً"
             variant="destructive"
-            trigger={<Button type="button" size="sm" variant="outline" className="ms-auto min-h-11 text-destructive"><Trash2 className="size-4" />إفراغ السلة — حذف الكل نهائياً</Button>}
+            trigger={<Button type="button" size="sm" variant="outline" className="min-h-11 text-destructive"><Trash2 className="size-4" aria-hidden />إفراغ السلة</Button>}
           />
         ) : null}
+        <form method="get" role="search" className="flex w-full min-w-0 flex-wrap items-end gap-2 lg:w-auto lg:flex-1 lg:justify-end">
+          {active !== "all" ? <input type="hidden" name="class" value={active} /> : null}
+          {box !== "inbox" ? <input type="hidden" name="box" value={box} /> : null}
+          {intent !== "all" ? <input type="hidden" name="intent" value={intent} /> : null}
+          <div className="min-w-[12rem] flex-1 sm:max-w-sm">
+            <Field label="ابحث في الردود" htmlFor="inbox-q">
+              <Input id="inbox-q" name="q" defaultValue={q} placeholder="موضوع، نص، مرسل، أو شركة…" className="min-h-11" />
+            </Field>
+          </div>
+          <Field label="خلصت منها؟" htmlFor="inbox-state">
+            <Select id="inbox-state" name="state" defaultValue={state} className="min-h-11 w-36">
+              <option value="all">الكل</option>
+              <option value="open">مفتوحة</option>
+              <option value="done">منجزة</option>
+            </Select>
+          </Field>
+          <Button type="submit" variant="outline" className="min-h-11"><Search className="size-4" aria-hidden />تصفية</Button>
+          {filtered ? (
+            <Button asChild variant="ghost" className="min-h-11">
+              <Link href={box === "inbox" ? "/inbox" : `/inbox?box=${box}`}><X className="size-4" aria-hidden />مسح الكل</Link>
+            </Button>
+          ) : null}
+        </form>
       </div>
       {box !== "inbox" ? (
-        <p className="mb-4 text-[13px] leading-relaxed text-muted-foreground">
+        <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
           {box === "archive"
             ? "هذي ردود شلتها من قائمتك وحفظتها هنا. رجّع أي رد لقائمتك، أو انقله للسلة."
             : "لسا ما انحذف شيء نهائي. رجّع أي رد لقائمتك، أو احذفه نهائي لحاله، أو افرغ السلة كلها."}
         </p>
       ) : null}
 
-      <form method="get" role="search" className="mb-4 flex flex-wrap items-end gap-3">
-        {active !== "all" ? <input type="hidden" name="class" value={active} /> : null}
-        {box !== "inbox" ? <input type="hidden" name="box" value={box} /> : null}
-        <div className="min-w-0 sm:min-w-[14rem] flex-1">
-          <Field label="دور في الردود بالموضوع أو النص أو المرسل أو الشركة" htmlFor="inbox-q"><Input id="inbox-q" name="q" defaultValue={q} placeholder="ابحث…" /></Field>
-        </div>
-        <Field label="خلصت منها؟" htmlFor="inbox-state">
-          <Select id="inbox-state" name="state" defaultValue={state} className="w-full min-w-0 sm:w-44">
-            <option value="all">الكل ({counts.all ?? 0})</option>
-            <option value="open">مفتوحة ({counts.open ?? 0})</option>
-            <option value="done">منجزة ({counts.done ?? 0})</option>
-          </Select>
-        </Field>
-        <Button type="submit" variant="outline">تصفية</Button>
-        {q || state !== "all" || active !== "all" ? <Button asChild variant="ghost"><Link href="/inbox">مسح الكل</Link></Button> : null}
-      </form>
-
-      {/* Filter chips */}
-      <div className="flex flex-wrap items-center gap-1.5 mb-5">
+      {/* Class + intent filters: one scrollable row each, never a wall */}
+      <div className="mb-2 flex items-center gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="تصفية حسب تصنيف الرد">
+        <span className="shrink-0 text-xs font-extrabold text-muted-foreground">التصنيف:</span>
         {FILTERS.map((f) => {
           const on = active === f.key;
-          const n = counts[f.key] ?? 0;
           return (
-            <Link scroll={false}
-              aria-current={on ? "page" : undefined}
-              key={f.key}
-              href={`/inbox?${new URLSearchParams({ ...(f.key !== "all" ? { class: f.key } : {}), ...(q ? { q } : {}), ...(state !== "all" ? { state } : {}), ...(box !== "inbox" ? { box } : {}) }).toString()}`}
-              className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
-                on ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:border-primary/40 hover:text-primary",
-              )}
-            >
+            <Link scroll={false} aria-current={on ? "page" : undefined} key={f.key}
+              href={qs({ class: f.key !== "all" ? f.key : undefined })} className={chipCls(on)}>
               {f.label}
-              <span className={cn("rounded-full px-1.5 text-xs font-bold tabular-nums", on ? "bg-white/20" : "bg-muted")}>{n}</span>
             </Link>
           );
         })}
       </div>
-
-      <div className="mb-5 flex flex-wrap items-center gap-1.5" role="group" aria-label="تصفية حسب نية الرد">
-        <span className="text-xs font-extrabold text-muted-foreground">النية:</span>
+      <div className="mb-5 flex items-center gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="تصفية حسب نية الرد">
+        <span className="shrink-0 text-xs font-extrabold text-muted-foreground">النية:</span>
         {[{ key: "all", label: "كل النيات" }, ...Object.entries(REPLY_INTENT_LABEL).map(([key, label]) => ({ key, label }))].map((f) => {
           const on = intent === f.key;
-          const n = f.key === "all" ? Object.values(intentCounts).reduce((a, b) => a + (b || 0), 0) : (intentCounts[f.key] ?? 0);
           return (
             <Link scroll={false} aria-current={on ? "page" : undefined} key={f.key}
-              href={`/inbox?${new URLSearchParams({ ...(active !== "all" ? { class: active } : {}), ...(q ? { q } : {}), ...(state !== "all" ? { state } : {}), ...(box !== "inbox" ? { box } : {}), ...(f.key !== "all" ? { intent: f.key } : {}) }).toString()}`}
-              className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
-                on ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:border-primary/40 hover:text-primary")}>
+              href={qs({ intent: f.key !== "all" ? f.key : undefined })} className={chipCls(on)}>
               {f.label}
-              <span className={cn("rounded-full px-1.5 text-xs font-bold tabular-nums", on ? "bg-white/20" : "bg-muted")}>{n}</span>
             </Link>
           );
         })}
       </div>
 
       {rows.length ? (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {rows.map((m) => {
             const cls = (m.classification as string) || "other";
             const badge = CLASS_BADGE[cls] ?? CLASS_BADGE.other;
             const name = m.company?.nameAr || m.company?.nameEn || m.fromEmail;
             const phone = m.company?.whatsapp || m.company?.mobile || m.company?.phone || null;
+            const intl = intlPhone(phone);
+            const safety = replySafety(cls);
+            const replyIntent = (((m as any).replyIntent as ReplyIntent) ||
+              classifyReplyIntent(stripQuotedReply((m.body || "").replace(/<[^>]+>/g, " ")))) as ReplyIntent;
+            const draftInitial = {
+              toEmail: m.fromEmail ?? undefined,
+              companyId: m.companyId ?? undefined,
+              opportunityId: m.opportunityId ?? undefined,
+              subject: `Re: ${m.subject ?? ""}`.trim(),
+            };
+            const done = Boolean((m as any).doneAt);
             return (
-              <Card key={m.id} className="relative overflow-hidden">
+              <Card key={m.id} className="relative overflow-clip">
                 <span className={cn("absolute inset-y-0 start-0 z-10 w-1", badge.accent)} aria-hidden />
                 <CardContent className="p-0">
-                  <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px]">
-                    {/* The reply */}
-                    <div className="p-4 lg:p-5 min-w-0">
-                      <div className="flex items-start justify-between gap-3 flex-wrap mb-2">
-                        <div className="flex items-center gap-2 flex-wrap min-w-0">
-                          <span className="inline-flex items-center gap-1.5 text-sm font-bold">
-                            <CornerUpLeft className="size-4 text-emerald-500 shrink-0" />{m.subject || "(بلا موضوع)"}
+                  <article data-reply-card aria-label={`رد من ${name}`}>
+                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px]">
+                    {/* ── 1) The message itself, first and widest ── */}
+                    <div className="min-w-0 p-4 pb-24 sm:p-5 sm:pb-24 lg:pb-5">
+                      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+                        <div className="min-w-0">
+                          {m.companyId ? (
+                            <Link href={`/targeting/${m.companyId}`}
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-[15px] font-extrabold hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 lg:min-h-0">
+                              <Building2 className="size-4 shrink-0 text-primary" aria-hidden />{name}
+                            </Link>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 text-[15px] font-extrabold">
+                              <Building2 className="size-4 shrink-0 text-muted-foreground" aria-hidden />{name}
+                            </span>
+                          )}
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                            {m.company?.sector || m.company?.city ? (
+                              <span>{[m.company?.sector, m.company?.city].filter(Boolean).join(" · ")}</span>
+                            ) : null}
+                            {m.contact?.name ? <span>{m.contact.name}{m.contact.title ? ` · ${m.contact.title}` : ""}</span> : null}
+                            {m.fromEmail ? (
+                              <span className="inline-flex items-center gap-1"><Mail className="size-3 shrink-0" aria-hidden /><span dir="ltr">{m.fromEmail}</span></span>
+                            ) : null}
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                            <Clock className="size-3.5" aria-hidden />
+                            وصل {formatDateTime(m.receivedAt ?? m.createdAt)} · {timeAgo(m.receivedAt ?? m.createdAt)}
                           </span>
-                          <Badge variant={badge.variant}>{badge.label}</Badge>
-                          {(m as any).classificationSource === "claude" ? (
-                            <Badge variant="muted"><Sparkles className="size-3 ml-1" />راجعه Claude</Badge>
-                          ) : null}
-                          {(m as any).classificationSource === "owner" ? <Badge variant="muted">صنّفه المالك</Badge> : null}
-                          {(m as any).doneAt ? <Badge variant="success"><CheckCircle2 className="size-3" />منجز</Badge> : null}
-                          {(m as any).archivedAt && box === "archive" ? <Badge variant="muted"><Archive className="size-3" />مؤرشف</Badge> : null}
-                          {(m as any).trashedAt && box === "trash" ? <Badge variant="danger"><Trash2 className="size-3" />في السلة</Badge> : null}
+                          <span className="flex flex-wrap justify-end gap-1">
+                            <Badge variant={badge.variant}>{badge.label}</Badge>
+                            {(m as any).classificationSource === "claude" ? (
+                              <Badge variant="muted"><Sparkles className="size-3" aria-hidden />راجعه Claude</Badge>
+                            ) : null}
+                            {(m as any).classificationSource === "owner" ? <Badge variant="muted">صنّفه المالك</Badge> : null}
+                            {done ? <Badge variant="success"><CheckCircle2 className="size-3" aria-hidden />منجز</Badge> : null}
+                            {(m as any).archivedAt && box === "archive" ? <Badge variant="muted"><Archive className="size-3" aria-hidden />مؤرشف</Badge> : null}
+                            {(m as any).trashedAt && box === "trash" ? <Badge variant="danger"><Trash2 className="size-3" aria-hidden />في السلة</Badge> : null}
+                          </span>
                         </div>
-                        <span className="text-xs text-muted-foreground inline-flex items-center gap-1 shrink-0">
-                          <Clock className="size-3" />وصل {formatDateTime(m.receivedAt ?? m.createdAt)} · {timeAgo(m.receivedAt ?? m.createdAt)}
-                        </span>
                       </div>
-                      {m.inReplyTo ? (
-                        <div className="mb-2.5 text-xs text-muted-foreground">
-                          رداً على: <span className="text-foreground">{m.inReplyTo.subject}</span>
-                          {m.inReplyTo.sentAt ? <span> · أُرسلت {formatDateTime(m.inReplyTo.sentAt)}</span> : null}
-                        </div>
-                      ) : null}
+
+                      <h2 className="mt-2 text-base font-extrabold leading-relaxed" dir="auto">{m.subject || "(بلا موضوع)"}</h2>
+
+                      {/* The customer's words: full height, comfortable measure,
+                          no inner scroll trap. */}
                       <div
-                        className="rounded-xl border border-border/70 bg-muted/20 px-3.5 py-2.5 text-sm leading-relaxed max-h-56 overflow-auto [&_p]:my-1 [&_a]:text-primary [&_a]:underline"
+                        className="mt-2 max-w-[72ch] rounded-2xl border border-border/70 bg-muted/20 px-4 py-3.5 text-[15px] leading-[1.9] [&_a]:text-primary [&_a]:underline [&_p]:my-1.5"
                         dir="auto"
                         dangerouslySetInnerHTML={{ __html: toSafeEmailHtml(m.body || "") || "<span style='color:#999'>لا محتوى</span>" }}
                       />
-                      {(m as any).claudeNote ? (
-                        <div className="mt-2 flex items-start gap-2 rounded-xl border border-primary/25 bg-primary/[0.05] px-3 py-2 text-[12px] leading-relaxed">
-                          <Sparkles className="size-3.5 shrink-0 mt-0.5 text-primary" />
-                          <span><span className="font-semibold text-primary">اقتراح Claude: </span>{(m as any).claudeNote}</span>
-                        </div>
-                      ) : null}
+
                       {Array.isArray((m as any).attachments) && (m as any).attachments.length > 0 ? (
                         <div className="mt-2.5 flex flex-wrap gap-2">
                           {((m as any).attachments as any[]).map((a, i) =>
                             a?.attachmentId && a?.receivingId ? (
-                              <a
-                                key={i}
+                              <a key={i}
                                 href={`/api/inbound/attachment?rid=${encodeURIComponent(a.receivingId)}&aid=${encodeURIComponent(a.attachmentId)}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-background/60 px-2.5 py-1.5 text-xs hover:border-primary/40 hover:text-primary transition-colors"
-                              >
-                                <Paperclip className="size-3.5 shrink-0" />
-                                <span className="truncate max-w-[180px]" dir="auto">{a.filename || "مرفق"}</span>
+                                target="_blank" rel="noreferrer"
+                                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border/70 bg-background/60 px-2.5 text-xs transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+                                <Paperclip className="size-3.5 shrink-0" aria-hidden />
+                                <span className="max-w-[180px] truncate" dir="auto">{a.filename || "مرفق"}</span>
                                 {a.size ? <span className="text-muted-foreground">({fmtSize(a.size)})</span> : null}
                               </a>
                             ) : null,
                           )}
                         </div>
                       ) : null}
-                      {replySafety(cls).warning ? (
-                        <div role="note" className={cn("mt-3 flex items-start gap-2 rounded-xl border px-3 py-2.5 text-[13px] leading-relaxed", cls === "requested_stop" ? "border-destructive/40 bg-destructive/[0.06] text-destructive" : "border-amber-500/40 bg-amber-500/[0.06]")}>
-                          <ShieldAlert className="size-4 shrink-0 mt-0.5" />
-                          <span>{replySafety(cls).warning}</span>
+
+                      {safety.warning ? (
+                        <div role="note" className={cn("mt-3 flex max-w-[72ch] items-start gap-2 rounded-xl border px-3 py-2.5 text-[13px] leading-relaxed",
+                          cls === "requested_stop" ? "border-destructive/40 bg-destructive/[0.06] text-destructive" : "border-amber-500/40 bg-amber-500/[0.06]")}>
+                          <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                          <span>{safety.warning}</span>
                         </div>
                       ) : null}
-                      {replySafety(cls).canReply ? (
-                        <SavedReplies
-                          replies={savedReplies as any}
-                          intent={(((m as any).replyIntent as ReplyIntent) || classifyReplyIntent(stripQuotedReply((m.body || "").replace(/<[^>]+>/g, " "))))}
-                          draftInitial={{ toEmail: m.fromEmail ?? undefined, companyId: m.companyId ?? undefined, opportunityId: m.opportunityId ?? undefined, subject: `Re: ${m.subject ?? ""}`.trim() }}
-                        />
+                      {(m as any).claudeNote ? (
+                        <div className="mt-3 flex max-w-[72ch] items-start gap-2 rounded-xl border border-primary/25 bg-primary/[0.05] px-3 py-2.5 text-[13px] leading-relaxed">
+                          <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                          <span><span className="font-bold text-primary">اقتراح Claude: </span>{(m as any).claudeNote}</span>
+                        </div>
                       ) : null}
-                      {box === "inbox" ? (
-                        <ReplyNextStep id={m.id}
-                          intent={((m as any).replyIntent as string) || classifyReplyIntent(stripQuotedReply((m.body || "").replace(/<[^>]+>/g, " ")))}
-                          intentSource={(m as any).replyIntentSource ?? null} />
-                      ) : null}
-                      <div className="flex items-center gap-2 mt-3 flex-wrap">
-                        {replySafety(cls).canReply ? (
-                        <DraftEditor
-                          mode="create"
-                          initial={{ toEmail: m.fromEmail ?? undefined, companyId: m.companyId ?? undefined, opportunityId: m.opportunityId ?? undefined, subject: `Re: ${m.subject ?? ""}`.trim(), body: (m as any).suggestedReply ?? undefined }}
-                          trigger={<Button size="sm" className="min-h-11"><Reply className="size-4" />{(m as any).suggestedReply ? "ردّ (باقتراح Claude)" : "ردّ"}</Button>}
-                        />
-                        ) : cls === "requested_stop" && m.fromEmail ? (
-                          <ConfirmAction
-                            action={suppressAction}
-                            fields={{ email: m.fromEmail }}
-                            title="إضافة العنوان إلى الممنوعين من المراسلة"
-                            description={m.fromEmail}
-                            consequence="لن تصله أي رسائل من المنصة بعدها في أي حملة أو متابعة. هذا قرارك المؤكد بعد قراءة رده — التصنيف وحده لا يمنع تلقائياً."
-                            confirmLabel="نعم، امنع العنوان"
-                            variant="destructive"
-                            trigger={<Button type="button" size="sm" variant="outline" className="min-h-11 text-destructive"><ShieldAlert className="size-4" />إضافة للممنوعين</Button>}
-                          />
-                        ) : null}
-                        {m.opportunityId ? (
-                          <Button asChild size="sm" variant="outline">
-                            <Link href={`/opportunities/${m.opportunityId}`}><Target className="size-4" />الفرصة</Link>
-                          </Button>
-                        ) : null}
-                        <form action={setInboxDoneAction}>
-                          <input type="hidden" name="id" value={m.id} />
-                          <input type="hidden" name="done" value={(m as any).doneAt ? "0" : "1"} />
-                          <Button type="submit" size="sm" variant="outline" className="min-h-11">
-                            {(m as any).doneAt ? <><Undo2 className="size-4" />إعادة فتح</> : <><CheckCircle2 className="size-4" />تعليم كمنجز</>}
-                          </Button>
-                        </form>
-                        {box === "inbox" ? (
-                          <>
-                            <form action={archiveInboxAction}>
-                              <input type="hidden" name="id" value={m.id} />
-                              <Button type="submit" size="sm" variant="outline" className="min-h-11"><Archive className="size-4" />أرشفة</Button>
-                            </form>
-                            <form action={trashInboxAction}>
-                              <input type="hidden" name="id" value={m.id} />
-                              <Button type="submit" size="sm" variant="ghost" className="min-h-11 text-destructive"><Trash2 className="size-4" />نقل للسلة</Button>
-                            </form>
-                          </>
-                        ) : box === "archive" ? (
-                          <>
-                            <form action={restoreFromArchiveAction}>
-                              <input type="hidden" name="id" value={m.id} />
-                              <Button type="submit" size="sm" className="min-h-11"><ArchiveRestore className="size-4" />إعادة لردود العملاء</Button>
-                            </form>
-                            <form action={trashInboxAction}>
-                              <input type="hidden" name="id" value={m.id} />
-                              <Button type="submit" size="sm" variant="ghost" className="min-h-11 text-destructive"><Trash2 className="size-4" />نقل للسلة</Button>
-                            </form>
-                          </>
-                        ) : (
-                          <>
-                            <form action={restoreFromTrashAction}>
-                              <input type="hidden" name="id" value={m.id} />
-                              <Button type="submit" size="sm" className="min-h-11"><RotateCcw className="size-4" />استعادة لردود العملاء</Button>
-                            </form>
-                            <ConfirmAction
-                              action={deleteInboxPermanentlyAction}
-                              fields={{ id: m.id }}
-                              title="حذف هذا الرد نهائياً"
-                              consequence="سيُحذف الرد من السلة نهائياً ولا يمكن استرجاعه. الفرصة والشركة لا تتأثران."
-                              confirmLabel="نعم، احذف نهائياً"
-                              variant="destructive"
-                              trigger={<Button type="button" size="sm" variant="outline" className="min-h-11 text-destructive"><Trash2 className="size-4" />حذف نهائي</Button>}
-                            />
-                          </>
-                        )}
-                        {box === "inbox" ? (
-                        <form action={reclassifyInboxAction} className="flex flex-wrap items-end gap-1.5">
-                          <input type="hidden" name="id" value={m.id} />
-                          <Field label="إعادة تصنيف" htmlFor={`reclass-${m.id}`}>
-                            <Select id={`reclass-${m.id}`} name="classification" defaultValue={cls} className="w-44">
-                              <option value="interested">مهتم</option>
-                              <option value="other">يحتاج مراجعة</option>
-                              <option value="requested_stop">طلب إيقاف المراسلة</option>
-                              <option value="auto_reply">رد آلي</option>
-                            </Select>
-                          </Field>
-                          <Button type="submit" size="sm" variant="ghost" className="min-h-11">حفظ التصنيف</Button>
-                          <span className="text-xs text-muted-foreground">تغيير التصنيف لحاله ما يمنع العميل ولا يرسل له شيء</span>
-                        </form>
-                        ) : null}
-                      </div>
-                    </div>
 
-                    {/* Customer + context card */}
-                    <div className="border-t lg:border-t-0 lg:border-s border-border/70 bg-card/40 p-4 lg:p-5 space-y-3">
-                      <div>
-                        {m.companyId ? (
-                          <Link href={`/targeting/${m.companyId}`} className="inline-flex items-center gap-1.5 text-sm font-bold hover:text-primary transition-colors">
-                            <Building2 className="size-4 text-primary" />{name}
-                          </Link>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 text-sm font-bold"><Building2 className="size-4 text-muted-foreground" />{name}</span>
-                        )}
-                        {m.company?.sector || m.company?.city ? (
-                          <div className="text-xs text-muted-foreground mt-0.5">{[m.company?.sector, m.company?.city].filter(Boolean).join(" · ")}</div>
+                      {/* Quiet context under the message: thread + opportunity */}
+                      <div className="mt-4 space-y-2 border-t border-border/60 pt-3 text-[13px] leading-relaxed text-muted-foreground">
+                        {m.inReplyTo ? (
+                          <p>
+                            رداً على رسالتنا: <span className="font-semibold text-foreground" dir="auto">{m.inReplyTo.subject}</span>
+                            {m.inReplyTo.sentAt ? <span> · أُرسلت {formatDateTime(m.inReplyTo.sentAt)}</span> : null}
+                          </p>
                         ) : null}
-                      </div>
-                      <div className="space-y-1 text-xs">
-                        <div className="flex items-center gap-1.5 text-muted-foreground"><Mail className="size-3 shrink-0" /><span dir="ltr" className="truncate">{m.fromEmail}</span></div>
-                        {phone ? <div className="flex items-center gap-1.5 text-muted-foreground"><Phone className="size-3 shrink-0" /><span dir="ltr">{phone}</span></div> : null}
-                        {m.contact?.name ? <div className="flex items-center gap-1.5 text-muted-foreground"><MessageCircle className="size-3 shrink-0" />{m.contact.name}{m.contact.title ? ` · ${m.contact.title}` : ""}</div> : null}
-                      </div>
-                      {m.opportunity ? (
-                        <div className="rounded-lg border border-border/70 bg-background/60 px-3 py-2">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <Target className="size-3.5 text-primary shrink-0" />
-                            <span className="text-xs font-medium truncate">{m.opportunity.need}</span>
-                            <OpportunityStatusBadge status={m.opportunity.status} />
-                          </div>
-                          {m.opportunity.campaign ? (
-                            <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1"><Megaphone className="size-3" />{m.opportunity.campaign.name}</div>
-                          ) : null}
-                          <div className="mt-1.5">
+                        {m.opportunity ? (
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Target className="size-3.5 shrink-0 text-primary" aria-hidden />
+                              <span className="font-semibold text-foreground">{m.opportunity.need}</span>
+                              <OpportunityStatusBadge status={m.opportunity.status} />
+                            </span>
+                            {m.opportunity.campaign ? (
+                              <span className="inline-flex items-center gap-1"><Megaphone className="size-3.5" aria-hidden />{m.opportunity.campaign.name}</span>
+                            ) : null}
+                            {m.opportunity.nextAction ? (
+                              <span className="inline-flex items-center gap-1 text-primary"><Sparkles className="size-3.5" aria-hidden />{m.opportunity.nextAction}</span>
+                            ) : null}
                             <OpportunityContext
                               compact
                               createdAt={(m.opportunity as any).createdAt}
@@ -424,15 +349,192 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                               source={(m.company as any)?.discoverySource || null}
                             />
                           </div>
-                          {m.opportunity.nextAction ? (
-                            <div className="text-xs text-primary mt-1 flex items-center gap-1"><Sparkles className="size-3" />{m.opportunity.nextAction}</div>
-                          ) : null}
-                        </div>
-                      ) : (
-                        <div className="text-xs text-muted-foreground">هالرد مو مربوط بفرصة.</div>
-                      )}
+                        ) : (
+                          <p>هالرد مو مربوط بفرصة.</p>
+                        )}
+                      </div>
                     </div>
-                  </div>
+
+                    {/* ── 2) Decision panel: after the message on mobile,
+                           sticky side rail on desktop ── */}
+                    <aside aria-label="إجراءات هذا الرد"
+                      className="border-t border-border/70 bg-muted/[0.14] p-4 pb-24 sm:p-5 sm:pb-24 lg:pb-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:border-s lg:border-t-0">
+                      <div className="space-y-4">
+                        {box === "inbox" ? (
+                          <>
+                            <Step n={1} title="نية الرد">
+                              <IntentCorrect id={m.id} intent={replyIntent} intentSource={(m as any).replyIntentSource ?? null} />
+                            </Step>
+                            {safety.canReply ? (
+                              <Step n={2} title="الرد الجاهز">
+                                <SavedReplies replies={savedReplies as any} intent={replyIntent} draftInitial={draftInitial} />
+                                <div className="mt-2.5">
+                                  <DraftEditor mode="create"
+                                    initial={{ ...draftInitial, body: (m as any).suggestedReply ?? undefined }}
+                                    trigger={
+                                      <Button size="sm" variant="outline" className="min-h-11 w-full">
+                                        <Reply className="size-4" aria-hidden />
+                                        {(m as any).suggestedReply ? "اكتب ردك (فيه اقتراح Claude)" : "اكتب ردك بنفسك"}
+                                      </Button>
+                                    } />
+                                </div>
+                              </Step>
+                            ) : null}
+                            <Step n={3} title="الخطوة التالية">
+                              <NextStep id={m.id} />
+                            </Step>
+                            {m.opportunityId && m.opportunity ? (
+                              <Step n={4} title="مرحلة الفرصة">
+                                <StageMove opportunityId={m.opportunityId} status={m.opportunity.status} />
+                              </Step>
+                            ) : null}
+                            <Step n={5} title="تواصل مباشر">
+                              {intl ? (
+                                <div className="flex flex-wrap gap-1.5">
+                                  <Button asChild size="sm" variant="outline" className="min-h-11 flex-1">
+                                    <a href={`tel:+${intl}`}><Phone className="size-4" aria-hidden />اتصال</a>
+                                  </Button>
+                                  <Button asChild size="sm" variant="outline" className="min-h-11 flex-1">
+                                    <a href={`https://wa.me/${intl}`} target="_blank" rel="noreferrer">
+                                      <MessageCircle className="size-4" aria-hidden />واتساب
+                                    </a>
+                                  </Button>
+                                </div>
+                              ) : (
+                                <p className="text-[13px] leading-relaxed text-muted-foreground">ما فيه رقم جوال مسجل لهذي الشركة.</p>
+                              )}
+                              {phone ? <p className="mt-1.5 text-xs text-muted-foreground" dir="ltr">{phone}</p> : null}
+                            </Step>
+                          </>
+                        ) : null}
+
+                        {/* Manage this reply */}
+                        <section className="border-t border-border/60 pt-4" aria-label="إدارة الرد">
+                          <h3 className="mb-2 text-sm font-extrabold">إدارة الرد</h3>
+                          <div className="flex flex-wrap gap-1.5">
+                            {box === "inbox" ? (
+                              <>
+                                <form action={setInboxDoneAction}>
+                                  <input type="hidden" name="id" value={m.id} />
+                                  <input type="hidden" name="done" value={done ? "0" : "1"} />
+                                  <Button type="submit" size="sm" variant="outline" className="min-h-11">
+                                    {done ? <><Undo2 className="size-4" aria-hidden />إعادة فتح</> : <><CheckCircle2 className="size-4" aria-hidden />تعليم كمنجز</>}
+                                  </Button>
+                                </form>
+                                <form action={archiveInboxAction}>
+                                  <input type="hidden" name="id" value={m.id} />
+                                  <Button type="submit" size="sm" variant="outline" className="min-h-11"><Archive className="size-4" aria-hidden />أرشفة</Button>
+                                </form>
+                                <form action={trashInboxAction}>
+                                  <input type="hidden" name="id" value={m.id} />
+                                  <Button type="submit" size="sm" variant="ghost" className="min-h-11 text-destructive"><Trash2 className="size-4" aria-hidden />نقل للسلة</Button>
+                                </form>
+                              </>
+                            ) : box === "archive" ? (
+                              <>
+                                <form action={restoreFromArchiveAction}>
+                                  <input type="hidden" name="id" value={m.id} />
+                                  <Button type="submit" size="sm" className="min-h-11"><ArchiveRestore className="size-4" aria-hidden />إعادة لردود العملاء</Button>
+                                </form>
+                                <form action={trashInboxAction}>
+                                  <input type="hidden" name="id" value={m.id} />
+                                  <Button type="submit" size="sm" variant="ghost" className="min-h-11 text-destructive"><Trash2 className="size-4" aria-hidden />نقل للسلة</Button>
+                                </form>
+                              </>
+                            ) : (
+                              <>
+                                <form action={restoreFromTrashAction}>
+                                  <input type="hidden" name="id" value={m.id} />
+                                  <Button type="submit" size="sm" className="min-h-11"><RotateCcw className="size-4" aria-hidden />استعادة لردود العملاء</Button>
+                                </form>
+                                <ConfirmAction
+                                  action={deleteInboxPermanentlyAction}
+                                  fields={{ id: m.id }}
+                                  title="حذف هذا الرد نهائياً"
+                                  consequence="سيُحذف الرد من السلة نهائياً ولا يمكن استرجاعه. الفرصة والشركة لا تتأثران."
+                                  confirmLabel="نعم، احذف نهائياً"
+                                  variant="destructive"
+                                  trigger={<Button type="button" size="sm" variant="outline" className="min-h-11 text-destructive"><Trash2 className="size-4" aria-hidden />حذف نهائي</Button>}
+                                />
+                              </>
+                            )}
+                          </div>
+                          {box === "inbox" ? (
+                            <form action={reclassifyInboxAction} className="mt-3 space-y-2">
+                              <input type="hidden" name="id" value={m.id} />
+                              <div className="flex flex-wrap items-end gap-2">
+                                <div className="min-w-0 flex-1">
+                                  <Field label="تصنيف الرد" htmlFor={`reclass-${m.id}`}>
+                                    <Select id={`reclass-${m.id}`} name="classification" defaultValue={cls} className="min-h-11 w-full">
+                                      <option value="interested">مهتم</option>
+                                      <option value="other">يحتاج مراجعة</option>
+                                      <option value="requested_stop">طلب إيقاف المراسلة</option>
+                                      <option value="auto_reply">رد آلي</option>
+                                    </Select>
+                                  </Field>
+                                </div>
+                                <Button type="submit" size="sm" variant="ghost" className="min-h-11">حفظ التصنيف</Button>
+                              </div>
+                              <p className="text-xs leading-relaxed text-muted-foreground">تغيير التصنيف لحاله ما يمنع العميل ولا يرسل له شيء.</p>
+                            </form>
+                          ) : null}
+                          {box === "inbox" && m.fromEmail ? (
+                            <div className="mt-3 border-t border-destructive/20 pt-3">
+                              <ConfirmAction
+                                action={suppressAction}
+                                fields={{ email: m.fromEmail }}
+                                title="إيقاف التواصل مع هذا العنوان"
+                                description={m.fromEmail}
+                                consequence="لن تصله أي رسائل من المنصة بعدها في أي حملة أو متابعة. هذا قرارك المؤكد بعد قراءة رده — التصنيف وحده لا يمنع تلقائياً."
+                                confirmLabel="نعم، أوقف التواصل"
+                                variant="destructive"
+                                trigger={
+                                  <Button type="button" size="sm" variant="outline" className="min-h-11 w-full text-destructive">
+                                    <ShieldAlert className="size-4" aria-hidden />إيقاف التواصل نهائياً
+                                  </Button>
+                                }
+                              />
+                            </div>
+                          ) : null}
+                        </section>
+                      </div>
+                    </aside>
+                    </div>
+
+                    {/* Mobile sticky action bar: primary actions only, pinned
+                        above the bottom nav while this card is on screen.
+                        The message column carries bottom padding so nothing
+                        hides underneath it. */}
+                    {box === "inbox" ? (
+                      <div className="sticky bottom-[4.75rem] z-20 col-span-full mx-3 mb-3 flex items-center gap-1.5 rounded-2xl border border-border bg-card/95 p-1.5 shadow-lg backdrop-blur lg:hidden"
+                        role="group" aria-label="إجراءات سريعة لهذا الرد">
+                        {safety.canReply ? (
+                          <DraftEditor mode="create"
+                            initial={{ ...draftInitial, body: (m as any).suggestedReply ?? undefined }}
+                            trigger={<Button size="sm" className="min-h-11 flex-1"><Reply className="size-4" aria-hidden />ردّ</Button>} />
+                        ) : null}
+                        {intl ? (
+                          <>
+                            <Button asChild size="sm" variant="outline" className="min-h-11 flex-1">
+                              <a href={`tel:+${intl}`} aria-label={`اتصال بـ ${name}`}><Phone className="size-4" aria-hidden />اتصال</a>
+                            </Button>
+                            <Button asChild size="sm" variant="outline" className="min-h-11 flex-1">
+                              <a href={`https://wa.me/${intl}`} target="_blank" rel="noreferrer" aria-label={`واتساب ${name}`}>
+                                <MessageCircle className="size-4" aria-hidden />واتساب
+                              </a>
+                            </Button>
+                          </>
+                        ) : null}
+                        <form action={setInboxDoneAction} className="flex-1">
+                          <input type="hidden" name="id" value={m.id} />
+                          <input type="hidden" name="done" value={done ? "0" : "1"} />
+                          <Button type="submit" size="sm" variant="outline" className="min-h-11 w-full">
+                            {done ? <><Undo2 className="size-4" aria-hidden />فتح</> : <><CheckCircle2 className="size-4" aria-hidden />منجز</>}
+                          </Button>
+                        </form>
+                      </div>
+                    ) : null}
+                  </article>
                 </CardContent>
               </Card>
             );
@@ -441,12 +543,27 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
       ) : (
         <EmptyState
           icon={<InboxIcon className="size-6" />}
-          title={box === "archive" ? "الأرشيف فارغ" : box === "trash" ? "السلة فارغة" : q || state !== "all" || active !== "all" ? "ما فيه ردود تطابق بحثك" : "ما جاءت ردود للحين"}
-          description="إذا رد عميل يظهر رده هنا، وتوقف المتابعة التلقائية عنه."
+          title={box === "archive" ? "الأرشيف فارغ" : box === "trash" ? "السلة فارغة" : filtered ? "ما فيه ردود تطابق بحثك" : "ما جاءت ردود للحين"}
+          description={filtered
+            ? "جرّب كلمة ثانية، أو امسح التصفية وشف كل الردود."
+            : box === "inbox"
+              ? "إذا رد عميل يظهر رده هنا، وتوقف المتابعة التلقائية عنه."
+              : "ما فيه شيء هنا للحين."}
+          action={filtered ? (
+            <Button asChild variant="outline" className="min-h-11">
+              <Link href={box === "inbox" ? "/inbox" : `/inbox?box=${box}`}>مسح التصفية</Link>
+            </Button>
+          ) : undefined}
         />
       )}
 
-      <Pagination total={total} page={clampPage(page, total, PAGE_SIZE)} pageSize={PAGE_SIZE} basePath="/inbox" params={{ class: searchParams.class, q: q || undefined, state: state !== "all" ? state : undefined, box: box !== "inbox" ? box : undefined, intent: intent !== "all" ? intent : undefined }} />
+      <Pagination total={total} page={clampPage(page, total, PAGE_SIZE)} pageSize={PAGE_SIZE} basePath="/inbox"
+        params={{ class: searchParams.class, q: q || undefined, state: state !== "all" ? state : undefined, box: box !== "inbox" ? box : undefined, intent: intent !== "all" ? intent : undefined }} />
+
+      {/* Saved-replies library management lives below the work, not above it */}
+      <div className="mt-8">
+        <SavedRepliesManager replies={savedReplies as any} />
+      </div>
     </div>
   );
 }

@@ -2,7 +2,6 @@ import { CalendarClock, RotateCcw, Layers } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { UrlTabs, resolveTab } from "@/components/ui/url-tabs";
 import { LiveStatusPanel } from "@/components/outreach/live-status-panel";
-import { OutreachTabs } from "@/components/outreach/outreach-tabs";
 import { UnifiedQueue } from "@/components/outreach/unified-queue";
 import { countUnifiedQueue } from "@/lib/services/unified-queue";
 import { prisma } from "@/lib/prisma";
@@ -11,6 +10,10 @@ import { RetargetSection, countRetargetAttention } from "./retarget-section";
 import { ScheduleSection } from "./schedule-section";
 import { HotBoard } from "@/components/outreach/hot-board";
 import { ChannelTasksPanel } from "@/components/outreach/channel-tasks-panel";
+import { QueueSummary } from "./queue-summary";
+import { StructuralRequeue } from "./structural-requeue";
+import { HotContactSection } from "./hot-contact-section";
+import { listStructuralFailures } from "@/lib/services/requeue";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "المتابعات" };
@@ -24,7 +27,8 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
   // Counts, live panel and the active tab load CONCURRENTLY (2026-12-25:
   // sequential awaits stacked three heavy query sets and the page timed
   // out into the route error boundary despite section isolation).
-  const [queueCount, retargetCount, scheduleDue, livePanel, hotPanel, tasksPanel, tabSection] = await Promise.all([
+  const showTest = searchParams.showTest === "1";
+  const [queueCount, retargetCount, scheduleDue, structural, livePanel, hotPanel, hotContactPanel, tasksPanel, tabSection] = await Promise.all([
     countUnifiedQueue().catch(() => 0),
     countRetargetAttention().catch(() => 0),
     prisma.opportunity.count({
@@ -33,8 +37,10 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
         OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
       } as any,
     }).catch(() => 0),
+    listStructuralFailures({ limit: 200 }).catch(() => ({ total: 0, requeueable: 0, items: [] as any[] })),
     safeSection("حالة الجدولة", () => LiveStatusPanel({})),
     safeSection("عملاء سخنين", () => HotBoard({ q: searchParams.hotQ ?? "", level: searchParams.hotLevel ?? "", min: searchParams.hotMin ?? "" })),
+    safeSection("طريق التواصل مع الساخنين", () => HotContactSection({ showTest })),
     safeSection("مهام القنوات", () => ChannelTasksPanel({
       channel: searchParams.taskChannel ?? "", status: searchParams.taskStatus ?? "open",
       baseParams: { tab: searchParams.tab, hotQ: searchParams.hotQ, hotLevel: searchParams.hotLevel, hotMin: searchParams.hotMin },
@@ -53,17 +59,32 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
         title="المتابعة والمواعيد"
         description="وش بيطلع، ووش حان وقته، ووش يحتاج قرارك."
       />
-      <OutreachTabs active="followups" />
+      {/* No duplicate in-page navigation (owner rule 2026-12-29): the
+          الرسائل/المتابعة/ردود العملاء strip duplicated the sidebar and was
+          removed; counters live in the sidebar only. The tabs below stay
+          because they switch THIS page's own content. */}
+      <QueueSummary queueCount={queueCount} retargetCount={retargetCount} scheduleDue={scheduleDue} />
+      <StructuralRequeue initial={{
+        total: structural.total,
+        requeueable: structural.requeueable,
+        items: structural.items.map((i: any) => ({
+          emailId: i.emailId, toEmail: i.toEmail, subject: i.subject,
+          companyName: i.companyName, failureLabelAr: i.failureLabelAr,
+          nextStepAr: i.nextStepAr, blockedReasonAr: i.blockedReasonAr,
+          attempts: i.attempts, requeueCount: i.requeueCount,
+        })),
+      }} />
       {livePanel}
       {hotPanel}
+      {hotContactPanel}
       {tasksPanel}
       <UrlTabs
         basePath="/followups"
         active={tab}
         tabs={[
-          { key: "queue", label: "كل اللي بيطلع", icon: <Layers className="size-4" />, count: queueCount },
-          { key: "retarget", label: "إعادة الاستهداف", icon: <RotateCcw className="size-4" />, count: retargetCount },
-          { key: "schedule", label: "المواعيد", icon: <CalendarClock className="size-4" />, count: scheduleDue },
+          { key: "queue", label: "كل اللي بيطلع", icon: <Layers className="size-4" /> },
+          { key: "retarget", label: "إعادة الاستهداف", icon: <RotateCcw className="size-4" /> },
+          { key: "schedule", label: "المواعيد", icon: <CalendarClock className="size-4" /> },
         ]}
       />
       {tabSection}

@@ -22,10 +22,23 @@ import {
   healthStopReason,
   retryDelayMinutes,
 } from "./scheduling";
+import {
+  verifyRecipientBeforeSend,
+  getBounceGuardState,
+  maybeNotifyBounceGuard,
+  classifyProviderError,
+  validateEmailSyntax,
+  type BounceGuardState,
+} from "./email-gate";
+import { NOT_TEST_EMAIL, ownerKnownEmails } from "./test-data";
 
 export type Eligibility = {
   eligible: boolean;
   reasons: string[];
+  /** Arabic label + next step for every gate reason (UI/MCP copy source). */
+  explanations: Array<{ code: string; labelAr: string; nextStepAr: string }>;
+  /** Present when the 7-day bounce guard was evaluated (automated sends). */
+  bounceGuard?: BounceGuardState;
 };
 
 /** Is this email address allowed to be contacted right now? */
@@ -39,16 +52,28 @@ export async function checkEligibility(opts: {
    *  additionally governed by the master switch + spacing. A manual owner
    *  send is never blocked by those two. */
   automated?: boolean;
+  /** Structural-failure requeue: the original attempt never reached the
+   *  recipient, so the 48h cooldown must not punish the resend. */
+  exemptCooldown?: boolean;
+  /** The message being sent, so its own history never blocks itself. */
+  emailId?: string;
 }): Promise<Eligibility> {
   const reasons: string[] = [];
+  const explanations: Eligibility["explanations"] = [];
   const email = opts.toEmail.trim().toLowerCase();
 
-  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    return { eligible: false, reasons: ["invalid_email"] };
+  if (!validateEmailSyntax(email).ok) {
+    const gate = await verifyRecipientBeforeSend(email);
+    return { eligible: false, reasons: gate.reasons, explanations: gate.explanations };
   }
 
-  const suppressed = await prisma.suppression.findUnique({ where: { email } });
-  if (suppressed) reasons.push("suppressed");
+  // Pre-send recipient gate (2026-12-29): suppression (address + domain),
+  // this address's bounce/complaint history, repeated-bounce domain block,
+  // and confirmed-NXDOMAIN MX check. Blocks the dangerous address only —
+  // owner limits/window/approval modes are unchanged below.
+  const gate = await verifyRecipientBeforeSend(email, { excludeEmailId: opts.emailId });
+  for (const code of gate.reasons) if (!reasons.includes(code)) reasons.push(code);
+  explanations.push(...gate.explanations);
 
   // Manual outreach stop — on the opportunity or company-wide. One source of truth,
   // checked here so every send path (manual queue, journey, initial) is blocked.
@@ -110,7 +135,7 @@ export async function checkEligibility(opts: {
     },
     orderBy: { sentAt: "desc" }, select: { sentAt: true },
   });
-  if (!evaluateCooldown(lastSent?.sentAt, new Date(), eff.cooldownHours).ok) reasons.push("cooldown_48h");
+  if (!opts.exemptCooldown && !evaluateCooldown(lastSent?.sentAt, new Date(), eff.cooldownHours).ok) reasons.push("cooldown_48h");
 
   // Global daily + hourly caps
   const globalSent = await countSentToday();
@@ -141,7 +166,25 @@ export async function checkEligibility(opts: {
     if (stop) reasons.push(stop);
   }
 
-  return { eligible: reasons.length === 0, reasons };
+  // Bounce guard (2026-12-29, always on for AUTOMATED sending): 7-day
+  // bounce rate >5% on ≥50 dispatched pauses automated dispatch and
+  // notifies once a day with the Arabic reason + next step. A deliberate
+  // manual owner send is never blocked by the guard.
+  let bounceGuard: BounceGuardState | undefined;
+  if (opts.automated) {
+    bounceGuard = await getBounceGuardState().catch(() => undefined);
+    if (bounceGuard?.blocked) {
+      reasons.push("bounce_guard_stop");
+      explanations.push({
+        code: "bounce_guard_stop",
+        labelAr: bounceGuard.reasonAr ?? "نسبة الارتداد عالية — الإرسال التلقائي واقف مؤقتاً",
+        nextStepAr: bounceGuard.nextStepAr ?? "",
+      });
+      await maybeNotifyBounceGuard(bounceGuard).catch(() => false);
+    }
+  }
+
+  return { eligible: reasons.length === 0, reasons, explanations, bounceGuard };
 }
 
 export async function countSentToday(campaignId?: string) {
@@ -151,6 +194,8 @@ export async function countSentToday(campaignId?: string) {
       direction: "Outbound",
       sentAt: { gte: start },
       status: { in: [...DISPATCHED_STATUSES] },
+      // Test-company sends never eat the owner's real daily quota.
+      AND: [NOT_TEST_EMAIL as any],
       ...(campaignId ? { campaignId } : {}),
     },
   });
@@ -162,6 +207,7 @@ export async function countSentSince(since: Date, campaignId?: string) {
       direction: "Outbound",
       sentAt: { gte: since },
       status: { in: [...DISPATCHED_STATUSES] },
+      AND: [NOT_TEST_EMAIL as any],
       ...(campaignId ? { campaignId } : {}),
     },
   });
@@ -406,9 +452,18 @@ export async function approveEmail(id: string, by: string, source: OperationSour
   if (isHeld(email as any)) {
     throw new Error(`held: ${holdReasonAr((email as any).sendHoldReason)} — حرّر الحجز من الطابور أولاً إن كان قرارك الإرسال.`);
   }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.toEmail)) throw new Error("invalid_email: عنوان المستلم غير صالح.");
-  const suppressedAtApproval = await prisma.suppression.findUnique({ where: { email: email.toEmail.trim().toLowerCase() }, select: { id: true } });
-  if (suppressedAtApproval) throw new Error("suppressed: العنوان في الممنوعين من المراسلة — لا يمكن اعتماد الرسالة.");
+  // Recipient gate at approval too (2026-12-29): a bounced/complained/
+  // suppressed/NXDOMAIN address is refused here with the Arabic reason,
+  // not discovered later at dispatch. Send time re-checks regardless.
+  const gateAtApproval = await verifyRecipientBeforeSend(email.toEmail, { excludeEmailId: email.id });
+  if (!gateAtApproval.ok) {
+    const first = gateAtApproval.explanations[0];
+    await prisma.emailMessage.update({
+      where: { id: email.id },
+      data: { sendHoldReason: gateAtApproval.reasons[0], holdUntil: null } as any,
+    }).catch(() => {});
+    throw new Error(`${gateAtApproval.reasons[0]}: ${first?.labelAr} — ${first?.nextStepAr}`);
+  }
   // Claim-evidence gate (2026-12-27): no approval for a factual claim about
   // the company (above all "no website") without dated evidence, and never
   // when the record itself contradicts the claim. Bulk approve inherits this.
@@ -572,9 +627,30 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     opportunityId: email.opportunityId,
     companyId: email.companyId,
     automated: opts.automated,
+    emailId: email.id,
+    // A requeued structural failure never reached the recipient: no
+    // cooldown, and (sentAt is still null) it never counted against the
+    // daily cap or a journey step.
+    exemptCooldown: (email as any).requeueCount > 0 && (email as any).failureKind === "structural" && !email.sentAt,
   });
   if (!elig.eligible) {
-    return { ok: false as const, error: "ineligible", reasons: elig.reasons };
+    // Record the exact hold reason on the message for address-level gate
+    // blocks, so the queue card says WHY in Arabic instead of a generic
+    // "ineligible". Campaign/window/cap reasons are state, not a hold.
+    const GATE_HOLDS = ["invalid_email", "suppressed", "suppressed_domain", "recipient_bounced_before", "recipient_complained_before", "domain_bounce_blocked", "domain_nxdomain"];
+    const hold = elig.reasons.find((r) => GATE_HOLDS.includes(r));
+    if (hold) {
+      await prisma.emailMessage.update({
+        where: { id: email.id },
+        data: { sendHoldReason: hold, holdUntil: null } as any,
+      }).catch(() => {});
+      await logOperation({
+        tool: "email.recipient_gate", source: "system", status: "error",
+        summary: `بوابة البريد منعت الإرسال إلى ${email.toEmail}: ${elig.explanations.find((x) => x.code === hold)?.labelAr ?? hold}`,
+        detail: { emailId: email.id, campaignId: email.campaignId, reasons: elig.reasons, explanations: elig.explanations },
+      }).catch(() => {});
+    }
+    return { ok: false as const, error: "ineligible", reasons: elig.reasons, explanations: elig.explanations, bounceGuard: elig.bounceGuard };
   }
 
   // De-dup: never send the exact same message (same recipient + subject + body)
@@ -594,7 +670,7 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
   }
 
   const from = email.fromEmail || (await getResendFrom());
-  if (!from) return { ok: false as const, error: "no_from_address" };
+  if (!from) return { ok: false as const, error: "no_from_address", failureKind: "structural" as const, failureCode: "invalid_from_address" };
   // Per-message Reply-To on the inbound subdomain (reply.nx.sa) when configured, so a
   // reply resolves straight to this message/opportunity; else the global Reply-To.
   const replyDomain = await getReplyDomain();
@@ -611,7 +687,7 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
 
   const provider = getEmailProvider();
   if (!provider.configured) {
-    return { ok: false as const, error: "provider_not_configured" };
+    return { ok: false as const, error: "provider_not_configured", failureKind: "structural" as const, failureCode: "invalid_api_key" };
   }
 
   // Merge the campaign's default assets (brochure, catalogue, …) into this
@@ -652,26 +728,54 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
   });
 
   if (!res.ok) {
-    // Temporary provider failure: schedule a bounded retry (unified queue,
-    // Wave 3) instead of dying silently. Attempt count lives in
-    // deliveryEvents; backoff doubles per attempt; after retryMax the
-    // message stays Failed for a human decision. Bounced/complained are
-    // webhook outcomes, never retried through here.
+    // Classify BEFORE deciding retry (2026-12-29): a structural failure
+    // (unverified domain, bad key, provider account) will fail identically
+    // on every retry — burning attempts and hiding the real cause. It is
+    // parked as structural_failure for explicit requeue once fixed, and
+    // never consumed a send (sentAt stays null). Transient failures keep
+    // the bounded auto-retry. A recipient-invalid verdict suppresses the
+    // address. Bounced/complained are webhook outcomes, never retried here.
+    const failure = classifyProviderError(res.error);
     const cfg = await getSchedulingConfig();
     const events = Array.isArray(email.deliveryEvents) ? [...(email.deliveryEvents as unknown[])] : [];
     const attempt = events.filter((e: any) => e?.type === "send_failed").length + 1;
-    events.push({ type: "send_failed", attempt, at: new Date().toISOString(), error: res.error });
-    const willRetry = attempt <= cfg.retryMax;
+    events.push({
+      type: "send_failed", attempt, at: new Date().toISOString(), error: res.error,
+      failureKind: failure.kind, failureCode: failure.code,
+    });
+    const willRetry = failure.kind === "transient" && attempt <= cfg.retryMax;
     await prisma.emailMessage.update({
       where: { id: email.id },
       data: {
         status: "Failed",
         deliveryEvents: events as any,
-        sendHoldReason: willRetry ? "temporary_failure" : null,
+        failureKind: failure.kind,
+        failureCode: failure.code,
+        failureAt: new Date(),
+        // The FIRST provider error is preserved verbatim across requeues.
+        originalFailure: (email as any).originalFailure ?? res.error,
+        sendHoldReason: failure.kind === "structural"
+          ? "structural_failure"
+          : failure.kind === "recipient"
+            ? "recipient_invalid"
+            : willRetry ? "temporary_failure" : null,
         holdUntil: willRetry ? new Date(Date.now() + retryDelayMinutes(attempt, cfg.retryBackoffMinutes) * 60000) : null,
       } as any,
     });
-    return { ok: false as const, error: res.error, willRetry, attempt };
+    if (failure.kind === "recipient") {
+      await addSuppression(email.toEmail, `المزود رفض العنوان كغير صالح: ${res.error}`).catch(() => {});
+    }
+    if (failure.kind === "structural") {
+      const { createNotification } = await import("./notifications-center");
+      await createNotification({
+        kind: "deliverability",
+        title: `فشل بنيوي عند مزود البريد: ${failure.labelAr}`,
+        body: `رسالة إلى ${email.toEmail} ما طلعت أصلاً. الخطوة التالية: ${failure.nextStepAr}`,
+        href: "/messages",
+        dedupeKey: `structural-failure:${failure.code}:${new Date().toISOString().slice(0, 10)}`,
+      }).catch(() => {});
+    }
+    return { ok: false as const, error: res.error, willRetry, attempt, failureKind: failure.kind, failureCode: failure.code, failureLabelAr: failure.labelAr, nextStepAr: failure.nextStepAr };
   }
 
   await prisma.emailMessage.update({
@@ -731,8 +835,11 @@ export async function getEmailHistory(opts: {
   status?: string;
   take?: number;
   skip?: number;
+  /** Test-company mail excluded by default; explicit companyId shows it. */
+  includeTest?: boolean;
 }) {
   const where: Prisma.EmailMessageWhereInput = {};
+  if (!opts.includeTest && !opts.companyId) where.AND = [NOT_TEST_EMAIL as any];
   if (opts.companyId) where.companyId = opts.companyId;
   if (opts.campaignId) where.campaignId = opts.campaignId;
   if (opts.direction) where.direction = opts.direction as any;
@@ -760,7 +867,7 @@ export async function getSendingHealth() {
   const [rows, suppressions] = await Promise.all([
     prisma.emailMessage.groupBy({
       by: ["status"],
-      where: { direction: "Outbound" },
+      where: { direction: "Outbound", AND: [NOT_TEST_EMAIL as any] },
       _count: { _all: true },
     }),
     prisma.suppression.count(),
@@ -820,6 +927,19 @@ export async function addSuppression(email: string, reason?: string) {
     where: { email: e },
     update: { reason },
     create: { email: e, reason },
+  });
+}
+
+/** Suppress a whole domain (every address on it) — for a domain that must
+ *  never be mailed again. Stored as the pattern "*@domain" + domain column;
+ *  the pre-send gate checks both. */
+export async function addDomainSuppression(domain: string, reason?: string) {
+  const d = domain.trim().toLowerCase().replace(/^@/, "");
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)) throw new Error("invalid_domain: نطاق غير صالح");
+  return prisma.suppression.upsert({
+    where: { email: `*@${d}` },
+    update: { reason, domain: d } as any,
+    create: { email: `*@${d}`, reason, domain: d } as any,
   });
 }
 
@@ -888,6 +1008,19 @@ export async function recordInbound(input: {
       where: { direction: "Outbound", toEmail: from },
       orderBy: { sentAt: "desc" },
     });
+  }
+
+  // Owner's own known address replying = test data (2026-12-29): tag the
+  // matched company so it leaves stats/hot/queues. Never re-tags a company
+  // the owner manually cleared, and never deletes anything.
+  if (company && !(company as any).isTest && !String((company as any).isTestReason ?? "").startsWith("manual_clear")) {
+    const owners = await ownerKnownEmails().catch(() => [] as string[]);
+    if (owners.includes(from)) {
+      await prisma.company.update({
+        where: { id: company.id },
+        data: { isTest: true, isTestReason: "auto:owner_reply", isTestMarkedAt: new Date() } as any,
+      }).catch(() => {});
+    }
   }
 
   const replyClass: ReplyClass = classifyReply({ subject, body: textForClass, raw: receivedRaw });

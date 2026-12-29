@@ -16,6 +16,7 @@ const CHANNEL_FILTERS = [
   { key: "linkedin", label: "LinkedIn" },
   { key: "reply_followup", label: "متابعة رد" },
   { key: "meeting_reminder", label: "تذكير اجتماع" },
+  { key: "number_search", label: "بحث عن رقم" },
   { key: "other", label: "أخرى" },
 ];
 const STATUS_FILTERS = [
@@ -36,7 +37,7 @@ export async function ChannelTasksPanel({ channel = "", status = "open", basePar
   ]);
   const byStatus: Record<string, any[]> = { open: openRows, done: doneRows, cancelled: cancelledRows };
   const matchChannel = (t: any) =>
-    !ch ? true : ch === "other" ? !["call", "whatsapp", "linkedin", "reply_followup", "meeting_reminder"].includes(t.channel) : t.channel === ch;
+    !ch ? true : ch === "other" ? !["call", "whatsapp", "linkedin", "reply_followup", "meeting_reminder", "number_search"].includes(t.channel) : t.channel === ch;
   const rows = byStatus[st].filter(matchChannel);
   const now = Date.now();
   const endToday = (() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); })();
@@ -87,7 +88,7 @@ export async function ChannelTasksPanel({ channel = "", status = "open", basePar
       <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="تصفية حسب القناة">
         {CHANNEL_FILTERS.map((c) => {
           const n = byStatus[st].filter((t: any) => (c.key === "" ? true : c.key === "other"
-            ? !["call", "whatsapp", "linkedin", "reply_followup", "meeting_reminder"].includes(t.channel)
+            ? !["call", "whatsapp", "linkedin", "reply_followup", "meeting_reminder", "number_search"].includes(t.channel)
             : t.channel === c.key)).length;
           return (
             <Link key={c.key || "all"} href={href({ taskChannel: c.key })} scroll={false} aria-current={ch === c.key ? "page" : undefined} className={chip(ch === c.key)}>

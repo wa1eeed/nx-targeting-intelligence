@@ -180,7 +180,33 @@ export const HOLD_REASON_AR: Record<string, string> = {
   max_journey_days: "طالت المتابعة أكثر من المدة المسموحة",
   health_bounce_stop: "وقفنا الإرسال لأن نسبة الارتداد وصلت الحد",
   health_complaint_stop: "وقفنا الإرسال لأن نسبة الشكاوى وصلت الحد",
+  // Pre-send recipient gate (2026-12-29) — address-level blocks.
+  suppressed_domain: "نطاق المستلم كله في قائمة الممنوعين من المراسلة",
+  recipient_bounced_before: "هذا العنوان ارتدّ من قبل — صندوقه غير موجود أو يرفض الاستقبال",
+  recipient_complained_before: "هذا العنوان اشتكى علينا كرسائل مزعجة من قبل",
+  domain_bounce_blocked: "نطاق المستلم يرتدّ بشكل متكرر — حظرناه مؤقتاً لحماية سمعة الإرسال",
+  domain_nxdomain: "نطاق المستلم غير موجود أصلاً — العنوان مكتوب غلط أو النطاق منتهي",
+  bounce_guard_stop: "أوقفنا الإرسال التلقائي مؤقتاً لأن نسبة الارتداد آخر ٧ أيام تجاوزت ٥٪",
+  structural_failure: "فشل بنيوي عند مزود البريد (نطاق غير موثق/مفتاح/حساب) — الرسالة ما طلعت وتنتظر إعادة إدراج بعد إصلاح السبب",
+  recipient_invalid: "المزود رفض عنوان المستلم نفسه كغير صالح",
 };
+
+/** Address-level gate holds: the message stays held (never re-attempted by
+ *  the dispatcher every tick) until the owner fixes the address and
+ *  releases it — and the gate re-checks at send time either way. */
+export const GATE_HOLD_REASONS = [
+  "invalid_email",
+  "suppressed",
+  "suppressed_domain",
+  "recipient_bounced_before",
+  "recipient_complained_before",
+  "domain_bounce_blocked",
+  "domain_nxdomain",
+] as const;
+
+export function isGateHold(code: string | null | undefined): boolean {
+  return (GATE_HOLD_REASONS as readonly string[]).includes(code ?? "");
+}
 
 /** Arabic label for any hold/block reason code — never leak raw English codes
  *  to the owner UI. Unknown codes get an honest generic Arabic label. */
@@ -225,7 +251,7 @@ export function journeyStopHoldReason(reason: string | null | undefined): string
 /** Hold reasons the owner may release manually from the queue (decision list).
  *  journey_stopped is NOT releasable: it means the customer replied / bounced /
  *  complained / unsubscribed, so releasing could re-contact them. */
-export const RELEASABLE_HOLD_REASONS = ["closing_held", "human_review_overdue", "deferred_by_owner"] as const;
+export const RELEASABLE_HOLD_REASONS = ["closing_held", "human_review_overdue", "deferred_by_owner", ...GATE_HOLD_REASONS] as const;
 
 export function canReleaseHold(input: { status?: string; sendHoldReason?: string | null }): boolean {
   return (
@@ -276,6 +302,9 @@ export function isHeld(input: { sendHoldReason?: string | null; holdUntil?: Date
   // journey_stopped / human_review_overdue never expire on a stale holdUntil:
   // a reply-stopped closing must not become sendable when its old due passes.
   if (isJourneyStoppedHold(input.sendHoldReason) || input.sendHoldReason === "human_review_overdue") return true;
+  // Gate holds never expire on their own: a bounced/suppressed/NXDOMAIN
+  // address stays blocked until the owner fixes it and releases the hold.
+  if (isGateHold(input.sendHoldReason)) return true;
   if (input.holdUntil) return new Date(input.holdUntil).getTime() > now.getTime();
   return input.sendHoldReason === "closing_held";
 }

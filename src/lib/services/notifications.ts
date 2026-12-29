@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { NOT_TEST_EMAIL, NOT_TEST_OPPORTUNITY } from "./test-data";
 import type { OpportunityStatus } from "@prisma/client";
 import { getSendingHealth } from "./emails";
 import { getSchedulingConfig } from "./settings";
@@ -42,27 +43,27 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
   );
   const [replyRows, replyCount, draftRows, draftCount, followupRows, followupCount, scheduledSoonRows, health, leadRows, leadCount] = await Promise.all([
     prisma.emailMessage.findMany({
-      where: { direction: "Inbound", receivedAt: { gte: recentSince } },
+      where: { direction: "Inbound", receivedAt: { gte: recentSince }, AND: [NOT_TEST_EMAIL] } as any,
       orderBy: { receivedAt: "desc" },
       take: 4,
       include: { company: true, opportunity: { select: { id: true } } },
     }),
-    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: recentSince } } }),
+    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: recentSince }, AND: [NOT_TEST_EMAIL] } as any }),
     prisma.emailMessage.findMany({
-      where: { direction: "Outbound", status: "Draft", sendHoldReason: null, AND: [executableCampaign] } as any,
+      where: { direction: "Outbound", status: "Draft", sendHoldReason: null, AND: [executableCampaign, NOT_TEST_EMAIL] } as any,
       orderBy: { createdAt: "desc" },
       take: 4,
       include: { company: true },
     }),
     prisma.emailMessage.count({ where: { direction: "Outbound", status: "Draft", sendHoldReason: null, AND: [executableCampaign] } as any }),
     prisma.opportunity.findMany({
-      where: { status: { in: ACTIVE_STATUSES }, followupAt: { not: null, lte: now },
+      where: { ...NOT_TEST_OPPORTUNITY, status: { in: ACTIVE_STATUSES }, followupAt: { not: null, lte: now },
         OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }] } as any,
       orderBy: { followupAt: "asc" },
       take: 4,
       include: { company: true },
     }),
-    prisma.opportunity.count({ where: { status: { in: ACTIVE_STATUSES }, followupAt: { not: null, lte: now },
+    prisma.opportunity.count({ where: { ...NOT_TEST_OPPORTUNITY, status: { in: ACTIVE_STATUSES }, followupAt: { not: null, lte: now },
         OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }] } as any }),
     prisma.journeyAction.findMany({
       where: { status: "pending", dueAt: { lte: soon } },

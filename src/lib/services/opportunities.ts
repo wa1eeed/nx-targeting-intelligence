@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { NOT_TEST_OPPORTUNITY } from "./test-data";
 import type { OperationSource, Prisma } from "@prisma/client";
 import { logActivity } from "./activity";
 import { logOperation } from "./logger";
@@ -298,10 +299,16 @@ export async function listOpportunities(opts: {
   /** Awaiting reply: sent outbound, no inbound yet (metric definition). */
   awaiting?: boolean;
   orderBy?: "recent" | "score" | "value" | "priority";
+  /** Test-company opportunities excluded by default (explicit companyId
+   *  view still shows them); includeTest/onlyTest are the explicit filter. */
+  includeTest?: boolean;
+  onlyTest?: boolean;
   take?: number;
   skip?: number;
 }) {
   const where: Prisma.OpportunityWhereInput = {};
+  if (opts.onlyTest) where.company = { is: { isTest: true } } as any;
+  else if (!opts.includeTest && !opts.companyId) where.company = NOT_TEST_OPPORTUNITY.company as any;
   if (opts.status) where.status = opts.status as any;
   else if (opts.stage && STAGE_FILTERS[opts.stage]) {
     where.status = { in: [...STAGE_FILTERS[opts.stage].statuses] } as any;
@@ -359,9 +366,10 @@ export async function listOpportunities(opts: {
   return { items, total, take, skip: opts.skip ?? 0 };
 }
 
-export async function getPendingFollowups(take = 50) {
+export async function getPendingFollowups(take = 50, opts: { includeTest?: boolean } = {}) {
   return prisma.opportunity.findMany({
     where: {
+      ...(opts.includeTest ? {} : NOT_TEST_OPPORTUNITY),
       followupAt: { lte: new Date() },
       status: { notIn: ["Won", "Lost"] },
       OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],

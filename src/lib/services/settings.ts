@@ -288,3 +288,105 @@ export async function removeActivityImageAction(url: string) {
   await updateSettings({ mcpSettings: { activityImageRegistry: next } as any });
   return next;
 }
+
+/**
+ * Activity-image catalog for MCP (2026-12-29 root-cause fix): the registry
+ * alone read as ZERO via MCP because images actually used in sent mail
+ * were never registered — they only appeared as candidates in Settings.
+ * The catalog returns BOTH, clearly labelled: owner-approved images (the
+ * only set the agent may pick freely) and used-in-mail candidates (real
+ * images already sent to customers, awaiting owner approval per activity).
+ * Candidates are never silently promoted to approved.
+ */
+export async function getActivityImagesCatalog(activity?: string) {
+  const { collectActivityImages } = await import("@/lib/activity-images");
+  const approvedAll = await getActivityImageRegistry();
+  const rows = await prisma.emailMessage.findMany({
+    where: { direction: "Outbound" },
+    select: { media: true }, orderBy: { createdAt: "desc" }, take: 1000,
+  }).catch(() => [] as Array<{ media: unknown }>);
+  const approvedUrls = new Set(approvedAll.map((i) => i.url));
+  const usedAll = collectActivityImages(rows)
+    .filter((i) => !approvedUrls.has(i.url))
+    .map((i) => ({ ...i, status: "candidate" as const, requiresOwnerApproval: true }));
+  const match = (text: string) =>
+    !activity || text.includes(activity) || activity.includes(text);
+  const approved = approvedAll
+    .filter((i) => match(i.activity))
+    .map((i) => ({ ...i, status: "approved" as const, requiresOwnerApproval: false }));
+  const candidates = usedAll.filter((i) => match(i.caption));
+  return {
+    approved,
+    candidates,
+    totalApproved: approvedAll.length,
+    totalCandidates: usedAll.length,
+    rule: "approved-only for free picking; candidates are images already used in sent mail and need owner approval for their activity before reuse — never force-fit another activity's image",
+  };
+}
+
+// ── Dispatcher control (2026-12-29) ────────────────────────────────────────
+// Root cause of "dispatcher unreliable via MCP": there was NO dispatcher
+// tool at all — the only path was update_settings with raw operationLimits,
+// which is permission-guarded off by default and bypassed the scheduling
+// save path (no auto-dispatch since-stamp, no read-back). These functions
+// are the single reliable control: read the true state, flip ONLY the
+// master switch through saveSchedulingConfig (every owner limit/window
+// preserved), and read back what actually persisted.
+
+export type DispatcherStatus = {
+  masterAutoSend: boolean;
+  autoSendApproved: boolean;
+  autoSendApprovedSince: string | null;
+  sendDays: number[];
+  windowStart: string;
+  windowEnd: string;
+  globalDailyLimit: number;
+  hourlyLimit: number;
+  spacingMinutes: number;
+  schedulerHeartbeatAt: Date | null;
+  stateAr: string;
+};
+
+export async function getDispatcherStatus(): Promise<DispatcherStatus> {
+  const cfg = await getSchedulingConfig();
+  const { getSchedulerHeartbeat } = await import("./journey");
+  const heartbeat = await getSchedulerHeartbeat().catch(() => null);
+  return {
+    masterAutoSend: cfg.masterAutoSend,
+    autoSendApproved: cfg.autoSendApproved,
+    autoSendApprovedSince: cfg.autoSendApprovedSince,
+    sendDays: cfg.sendDays,
+    windowStart: cfg.windowStart,
+    windowEnd: cfg.windowEnd,
+    globalDailyLimit: cfg.globalDailyLimit,
+    hourlyLimit: cfg.hourlyLimit,
+    spacingMinutes: cfg.spacingMinutes,
+    schedulerHeartbeatAt: heartbeat,
+    stateAr: cfg.masterAutoSend
+      ? `الديسباتشر شغال: الإرسال التلقائي مفعّل ضمن نافذة ${cfg.windowStart}–${cfg.windowEnd} بتوقيت الرياض وحد ${cfg.globalDailyLimit}/يوم.`
+      : "الديسباتشر واقف: الإرسال التلقائي مقفل من المفتاح الرئيسي — ما تطلع رسائل تلقائياً، والإرسال اليدوي بقرار المالك لسا يشتغل.",
+  };
+}
+
+/**
+ * Start/stop automated dispatch reliably. Stopping is always safe.
+ * Starting re-stamps autoSendApprovedSince (when auto-dispatch of approved
+ * mail is on) so a backlog approved while stopped never bursts out;
+ * explicitly requeued structural failures still dispatch (owner decision).
+ * No limit, window, day, spacing or approval mode is changed.
+ */
+export async function setDispatcherEnabled(enabled: boolean, by: string): Promise<DispatcherStatus> {
+  const cfg = await getSchedulingConfig();
+  const next = { ...cfg, masterAutoSend: enabled };
+  if (enabled && !cfg.masterAutoSend && cfg.autoSendApproved) {
+    next.autoSendApprovedSince = new Date().toISOString();
+  }
+  await saveSchedulingConfig(next);
+  const { logOperation } = await import("./logger");
+  await logOperation({
+    tool: "dispatcher.set_enabled", source: "system",
+    summary: `${enabled ? "شُغّل" : "أُوقف"} الديسباتشر (الإرسال التلقائي) بواسطة ${by} — الحدود والنافذة ما تغيرت`,
+    detail: { enabled, by, autoSendApprovedSince: next.autoSendApprovedSince },
+  }).catch(() => {});
+  return getDispatcherStatus();
+}

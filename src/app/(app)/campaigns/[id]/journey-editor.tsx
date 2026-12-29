@@ -401,17 +401,36 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
                 <div className="space-y-2">
                   <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm font-bold">
                     <input type="checkbox" checked={!!s.abTest?.enabled} className="size-5 accent-[hsl(var(--primary))]"
-                      onChange={(e) => upd(i, { abTest: { ...s.abTest, enabled: e.target.checked, splitPercentB: s.abTest?.splitPercentB ?? 50 } })} />
+                      onChange={(e) => {
+                        const on = e.target.checked;
+                        // Safe activation: A/B runs on ONE follow-up step only.
+                        // Turning it on here turns it off on every other step,
+                        // so the owner can never split two variables at once.
+                        setSteps((all) => all.map((x, idx) => idx === i
+                          ? { ...x, abTest: { ...x.abTest, enabled: on, splitPercentB: x.abTest?.splitPercentB ?? 50 } }
+                          : on && x.abTest?.enabled ? { ...x, abTest: { ...x.abTest, enabled: false } } : x));
+                      }} />
                     <FlaskConical className="size-4 text-primary" aria-hidden />
                     اختبار A/B على هذي الخطوة
-                    <span className="text-xs font-semibold text-muted-foreground">مطفأ افتراضياً — التفعيل من هنا فقط</span>
+                    <span className="text-xs font-semibold text-muted-foreground">مطفأ افتراضياً — خطوة متابعة واحدة فقط، والتفعيل قرارك من هنا</span>
                   </label>
                   {s.abTest?.enabled ? (
                     <div className="space-y-2 rounded-lg border border-primary/25 bg-primary/[0.04] p-3">
-                      <p className="text-xs leading-relaxed">
-                        النسخة A هي الموضوع والنص فوق. النسخة B تحت، والتوزيع ثابت لكل شركة فما تتغير نسختها.
-                        الحكم على الرد أولاً ثم النقر، ولا فائز مقترح قبل دلالة إحصائية (ثقة 95%).
-                      </p>
+                      <div className="space-y-1.5 text-xs leading-relaxed">
+                        <p>
+                          <b>خطوة المالك الواحدة للتفعيل:</b> فعّل هذا المفتاح على خطوة متابعة واحدة، اكتب موضوع/مقدمة B، احفظ المسار — وبس.
+                          تفعيله هنا يطفيه تلقائياً عن أي خطوة ثانية، عشان ما تختبر متغيرين بوقت واحد.
+                        </p>
+                        <p>
+                          النسخة B تغيّر <b>الموضوع و/أو المقدمة المخصصة فقط</b> ضمن صيغة v5 —
+                          النص التسويقي الثابت والرابط والخاتمة ما تتغير بين النسختين أبداً، فالفرق المقاس هو أثر الموضوع/المقدمة وحده.
+                          التوزيع ثابت لكل شركة فما تتغير نسختها.
+                        </p>
+                        <p className="rounded-lg bg-amber-500/[0.08] px-2.5 py-2">
+                          <b>تحذير عينة:</b> لا تحكم على فائز من أرقام صغيرة. الحكم على <b>الرد أولاً ثم النقر</b> (الفتح مؤشر ضعيف بسبب حماية الخصوصية)،
+                          ولا قرار قبل عينة كافية لكل نسخة ودلالة إحصائية بثقة 95% — قبلها النتيجة «لسا ما تكفي» مهما بان فرق.
+                        </p>
+                      </div>
                       <div className="flex flex-wrap items-center gap-3">
                         <label htmlFor={`ab-split-${s.id}`} className="text-sm font-bold">نسبة النسخة B</label>
                         <input id={`ab-split-${s.id}`} type="range" min={5} max={95} step={5}
@@ -429,15 +448,20 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
                         <Input id={`subject-b-${s.id}`} value={s.abTest.subjectB ?? ""} className="min-h-11 text-sm"
                           onChange={(e) => upd(i, { abTest: { ...s.abTest, subjectB: e.target.value } })} placeholder="موضوع مختلف عن A" />
                       </Field>
-                      <Field label="نص النسخة B" htmlFor={`body-b-${s.id}`}>
-                        <Textarea id={`body-b-${s.id}`} value={s.abTest.bodyB ?? ""} rows={3} dir="auto" className="text-sm"
+                      <Field label="مقدمة النسخة B فقط (اختياري)" htmlFor={`body-b-${s.id}`}>
+                        <Textarea id={`body-b-${s.id}`} value={s.abTest.bodyB ?? ""} rows={2} dir="auto" className="text-sm"
                           onChange={(e) => upd(i, { abTest: { ...s.abTest, bodyB: e.target.value } })}
-                          placeholder="نص مختلف — أو اتركه فارغاً لاختبار الموضوع فقط" />
+                          placeholder="مقدمة مخصصة قصيرة بس — أو اتركها فارغة لاختبار الموضوع فقط. النص الثابت بعدها ما يتغير." />
                       </Field>
+                      {(s.abTest.bodyB ?? "").length > 280 ? (
+                        <p role="alert" className="rounded-lg bg-amber-500/[0.08] px-2.5 py-2 text-xs leading-relaxed">
+                          مقدمة B طويلة ({(s.abTest.bodyB ?? "").length} حرف) — الاختبار الآمن مقدمة قصيرة فقط؛ النص التسويقي الثابت بصيغة v5 يبقى كما هو ولا يُعاد كتابته هنا.
+                        </p>
+                      ) : null}
                       <div className="grid gap-2 sm:grid-cols-2" aria-label="معاينة النسختين">
                         {[
-                          { label: "النسخة A", subject: s.subject, body: s.body },
-                          { label: "النسخة B", subject: s.abTest.subjectB || s.subject, body: s.abTest.bodyB || s.body },
+                          { label: "النسخة A — الموضوع والمقدمة فوق", subject: s.subject, body: s.body },
+                          { label: "النسخة B — موضوع/مقدمة فقط، والنص الثابت نفسه", subject: s.abTest.subjectB || s.subject, body: s.abTest.bodyB || s.body },
                         ].map((v) => (
                           <div key={v.label} className="rounded-lg border border-border bg-card p-3">
                             <div className="text-xs font-extrabold text-primary">{v.label}</div>

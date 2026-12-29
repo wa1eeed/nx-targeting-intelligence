@@ -12,6 +12,7 @@ import { Pagination, parsePage, clampPage } from "@/components/ui/pagination";
 import { getRecentOperations } from "@/lib/services/stats";
 import { getActiveCampaigns } from "@/lib/services/campaigns";
 import { EditTask, DeleteTask, CancelTask, RetryTask, RecoverStuckTask } from "./task-actions";
+import { TodayQueue, CleanupPanel, cleanupCandidates, sortTasks, SORTS, type SortKey } from "./queue-triage";
 
 export const dynamic = "force-dynamic";
 
@@ -50,17 +51,33 @@ const LANES = [
   { key: "all", label: "الكل", statuses: ["Pending", "Running", "Failed", "Completed", "Cancelled"] },
 ] as const;
 
-export default async function TasksPage({ searchParams }: { searchParams: { lane?: string; page?: string; opsPage?: string } }) {
+const LANE_EMPTY: Record<string, { title: string; description: string }> = {
+  pending: { title: "ما فيه مهام معلقة", description: "الخطوة التالية: أضف تكليفاً من «اطلب شغل جديد» تحت، ويقرأه الذكاء الاصطناعي في تشغيله الجاي." },
+  running: { title: "ما فيه شي ينفذ الحين", description: "الخطوة التالية: إذا فيه معلقة، تنتظر جولة الذكاء الاصطناعي الجاية — راجِع قسم «معلقة»." },
+  failed: { title: "لا فشل يحتاج قرارك", description: "ممتاز. الخطوة التالية: ركّز على «مهام اليوم» فوق أو أضف تكليفاً جديداً." },
+  done: { title: "ما خلصت مهام بعد", description: "الخطوة التالية: أول مهمة تكتمل أو تُلغى بتظهر هنا بتاريخ انتهائها." },
+  all: { title: "الطابور فارغ تماماً", description: "الخطوة التالية: أضف أول تكليف من «اطلب شغل جديد» تحت." },
+};
+
+export default async function TasksPage({ searchParams }: { searchParams: { lane?: string; page?: string; opsPage?: string; sort?: string } }) {
   const lane = LANES.find((l) => l.key === searchParams.lane) ?? LANES[0];
+  const sort: SortKey = SORTS.some((s) => s.key === searchParams.sort) ? (searchParams.sort as SortKey) : "priority";
   const pageReq = parsePage(searchParams.page);
   const opsPageReq = parsePage(searchParams.opsPage);
-  const [tasks, ops, campaigns, health] = await Promise.all([
-    listTasks({ statuses: [...lane.statuses], take: 25, skip: (pageReq - 1) * 25 }),
+  // Lane list: server-side sort + pagination across the whole lane.
+  const [laneTasks, openTasks, doneTasks, ops, campaigns, health] = await Promise.all([
+    listTasks({ statuses: [...lane.statuses], take: 25, skip: (pageReq - 1) * 25, sort }),
+    listTasks({ statuses: ["Pending", "Running", "Failed"], take: 100, skip: 0 }),
+    listTasks({ statuses: ["Completed", "Cancelled"], take: 100, skip: 0 }),
     getRecentOperations(20, (opsPageReq - 1) * 20),
     getActiveCampaigns(),
     getTaskQueueHealth(),
   ]);
   const laneCount = (l: (typeof LANES)[number]) => l.statuses.reduce((s, st) => s + (health.counts[st] ?? 0), 0);
+  const page = clampPage(pageReq, laneTasks.total, 25);
+  const tasks = [...laneTasks];
+  const totalOpen = (health.counts.Pending ?? 0) + (health.counts.Running ?? 0) + (health.counts.Failed ?? 0);
+  const cleanup = cleanupCandidates([...openTasks, ...doneTasks]);
 
   return (
     <div className="animate-in">
@@ -102,16 +119,21 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
             </div>
           ))}
         </div>
-        <nav aria-label="أقسام المهام" className="mt-3 flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-[10px] border border-border bg-muted/70 p-1 sm:w-fit">
+        {/* Lane pills are a status filter for THIS page's content (kept,
+            simplified, no counters — owner rule 2026-12-29: counters live
+            in the sidebar only; the health strip above is page content). */}
+        <nav aria-label="تصفية المهام بالحالة" className="mt-3 flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-[10px] border border-border bg-muted/70 p-1 sm:w-fit">
           {LANES.map((l) => (
-            <Link scroll={false} key={l.key} href={`/tasks?lane=${l.key}`} aria-current={lane.key === l.key ? "page" : undefined}
+            <Link scroll={false} key={l.key} href={`/tasks?lane=${l.key}${sort !== "priority" ? `&sort=${sort}` : ""}`} aria-current={lane.key === l.key ? "page" : undefined}
               className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-sm font-bold transition-colors ${lane.key === l.key ? "bg-card text-primary shadow-xs ring-1 ring-border" : "text-muted-foreground hover:text-foreground"} ${l.key === "failed" && laneCount(l) > 0 && lane.key !== l.key ? "text-destructive" : ""}`}>
               {l.label}
-              <span className={`num rounded-full px-1.5 text-xs font-bold ${lane.key === l.key ? "bg-accent text-primary" : "bg-muted-foreground/15"}`}>{laneCount(l)}</span>
             </Link>
           ))}
         </nav>
       </section>
+
+      <TodayQueue tasks={[...openTasks]} totalOpen={totalOpen} />
+      <CleanupPanel candidates={cleanup} scanned={openTasks.length + doneTasks.length} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
@@ -131,17 +153,28 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2">
                 <PlayCircle className="size-4 text-primary" />
-                {lane.label} ({laneCount(lane)})
-                <span className="text-xs font-medium text-muted-foreground">({tasks.total} في المسار)</span>
+                {lane.label}
+                <span className="num text-xs font-medium text-muted-foreground">(يعرض {tasks.length} من {laneTasks.total} في المسار)</span>
               </CardTitle>
+              <nav aria-label="فرز المهام" className="mt-2 flex flex-wrap items-center gap-1">
+                <span className="text-[13px] font-bold text-muted-foreground">الفرز:</span>
+                {SORTS.map((s) => (
+                  <Link scroll={false} key={s.key} href={`/tasks?lane=${lane.key}${s.key !== "priority" ? `&sort=${s.key}` : ""}`}
+                    aria-current={sort === s.key ? "true" : undefined}
+                    className={`inline-flex min-h-11 items-center rounded-lg px-3 text-[13px] font-bold transition-colors ${sort === s.key ? "bg-accent text-primary ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`}>
+                    {s.label}
+                  </Link>
+                ))}
+              </nav>
+              
             </CardHeader>
             <CardContent className="pt-0">
               {tasks.length ? (
                 <div className="divide-y divide-border">{tasks.map((t) => <TaskRow key={t.id} t={t} />)}</div>
               ) : (
-                <EmptyState icon={<CheckCircle2 className="size-6" />} title="ما فيه مهام هنا" description={lane.key === "failed" ? "لا فشل يحتاج قرارك — ممتاز." : "أضف تكليفاً فوق، ويقرأه الذكاء الاصطناعي في التشغيل الجاي."} />
+                <EmptyState icon={<CheckCircle2 className="size-6" />} title={LANE_EMPTY[lane.key].title} description={LANE_EMPTY[lane.key].description} />
               )}
-              <Pagination total={tasks.total} page={clampPage(pageReq, tasks.total, 25)} pageSize={25} basePath="/tasks" params={{ lane: lane.key !== "pending" ? lane.key : undefined, opsPage: opsPageReq > 1 ? String(opsPageReq) : undefined }} />
+              <Pagination total={laneTasks.total} page={page} pageSize={25} basePath="/tasks" params={{ lane: lane.key !== "pending" ? lane.key : undefined, sort: sort !== "priority" ? sort : undefined, opsPage: opsPageReq > 1 ? String(opsPageReq) : undefined }} />
             </CardContent>
           </Card>
         </div>
@@ -167,7 +200,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
               ) : (
                 <p className="text-sm text-muted-foreground">ما تنفذ شي للحين.</p>
               )}
-              <Pagination total={(ops as any).total ?? ops.length} page={clampPage(opsPageReq, (ops as any).total ?? ops.length, 20)} pageSize={20} basePath="/tasks" params={{ lane: lane.key !== "pending" ? lane.key : undefined, page: pageReq > 1 ? String(pageReq) : undefined }} paramName="opsPage" />
+              <Pagination total={(ops as any).total ?? ops.length} page={clampPage(opsPageReq, (ops as any).total ?? ops.length, 20)} pageSize={20} basePath="/tasks" params={{ lane: lane.key !== "pending" ? lane.key : undefined, sort: sort !== "priority" ? sort : undefined, page: pageReq > 1 ? String(pageReq) : undefined }} paramName="opsPage" />
             </CardContent>
           </Card>
         </div>

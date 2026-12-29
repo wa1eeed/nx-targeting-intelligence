@@ -139,9 +139,10 @@ test("guide read gate is per campaign with instruction fingerprint", () => {
   assert.match(tools, /recordGuideRead\(g\.version, a\.campaignId, g\.campaignHash\)/);
 });
 
-test("outreach surfaces share one door strip", () => {
+test("no duplicate in-page navigation tabs (owner rule 2026-12-29)", () => {
   for (const p of ["src/app/(app)/messages/page.tsx", "src/app/(app)/followups/page.tsx", "src/app/(app)/inbox/page.tsx"])
-    assert.match(read(p), /OutreachTabs/, p);
+    assert.doesNotMatch(read(p), /<OutreachTabs/, p);
+  assert.match(read("src/components/outreach/outreach-tabs.tsx"), /return null/);
 });
 
 test("global style: focus, scroll padding, Arabic word wrap, forced colors", () => {

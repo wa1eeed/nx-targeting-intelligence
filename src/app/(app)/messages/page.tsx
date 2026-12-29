@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Mail, Inbox, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Paperclip, Send, Megaphone, Layers, ArrowRight, MailOpen, MousePointerClick, FileEdit, Activity, X } from "lucide-react";
+import { Mail, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Paperclip, Megaphone, Layers, ArrowRight, MailOpen, MousePointerClick, FileEdit, Activity, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader, EmptyState } from "@/components/page-header";
@@ -18,11 +18,9 @@ import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import { unsubscribeUrl } from "@/lib/unsubscribe";
 import { getEmailSignature } from "@/lib/services/settings";
 import { getCampaignMessageGroups } from "@/lib/services/outreach-journey";
-import { countUnifiedQueue } from "@/lib/services/unified-queue";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { MessageActions } from "./message-actions";
-import { OutreachTabs } from "@/components/outreach/outreach-tabs";
 import { MessagePreview } from "./message-preview";
 import { QueueFilters } from "./queue-filters";
 import { BulkSend } from "./bulk-send";
@@ -121,7 +119,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
   const laneCountsPromise = Promise.all(
     QUEUE_LANES.map(async (l) => [l.key, await prisma.emailMessage.count({ where: { ...baseWhere, AND: [laneWhere(l.key, new Date())] } })] as const),
   ).then((rows) => Object.fromEntries(rows) as Record<QueueLane, number>);
-  const [outbound, outboundTotal, inboundCount, suppressions, pendingTotal, laneCounts, bulkApproveCount] = await Promise.all([
+  const [outbound, outboundTotal, suppressions, laneCounts, bulkApproveCount] = await Promise.all([
     prisma.emailMessage.findMany({
       where,
       orderBy: lane === "scheduled_later" ? [{ holdUntil: "asc" }, { createdAt: "asc" }] : { createdAt: "desc" },
@@ -130,10 +128,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       include: { company: true, campaign: true, opportunity: true, contact: true },
     }),
     prisma.emailMessage.count({ where }),
-    prisma.emailMessage.count({ where: { direction: "Inbound" } }),
     prisma.suppression.findMany({ orderBy: { createdAt: "desc" }, take: 25, skip: (parsePage(searchParams.suppressionPage) - 1) * 25 }),
-    // One trusted queue number: ALL pending outbound, not the current page.
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] } } }),
     laneCountsPromise,
     // Bulk-approve scope count: generated + non-held drafts in the current
     // campaign filter (search text does not narrow it — scope is labelled).
@@ -147,7 +142,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       },
     }),
   ]);
-  const [signature, unifiedCount, health] = await Promise.all([getEmailSignature(), countUnifiedQueue(), getSendingHealth()]);
+  const [signature, health] = await Promise.all([getEmailSignature(), getSendingHealth()]);
   const groups = view === "campaigns" ? await getCampaignMessageGroups() : [];
   const activeCampaignName = campaignId === NO_CAMPAIGN ? "بدون حملة"
     : campaignId === ACTIVE_CAMPAIGNS ? "الحملات النشطة فقط"
@@ -189,7 +184,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         title="الرسائل"
         description="راجع كل رسالة، واعتمدها أو عدلها أو ارفضها من نفس المكان."
       />
-      <OutreachTabs active="messages" />
 
       {!providerReady ? (
         <p role="alert" className="mb-4 rounded-[10px] border border-amber-500/40 bg-amber-500/[0.08] px-3.5 py-2.5 text-sm leading-relaxed text-amber-900 dark:text-amber-200">
@@ -198,28 +192,19 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         </p>
       ) : null}
 
-      {/* View tabs */}
-      <div className="mb-4 grid w-full grid-cols-3 gap-1 rounded-[10px] border border-border bg-muted/70 p-1 sm:w-fit">
-        {[
-          { key: "scheduled", href: "/followups?tab=queue", label: "المتابعات", icon: <Send className="size-4" />, count: unifiedCount, tone: "amber" },
-          { key: "queue", href: "/messages", label: "الطابور", icon: <FileEdit className="size-4" />, count: pendingTotal, tone: "primary" },
-          { key: "campaigns", href: "/messages?view=campaigns", label: "حسب الحملة", icon: <Megaphone className="size-4" /> },
-        ].map((t) => {
-          const on = view === t.key && (t.key !== "campaigns" || !explicitCampaignId);
-          return (
-            <Link scroll={false}
-              key={t.key}
-              href={t.href}
-              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-center text-sm font-bold transition-colors ${on ? "bg-card text-primary shadow-xs ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              {t.icon}
-              {t.label}
-              {t.count ? (
-                <span className={`rounded-full px-1.5 text-xs font-bold tabular-nums ${on ? "bg-primary/15" : t.tone === "amber" ? "bg-amber-500/15 text-amber-800 dark:text-amber-300" : "bg-muted"}`}>{t.count}</span>
-              ) : null}
-            </Link>
-          );
-        })}
+      {/* One quiet view toggle (owner 2026-12-29): no tab strip repeating
+          the sidebar — «المتابعات» is a sidebar page with its own counter.
+          Only this page's own view switch stays, as a single link. */}
+      <div className="mb-4 flex">
+        {view === "campaigns" ? (
+          <Link scroll={false} href="/messages" className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3.5 text-sm font-bold text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground">
+            <FileEdit className="size-4" />رجوع للطابور
+          </Link>
+        ) : (
+          <Link scroll={false} href="/messages?view=campaigns" className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3.5 text-sm font-bold text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground">
+            <Megaphone className="size-4" />عرض حسب الحملة
+          </Link>
+        )}
       </div>
 
       {campaignId && campaignId !== ALL_CAMPAIGNS ? (
@@ -232,9 +217,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           <span className="flex items-center gap-3 shrink-0">
             <Link href={`/messages?campaignId=${ALL_CAMPAIGNS}`} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
               كل الحملات <ArrowRight className="size-3.5" />
-            </Link>
-            <Link href="/messages?view=campaigns" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-              حسب الحملة
             </Link>
           </span>
         </div>
@@ -504,22 +486,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
             </CardContent>
           </Card>
 
-          {/* Replies live in the dedicated inbox — link, don't duplicate the list here. */}
-          <Link href="/inbox" className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-xs card-hover press">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"><Inbox className="size-5" /></span>
-              <div className="min-w-0">
-                <div className="text-sm font-bold">الردود الواردة</div>
-                <div className="text-xs text-muted-foreground">
-                  {inboundCount ? `${inboundCount} رد ينتظرك — افتحها واقرأ ورد وصنّف` : "إذا رد عميل، بيظهر رده هنا على طول"}
-                </div>
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-primary group-hover:underline shrink-0">
-              {inboundCount ? <span className="rounded-full bg-primary/12 px-2 py-0.5 tabular-nums">{inboundCount}</span> : null}
-              ردود العملاء <ArrowRight className="size-3.5" />
-            </span>
-          </Link>
         </div>
 
         <div className="space-y-5">

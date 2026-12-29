@@ -8,6 +8,7 @@ import { getSchedulingConfig, getEffectiveScheduling } from "./settings";
 import { isAutoDispatchEligible, journeyCapReached } from "./scheduling";
 import { abAssign } from "@/lib/growth";
 import { buildWhatsappDraft } from "./whatsapp";
+import { NOT_TEST_EMAIL, NOT_TEST_OPPORTUNITY } from "./test-data";
 
 /**
  * Event-driven marketing journey engine.
@@ -395,6 +396,10 @@ const DISPATCH_STOP_REASONS = new Set([
   "global_daily_limit_reached", "campaign_daily_limit_reached",
   "hourly_limit_reached", "campaign_hourly_limit_reached",
   "provider_not_configured", "no_from_address", "health_bounce_stop", "health_complaint_stop",
+  // Bounce guard + structural provider failure: every next message would
+  // hit the same wall — stop the batch instead of failing the whole queue.
+  "bounce_guard_stop", "domain_not_verified", "invalid_api_key",
+  "invalid_from_address", "provider_quota_or_account",
 ]);
 
 /** Unified-queue dispatch (Waves 2–3): approved messages (since-gated) and
@@ -411,19 +416,31 @@ export async function dispatchApprovedQueue(): Promise<{ dispatched: number; ret
     const approved = await prisma.emailMessage.findMany({
       where: {
         direction: "Outbound", status: "Approved", contentGenerated: true,
-        approvedAt: { gte: new Date(cfg.autoSendApprovedSince) },
-        // Frozen work must not head the queue: a paused campaign's approved
-        // message would hit campaign_paused, a stop reason, and block every
-        // active campaign behind it.
-        OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
+        sendHoldReason: null,
+        AND: [
+          NOT_TEST_EMAIL,
+          {
+            OR: [
+              { approvedAt: { gte: new Date(cfg.autoSendApprovedSince) } },
+              // Explicit structural-failure requeue is an owner dispatch
+              // decision: it goes out even if approved before the
+              // auto-dispatch since-stamp (caps/window still apply).
+              { requeueCount: { gt: 0 }, failureKind: "structural", sentAt: null },
+            ],
+          },
+          // Frozen work must not head the queue: a paused campaign's approved
+          // message would hit campaign_paused, a stop reason, and block every
+          // active campaign behind it.
+          { OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }] },
+        ],
       } as any,
-      orderBy: { approvedAt: "asc" }, take: 20, select: { id: true, status: true, approvedAt: true, contentGenerated: true },
+      orderBy: { approvedAt: "asc" }, take: 20, select: { id: true, status: true, approvedAt: true, contentGenerated: true, requeueCount: true, failureKind: true },
     });
     for (const m of approved) {
       if (!isAutoDispatchEligible(m, cfg)) continue;
       const res = await sendApprovedEmail({ id: m.id, automated: true }).catch(() => ({ ok: false, error: "exception" }) as any);
       if (res.ok) { dispatched++; continue; }
-      const reasons: string[] = (res as any).reasons ?? [(res as any).error];
+      const reasons: string[] = [...((res as any).reasons ?? [(res as any).error]), (res as any).failureCode].filter(Boolean);
       if (reasons.some((r) => DISPATCH_STOP_REASONS.has(r))) break;
     }
   }
@@ -431,6 +448,7 @@ export async function dispatchApprovedQueue(): Promise<{ dispatched: number; ret
   const retries = await prisma.emailMessage.findMany({
     where: {
       direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", holdUntil: { lte: new Date() },
+      AND: [NOT_TEST_EMAIL],
       OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
     } as any,
     orderBy: { holdUntil: "asc" }, take: 20, select: { id: true },
@@ -438,7 +456,7 @@ export async function dispatchApprovedQueue(): Promise<{ dispatched: number; ret
   for (const m of retries) {
     const res = await sendApprovedEmail({ id: m.id, automated: true }).catch(() => ({ ok: false, error: "exception" }) as any);
     if (res.ok) { retried++; continue; }
-    const reasons: string[] = (res as any).reasons ?? [(res as any).error];
+    const reasons: string[] = [...((res as any).reasons ?? [(res as any).error]), (res as any).failureCode].filter(Boolean);
     if (reasons.some((r) => DISPATCH_STOP_REASONS.has(r))) break;
   }
   return { dispatched, retried };
@@ -459,6 +477,7 @@ export async function dispatchDueClosings(now = new Date()): Promise<{ closings:
     where: {
       direction: "Outbound", status: "Draft", contentGenerated: true,
       sendHoldReason: "closing_held", holdUntil: { lte: now },
+      AND: [NOT_TEST_EMAIL],
       campaign: { status: "Active", sendingPaused: false, mode: "RestrictedAutoSend", followupEnabled: true },
     },
     orderBy: { holdUntil: "asc" }, take: 20,
@@ -505,7 +524,7 @@ export async function dispatchDueClosings(now = new Date()): Promise<{ closings:
     }
     // Blocked by window/cap/spacing/cooldown: back to held-due for next tick
     // (temporary provider failure keeps its own retry state).
-    const reasons: string[] = (res as any).reasons ?? [(res as any).error];
+    const reasons: string[] = [...((res as any).reasons ?? [(res as any).error]), (res as any).failureCode].filter(Boolean);
     if (!(res as any).willRetry) {
       await prisma.emailMessage.update({ where: { id: m.id },
         data: { status: "Draft", approvedAt: null, approvedBy: null, sendHoldReason: "closing_held", holdUntil: now } as any }).catch(() => {});
@@ -574,6 +593,7 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
       // /followups load compute them). runJourneyStep already skipped them;
       // the due list must agree. They reappear on resume.
       campaign: { status: "Active", sendingPaused: false, followupEnabled: true, mode: { not: "ResearchOnly" } },
+      ...NOT_TEST_OPPORTUNITY,
     },
     include: {
       company: { select: { nameAr: true, nameEn: true } },
@@ -688,7 +708,7 @@ export async function countPendingJourney(campaignId: string): Promise<number> {
   const [actions, mail] = await Promise.all([
     prisma.journeyAction.count({ where: { campaignId, status: { in: ["pending", "held"] } } }).catch(() => 0),
     prisma.emailMessage.count({
-      where: { campaignId, direction: "Outbound", status: { in: ["Draft", "Approved"] } },
+      where: { campaignId, direction: "Outbound", status: { in: ["Draft", "Approved"] }, AND: [NOT_TEST_EMAIL as any] },
     }).catch(() => 0),
   ]);
   return actions + mail;

@@ -1,5 +1,13 @@
 import { prisma } from "@/lib/prisma";
 import { queueLaneWhere, SENT_LANE_STATUSES } from "./campaign-gates";
+import { NOT_TEST_COMPANY, NOT_TEST_OPPORTUNITY, NOT_TEST_EMAIL } from "./test-data";
+
+/** Test-data exclusion (2026-12-29): every stat/counter/report in this
+ *  module counts real companies only. Explicit test views go through the
+ *  includeTest/onlyTest filters in companies/opportunities services. */
+const NT_C = NOT_TEST_COMPANY as any;
+const NT_O = NOT_TEST_OPPORTUNITY as any;
+const NT_E = NOT_TEST_EMAIL as any;
 import {
   ACTIVE_STATUSES, QUALIFIED_ACTIVE_STATUSES, OPEN_STATUSES, LOSS_REASONS,
   funnelCounts, winRateAll, winRateDecided, pctOf, taskQueueHealth,
@@ -23,13 +31,13 @@ export async function getNavBadges() {
     // Badge = decision needed NOW (awaiting + held lanes, single-source
     // definitions). Ready/scheduled-later never inflate it — the previous
     // query counted every Approved message, held closings included.
-    prisma.emailMessage.count({ where: { direction: "Outbound", AND: [EXECUTABLE_CAMPAIGN], OR: [
+    prisma.emailMessage.count({ where: { direction: "Outbound", AND: [EXECUTABLE_CAMPAIGN, NT_E], OR: [
       { AND: [queueLaneWhere("awaiting")] }, { AND: [queueLaneWhere("held")] },
     ] } as any }),
     prisma.opportunity.count({
-      where: { status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] }, followupAt: { not: null, lte: new Date() }, AND: [EXECUTABLE_CAMPAIGN] } as any,
+      where: { ...NT_O, status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] }, followupAt: { not: null, lte: new Date() }, AND: [EXECUTABLE_CAMPAIGN] } as any,
     }),
-    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: new Date(Date.now() - 7 * 86400000) } } }),
+    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: new Date(Date.now() - 7 * 86400000) }, AND: [NT_E] } as any }),
   ]);
   return { "/messages": drafts, "/inbox": inbound, "/followups": dueFollowups } as Record<string, number>;
 }
@@ -47,15 +55,15 @@ export async function getDashboardStats() {
     pendingTasks,
     followupsDue,
   ] = await Promise.all([
-    prisma.company.count(),
-    prisma.opportunity.count({ where: { status: { in: [...QUALIFIED_ACTIVE_STATUSES] as any } } }),
-    prisma.company.count({ where: { discoveredAt: { gte: today } } }),
+    prisma.company.count({ where: NT_C }),
+    prisma.opportunity.count({ where: { ...NT_O, status: { in: [...QUALIFIED_ACTIVE_STATUSES] as any } } }),
+    prisma.company.count({ where: { ...NT_C, discoveredAt: { gte: today } } }),
     prisma.campaign.count({ where: { status: "Active", sendingPaused: false } }),
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] }, AND: [EXECUTABLE_CAMPAIGN] } as any }),
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: [...SENT_LANE_STATUSES] } } }), // = sent lane, single definition
-    prisma.emailMessage.count({ where: { direction: "Inbound" } }),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] }, AND: [EXECUTABLE_CAMPAIGN, NT_E] } as any }),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: [...SENT_LANE_STATUSES] }, AND: [NT_E] } as any }), // = sent lane, single definition
+    prisma.emailMessage.count({ where: { direction: "Inbound", AND: [NT_E] } as any }),
     prisma.task.count({ where: { status: "Pending" } }),
-    prisma.opportunity.count({ where: { followupAt: { lte: new Date() }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [EXECUTABLE_CAMPAIGN] } as any }),
+    prisma.opportunity.count({ where: { ...NT_O, followupAt: { lte: new Date() }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [EXECUTABLE_CAMPAIGN] } as any }),
   ]);
 
   return {
@@ -73,7 +81,7 @@ export async function getDashboardStats() {
 
 export async function getPriorityOpportunities(take = 6) {
   return prisma.opportunity.findMany({
-    where: { status: { notIn: ["Won", "Lost"] } },
+    where: { ...NT_O, status: { notIn: ["Won", "Lost"] } } as any,
     orderBy: [{ priority: "desc" }, { qualificationScore: "desc" }],
     take,
     include: { company: true, campaign: true },
@@ -91,6 +99,7 @@ export async function getRecentOperations(take = 12, skip = 0) {
 export async function getActivityFeed(take = 10) {
   // Market-radar: most recently discovered / updated companies with need signals.
   return prisma.company.findMany({
+    where: NT_C,
     orderBy: { discoveredAt: "desc" },
     take,
     include: { _count: { select: { opportunities: true } } },
@@ -110,7 +119,7 @@ export async function getStageAging() {
     { status: "Quote", label: "عرض سعر" },
   ];
   const opps = await prisma.opportunity.findMany({
-    where: { status: { in: STAGES.map((s) => s.status) as any } },
+    where: { ...NT_O, status: { in: STAGES.map((s) => s.status) as any } } as any,
     select: {
       status: true,
       createdAt: true,
@@ -139,8 +148,9 @@ export async function getStageAging() {
 
 export async function getFunnel() {
   const [companies, opps] = await Promise.all([
-    prisma.company.count(),
+    prisma.company.count({ where: NT_C }),
     prisma.opportunity.findMany({
+      where: NT_O,
       select: { status: true, estimatedValue: true, dealValue: true, qualificationScore: true, createdAt: true },
     }),
   ]);
@@ -216,8 +226,8 @@ export const SCHEDULE_PAGE_SIZE = 10;
 export async function getSchedule(pages: { due?: number; upcoming?: number; auto?: number; sent?: number } = {}) {
   const now = new Date();
   const executable = EXECUTABLE_CAMPAIGN;
-  const dueWhere = { followupAt: { lte: now }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [executable] } as any;
-  const upcomingWhere = { followupAt: { gt: now }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [executable] } as any;
+  const dueWhere = { ...NT_O, followupAt: { lte: now }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [executable] } as any;
+  const upcomingWhere = { ...NT_O, followupAt: { gt: now }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [executable] } as any;
   // Automated lane scope = live-status panel parity: Active unpaused
   // campaigns ONLY (no campaignId:null branch), so this count, the panel
   // above the tabs and /messages?lane=scheduled_later&campaignId=__active__
@@ -225,9 +235,9 @@ export async function getSchedule(pages: { due?: number; upcoming?: number; auto
   const autoWhere = {
     direction: "Outbound",
     campaign: { is: { status: "Active", sendingPaused: false } },
-    AND: [queueLaneWhere("scheduled_later", now)],
+    AND: [NT_E, queueLaneWhere("scheduled_later", now)],
   } as any;
-  const sentWhere = { direction: "Outbound", sentAt: { not: null } } as any;
+  const sentWhere = { direction: "Outbound", sentAt: { not: null }, AND: [NT_E] } as any;
   const [dueTotal, upcomingTotal, scheduledLaterTotal, closingTotal, deferredTotal, unstampedTotal, sentTotal] = await Promise.all([
     prisma.opportunity.count({ where: dueWhere }),
     prisma.opportunity.count({ where: upcomingWhere }),
@@ -277,12 +287,12 @@ export async function getCampaignsPerformance() {
   const campaigns = await prisma.campaign.findMany({
     orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
     include: {
-      companies: { select: { id: true } },
-      opportunities: { select: { status: true, estimatedValue: true, companyId: true } },
+      companies: { select: { id: true, isTest: true } },
+      opportunities: { select: { status: true, estimatedValue: true, companyId: true, company: { select: { isTest: true } } } },
     },
   });
   return campaigns.map((c) => {
-    const opps = c.opportunities;
+    const opps = (c.opportunities as any[]).filter((o) => !o.company?.isTest);
     const has = (arr: string[]) => opps.filter((o) => arr.includes(o.status)).length;
     const fc = funnelCounts(opps.map((o: any) => o.status));
     const contacted = fc[2].count;
@@ -293,7 +303,7 @@ export async function getCampaignsPerformance() {
     // Distinct companies this campaign actually touched: those explicitly linked
     // plus those with an opportunity in it (upsert_opportunity may not link the
     // company, so the many-to-many count alone understated it).
-    const companyIds = new Set<string>(c.companies.map((x) => x.id));
+    const companyIds = new Set<string>((c.companies as any[]).filter((x) => !x.isTest).map((x) => x.id));
     for (const o of opps) if (o.companyId) companyIds.add(o.companyId);
     return {
       id: c.id,
@@ -319,14 +329,14 @@ export async function getActivitySeries(days = 14) {
   since.setDate(since.getDate() - (days - 1));
 
   const [companies, opps, sent, replies] = await Promise.all([
-    prisma.company.findMany({ where: { discoveredAt: { gte: since } }, select: { discoveredAt: true } }),
-    prisma.opportunity.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true } }),
+    prisma.company.findMany({ where: { ...NT_C, discoveredAt: { gte: since } } as any, select: { discoveredAt: true } }),
+    prisma.opportunity.findMany({ where: { ...NT_O, createdAt: { gte: since } } as any, select: { createdAt: true } }),
     prisma.emailMessage.findMany({
-      where: { direction: "Outbound", sentAt: { gte: since } },
+      where: { direction: "Outbound", sentAt: { gte: since }, AND: [NT_E] } as any,
       select: { sentAt: true },
     }),
     prisma.emailMessage.findMany({
-      where: { direction: "Inbound", createdAt: { gte: since } },
+      where: { direction: "Inbound", createdAt: { gte: since }, AND: [NT_E] } as any,
       select: { createdAt: true },
     }),
   ]);
@@ -359,7 +369,7 @@ export async function getActivitySeries(days = 14) {
 export async function getPerformanceSummary() {
   const [stats, byStatus, byCampaign, recentWins] = await Promise.all([
     getDashboardStats(),
-    prisma.opportunity.groupBy({ by: ["status"], _count: { _all: true } }),
+    prisma.opportunity.groupBy({ by: ["status"], where: NT_O, _count: { _all: true } }),
     prisma.campaign.findMany({
       where: { status: "Active" },
       select: {
@@ -368,7 +378,7 @@ export async function getPerformanceSummary() {
         _count: { select: { companies: true, opportunities: true, emails: true } },
       },
     }),
-    prisma.opportunity.count({ where: { status: "Won" } }),
+    prisma.opportunity.count({ where: { ...NT_O, status: "Won" } as any }),
   ]);
   return {
     stats,
@@ -384,7 +394,7 @@ export async function getPerformanceSummary() {
 export async function getRevenue() {
   const [won, lostCount] = await Promise.all([
     prisma.opportunity.findMany({
-      where: { status: "Won" },
+      where: { ...NT_O, status: "Won" } as any,
       select: {
         dealValue: true,
         dealContractType: true,
@@ -396,7 +406,7 @@ export async function getRevenue() {
         campaign: { select: { name: true } },
       },
     }),
-    prisma.opportunity.count({ where: { status: "Lost" } }),
+    prisma.opportunity.count({ where: { ...NT_O, status: "Lost" } as any }),
   ]);
 
   type Row = (typeof won)[number];
@@ -448,7 +458,7 @@ export async function getRevenue() {
  *  outcomeReason is stored as "<reason> — <note>"; we group by the reason part. */
 export async function getLossBreakdown() {
   const lost = await prisma.opportunity.findMany({
-    where: { status: "Lost" },
+    where: { ...NT_O, status: "Lost" } as any,
     select: { outcomeReason: true },
   });
   const KNOWN: readonly string[] = LOSS_REASONS;
@@ -472,7 +482,7 @@ export async function getRevenueByMonth(months = 6) {
   const now = new Date();
   const start = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1);
   const won = await prisma.opportunity.findMany({
-    where: { status: "Won", dealClosedAt: { gte: start } },
+    where: { ...NT_O, status: "Won", dealClosedAt: { gte: start } } as any,
     select: { dealValue: true, dealContractType: true, estimatedValue: true, dealClosedAt: true },
   });
   // Annualized value in halalas (monthly ×12), consistent with getRevenue.
@@ -505,6 +515,7 @@ export async function getOpportunityCardCounts() {
   const [awaiting, followupDue, openAgg] = await Promise.all([
     prisma.opportunity.count({
       where: {
+        ...NT_O,
         emails: {
           some: { direction: "Outbound", status: { in: [...SENT_LANE_STATUSES] } },
           none: { direction: "Inbound" },
@@ -512,10 +523,10 @@ export async function getOpportunityCardCounts() {
       },
     }),
     prisma.opportunity.count({
-      where: { followupAt: { lte: new Date() }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [EXECUTABLE_CAMPAIGN] } as any,
+      where: { ...NT_O, followupAt: { lte: new Date() }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [EXECUTABLE_CAMPAIGN] } as any,
     }),
     prisma.opportunity.aggregate({
-      where: { status: { in: [...OPEN_STATUSES] as any } },
+      where: { ...NT_O, status: { in: [...OPEN_STATUSES] as any } } as any,
       _sum: { estimatedValue: true },
       _count: { _all: true },
     }),
@@ -552,13 +563,13 @@ export async function getTaskQueueHealth() {
 export async function getWeeklyResult(now = new Date()) {
   const from = new Date(now.getTime() - 7 * 86400000);
   const [interestedReplies, replies, meetings, won, sent, opened, clicked] = await Promise.all([
-    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: from }, raw: { path: ["_classification"], equals: "interested" } } }),
-    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: from } } }),
+    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: from }, raw: { path: ["_classification"], equals: "interested" }, AND: [NT_E] } as any }),
+    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: from }, AND: [NT_E] } as any }),
     prisma.activity.count({ where: { type: "status_change", createdAt: { gte: from }, summary: { contains: "← Meeting" } } }),
-    prisma.opportunity.count({ where: { status: "Won", dealClosedAt: { gte: from } } }),
-    prisma.emailMessage.count({ where: { direction: "Outbound", sentAt: { gte: from } } }),
-    prisma.emailMessage.count({ where: { direction: "Outbound", openedAt: { gte: from } } }),
-    prisma.emailMessage.count({ where: { direction: "Outbound", clickedAt: { gte: from } } }),
+    prisma.opportunity.count({ where: { ...NT_O, status: "Won", dealClosedAt: { gte: from } } as any }),
+    prisma.emailMessage.count({ where: { direction: "Outbound", sentAt: { gte: from }, AND: [NT_E] } as any }),
+    prisma.emailMessage.count({ where: { direction: "Outbound", openedAt: { gte: from }, AND: [NT_E] } as any }),
+    prisma.emailMessage.count({ where: { direction: "Outbound", clickedAt: { gte: from }, AND: [NT_E] } as any }),
   ]);
   return { from, interestedReplies, replies, meetings, won, sent, opened, clicked };
 }

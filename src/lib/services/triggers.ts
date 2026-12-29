@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { NOT_TEST_COMPANY } from "./test-data";
 import { evaluateSaudiTriggers } from "@/lib/growth";
 import { createChannelTask } from "./channel-tasks";
 import { createNotification } from "./notifications-center";
@@ -33,6 +34,7 @@ export const storedFactsAdapter: TriggerSourceAdapter = {
     return prisma.company.findMany({
       where: {
         archived: false,
+        ...NOT_TEST_COMPANY,
         OR: [
           { commercialRegExpiresAt: { not: null } },
           { licenseExpiresAt: { not: null } },

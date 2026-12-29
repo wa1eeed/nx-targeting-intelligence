@@ -3,6 +3,8 @@ import { promises as dns } from "dns";
 import { deliverabilityHealth } from "@/lib/growth";
 import { parseSpf, parseDmarc, parseDkim, type DnsCheck } from "@/lib/growth-complete";
 import { createNotification } from "./notifications-center";
+import { NOT_TEST_EMAIL } from "./test-data";
+import { getBounceGuardState } from "./email-gate";
 
 /** Deliverability center: 7/30/90-day periods, a 30-day daily trend, real
  *  SPF/DKIM/DMARC DNS checks with Arabic fix guidance, and threshold alerts
@@ -11,7 +13,7 @@ import { createNotification } from "./notifications-center";
 async function periodStats(days: number, now = new Date()) {
   const since = new Date(now.getTime() - days * 86400000);
   const rows = await prisma.emailMessage.findMany({
-    where: { direction: "Outbound", sentAt: { gte: since } },
+    where: { direction: "Outbound", sentAt: { gte: since }, AND: [NOT_TEST_EMAIL] } as any,
     select: { status: true, sentAt: true }, take: 50000,
   }).catch(() => []);
   const suppressions = await prisma.suppression.count({ where: { createdAt: { gte: since } } }).catch(() => 0);
@@ -30,7 +32,7 @@ export async function getDeliverabilityCenter(now = new Date()) {
   // 30-day daily trend (Riyadh calendar days).
   const since = new Date(now.getTime() - 30 * 86400000);
   const rows = await prisma.emailMessage.findMany({
-    where: { direction: "Outbound", sentAt: { gte: since } },
+    where: { direction: "Outbound", sentAt: { gte: since }, AND: [NOT_TEST_EMAIL] } as any,
     select: { status: true, sentAt: true }, take: 50000,
   }).catch(() => []);
   const dayKey = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(d);
@@ -56,7 +58,13 @@ export async function getDeliverabilityCenter(now = new Date()) {
       alerts.push(`آخر ${p.days} أيام: ${p.health.notes.join(" ")}`);
     }
   }
-  return { periods: { "7": p7, "30": p30, "90": p90 }, trend30: [...trendMap.values()], alerts };
+  // Bounce guard state rides along so every surface shows the same
+  // automated-send stop, its Arabic reason and the next step.
+  const bounceGuard = await getBounceGuardState(now).catch(() => null);
+  if (bounceGuard?.blocked && bounceGuard.reasonAr) {
+    alerts.push(`${bounceGuard.reasonAr} الخطوة التالية: ${bounceGuard.nextStepAr}`);
+  }
+  return { periods: { "7": p7, "30": p30, "90": p90 }, trend30: [...trendMap.values()], alerts, bounceGuard };
 }
 
 /** Raise an in-platform notification when thresholds are crossed (deduped

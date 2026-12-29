@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { NOT_TEST_OPPORTUNITY } from "./test-data";
 import { explainForecast, STAGE_LABEL_AR } from "@/lib/growth";
 import { assertOutcomeCapture } from "./opportunities";
 import { logActivity } from "./activity";
@@ -56,7 +57,7 @@ export async function moveOpportunityStage(opportunityId: string, status: string
 }
 
 export async function getPipelineForecast(opts: { campaignId?: string } = {}) {
-  const where: any = { status: { notIn: ["Won", "Lost"] } };
+  const where: any = { ...NOT_TEST_OPPORTUNITY, status: { notIn: ["Won", "Lost"] } };
   if (opts.campaignId) where.campaignId = opts.campaignId;
   const opps = await prisma.opportunity.findMany({
     where, select: { status: true, estimatedValue: true, dealValue: true },
@@ -69,8 +70,8 @@ export async function getPipelineForecast(opts: { campaignId?: string } = {}) {
   return explainForecast(items);
 }
 
-export async function getPipelineBoard(opts: { campaignId?: string } = {}) {
-  const where: any = {};
+export async function getPipelineBoard(opts: { campaignId?: string; includeTest?: boolean } = {}) {
+  const where: any = opts.includeTest ? {} : { ...NOT_TEST_OPPORTUNITY };
   if (opts.campaignId) where.campaignId = opts.campaignId;
   const opps = await prisma.opportunity.findMany({
     where, orderBy: [{ followupAt: "asc" }, { updatedAt: "desc" }], take: 500,
