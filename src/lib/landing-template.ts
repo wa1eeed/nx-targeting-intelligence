@@ -42,9 +42,9 @@ export function defaultLandingHtml(title: string): string {
       <h2>لماذا NX</h2>
       <p class="sub">استبدل هذه النقاط بفوائد حقيقية وموثّقة تهمّ هذا القطاع.</p>
       <div class="nx-grid">
-        <div class="nx-card"><div class="ic">١</div><h3>الفائدة الأولى</h3><p>وصف موجز للفائدة وكيف تحلّ مشكلة فعلية للعميل.</p></div>
-        <div class="nx-card"><div class="ic">٢</div><h3>الفائدة الثانية</h3><p>وصف موجز لميزة ملموسة بأرقام أو نتائج صحيحة.</p></div>
-        <div class="nx-card"><div class="ic">٣</div><h3>الفائدة الثالثة</h3><p>وصف موجز لما يميّز NX عن البدائل في هذا المجال.</p></div>
+        <div class="nx-card"><div class="ic">1</div><h3>الفائدة الأولى</h3><p>وصف موجز للفائدة وكيف تحلّ مشكلة فعلية للعميل.</p></div>
+        <div class="nx-card"><div class="ic">2</div><h3>الفائدة الثانية</h3><p>وصف موجز لميزة ملموسة بأرقام أو نتائج صحيحة.</p></div>
+        <div class="nx-card"><div class="ic">3</div><h3>الفائدة الثالثة</h3><p>وصف موجز لما يميّز NX عن البدائل في هذا المجال.</p></div>
       </div>
     </div>
   </section>

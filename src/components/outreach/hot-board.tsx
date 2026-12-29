@@ -3,7 +3,6 @@ import { Flame, Phone, MessageCircle, Target, Search, Building2, CalendarClock, 
 import { searchHotCompanies } from "@/lib/services/growth";
 import { INTEREST_LABEL, callLink, whatsappLink } from "@/lib/growth";
 import { prisma } from "@/lib/prisma";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Field, Select } from "@/components/ui/input";
 
@@ -60,7 +59,6 @@ export async function HotBoard({ q = "", level = "", min = "" }: { q?: string; l
   const minScore = Math.max(25, Math.min(100, Number(min) || 25));
   const hot = await searchHotCompanies({ q, level: lvl, minScore, limit: 24 }).catch(() => []);
   const events = await lastEvents(hot.map((h) => h.opportunityId));
-  const hotCount = hot.filter((h) => h.interest.level === "hot").length;
   const filtered = !!(q || lvl || minScore > 25);
 
   return (
@@ -68,11 +66,9 @@ export async function HotBoard({ q = "", level = "", min = "" }: { q?: string; l
       <div className="mb-1 flex flex-wrap items-center gap-2">
         <Flame className="size-5 text-amber-700 dark:text-amber-300" aria-hidden />
         <h2 className="text-base font-extrabold">عملاء سخنين — تابِعهم قبل ما يبردون</h2>
-        <Badge variant="muted" className="ms-auto tabular-nums">{hot.length} معروض · {hotCount} ساخن</Badge>
       </div>
       <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
-        مرتبين بالدرجة من الأعلى. الدرجة من الرد والنقر والفتح وحداثة التفاعل، وكل عامل مفسّر بنقاطه تحت كل شركة.
-        الساخن تنشأ له مهمة متابعة تلقائياً، ولا نرسل له شيئاً من نفسنا — الاتصال والواتساب منك أنت.
+        مرتبين بالدرجة. ما نرسل لهم شيئاً من نفسنا — الاتصال والواتساب منك أنت.
       </p>
 
       <form method="get" role="search" className="mb-3 flex flex-wrap items-end gap-2">
@@ -87,11 +83,6 @@ export async function HotBoard({ q = "", level = "", min = "" }: { q?: string; l
             <option value="">ساخن ومهتم</option>
             <option value="hot">ساخن فقط (50+)</option>
             <option value="warm">مهتم شوي (25–49)</option>
-          </Select>
-        </Field>
-        <Field label="أقل درجة" htmlFor="hot-min">
-          <Select id="hot-min" name="hotMin" defaultValue={String(minScore)} className="min-h-11 w-full sm:w-32">
-            {[25, 40, 50, 65, 80].map((n) => <option key={n} value={n}>{n}+</option>)}
           </Select>
         </Field>
         <Button type="submit" variant="outline" className="min-h-11"><Search className="size-4" aria-hidden />صفِّ</Button>
@@ -122,13 +113,16 @@ export async function HotBoard({ q = "", level = "", min = "" }: { q?: string; l
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`درجة الاهتمام ${h.interest.score} من 100`}>
                   <div className={`h-full rounded-full ${h.interest.level === "hot" ? "bg-amber-500" : "bg-primary"}`} style={{ width: `${h.interest.score}%` }} />
                 </div>
-                <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="عوامل الدرجة">
+                <details className="mt-2">
+                  <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-[13px] font-bold text-primary [&::-webkit-details-marker]:hidden">ليش هذي الدرجة؟</summary>
+                <ul className="flex flex-wrap gap-1.5 pb-1" aria-label="عوامل الدرجة">
                   {h.interest.factors.map((f) => (
                     <li key={f.key} className="rounded-full bg-muted/60 px-2 py-1 text-xs font-semibold">
                       {f.label} <span className={`tabular-nums ${f.points < 0 ? "text-destructive" : "text-primary"}`}>{f.points > 0 ? `+${f.points}` : f.points}</span>
                     </li>
                   ))}
                 </ul>
+                </details>
                 {ev ? (
                   <p className="mt-2 flex items-start gap-1.5 text-[13px] leading-relaxed text-muted-foreground">
                     <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -141,7 +135,7 @@ export async function HotBoard({ q = "", level = "", min = "" }: { q?: string; l
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {callLink(h.phone) ? (
-                    <a href={callLink(h.phone)!} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-bold hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+                    <a href={callLink(h.phone)!} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
                       <Phone className="size-4" aria-hidden /> اتصال
                     </a>
                   ) : <span className="inline-flex min-h-11 items-center rounded-xl border border-dashed border-border px-3 text-xs text-muted-foreground">ما فيه رقم اتصال</span>}
@@ -150,11 +144,8 @@ export async function HotBoard({ q = "", level = "", min = "" }: { q?: string; l
                       <MessageCircle className="size-4" aria-hidden /> واتساب يدوي
                     </a>
                   ) : null}
-                  <Link href={`/opportunities/${h.opportunityId}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+                  <Link href={`/opportunities/${h.opportunityId}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-bold hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
                     <Target className="size-4" aria-hidden /> افتح الفرصة
-                  </Link>
-                  <Link href={`/targeting/${h.companyId}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-bold hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
-                    <Building2 className="size-4" aria-hidden /> الشركة
                   </Link>
                 </div>
               </li>

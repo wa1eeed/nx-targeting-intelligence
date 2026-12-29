@@ -22,7 +22,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CollapsibleCard } from "@/components/ui/collapsible-card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
-import { OpportunityStatusBadge, PriorityBadge, TaskStatusBadge, EmailStatusBadge, OutreachBadge, outreachState, taskStatusLabel } from "@/lib/labels";
+import { OpportunityStatusBadge, TaskStatusBadge, EmailStatusBadge, outreachState, priorityLabel } from "@/lib/labels";
+import { opportunityDisplayName, companyContextLine } from "@/lib/opportunity-display";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime, timeAgo, formatMoney } from "@/lib/utils";
 import { getOpportunity } from "@/lib/services/opportunities";
@@ -128,15 +129,15 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
 
   return (
     <div className="animate-in">
-      <Link href="/opportunities" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4">
+      <Link href="/opportunities" className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-muted-foreground hover:text-foreground">
         <ArrowRight className="size-4" />
         عودة إلى الفرص
       </Link>
 
       <PageHeader
         icon={<Target className="size-5" />}
-        title={o.need}
-        description={undefined}
+        title={opportunityDisplayName(o as any)}
+        description={o.company ? `فرصة عند ${companyContextLine(o.company as any)}` : undefined}
         action={
           <div className="flex items-center gap-1">
             <EditOpportunity opp={o} campaigns={campaigns.map((c) => ({ id: c.id, name: c.name }))} offerings={offerings} />
@@ -145,26 +146,15 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         }
       />
 
-      <div className="flex items-center gap-2 flex-wrap rounded-2xl border border-border/70 bg-card/60 px-3.5 py-2.5 -mt-2 mb-6 card-elev">
-        {o.company ? (
-          <Link
-            href={`/targeting/${o.companyId}`}
-            className="group inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
-          >
-            <Building2 className="size-3.5" />
-            {o.company.nameAr || o.company.nameEn}
-            <span className="opacity-60 group-hover:opacity-100">· صفحة الشركة</span>
-            <ArrowRight className="size-3 rotate-180 opacity-60 group-hover:-translate-x-0.5 transition-transform" />
-          </Link>
-        ) : null}
-        <PriorityBadge priority={o.priority} />
+      {/* Stage + the few facts that belong to the opportunity itself */}
+      <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
         <OpportunityStatusBadge status={o.status} />
-        <OutreachBadge company={o.company} emails={o.emails} />
-        <Badge variant="muted">تأهيل {o.qualificationScore}٪ · ثقة {o.confidence}٪</Badge>
-        {o.estimatedValue ? <Badge variant="muted">{formatMoney(o.estimatedValue, o.currency)}</Badge> : null}
+        <span className="text-muted-foreground">أولوية {priorityLabel[o.priority] ?? o.priority}</span>
+        {o.estimatedValue ? <span className="money font-semibold">{formatMoney(o.estimatedValue, o.currency)}</span> : null}
+        <span className="text-muted-foreground tabular-nums">تأهيل {o.qualificationScore}% · ثقة {o.confidence}%</span>
         {o.campaign ? (
-          <Link href={`/campaigns/${o.campaignId}`} className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors">
-            <Megaphone className="size-3" />{o.campaign.name}
+          <Link href={`/campaigns/${o.campaignId}`} className="inline-flex min-h-11 items-center gap-1 font-medium text-muted-foreground hover:text-primary hover:underline">
+            <Megaphone className="size-4" />{o.campaign.name}
           </Link>
         ) : null}
       </div>
@@ -195,10 +185,26 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
             </div>
           </div>
           {journeyStep.kind === "awaiting-approval" ? (
-            <Link href={`/messages${o.campaignId ? `?campaignId=${o.campaignId}` : ""}`} className="shrink-0 text-sm font-semibold text-primary hover:underline">افتح الطابور ←</Link>
+            <Link href={`/messages${o.campaignId ? `?campaignId=${o.campaignId}` : ""}`} className="inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-primary hover:underline">افتح الطابور</Link>
           ) : null}
         </div>
       </div>
+
+      {/* Company: separate section, secondary to the opportunity */}
+      {o.company ? (
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-xs">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-accent text-primary"><Building2 className="size-5" /></span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-bold">{o.company.nameAr || o.company.nameEn}</div>
+            <div className="truncate text-[13px] text-muted-foreground">
+              {[o.company.sector, o.company.city].filter(Boolean).join(" · ") || "بيانات الشركة وطرق التواصل معها"}
+            </div>
+          </div>
+          <Button asChild variant="outline">
+            <Link href={`/targeting/${o.companyId}`}>صفحة الشركة</Link>
+          </Button>
+        </div>
+      ) : null}
 
       {/* Quick status changer + record deal + outreach stop/resume */}
       <div className="flex items-center gap-2 flex-wrap mb-6">
@@ -246,26 +252,22 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         })()
       ) : null}
 
-      {/* Quick stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
+      {/* Quick stats: one divided strip */}
+      <div className="mb-6 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-border bg-border shadow-xs">
         {(() => {
           const out = o.emails.filter((e) => e.direction === "Outbound").length;
           const opened = o.emails.filter((e) => ["Opened", "Clicked"].includes(e.status)).length;
           const t = outreachTiming(o.emails);
           return [
-            { label: "مراسلات صادرة", value: out, icon: Mail, tone: "text-primary" },
-            { label: "فُتحت", value: opened, icon: CheckCircle2, tone: "text-emerald-700 dark:text-emerald-300" },
-            { label: "منذ آخر تواصل", value: t.daysSince != null ? `${t.daysSince}ي` : "—", icon: CalendarClock, tone: "" },
-            { label: "التأهيل", value: `${o.qualificationScore}٪`, icon: Target, tone: "text-amber-800 dark:text-amber-300" },
-          ].map((s) => {
-            const Icon = s.icon;
-            return (
-              <div key={s.label} className="rounded-2xl border border-border/70 bg-card px-5 py-4 card-elev">
-                <div className={`text-xl font-extrabold tabular-nums ${s.tone} flex items-center gap-1.5`}><Icon className="size-4 opacity-70" />{s.value}</div>
-                <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
-              </div>
-            );
-          });
+            { label: "مراسلات صادرة", value: out },
+            { label: "فُتحت", value: opened },
+            { label: "منذ آخر تواصل", value: t.daysSince != null ? `${t.daysSince} يوم` : "—" },
+          ].map((x) => (
+            <div key={x.label} className="bg-card px-4 py-3">
+              <div className="num text-xl font-extrabold">{x.value}</div>
+              <div className="mt-0.5 text-[13px] text-muted-foreground">{x.label}</div>
+            </div>
+          ));
         })()}
       </div>
 
@@ -302,7 +304,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                   ) : null}
                   {rec ? <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${recChip}`}>{rec.label}</span> : null}
                 </div>
-                <Link href="/messages" className="text-sm text-primary hover:underline shrink-0">فتح الرسائل ←</Link>
+                <Link href="/messages" className="inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-primary hover:underline">فتح الرسائل</Link>
               </div>
               {rec ? <FollowupActions opportunityId={o.id} /> : null}
             </div>
@@ -330,7 +332,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                 <Phone className="size-4 text-muted-foreground shrink-0" />
                 لا يوجد بريد مؤكّد — القناة المتاحة: {phone ? <span dir="ltr">{phone}</span> : "—"}
               </div>
-              <div className="text-xs text-muted-foreground">راسِل عبر واتساب مباشرةً من جهازك، أو كلّف Claude بالتحقّق من بريد رسمي.</div>
+              <div className="text-xs text-muted-foreground">راسِل عبر واتساب مباشرةً من جهازك، أو خلي الذكاء الاصطناعي يتحقق من بريد رسمي.</div>
             </div>
             {waNumber ? (
               <div className="flex items-center gap-2 shrink-0">
@@ -364,14 +366,12 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                         key: "email",
                         label: "الإيميل",
                         icon: <Mail className="size-4" />,
-                        count: outEmails,
                         content: <EmailJourneyPanel opportunityId={o.id} signature={signature} />,
                       },
                       {
                         key: "wa",
                         label: "الواتساب",
                         icon: <MessageCircle className="size-4" />,
-                        count: waLog.length || undefined,
                         content: (
                           <div className="space-y-4">
                             <WhatsAppFromEmail
@@ -397,15 +397,10 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           <Card>
             <CardHeader><CardTitle>التفاصيل</CardTitle></CardHeader>
             <CardContent className="divide-y divide-border/60">
+              <Detail label="الاحتياج كامل" value={o.need} />
               <Detail label="المنتج/الخدمة المناسبة" value={o.product} />
               <Detail label="سبب الاستهداف" value={o.targetingReason} />
               <Detail label="استراتيجية التواصل" value={o.outreachStrategy} />
-              <div className="py-2 flex items-center gap-2 text-sm">
-                <CalendarClock className="size-4 text-muted-foreground" />
-                <span className="text-muted-foreground">الإجراء التالي:</span>
-                <span>{o.nextAction || "—"}</span>
-                {o.followupAt ? <Badge variant="warning" className="mr-auto">متابعة {formatDate(o.followupAt)}</Badge> : null}
-              </div>
               <Detail label="سبب الكسب / الخسارة" value={o.outcomeReason} />
               <Detail label="ملاحظات" value={o.notes} />
             </CardContent>
@@ -425,7 +420,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
             </CollapsibleCard>
           ) : null}
 
-          <CollapsibleCard title={`المهام (${o.tasks.length})`} icon={<ListChecks className="size-4 text-primary" />}>
+          <CollapsibleCard title="المهام" icon={<ListChecks className="size-4 text-primary" />}>
             <div className="space-y-3">
               <AddTask opportunityId={o.id} />
               {o.tasks.length ? (
@@ -446,7 +441,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
             </div>
           </CollapsibleCard>
 
-          <CollapsibleCard title={`سجل الرسائل (${o.emails.length})`} icon={<Mail className="size-4 text-primary" />}>
+          <CollapsibleCard title="سجل الرسائل" icon={<Mail className="size-4 text-primary" />}>
             {o.emails.length ? (
               <div className="divide-y divide-border">
                 {o.emails.map((e) => (

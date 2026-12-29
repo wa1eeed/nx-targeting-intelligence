@@ -29,7 +29,7 @@ test("unified queue badge count uses the same paused exclusion", () => {
 
 test("queue UI says frozen steps have no send date until resume", () => {
   const ui = read("src/components/outreach/unified-queue.tsx");
-  assert.match(ui, /خطوات الحملات الموقوفة لا تظهر هنا: مجمّدة بلا موعد حتى الاستئناف/);
+  assert.match(ui, /بلا موعد إرسال — تُعاد جدولتها من لحظة الاستئناف/);
   assert.match(ui, /تُعاد جدولتها من لحظة الاستئناف/);
 });
 

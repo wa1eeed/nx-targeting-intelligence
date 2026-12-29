@@ -22,9 +22,12 @@ test("followups: hot board explains factors, last event, next step, manual links
   for (const a of ["completeChannelTaskAction", "snoozeChannelTaskAction", "cancelChannelTaskAction"])
     assert.match(tasks, new RegExp(a));
   assert.match(tasks, /النص الجاهز/);
+  // UX pass 2026-12-29: overdue/today/upcoming stat boxes removed (the
+  // list itself is ordered overdue-first and each row states its due
+  // state); no count pills on the filter chips either.
   const panel = read("src/components/outreach/channel-tasks-panel.tsx");
-  assert.match(panel, /متأخرة/);
-  assert.match(panel, /مستحقة اليوم/);
+  assert.doesNotMatch(panel, /مستحقة اليوم/);
+  assert.match(tasks, /متأخرة — كان موعدها/);
 });
 
 test("inbox: intent filter + correction, saved-reply CRUD, next task", () => {
@@ -50,7 +53,7 @@ test("opportunities: explained forecast, card value/next/due, booking panel", ()
   assert.match(board, /من وين جاء الرقم/);
   assert.match(board, /BookingPanel/);
   const client = read("src/app/(app)/opportunities/board/board-client.tsx");
-  assert.match(client, /بدون قيمة تقديرية/);
+  assert.match(client, /بدون قيمة/);
   assert.match(client, /متابعة متأخرة/);
   assert.match(client, /moveOpportunityStageAction/);
   const booking = read("src/components/outreach/booking-panel.tsx");

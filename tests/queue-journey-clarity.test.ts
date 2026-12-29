@@ -31,7 +31,9 @@ test("queue default picks the active contractors campaign only", () => {
 test("queue page resolves the default and labels it; picker offers explicit all", () => {
   const page = read("src/app/(app)/messages/page.tsx");
   assert.match(page, /resolveQueueCampaignFilter\(explicitCampaignId, campaignOptions\)/);
-  assert.match(page, /الافتراضي عند فتح الطابور/);
+  // UX pass 2026-12-29: the default is labelled once, in the picker
+  // (queue-filters) — the duplicate campaign banner above it is gone.
+  assert.doesNotMatch(page, /الافتراضي عند فتح الطابور/);
   const filters = read("src/app/(app)/messages/queue-filters.tsx");
   assert.match(filters, /value="__all__">كل الحملات/);
   assert.match(filters, /الافتراضي: المقاولين النشطة/);
@@ -128,14 +130,14 @@ test("company and opportunity pages show الموعد + الشرط chips", () =>
 // (4) Campaign settings: daily send limit vs companiesPerRun are distinct.
 test("campaign settings distinguish daily send limit from companies per run", () => {
   const form = read("src/app/(app)/campaigns/campaign-form.tsx");
-  assert.match(form, /شركات البحث في كل جولة تشغيل \(companiesPerRun\)/);
+  assert.match(form, /شركات البحث في كل جولة تشغيل/);
   assert.match(form, /ليست حد إرسال/);
   const sched = read("src/app/(app)/campaigns/campaign-scheduling-fields.tsx");
   assert.match(sched, /الحد اليومي للإرسال لهالحملة \(رسالة\/يوم\)/);
   assert.match(sched, /غير «شركات البحث في كل جولة»/);
   const detail = read("src/app/(app)/campaigns/[id]/page.tsx");
-  assert.match(detail, /الحد اليومي للإرسال:/);
-  assert.match(detail, /شركات البحث\/جولة:/);
+  assert.match(detail, /"الحد اليومي"/);
+  assert.match(detail, /"شركات البحث في كل جولة"/);
 });
 
 // (4) Scheduled-later cards imply no decision (owner 2026-12-26): preview

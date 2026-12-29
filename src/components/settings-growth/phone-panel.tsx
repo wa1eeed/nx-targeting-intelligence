@@ -212,7 +212,7 @@ export function PhonePanel({ connector, calls, companies }: {
                       {STATUS_LABEL[c.status] ?? c.status}
                     </Badge>
                     {c.outcomeLabel ? <Badge variant="info">{c.outcomeLabel}</Badge> : null}
-                    <span className="ms-auto text-xs text-muted-foreground tabular-nums">
+                    <span className="ms-auto text-[13px] text-muted-foreground tabular-nums">
                       {fmtDateTime(c.startedAt)}{c.durationSec ? ` · ${Math.round(c.durationSec / 60 * 10) / 10} دقيقة` : ""}
                     </span>
                   </div>

@@ -46,7 +46,7 @@ export function MessageActions({
     return (
       <form action={(fd) => start(async () => { await approveEmailAction(fd); })}>
         <input type="hidden" name="id" value={id} />
-        <Button size="sm" variant="outline" type="submit" disabled={pending} className="min-h-11">
+        <Button size="sm" type="submit" disabled={pending} className="min-h-11">
           <CheckCircle2 className="size-4" />اعتماد
         </Button>
       </form>

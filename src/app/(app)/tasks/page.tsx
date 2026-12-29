@@ -1,18 +1,17 @@
 import Link from "next/link";
-import { ListChecks, Activity, CheckCircle2, XCircle, Info, User, Bot, Zap, Clock, PlayCircle, Ban, Sparkles } from "lucide-react";
+import { ListChecks, Activity, CheckCircle2, XCircle, Info, Clock, PlayCircle, Ban, Sparkles } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
-import { TaskStatusBadge, PriorityBadge } from "@/lib/labels";
+import { TaskStatusBadge, priorityLabel } from "@/lib/labels";
 import { Timestamp } from "@/components/ui/timestamp";
 import { QuickTask } from "@/components/quick-task";
 import { listTasks } from "@/lib/services/tasks";
 import { getTaskQueueHealth } from "@/lib/services/stats";
-import { sliceLabel, latestLabel } from "@/lib/metrics";
 import { Pagination, parsePage, clampPage } from "@/components/ui/pagination";
 import { getRecentOperations } from "@/lib/services/stats";
 import { getActiveCampaigns } from "@/lib/services/campaigns";
 import { EditTask, DeleteTask, CancelTask, RetryTask, RecoverStuckTask } from "./task-actions";
-import { TodayQueue, CleanupPanel, cleanupCandidates, sortTasks, SORTS, type SortKey } from "./queue-triage";
+import { CleanupPanel, cleanupCandidates, triageReason, SORTS, type SortKey } from "./queue-triage";
 
 export const dynamic = "force-dynamic";
 
@@ -23,17 +22,6 @@ const typeLabel: Record<string, string> = {
   Enrichment: "تكملة بيانات الشركات",
   Custom: "مخصص",
 };
-
-function Origin({ by }: { by: string }) {
-  const map: Record<string, { label: string; icon: any; cls: string }> = {
-    ui: { label: "أنت", icon: User, cls: "bg-muted text-muted-foreground ring-border/60" },
-    mcp: { label: "الذكاء الاصطناعي", icon: Bot, cls: "bg-primary/10 text-primary ring-primary/15" },
-    system: { label: "آلي (مسار)", icon: Zap, cls: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 ring-emerald-500/20" },
-  };
-  const m = map[by] ?? map.ui;
-  const Icon = m.icon;
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${m.cls}`}><Icon className="size-3" />{m.label}</span>;
-}
 
 const statusAccent: Record<string, string> = {
   Pending: "bg-amber-500",
@@ -76,7 +64,6 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
   const laneCount = (l: (typeof LANES)[number]) => l.statuses.reduce((s, st) => s + (health.counts[st] ?? 0), 0);
   const page = clampPage(pageReq, laneTasks.total, 25);
   const tasks = [...laneTasks];
-  const totalOpen = (health.counts.Pending ?? 0) + (health.counts.Running ?? 0) + (health.counts.Failed ?? 0);
   const cleanup = cleanupCandidates([...openTasks, ...doneTasks]);
 
   return (
@@ -84,7 +71,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
       <PageHeader
         icon={<ListChecks className="size-5" />}
         title="المهام ووش تنفذ"
-        description="اطلب الشغل بكلامك العادي، وشوف وش تنفذ فعلاً."
+        description="اطلب شغل، وتابع وش تنفذ."
       />
 
       <details className="mb-4 rounded-[10px] border border-border bg-card px-3.5 py-1">
@@ -94,34 +81,18 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
         </summary>
         <div className="space-y-2 pb-3 text-sm leading-relaxed text-muted-foreground">
           <p><strong className="text-foreground">المهمة تكليف ينتظر الذكاء الاصطناعي</strong> يقرأه وينفّذه في جولته الجاية. المنصة ما تشغّله بنفسها؛ هو يسحب المهام المعلّقة عند التشغيل.</p>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="inline-flex items-center gap-1"><Origin by="ui" /> أنشأتها أنت</span>
-            <span className="inline-flex items-center gap-1"><Origin by="mcp" /> أنشأها الذكاء الاصطناعي</span>
-            <span className="inline-flex items-center gap-1"><Origin by="system" /> أنشأها المسار آلياً</span>
-          </p>
           <p>تنتهي المهمة إذا اكتملت أو فشلت أو ألغيتها. المعلّقة تبقى لين يلتقطها. مواعيد الإرسال يديرها مجدول المسار، مو هذي القائمة.</p>
         </div>
       </details>
 
-      <section aria-label="وضع المهام" className="mb-5">
-        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border shadow-xs sm:grid-cols-3 lg:grid-cols-6">
-          {[
-            { label: "معلقة", value: health.counts.Pending, danger: false },
-            { label: "قيد التنفيذ", value: health.counts.Running, danger: false },
-            { label: "فاشلة", value: health.counts.Failed, danger: health.counts.Failed > 0 },
-            { label: "عالقة (انتهى حجزها)", value: health.stuck, danger: health.stuck > 0 },
-            { label: "أقدم انتظار", value: health.oldestPendingAgeHours === null ? "لا معلقة" : health.oldestPendingAgeHours < 1 ? "أقل من ساعة" : `${health.oldestPendingAgeHours} ساعة`, danger: false },
-            { label: "الإجمالي", value: health.total, danger: false },
-          ].map((s) => (
-            <div key={s.label} className="bg-card px-4 py-3">
-              <div className={`num text-xl font-extrabold ${s.danger ? "text-destructive" : ""}`}>{s.value}</div>
-              <div className="mt-0.5 text-[13px] text-muted-foreground">{s.label}</div>
-            </div>
-          ))}
-        </div>
-        {/* Lane pills are a status filter for THIS page's content (kept,
-            simplified, no counters — owner rule 2026-12-29: counters live
-            in the sidebar only; the health strip above is page content). */}
+      {(health.counts.Failed ?? 0) > 0 || health.stuck > 0 ? (
+        <p role="alert" className="mb-4 rounded-[10px] border border-destructive/30 bg-destructive/[0.06] px-3.5 py-2.5 text-sm font-bold text-destructive">
+          {(health.counts.Failed ?? 0) > 0 ? "فيه مهام فاشلة تحتاج قرارك. " : ""}
+          {health.stuck > 0 ? "وفيه مهام عالقة انتهى حجز تنفيذها." : ""}{" "}
+          <Link href="/tasks?lane=failed" className="underline">راجعها</Link>
+        </p>
+      ) : null}
+      <section aria-label="تصفية المهام" className="mb-5">
         <nav aria-label="تصفية المهام بالحالة" className="mt-3 flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-[10px] border border-border bg-muted/70 p-1 sm:w-fit">
           {LANES.map((l) => (
             <Link scroll={false} key={l.key} href={`/tasks?lane=${l.key}${sort !== "priority" ? `&sort=${sort}` : ""}`} aria-current={lane.key === l.key ? "page" : undefined}
@@ -132,8 +103,15 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
         </nav>
       </section>
 
-      <TodayQueue tasks={[...openTasks]} totalOpen={totalOpen} />
-      <CleanupPanel candidates={cleanup} scanned={openTasks.length + doneTasks.length} />
+      {cleanup.length ? (
+        <details className="mb-5 rounded-xl border border-border bg-card px-4 py-1 shadow-xs">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">
+            تنظيف الطابور
+            <span aria-hidden className="text-muted-foreground">▾</span>
+          </summary>
+          <div className="pb-4"><CleanupPanel candidates={cleanup} scanned={openTasks.length + doneTasks.length} /></div>
+        </details>
+      ) : null}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
@@ -153,8 +131,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2">
                 <PlayCircle className="size-4 text-primary" />
-                {lane.label}
-                <span className="num text-xs font-medium text-muted-foreground">(يعرض {tasks.length} من {laneTasks.total} في المسار)</span>
+{lane.label}
               </CardTitle>
               <nav aria-label="فرز المهام" className="mt-2 flex flex-wrap items-center gap-1">
                 <span className="text-[13px] font-bold text-muted-foreground">الفرز:</span>
@@ -182,7 +159,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
         <div>
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />وش تنفذ فعلاً <span className="text-xs font-medium text-muted-foreground">({(ops as any).total ?? ops.length} عملية)</span></CardTitle>
+              <CardTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />وش تنفذ فعلاً</CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
               {ops.length ? (
@@ -192,7 +169,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
                       {op.status === "ok" ? <CheckCircle2 className="size-4 mt-0.5 text-emerald-500 shrink-0" /> : <XCircle className="size-4 mt-0.5 text-destructive shrink-0" />}
                       <div className="min-w-0">
                         <div className="text-sm leading-snug">{op.summary}</div>
-                        <div className="text-xs text-muted-foreground"><span className="font-mono">{op.tool}</span> · {op.source} · <Timestamp value={op.createdAt} /></div>
+                        <div className="text-xs text-muted-foreground"><Timestamp value={op.createdAt} /></div>
                       </div>
                     </li>
                   ))}
@@ -217,15 +194,14 @@ function TaskRow({ t, muted = false }: { t: any; muted?: boolean }) {
           <span aria-hidden className={`mt-2 size-2 shrink-0 rounded-full ${statusAccent[t.status] ?? "bg-muted-foreground/40"}`} />
           <p className="line-clamp-2 text-sm font-medium leading-relaxed transition-colors group-hover:text-primary">{t.instructions}</p>
         </Link>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <PriorityBadge priority={t.priority} />
-          <TaskStatusBadge status={t.status} />
-        </div>
+        <TaskStatusBadge status={t.status} />
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 ps-[18px]">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <Origin by={t.createdBy} />
-          <span className="rounded-full bg-muted px-2 py-0.5 font-medium">{typeLabel[t.type]}</span>
+          <span>{typeLabel[t.type]}</span>
+          <span>· أولوية {priorityLabel[t.priority] ?? t.priority}</span>
+          <span>· من {t.createdBy === "mcp" ? "الذكاء الاصطناعي" : t.createdBy === "system" ? "المسار آلياً" : "عندك"}</span>
+          {["Pending", "Running", "Failed"].includes(t.status) ? <span className="font-semibold text-foreground">· {triageReason(t)}</span> : null}
           <span className="inline-flex items-center gap-1">أُنشئت <Timestamp value={t.createdAt} /></span>
           {t.campaign ? <Link href={`/campaigns/${t.campaignId}`} className="font-medium hover:text-primary hover:underline">{t.campaign.name}</Link> : null}
           {t.completedAt ? <span>· انتهت <Timestamp value={t.completedAt} /></span> : null}

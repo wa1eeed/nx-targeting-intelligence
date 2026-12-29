@@ -23,7 +23,7 @@ export type MessageDateRow = {
   at: Date;
   /** The one date that answers «where is this message now?» — rendered first. */
   primary: boolean;
-  /** Arabic relative label, e.g. «قبل ٨ أيام» / «بعد ٦ أيام». */
+  /** Arabic relative label, e.g. «قبل 8 أيام» / «بعد 6 أيام». */
   relative: string;
 };
 

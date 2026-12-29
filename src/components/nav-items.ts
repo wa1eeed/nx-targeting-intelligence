@@ -11,7 +11,7 @@ import {
 export const NAV_ITEMS = [
   { href: "/", group: "شغل اليوم", label: "الرئيسية", icon: LayoutDashboard, primary: true },
   { href: "/messages", group: "شغل اليوم", label: "الرسائل", hint: "اعتمد أو ارفض", icon: Mail, primary: true },
-  { href: "/inbox", group: "شغل اليوم", label: "ردود العملاء", hint: "ردود العملاء", icon: Inbox, primary: true },
+  { href: "/inbox", group: "شغل اليوم", label: "ردود العملاء", hint: "اقرأ الرد وخذ خطوتك", icon: Inbox, primary: true },
   { href: "/followups", group: "شغل اليوم", label: "المتابعة والمواعيد", hint: "وش بيطلع ومتى", icon: CalendarClock, primary: true },
   { href: "/opportunities", group: "البيع", label: "فرص البيع", hint: "محاولة بيع لكل شركة", icon: Target, primary: true },
   { href: "/targeting", group: "البيع", label: "الشركات", hint: "بياناتها وطرق التواصل", icon: Crosshair, primary: true },

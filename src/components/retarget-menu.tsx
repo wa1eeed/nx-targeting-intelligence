@@ -93,7 +93,7 @@ export function RetargetMenu({ id, hasJourney }: { id: string; hasJourney?: bool
 export function FollowupMenu({ id }: { id: string }) {
   const options = [
     { days: 1, label: "بعد يوم" },
-    { days: 3, label: "بعد ٣ أيام" },
+    { days: 3, label: "بعد 3 أيام" },
     { days: 7, label: "بعد أسبوع" },
     { days: 14, label: "بعد أسبوعين" },
   ];

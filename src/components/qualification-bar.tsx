@@ -2,7 +2,7 @@ import { CheckCircle2, Circle } from "lucide-react";
 import { opportunityCriteria } from "@/lib/qualification";
 import { cn } from "@/lib/utils";
 
-/** Visual "X من ٣" opportunity-qualification checklist for a company. */
+/** Visual "X من 3" opportunity-qualification checklist for a company. */
 export function QualificationBar({
   fitScore,
   qualification,

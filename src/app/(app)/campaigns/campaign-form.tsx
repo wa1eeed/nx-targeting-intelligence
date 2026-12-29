@@ -22,7 +22,7 @@ function SaveButtons({ canActivateNow, isNew }: { canActivateNow: boolean; isNew
         title={canActivateNow ? undefined : "كمل المطلوب في قائمة الجاهزية أول"}>
         {isNew ? "حفظ وتفعيل" : "حفظ وتفعيل الحملة"}
       </Button>
-      <Button type="submit" name="intent" value="keep" variant="ghost" disabled={pending}>حفظ دون تغيير الحالة</Button>
+      {!isNew ? <Button type="submit" name="intent" value="keep" variant="ghost" disabled={pending}>حفظ دون تغيير الحالة</Button> : null}
       {!canActivateNow ? <span className="text-[13px] font-medium text-amber-800 dark:text-amber-300">ما تقدر تفعّل قبل ما تكمل المطلوب، بس تقدر تحفظها مسودة أي وقت.</span> : null}
     </div>
   );
@@ -73,7 +73,7 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
           <Field label="معايير الاستبعاد"><Textarea name="exclusionCriteria" {...bind("exclusionCriteria")} rows={2} /></Field>
           <Field label="مصادر البحث المفضلة"><Textarea name="preferredSources" defaultValue={c.preferredSources} rows={2} /></Field>
           <Field label="الحد الأدنى للتأهيل (0-100)" hint="الذكاء الاصطناعي يقرأ الرقم وهو يقيّم الشركات، والنظام ما يفرضه عليه."><Input name="minQualification" type="number" min={0} max={100} defaultValue={c.minQualification ?? DEFAULT_MIN_QUALIFICATION} /></Field>
-          <Field label="شركات البحث في كل جولة تشغيل (companiesPerRun)" hint="كم شركة تُبحث وتؤهّل في التشغيل الواحد. ليست حد إرسال؛ حد الرسائل اليومي في جدولة الإرسال تحت.">
+          <Field label="شركات البحث في كل جولة تشغيل" hint="كم شركة تُبحث وتؤهّل في التشغيل الواحد. ليست حد إرسال؛ حد الرسائل اليومي في جدولة الإرسال تحت.">
             <Input name="companiesPerRun" type="number" min={1} max={100} defaultValue={c.companiesPerRun ?? 10} />
           </Field>
           <div className="md:col-span-2">
@@ -125,12 +125,12 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
           <div className="md:col-span-2">
             <CampaignSchedulingFields scheduling={scheduling ?? SCHEDULING_DEFAULTS} overridesRaw={c.schedulingOverrides} />
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="followupEnabled" defaultChecked={c.followupEnabled ?? true} className="size-4" />
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" name="followupEnabled" defaultChecked={c.followupEnabled ?? true} className="size-5 accent-[hsl(var(--primary))]" />
             تفعيل المتابعة <span className="text-xs text-muted-foreground">(مفروض فعلياً: إطفاؤه يوقف خطوات المسار الآلي)</span>
           </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="sendingPaused" defaultChecked={c.sendingPaused ?? false} className="size-4" />
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" name="sendingPaused" defaultChecked={c.sendingPaused ?? false} className="size-5 accent-[hsl(var(--primary))]" />
             إيقاف الإرسال مؤقتاً
           </label>
         </CardContent>

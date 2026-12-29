@@ -1,9 +1,10 @@
 "use client";
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { GripVertical, ChevronLeft } from "lucide-react";
+import { GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { PriorityBadge, OutreachStateBadge, type OutreachState } from "@/lib/labels";
+import { priorityLabel, type OutreachState } from "@/lib/labels";
+import { opportunityDisplayName } from "@/lib/opportunity-display";
 import { moveOpportunityStatusAction } from "@/lib/actions/opportunities";
 import { moveOpportunityStageAction } from "@/lib/actions/growth-complete";
 import { useRouter } from "next/navigation";
@@ -13,7 +14,10 @@ import { OutcomeDialog } from "@/components/outcome-dialog";
 type Card = {
   id: string;
   need: string;
+  product?: string | null;
+  dealProduct?: string | null;
   companyName: string;
+  companyExtra?: string | null;
   companyId: string | null;
   qualificationScore: number;
   priority: string;
@@ -65,7 +69,7 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
       const r = await moveOpportunityStatusAction(id, toStatus);
       if (!r.ok) { setCols(snapshot); setError(r.error ?? "تعذّر النقل — أُعيدت البطاقة لمكانها."); }
       else {
-        setNotice(`نُقلت «${found.card.companyName}» إلى ${OPPORTUNITY_STATUS_LABEL[toStatus as keyof typeof OPPORTUNITY_STATUS_LABEL] ?? toStatus} وسُجل النقل على خطها الزمني.`);
+        setNotice(`نُقلت «${opportunityDisplayName(found.card)}» إلى ${OPPORTUNITY_STATUS_LABEL[toStatus as keyof typeof OPPORTUNITY_STATUS_LABEL] ?? toStatus} وسُجل النقل على خطها الزمني.`);
         router.refresh();
       }
     });
@@ -139,48 +143,48 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
                   )}
                 >
                   <span className={cn("absolute inset-y-0 start-0 w-1", col.accent, "opacity-70")} />
-                  <Link href={`/opportunities/${c.id}`} draggable={false} aria-label={`فتح الفرصة: ${c.need}`} className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none" />
+                  <Link href={`/opportunities/${c.id}`} draggable={false} aria-label={`فتح الفرصة: ${opportunityDisplayName(c)}`} className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none" />
                   <div className="flex items-start gap-1.5 ps-1.5">
-                    <GripVertical className="size-3.5 mt-0.5 text-muted-foreground group-hover:text-muted-foreground shrink-0 transition-colors" />
+                    <GripVertical aria-hidden className="size-4 mt-0.5 shrink-0 text-muted-foreground" />
                     <div className="min-w-0 flex-1">
-                      <span className="pointer-events-none block text-sm font-semibold leading-snug group-hover:text-primary line-clamp-2">{c.need}</span>
+                      <span className="pointer-events-none block truncate text-sm font-bold group-hover:text-primary">{opportunityDisplayName(c)}</span>
                       {c.companyId ? (
-                        <Link href={`/targeting/${c.companyId}`} draggable={false} className="relative z-10 flex min-h-11 items-center text-xs text-muted-foreground truncate mt-1 hover:text-primary hover:underline">{c.companyName}</Link>
+                        <Link href={`/targeting/${c.companyId}`} draggable={false} className="relative z-10 flex min-h-11 items-center truncate text-[13px] text-muted-foreground hover:text-primary hover:underline">{c.companyName}{c.companyExtra ? ` · ${c.companyExtra}` : ""}</Link>
                       ) : (
-                        <div className="text-xs text-muted-foreground truncate mt-1">{c.companyName}</div>
+                        <div className="flex min-h-11 items-center truncate text-[13px] text-muted-foreground">{c.companyName}</div>
                       )}
-                      <div className="flex items-center justify-between gap-2 mt-2.5">
-                        <PriorityBadge priority={c.priority} />
-                        <span className="inline-flex items-center justify-center size-7 rounded-lg bg-primary/8 text-primary text-xs font-extrabold tabular-nums ring-1 ring-primary/15">{c.qualificationScore}</span>
-                      </div>
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <OutreachStateBadge state={c.outreach} />
+                      <p className="pointer-events-none flex flex-wrap items-center gap-x-2 text-[13px] text-muted-foreground">
                         {c.estimatedValue ? (
-                          <span className="text-xs font-extrabold tabular-nums shrink-0">{Math.round(c.estimatedValue).toLocaleString("en")} ر.س</span>
+                          <span className="money font-semibold text-foreground/80">{Math.round(c.estimatedValue).toLocaleString("en")} ر.س</span>
                         ) : (
-                          <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 shrink-0">بدون قيمة تقديرية</span>
+                          <span className="font-semibold text-amber-800 dark:text-amber-300">بدون قيمة</span>
                         )}
-                      </div>
-                      <p className="pointer-events-none mt-2 text-xs leading-relaxed">
-                        <span className="font-bold">الخطوة الجاية:</span> {c.nextAction || <span className="text-amber-800 dark:text-amber-300 font-semibold">ما حددتها — حدّدها تحت</span>}
+                        {(c.priority === "Urgent" || c.priority === "High") ? (
+                          <><span aria-hidden className="text-border">·</span><span className={c.priority === "Urgent" ? "font-semibold text-destructive" : "font-semibold text-amber-800 dark:text-amber-300"}>أولوية {priorityLabel[c.priority]}</span></>
+                        ) : null}
+                        <span aria-hidden className="text-border">·</span>
+                        <span className="tabular-nums">تأهيل {c.qualificationScore}%</span>
+                      </p>
+                      <p className="pointer-events-none mt-1.5 truncate text-[13px]">
+                        <span className="font-bold">الخطوة الجاية:</span>{" "}
+                        {c.nextAction || <span className="font-semibold text-amber-800 dark:text-amber-300">ما حددتها</span>}
                       </p>
                       {c.followupAt ? (() => {
                         const due = new Date(c.followupAt);
                         const overdue = due.getTime() < Date.now() && !["Won", "Lost"].includes(col.key);
                         return (
-                          <p className={cn("pointer-events-none mt-1 text-xs font-semibold", overdue ? "text-destructive" : "text-muted-foreground")}>
+                          <p className={cn("pointer-events-none mt-0.5 text-[13px] font-semibold", overdue ? "text-destructive" : "text-muted-foreground")}>
                             {overdue ? "متابعة متأخرة — كان موعدها " : "موعد المتابعة: "}
                             <span className="tabular-nums">{due.toLocaleDateString("ar-SA-u-ca-gregory", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" })}</span>
                           </p>
                         );
-                      })() : <p className="pointer-events-none mt-1 text-xs font-semibold text-amber-800 dark:text-amber-300">ما فيه موعد متابعة</p>}
+                      })() : <p className="pointer-events-none mt-0.5 text-[13px] font-semibold text-amber-800 dark:text-amber-300">ما فيه موعد متابعة</p>}
                       <details className="relative z-10 mt-2" onClick={(e) => e.stopPropagation()}>
                         <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold text-primary">حدّث الخطوة الجاية والموعد</summary>
                         <NextStepForm card={c} status={col.key} />
                       </details>
-                      <span className="pointer-events-none mt-2 flex items-center gap-1 text-xs font-semibold text-primary">فتح الفرصة<ChevronLeft className="size-3.5" /></span>
                       <label className="relative z-10 mt-2 block">
-                        <span className="sr-only">نقل «{c.need}» إلى حالة أخرى</span>
+                        <span className="sr-only">نقل «{opportunityDisplayName(c)}» إلى حالة أخرى</span>
                         <select
                           aria-label={`نقل الفرصة إلى حالة أخرى`}
                           className="min-h-11 w-full rounded-lg border border-border bg-card px-2 text-xs font-semibold"

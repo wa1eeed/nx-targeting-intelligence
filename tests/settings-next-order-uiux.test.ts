@@ -14,7 +14,7 @@ test("settings next-in-order matches scheduled_later lane definition", () => {
   assert.match(live, /if \(paused\) continue/);
   const panel = read("src/components/outreach/live-status-panel.tsx");
   assert.match(panel, /lane=scheduled_later/);
-  assert.match(panel, /أقرب ٥ مواعيد إرسال فعلية/);
+  assert.match(panel, /أقرب 5 مواعيد إرسال فعلية/);
 });
 
 test("settings tabs preserve scroll position", () => {

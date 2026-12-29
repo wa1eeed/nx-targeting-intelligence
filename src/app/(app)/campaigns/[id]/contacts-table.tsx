@@ -2,12 +2,13 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Send, MailOpen, Reply, ArrowUpLeft, Clock, PauseCircle, MailWarning, Search } from "lucide-react";
+import { Send, MailOpen, Reply, Clock, PauseCircle, MailWarning, Search } from "lucide-react";
 import { OpportunityStatusBadge } from "@/lib/labels";
 import { formatDateTime, cn } from "@/lib/utils";
 
 export type ContactRow = {
   opportunityId: string;
+  opportunityName: string;
   companyId: string | null;
   companyName: string;
   status: string;
@@ -36,22 +37,13 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
   const [filter, setFilter] = useState<string>("all");
   const [q, setQ] = useState("");
 
-  const counts = useMemo(
-    () => ({
-      all: rows.length,
-      replied: rows.filter((r) => r.replied > 0).length,
-      waiting: rows.filter((r) => r.sent > 0 && r.replied === 0).length,
-      noemail: rows.filter((r) => !r.hasEmail).length,
-    }),
-    [rows],
-  );
   const filtered = useMemo(() => {
     let out = rows;
     if (filter === "replied") out = out.filter((r) => r.replied > 0);
     else if (filter === "waiting") out = out.filter((r) => r.sent > 0 && r.replied === 0);
     else if (filter === "noemail") out = out.filter((r) => !r.hasEmail);
     const term = q.trim();
-    if (term) out = out.filter((r) => r.companyName.includes(term));
+    if (term) out = out.filter((r) => r.companyName.includes(term) || r.opportunityName.includes(term));
     return out;
   }, [rows, filter, q]);
 
@@ -65,19 +57,18 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {FILTERS.map((f) => {
           const on = filter === f.key;
-          const n = (counts as Record<string, number>)[f.key];
           return (
             <button
               key={f.key}
               type="button"
               onClick={() => setFilter(f.key)}
+              aria-pressed={on}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors",
+                "inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-bold transition-colors",
                 on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground",
               )}
             >
               {f.label}
-              <span className={cn("rounded-full px-1.5 text-xs tabular-nums", on ? "bg-white/20" : "bg-background")}>{n}</span>
             </button>
           );
         })}
@@ -87,7 +78,7 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="بحث باسم الشركة…"
-            className="min-h-11 w-44 rounded-lg border bg-background pe-7 ps-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label="بحث باسم الشركة" className="min-h-11 w-44 rounded-lg border bg-background pe-7 ps-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           />
         </div>
       </div>
@@ -102,7 +93,7 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
         <table className="w-full min-w-[680px] border-collapse text-sm">
           <thead>
             <tr className="border-b text-xs font-medium text-muted-foreground">
-              <th className="py-2 pe-3 text-start">الشركة</th>
+              <th className="py-2 pe-3 text-start">الفرصة · الشركة</th>
               <th className="px-2 text-center">الحالة</th>
               <th className="px-2 text-center">الجولة</th>
               <th className="px-2 text-center"><span className="inline-flex items-center gap-1"><Send className="size-3" />مُرسل</span></th>
@@ -115,10 +106,12 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
             {filtered.map((r) => (
               <tr key={r.opportunityId} className="group transition-colors hover:bg-accent/40">
                 <td className="py-2.5 pe-3">
-                  <div className="flex items-center gap-1.5">
-                    <Link href={r.companyId ? `/targeting/${r.companyId}` : `/opportunities/${r.opportunityId}`} className="truncate font-bold hover:text-primary hover:underline">{r.companyName}</Link>
-                    <Link href={`/opportunities/${r.opportunityId}`} aria-label="الفرصة" className="text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-primary"><ArrowUpLeft className="size-3.5" /></Link>
-                  </div>
+                  <Link href={`/opportunities/${r.opportunityId}`} className="block max-w-56 truncate font-bold hover:text-primary hover:underline">{r.opportunityName}</Link>
+                  {r.companyId ? (
+                    <Link href={`/targeting/${r.companyId}`} className="block max-w-56 truncate text-[13px] text-muted-foreground hover:text-primary hover:underline">{r.companyName}</Link>
+                  ) : (
+                    <span className="block max-w-56 truncate text-[13px] text-muted-foreground">{r.companyName}</span>
+                  )}
                 </td>
                 <td className="px-2 text-center"><OpportunityStatusBadge status={r.status as any} /></td>
                 <td className="px-2 text-center text-xs tabular-nums text-muted-foreground">{r.round}</td>
@@ -137,7 +130,14 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
         {filtered.map((r) => (
           <div key={r.opportunityId} className="rounded-xl border bg-card/60 p-3">
             <div className="flex items-start justify-between gap-2">
-              <Link href={r.companyId ? `/targeting/${r.companyId}` : `/opportunities/${r.opportunityId}`} className="truncate font-bold hover:text-primary hover:underline">{r.companyName}</Link>
+              <div className="min-w-0">
+                <Link href={`/opportunities/${r.opportunityId}`} className="block truncate font-bold hover:text-primary hover:underline">{r.opportunityName}</Link>
+                {r.companyId ? (
+                  <Link href={`/targeting/${r.companyId}`} className="block truncate text-[13px] text-muted-foreground hover:text-primary hover:underline">{r.companyName}</Link>
+                ) : (
+                  <span className="block truncate text-[13px] text-muted-foreground">{r.companyName}</span>
+                )}
+              </div>
               <OpportunityStatusBadge status={r.status as any} />
             </div>
             <div className="mt-1 text-xs text-muted-foreground">الجولة {r.round}</div>

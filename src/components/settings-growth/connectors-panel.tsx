@@ -110,7 +110,7 @@ function ConnectorCard({ c }: { c: Connector }) {
             <RefreshCw className="size-4" />مزامنة المهتمين الآن
           </Button>
         </div>
-        {!c.enabled ? <p className="text-xs text-muted-foreground">فعّل الموصل واحفظ أولاً، وبعدها تقدر تزامن.</p> : null}
+        {!c.enabled ? <p className="text-[13px] text-muted-foreground">فعّل الموصل واحفظ أولاً، وبعدها تقدر تزامن.</p> : null}
       </CardContent>
     </Card>
   );

@@ -262,7 +262,7 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
   } else if (!eff.masterAutoSend && (counts.scheduled > 0 || counts.approved > 0)) {
     blocker = { label: "المفتاح الرئيسي للإرسال الآلي موقف", fixLabel: "شغّله من الإعدادات", fixHref: "/settings#scheduling" };
   } else if (heartbeatStale) {
-    blocker = { label: "المجدول الداخلي ما أعطى نبضة من أكثر من ١٠ دقائق", fixLabel: "راجِع حالة المجدول", fixHref: "/settings#scheduling" };
+    blocker = { label: "المجدول الداخلي ما أعطى نبضة من أكثر من 10 دقائق", fixLabel: "راجِع حالة المجدول", fixHref: "/settings#scheduling" };
   } else if (counts.needsDecision > 0) {
     blocker = { label: `${counts.needsDecision} رسالة تحتاج قرارك`, fixLabel: "افتح ما يحتاج قرارك", fixHref: `/messages?lane=${awaitingCount > 0 ? "awaiting" : "held"}&campaignId=${campaignId ?? "__active__"}` };
   }

@@ -111,15 +111,15 @@ export function GuideEditor({
       <div className="rounded-2xl border bg-card p-5 sheen">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="text-xs text-muted-foreground">النسخة اللي نمشي عليها الحين</div>
+            <div className="text-[13px] text-muted-foreground">النسخة اللي نمشي عليها الحين</div>
             <div className="text-3xl font-extrabold tracking-tight tabular-nums">الإصدار {initial.version}</div>
-            <div className="text-xs text-muted-foreground mt-0.5">{initial.updatedBy ? <>آخر حفظ: <span dir="ltr">{initial.updatedBy}</span></> : "النسخة الأصلية"}</div>
+            <div className="text-[13px] text-muted-foreground mt-0.5">{initial.updatedBy ? <>آخر حفظ: <span dir="ltr">{initial.updatedBy}</span></> : "النسخة الأصلية"}</div>
           </div>
           <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5">
             {(["mandatory", "forbidden", "recommended"] as RType[]).map((t) => (
               <div key={t} className={cn("rounded-xl px-4 py-3 text-center ring-1", TYPE_META[t].tile)}>
                 <div className="text-2xl font-extrabold tabular-nums leading-none">{counts[t]}</div>
-                <div className="mt-1 text-xs font-semibold">{TYPE_META[t].label}</div>
+                <div className="mt-1 text-[13px] font-semibold">{TYPE_META[t].label}</div>
               </div>
             ))}
           </div>
@@ -127,7 +127,7 @@ export function GuideEditor({
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
           هذا الدليل هو المرجع الوحيد. أي محادثة Claude متصلة بالمنصة تقرؤه قبل العمل؛ والإنشاء/التعديل مرفوض قبل قراءته. أي تعديل تحفظه يصل لـ Claude فوراً مع رقم إصدار جديد.
         </p>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
           <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary"><span className="size-2 rounded-full bg-primary" />إلزامي: يمشي دايم</span>
           <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 font-semibold text-sky-600 dark:text-sky-300"><span className="size-2 rounded-full bg-sky-500" />يفضل: إلا إذا فيه سبب</span>
           <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 font-semibold text-red-600 dark:text-red-300"><span className="size-2 rounded-full bg-red-500" />ممنوع: ما يصير أبد</span>
@@ -137,7 +137,7 @@ export function GuideEditor({
       {/* Intro */}
       <div className="rounded-2xl border bg-card p-4">
         <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-primary" />المقدمة — أول شي يقراه</div>
-        <Textarea value={intro} onChange={(e) => { setIntro(e.target.value); touch(); }} rows={3} dir="auto" className="text-xs" placeholder="تنكتب فوق، قبل القواعد." />
+        <Textarea value={intro} onChange={(e) => { setIntro(e.target.value); touch(); }} rows={3} dir="auto" className="text-[13px]" placeholder="تنكتب فوق، قبل القواعد." />
       </div>
 
       {/* Sections */}
@@ -149,7 +149,7 @@ export function GuideEditor({
               <div className="flex flex-wrap items-center gap-2">
                 <Input value={sec.title} onChange={(e) => setSection(si, { title: e.target.value })} className="flex-1 min-w-0 sm:min-w-[12rem] font-semibold" placeholder="عنوان القسم" />
                 {channels ? (
-                  <Select value={sec.channel ?? "all"} onChange={(e) => setSection(si, { channel: e.target.value })} className="w-32 text-xs">
+                  <Select value={sec.channel ?? "all"} onChange={(e) => setSection(si, { channel: e.target.value })} className="w-32 text-[13px]">
                     {channels.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </Select>
                 ) : null}
@@ -159,7 +159,7 @@ export function GuideEditor({
                   <IconBtn title="حذف القسم" danger onClick={() => setConfirm({ title: `حذف قسم «${sec.title}»`, consequence: `يُحذف القسم وقواعده (${sec.rules.length}) من المسودة. لا يصل الحذف إلى Claude حتى تحفظ إصداراً جديداً، ويمكنك التراجع قبل الحفظ بإعادة تحميل الصفحة.`, run: () => removeSection(si) })}><Trash2 className="size-4" /></IconBtn>
                 </div>
               </div>
-              <Input value={sec.intro ?? ""} onChange={(e) => setSection(si, { intro: e.target.value })} className="text-xs text-muted-foreground" placeholder="وصف قصير للقسم (اختياري)" />
+              <Input value={sec.intro ?? ""} onChange={(e) => setSection(si, { intro: e.target.value })} className="text-[13px] text-muted-foreground" placeholder="وصف قصير للقسم (اختياري)" />
             </div>
           </div>
 
@@ -170,14 +170,14 @@ export function GuideEditor({
                   <div className="flex items-center gap-1.5">
                     {(["mandatory", "recommended", "forbidden"] as RType[]).map((t) => (
                       <button key={t} type="button" onClick={() => setRule(si, ri, { type: t })}
-                        className={cn("rounded-lg px-2.5 py-1 text-xs font-semibold transition-all", rule.type === t ? TYPE_META[t].pill : "bg-muted text-muted-foreground hover:bg-muted/70")}>
+                        className={cn("rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-all", rule.type === t ? TYPE_META[t].pill : "bg-muted text-muted-foreground hover:bg-muted/70")}>
                         {TYPE_META[t].label}
                       </button>
                     ))}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button type="button" onClick={() => setRule(si, ri, { enabled: !rule.enabled })}
-                      className={cn("inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold transition-all", rule.enabled ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" : "bg-muted text-muted-foreground")}>
+                      className={cn("inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[13px] font-semibold transition-all", rule.enabled ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" : "bg-muted text-muted-foreground")}>
                       <span className={cn("inline-flex size-4 items-center justify-center rounded-full", rule.enabled ? "bg-emerald-500 text-white" : "border border-muted-foreground/40")}>{rule.enabled ? <Check className="size-3" /> : null}</span>
                       {rule.enabled ? "مفعّلة" : "متوقّفة"}
                     </button>
@@ -186,7 +186,7 @@ export function GuideEditor({
                     <IconBtn title="حذف القاعدة" danger onClick={() => setConfirm({ title: "حذف القاعدة", consequence: "تُحذف القاعدة من المسودة. لا يصل الحذف إلى Claude حتى تحفظ إصداراً جديداً.", run: () => removeRule(si, ri) })}><Trash2 className="size-4" /></IconBtn>
                   </div>
                 </div>
-                <Textarea value={rule.text} onChange={(e) => setRule(si, ri, { text: e.target.value })} rows={2} dir="auto" className={cn("text-xs", !rule.enabled && "opacity-60")} placeholder="نصّ القاعدة…" />
+                <Textarea value={rule.text} onChange={(e) => setRule(si, ri, { text: e.target.value })} rows={2} dir="auto" className={cn("text-[13px]", !rule.enabled && "opacity-60")} placeholder="نصّ القاعدة…" />
               </div>
             ))}
             <Button type="button" variant="ghost" size="sm" onClick={() => addRule(si)} className="text-primary"><Plus className="size-4" />إضافة قاعدة</Button>
@@ -201,15 +201,15 @@ export function GuideEditor({
         <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="size-4 text-primary" />الإلزام</div>
         <label className="flex items-start gap-2.5 rounded-xl border bg-background/60 p-3 cursor-pointer">
           <input type="checkbox" checked={enforceRead} onChange={(e) => { setEnforceRead(e.target.checked); touch(); }} className="mt-0.5 size-4 accent-[hsl(var(--primary))]" />
-          <span className="text-xs leading-relaxed">
+          <span className="text-[13px] leading-relaxed">
             <b>منع الإنشاء أو التعديل عبر MCP قبل قراءة الإصدار الحالي من الدليل.</b>
             <br />إن حاول Claude العمل دون قراءته يُرفض الطلب برسالة تطلب قراءته أولاً. يُنصح بإبقائه مفعّلاً.
           </span>
         </label>
-        <label className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+        <label className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
           <span className="font-semibold">صلاحية القراءة (بالساعات)</span>
           <Input type="number" min={1} max={168} value={readHours} onChange={(e) => { setReadHours(Number(e.target.value) || 24); touch(); }} className="w-20" />
-          <span className="text-muted-foreground">بعدها يقرأ Claude الدليل من جديد. الافتراضي ٢٤، من ١ إلى ١٦٨.</span>
+          <span className="text-muted-foreground">بعدها يقرأ Claude الدليل من جديد. الافتراضي 24، من 1 إلى 168.</span>
         </label>
       </div>
 
@@ -232,14 +232,14 @@ export function GuideEditor({
             )}
           </DialogContent>
         </Dialog>
-        {dirty ? <span className="text-xs text-amber-800 dark:text-amber-300">تغييرات غير محفوظة — المعاينة تعكسها، لكن Claude لا يراها حتى تحفظ.</span> : null}
+        {dirty ? <span className="text-[13px] text-amber-800 dark:text-amber-300">تغييرات غير محفوظة — المعاينة تعكسها، لكن Claude لا يراها حتى تحفظ.</span> : null}
       </div>
 
       {/* Version history */}
       {initial.history.length ? (
         <div className="rounded-2xl border bg-card p-4">
           <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><History className="size-4 text-primary" />النسخ السابقة</div>
-          <ul className="divide-y text-xs">
+          <ul className="divide-y text-[13px]">
             {initial.history.map((h) => (
               <li key={h.version} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <div className="flex items-center gap-2">
@@ -251,7 +251,7 @@ export function GuideEditor({
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-muted-foreground">لا يُحذف أي إصدار. الاسترجاع يحفظ نسخة جديدة من محتوى الإصدار المختار.</p>
+          <p className="mt-2 text-[13px] text-muted-foreground">لا يُحذف أي إصدار. الاسترجاع يحفظ نسخة جديدة من محتوى الإصدار المختار.</p>
         </div>
       ) : null}
     </div>
@@ -270,7 +270,7 @@ function IconBtn({ children, title, onClick, disabled, danger }: { children: Rea
 
 function PreviewText({ text }: { text: string }) {
   return (
-    <pre dir="auto" className="mt-2 max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-xl bg-muted/50 p-3 text-xs leading-relaxed">
+    <pre dir="auto" className="mt-2 max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-xl bg-muted/50 p-3 text-[13px] leading-relaxed">
       {text || "ما فيه قواعد شغالة للحين."}
     </pre>
   );
