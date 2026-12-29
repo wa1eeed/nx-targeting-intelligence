@@ -52,7 +52,6 @@ export async function AnalyticsSection() {
       <Card >
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Megaphone className="size-4 text-primary" />أرقام كل حملة</CardTitle>
-          <p className="text-[13px] text-muted-foreground">نسبة الرد = اللي ردوا من اللي تواصلنا معهم. اضغط الحملة لتفاصيلها.</p>
         </CardHeader>
         <CardContent className="p-0">
           {campaigns.length ? (
@@ -61,26 +60,24 @@ export async function AnalyticsSection() {
             <div className="md:hidden divide-y divide-border/60">
               {campaigns.map((c) => (
                 <div key={c.id} className="p-4">
-                  <Link href={`/campaigns/${c.id}`} className="flex min-h-11 items-center justify-between gap-2">
-                    <span className="min-w-0 truncate font-bold">{c.name}</span>
+                  <Link href={`/campaigns/${c.id}`} className="flex items-center justify-between gap-2">
+                    <span className="truncate font-bold">{c.name}</span>
                     <CampaignStatusBadge status={c.status} />
                   </Link>
-                  <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                  <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
                     {[
                       { l: "شركات", v: c.companies },
                       { l: "فرص", v: c.opportunities },
-                      { l: "وصلوا للتأهيل", v: c.qualified },
-                      { l: "تواصلنا معهم", v: c.contacted },
                       { l: "ردّ", v: c.replied },
                       { l: "رابحة", v: c.won, tone: "text-emerald-700 dark:text-emerald-300" },
                     ].map((m) => (
                       <div key={m.l} className="rounded-lg bg-muted/40 py-2">
                         <div className={`text-base font-extrabold tabular-nums ${m.tone ?? ""}`}>{m.v}</div>
-                        <div className="text-[13px] text-muted-foreground">{m.l}</div>
+                        <div className="text-xs text-muted-foreground">{m.l}</div>
                       </div>
                     ))}
                   </div>
-                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                  <div className="mt-2.5 flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">نسبة الرد <span className="num inline-flex items-center rounded-full bg-accent px-2 py-0.5 font-bold text-primary">{c.replyRate}%</span></span>
                     <span className="text-muted-foreground">قيمة الفرص المفتوحة <b className="money text-foreground">{k(c.pipeline)} ر.س</b></span>
                   </div>
