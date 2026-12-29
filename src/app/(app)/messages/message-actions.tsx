@@ -18,36 +18,36 @@ const reasonLabels: Record<string, string> = {
   duplicate_message: "رسالة مطابقة أُرسلت لهذا المستلم من قبل — مُنع التكرار.",
 };
 
-/** Queue card primary action (owner 2026-12-29): «اعتماد» is the one
- *  prominent action. An approved message sends itself in the sending
- *  window, so «إرسال الآن» is NOT a competing primary button — it lives
- *  in the card's «المزيد» menu (placement="menu") with its difference
- *  spelled out. Blocked states render nothing here: the card shows one
- *  state sentence, never a second competing explanation. The UI never
- *  offers what the engine will refuse: approve only generated+unheld
- *  drafts, send only approved+generated+unheld, retry only failed. */
+/** Queue row primary action. The UI never offers what the engine will
+ *  refuse: approve only generated+unheld drafts, send only
+ *  approved+generated+unheld, retry only failed. Blocked states show the
+ *  Arabic reason instead of a doomed button. */
 export function MessageActions({
-  id, status, contentGenerated = true, held = false, scheduledLater = false, placement = "primary",
+  id, status, contentGenerated = true, held = false, scheduledLater = false, holdReason,
 }: {
-  id: string; status: string; contentGenerated?: boolean; held?: boolean; scheduledLater?: boolean;
-  /** "primary" = prominent card action; "menu" = quiet «المزيد» menu item. */
-  placement?: "primary" | "menu";
+  id: string; status: string; contentGenerated?: boolean; held?: boolean; scheduledLater?: boolean; holdReason?: string | null;
 }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
 
-  // Scheduled-later / held / ungenerated: no decision button now; the
-  // card's single state sentence explains why (owner 2026-12-26/29).
-  if (scheduledLater && ["Draft", "Approved"].includes(status)) return null;
-  if (held && ["Draft", "Approved"].includes(status)) return null;
-  if (status === "Draft" && !contentGenerated) return null;
+  // Scheduled-later (owner 2026-12-26): not due yet, no decision now.
+  // Preview only on the card; no approve/edit/reject buttons implying action.
+  if (scheduledLater && ["Draft", "Approved"].includes(status)) {
+    return <span className="text-xs font-medium text-muted-foreground">لا إجراء منك الآن — ترسل آلياً في موعدها إن لم يرد العميل</span>;
+  }
+  if (held && ["Draft", "Approved"].includes(status)) {
+    return <span className="text-xs font-medium text-destructive">{holdReasonAr(holdReason)}</span>;
+  }
+  if (status === "Draft" && !contentGenerated) {
+    return <span className="text-xs font-medium text-amber-800 dark:text-amber-300">بانتظار توليد المحتوى — لا اعتماد قبل التوليد</span>;
+  }
 
   if (status === "Draft") {
     return (
       <form action={(fd) => start(async () => { await approveEmailAction(fd); })}>
         <input type="hidden" name="id" value={id} />
-        <Button type="submit" disabled={pending} className="min-h-11 px-6 text-sm">
-          <CheckCircle2 className="size-4" />{pending ? "جارٍ الاعتماد..." : "اعتماد"}
+        <Button size="sm" type="submit" disabled={pending} className="min-h-11">
+          <CheckCircle2 className="size-4" />اعتماد
         </Button>
       </form>
     );
@@ -56,7 +56,7 @@ export function MessageActions({
   if (status === "Approved" || status === "Failed") {
     const retry = status === "Failed";
     return (
-      <div className={placement === "menu" ? "w-full" : "flex flex-col items-end gap-1"}>
+      <div className="flex flex-col items-end gap-1">
         <form
           action={(fd) =>
             start(async () => {
@@ -71,34 +71,12 @@ export function MessageActions({
           }
         >
           <input type="hidden" name="id" value={id} />
-          {retry ? (
-            <Button type="submit" disabled={pending} variant="outline" className="min-h-11 px-5 text-sm">
-              <RotateCcw className="size-4" />
-              {pending ? "جارٍ الإرسال..." : "إعادة محاولة"}
-            </Button>
-          ) : placement === "primary" ? (
-            // Default placement (e.g. company page): unchanged send button.
-            // The messages queue passes placement="menu" instead, so there
-            // «إرسال الآن» never competes with «اعتماد».
-            <Button type="submit" disabled={pending} className="min-h-11 px-5 text-sm">
-              <Send className="size-4" />
-              {pending ? "جارٍ الإرسال..." : "إرسال"}
-            </Button>
-          ) : (
-            <button
-              type="submit"
-              disabled={pending}
-              className="flex min-h-11 w-full flex-col items-start justify-center gap-0.5 rounded-lg px-3 py-2 text-start transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none disabled:opacity-50"
-            >
-              <span className="inline-flex items-center gap-2 text-sm font-bold">
-                <Send className="size-4 text-primary" />
-                {pending ? "جارٍ الإرسال..." : "إرسال الآن"}
-              </span>
-              <span className="ps-6 text-xs font-medium text-muted-foreground">يطلع الحين، بدون انتظار وقت الإرسال</span>
-            </button>
-          )}
+          <Button size="sm" type="submit" disabled={pending} className="min-h-11" variant={retry ? "outline" : "default"}>
+            {retry ? <RotateCcw className="size-4" /> : <Send className="size-4" />}
+            {pending ? "جارٍ الإرسال..." : retry ? "إعادة محاولة" : "إرسال"}
+          </Button>
         </form>
-        {msg ? <span role="alert" className="block px-3 py-1 text-xs text-destructive">{msg}</span> : null}
+        {msg ? <span role="alert" className="text-xs text-destructive">{msg}</span> : null}
       </div>
     );
   }

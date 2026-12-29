@@ -8,10 +8,14 @@ import { formatMoney } from "@/lib/utils";
 /**
  * The ONE opportunity card (owner UX standard, 2026-12-29).
  * The card represents the OPPORTUNITY: short display name as title, its
- * stage as the single badge, its value/priority/score as meta, its next
- * step last. The COMPANY is context only: one secondary line whose name
- * links to the company page. Whole card opens the opportunity; the
- * company link and inner actions sit above the stretched link.
+ * stage as the single badge in the end zone, and its data as labelled
+ * columns with fixed widths (value · priority/qualification · follow-up)
+ * so a wide list reads as one quiet table instead of a short line stuck
+ * to the start edge with dead space after it. The COMPANY is context
+ * only: one secondary line whose name links to the company page. Whole
+ * card opens the opportunity; the company link and inner actions sit
+ * above the stretched link. On narrow cards (mobile, half-width panels)
+ * EntityCard stacks the same columns as a divided grid.
  */
 export type OpportunityCardData = {
   id: string;
@@ -45,7 +49,7 @@ export function OpportunityCard({
   hideCompany = false,
 }: {
   o: OpportunityCardData;
-  /** Extra meta items after value/priority (card caps at 3 total). */
+  /** Extra context items under the title (e.g. campaign name, sent counts). */
   meta?: React.ReactNode[];
   nextStep?: React.ReactNode;
   actions?: React.ReactNode;
@@ -55,13 +59,8 @@ export function OpportunityCard({
   const name = opportunityDisplayName(o);
   const companyName = o.company?.nameAr || o.company?.nameEn || null;
   const companyExtra = o.company?.city || o.company?.sector || null;
-  const items: React.ReactNode[] = [];
-  if (o.estimatedValue) items.push(<span className="money font-semibold text-foreground/80">{formatMoney(o.estimatedValue, o.currency)}</span>);
-  if (o.priority === "Urgent" || o.priority === "High") {
-    items.push(<span className={o.priority === "Urgent" ? "font-semibold text-destructive" : "font-semibold text-amber-800 dark:text-amber-300"}>أولوية {priorityLabel[o.priority]}</span>);
-  }
-  items.push(...(meta ?? []));
-  if (items.length < 3 && o.qualificationScore != null) items.push(`تأهيل ${o.qualificationScore}%`);
+  const urgent = o.priority === "Urgent";
+  const high = o.priority === "High";
 
   return (
     <EntityCard
@@ -89,8 +88,40 @@ export function OpportunityCard({
           "—"
         )
       }
-      meta={items}
-      nextStep={nextStep}
+      meta={meta}
+      stats={[
+        {
+          label: "القيمة التقديرية",
+          size: "md",
+          value: o.estimatedValue ? (
+            <span className="money">{formatMoney(o.estimatedValue, o.currency)}</span>
+          ) : (
+            <span className="font-semibold text-amber-800 dark:text-amber-300">بدون قيمة</span>
+          ),
+        },
+        {
+          label: "الأولوية والتأهيل",
+          size: "lg",
+          value: (
+            <>
+              <span className={urgent ? "text-destructive" : high ? "text-amber-800 dark:text-amber-300" : undefined}>
+                {priorityLabel[o.priority] ?? o.priority}
+              </span>
+              {o.qualificationScore != null ? (
+                <span className="font-medium text-muted-foreground"> · تأهيل {o.qualificationScore}%</span>
+              ) : null}
+            </>
+          ),
+        },
+        {
+          label: "المتابعة",
+          size: "xl",
+          span: true,
+          value: nextStep ?? (
+            <span className="font-semibold text-amber-800 dark:text-amber-300">ما حددت خطوة جاية</span>
+          ),
+        },
+      ]}
       actions={actions}
     />
   );

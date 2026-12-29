@@ -16,8 +16,9 @@ const priorityAccent: Record<string, string> = {
 
 /**
  * الحملات — one job: pick a campaign to run or check.
- * Unified cards: name, one status badge, objective as context, approval
- * mode + companies/opportunities as meta. No counters on the filter.
+ * Unified cards: name, objective as context, approval mode +
+ * companies/opportunities as fixed-width data columns, one status badge
+ * in the end zone. No counters on the filter.
  */
 export default async function CampaignsPage({ searchParams }: { searchParams: { status?: string; page?: string } }) {
   const all = await listCampaigns();
@@ -62,17 +63,17 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
               ariaLabel={`فتح الحملة: ${c.name}`}
               accentClassName={priorityAccent[c.priority]}
               leading={
-                <span className="flex size-10 items-center justify-center rounded-[10px] bg-accent text-primary">
+                <span className="hidden size-10 items-center justify-center rounded-[10px] bg-accent text-primary sm:flex">
                   <Megaphone className="size-[18px]" />
                 </span>
               }
               title={c.name}
               badge={<CampaignStatusBadge status={c.status} />}
               context={c.objective || undefined}
-              meta={[
-                campaignModeLabel[c.mode],
-                `${c._count.companies} شركة`,
-                `${c._count.opportunities} فرصة`,
+              stats={[
+                { label: "من يقرر إن الرسالة تطلع", size: "xl", span: true, value: campaignModeLabel[c.mode] },
+                { label: "الشركات", size: "sm", value: c._count.companies },
+                { label: "الفرص", size: "sm", value: c._count.opportunities },
               ]}
             />
           ))}

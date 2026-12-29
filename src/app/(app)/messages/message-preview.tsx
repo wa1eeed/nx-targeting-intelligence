@@ -25,7 +25,6 @@ export function MessagePreview({
   language,
   attachments = [],
   label = "معاينة",
-  variant = "ghost",
 }: {
   subject: string;
   html: string;
@@ -34,9 +33,6 @@ export function MessagePreview({
   language: string;
   attachments?: Attachment[];
   label?: string;
-  /** Messages queue passes "outline" (clear secondary action, 44px);
-   *  other surfaces keep the quiet ghost default. */
-  variant?: "ghost" | "outline";
 }) {
   const [open, setOpen] = useState(false);
   const dir = language === "en" ? "ltr" : "rtl";
@@ -46,7 +42,7 @@ export function MessagePreview({
 
   return (
     <>
-      <Button variant={variant} className={variant === "outline" ? "min-h-11 px-4 text-sm" : "min-h-11 text-xs"} onClick={() => setOpen(true)}>
+      <Button size="sm" variant="ghost" className="min-h-11 text-xs" onClick={() => setOpen(true)}>
         <Eye className="size-4" />{label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
