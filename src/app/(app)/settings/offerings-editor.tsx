@@ -54,7 +54,7 @@ export function OfferingsEditor({ initial }: { initial: Offering[] }) {
         <Plus className="size-4" />
         أضف خدمة أو منتج
       </Button>
-      <p className="text-xs text-muted-foreground leading-relaxed">
+      <p className="text-[13px] text-muted-foreground leading-relaxed">
         قائمة مرنة لكل ما تقدّمه NX. اكتب كل خدمة أو منتج بوصفٍ حرّ يشمل السعر والفئة المناسبة. يقرأها
         Claude كمرجع عند الاستهداف وإعداد الرسائل.
       </p>

@@ -4,7 +4,7 @@ import { Mail, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare,
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader, EmptyState } from "@/components/page-header";
-import { EmailStatusBadge, deliveryEventLabel } from "@/lib/labels";
+import { EmailStatusBadge } from "@/lib/labels";
 import { MessageDates } from "@/components/ui/message-dates";
 import { MessageJourneyPositionStrip } from "@/components/ui/message-journey-position";
 import { journeyPositionFor } from "@/lib/message-journey-position";
@@ -28,7 +28,6 @@ import { BulkApprove } from "./bulk-approve";
 import { ALL_CAMPAIGNS, ACTIVE_CAMPAIGNS, NO_CAMPAIGN, resolveQueueCampaignFilter } from "@/lib/queue-default";
 import { removeSuppressionAction, releaseHoldAction, rejectDraftAction, deferDraftAction } from "@/lib/actions/emails";
 import { DraftEditor } from "./draft-editor";
-import { latestLabel } from "@/lib/metrics";
 import { holdReasonAr, canReleaseHold, isHeld, classifyQueueLane, QUEUE_LANES, queueLaneWhere, type QueueLane } from "@/lib/services/campaign-gates";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Pagination, parsePage, clampPage } from "@/components/ui/pagination";
@@ -182,13 +181,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       <PageHeader
         icon={<Mail className="size-5" />}
         title="الرسائل"
-        description="راجع كل رسالة، واعتمدها أو عدلها أو ارفضها من نفس المكان."
+        description="اعتمد الرسالة أو عدلها أو ارفضها."
       />
 
       {!providerReady ? (
         <p role="alert" className="mb-4 rounded-[10px] border border-amber-500/40 bg-amber-500/[0.08] px-3.5 py-2.5 text-sm leading-relaxed text-amber-900 dark:text-amber-200">
-          الإرسال معطّل: مزوّد البريد (Resend) ما انضبط للحين. تقدر تجهّز المسودات وتعتمدها، والإرسال يشتغل بعد إضافة
-          <code className="mx-1 font-mono" dir="ltr">RESEND_API_KEY</code> في الإعدادات.
+          الإرسال معطل: مزود البريد ما انضبط للحين. جهّز المسودات واعتمدها، والإرسال يشتغل بعد ضبطه من الإعدادات.
         </p>
       ) : null}
 
@@ -206,21 +204,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           </Link>
         )}
       </div>
-
-      {campaignId && campaignId !== ALL_CAMPAIGNS ? (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-accent/70 px-3.5 py-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <Megaphone className="size-4 text-primary shrink-0" />
-            <span className="text-sm font-bold truncate">حملة: {activeCampaignName || "—"}{isDefaultCampaign ? <span className="font-medium text-primary"> · الافتراضي عند فتح الطابور</span> : null}</span>
-            <span className="rounded-full bg-primary/12 text-primary px-2 py-0.5 text-xs font-semibold tabular-nums">{outboundTotal}</span>
-          </div>
-          <span className="flex items-center gap-3 shrink-0">
-            <Link href={`/messages?campaignId=${ALL_CAMPAIGNS}`} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-              كل الحملات <ArrowRight className="size-3.5" />
-            </Link>
-          </span>
-        </div>
-      ) : null}
 
       {view === "campaigns" ? (
         groups.length ? (
@@ -297,20 +280,19 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
               href={`/messages?${params.toString()}`}
               aria-current={on ? "page" : undefined}
               title={l.hint}
-              className={`inline-flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-[10px] border px-3 text-sm font-bold transition-colors sm:justify-start sm:px-3.5 ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
+              className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-[10px] border px-3 text-sm font-bold transition-colors sm:justify-start sm:px-3.5 ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
             >
               <span className="min-w-0 leading-tight">{l.label}</span>
-              <span className={`num shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${on ? "bg-white/20" : "bg-muted"}`}>{laneCounts[l.key] ?? 0}</span>
             </Link>
           );
         })}
       </nav>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-2 space-y-5">
+      <div className="space-y-5">
+        <div className="space-y-5">
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between gap-3 flex-wrap">
-                <CardTitle className="flex items-center gap-2"><FileEdit className="size-4 text-primary" />{QUEUE_LANES.find((l) => l.key === lane)?.label} <span className="text-xs font-medium text-muted-foreground">{QUEUE_LANES.find((l) => l.key === lane)?.hint}</span></CardTitle>
+                <CardTitle className="flex items-center gap-2"><FileEdit className="size-4 text-primary" />{QUEUE_LANES.find((l) => l.key === lane)?.label}</CardTitle>
                 <span className="flex flex-wrap items-start gap-2">
                   {lane === "awaiting" && campaignId && bulkApproveCount ? (
                     <BulkApprove campaignId={campaignId} count={bulkApproveCount} scopeLabel={campaignId === ALL_CAMPAIGNS ? "كل الحملات (عدا الموقوفة وبحث بس، بدون رسائل)" : `حملة «${activeCampaignName || "—"}»`} />
@@ -331,7 +313,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                     const assets = effectiveEmailAssets(e);
                     const media = assets.media;
                     const attachments = assets.attachments;
-                    const events = Array.isArray(e.deliveryEvents) ? (e.deliveryEvents as any[]) : [];
                     const hasAnalysis = e.languageReason || e.companyAnalysis || e.formatRationale || e.targetingAdvice;
                     const ctx = mergeContextFromEmail(e, { brand: signature.brand, sender: signature.team });
                     const subject = applyMergeTags(e.subject, ctx);
@@ -440,18 +421,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                           </div>
                         ) : null}
 
-                        {events.length ? (
-                          <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                            {events.map((ev, i) => (
-                              <span key={i} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground" title={ev.at ? formatDateTime(ev.at) : ""}>
-                                <span className="size-1.5 rounded-full bg-emerald-500" />
-                                {deliveryEventLabel[ev.type] ?? ev.type}
-                                {ev.at ? <span className="opacity-70 tabular-nums">· {formatDateTime(ev.at)}</span> : null}
-                              </span>
-                            ))}
-                          </div>
-                        ) : null}
-
                         {hasAnalysis ? (
                           <details className="relative z-10 mt-2 rounded-lg bg-muted/40 p-3">
                             <summary className="text-xs font-medium cursor-pointer text-primary">ليش اخترنا هالرسالة؟</summary>
@@ -462,9 +431,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                               <Rationale icon={<Lightbulb className="size-3.5" />} label="نصايح الاستهداف" value={e.targetingAdvice} />
                             </div>
                           </details>
-                        ) : (
-                          <p className="text-xs text-muted-foreground mt-1.5">لا تحليل مرفق — عدّل الرسالة لإضافة سبب اللغة وتحليل الشركة ونصايح الاستهداف.</p>
-                        )}
+                        ) : null}
                       </div>
                     );
                   })}
@@ -488,7 +455,13 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
 
         </div>
 
-        <div className="space-y-5">
+        <details className="rounded-xl border border-border bg-card px-4 py-1 shadow-xs">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">
+            صحة الإرسال والممنوعين من المراسلة
+            <span aria-hidden className="text-muted-foreground">▾</span>
+          </summary>
+          <div className="pb-4">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Sending health */}
           <Card>
             <CardHeader>
@@ -496,9 +469,9 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="grid flex-1 grid-cols-3 gap-px overflow-hidden rounded-[10px] border border-border bg-border text-center lg:max-w-md">
-                <div><div className="text-lg font-extrabold tabular-nums">{health.sent}</div><div className="text-xs text-muted-foreground">مُرسلة</div></div>
-                <div><div className="text-lg font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">{health.deliveryRate}%</div><div className="text-xs text-muted-foreground">تسليم</div></div>
-                <div><div className="text-lg font-extrabold tabular-nums text-primary">{health.openRate}%</div><div className="text-xs text-muted-foreground">فتح</div></div>
+                <div className="bg-card px-2 py-2.5"><div className="text-lg font-extrabold tabular-nums">{health.sent}</div><div className="text-xs text-muted-foreground">مُرسلة</div></div>
+                <div className="bg-card px-2 py-2.5"><div className="text-lg font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">{health.deliveryRate}%</div><div className="text-xs text-muted-foreground">تسليم</div></div>
+                <div className="bg-card px-2 py-2.5"><div className="text-lg font-extrabold tabular-nums text-primary">{health.openRate}%</div><div className="text-xs text-muted-foreground">فتح</div></div>
               </div>
               <div className="space-y-1.5 pt-1">
                 {[
@@ -514,10 +487,6 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                     </div>
                   );
                 })}
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="inline-flex items-center gap-1.5 text-muted-foreground"><ShieldOff className="size-3.5" />الممنوعين من المراسلة</span>
-                  <span className="font-bold tabular-nums">{health.suppressions}</span>
-                </div>
               </div>
               {(health.bounceLevel !== "ok" || health.complaintLevel !== "ok") ? (
                 <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">ارتفاع الارتداد أو الشكاوى يضرّ سمعة الإرسال — راجِع جودة القوائم والمحتوى.</p>
@@ -563,6 +532,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
             </CardContent>
           </Card>
         </div>
+          </div>
+        </details>
       </div>
       </>
       )}

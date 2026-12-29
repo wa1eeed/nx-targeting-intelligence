@@ -24,7 +24,7 @@ export async function BounceGuardPanel() {
           ? <ShieldAlert className="size-5 text-destructive" aria-hidden />
           : <ShieldCheck className="size-5 text-emerald-600" aria-hidden />}
         حارس الارتداد: {g.blocked ? "الإرسال التلقائي واقف مؤقتاً" : "شغال وما وقّف شي"}
-        <span className="num rounded-full bg-muted px-2 py-0.5 text-xs font-extrabold">
+        <span className="num rounded-full bg-muted px-2 py-0.5 text-[13px] font-extrabold">
           آخر {g.windowDays} أيام: {g.bounced} ارتداد من {g.sent} مرسلة ({g.bounceRatePct}٪)
         </span>
       </p>

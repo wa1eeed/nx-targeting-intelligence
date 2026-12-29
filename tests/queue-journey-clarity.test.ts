@@ -31,7 +31,9 @@ test("queue default picks the active contractors campaign only", () => {
 test("queue page resolves the default and labels it; picker offers explicit all", () => {
   const page = read("src/app/(app)/messages/page.tsx");
   assert.match(page, /resolveQueueCampaignFilter\(explicitCampaignId, campaignOptions\)/);
-  assert.match(page, /الافتراضي عند فتح الطابور/);
+  // UX pass 2026-12-29: the default is labelled once, in the picker
+  // (queue-filters) — the duplicate campaign banner above it is gone.
+  assert.doesNotMatch(page, /الافتراضي عند فتح الطابور/);
   const filters = read("src/app/(app)/messages/queue-filters.tsx");
   assert.match(filters, /value="__all__">كل الحملات/);
   assert.match(filters, /الافتراضي: المقاولين النشطة/);

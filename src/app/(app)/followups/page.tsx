@@ -57,7 +57,7 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
       <PageHeader
         icon={<CalendarClock className="size-5" />}
         title="المتابعة والمواعيد"
-        description="وش بيطلع، ووش حان وقته، ووش يحتاج قرارك."
+        description="وش حان وقته، ووش بيطلع بعدها."
       />
       {/* No duplicate in-page navigation (owner rule 2026-12-29): the
           الرسائل/المتابعة/ردود العملاء strip duplicated the sidebar and was
@@ -74,10 +74,6 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
           attempts: i.attempts, requeueCount: i.requeueCount,
         })),
       }} />
-      {livePanel}
-      {hotPanel}
-      {hotContactPanel}
-      {tasksPanel}
       <UrlTabs
         basePath="/followups"
         active={tab}
@@ -88,6 +84,20 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
         ]}
       />
       {tabSection}
+      {/* Manual outreach after the queue: hot clients, their contact
+          route, then channel tasks. Scheduling diagnostics last, on
+          demand — they explain the queue, they are not the job. */}
+      <h2 className="mb-3 mt-6 text-base font-extrabold">يحتاج تواصل منك</h2>
+      {hotPanel}
+      {hotContactPanel}
+      {tasksPanel}
+      <details className="mb-4 rounded-2xl border border-border bg-card px-4 py-1 shadow-xs">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">
+          حالة الإرسال والجدولة
+          <span aria-hidden className="text-muted-foreground">▾</span>
+        </summary>
+        <div className="pb-3">{livePanel}</div>
+      </details>
     </div>
   );
 }
