@@ -20,16 +20,16 @@ function fmt(n: number): string {
 export function TiktokConnection({ status, creator }: { status: any; creator?: any }) {
   if (!status.configured) {
     return (
-      <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.05] p-4 mb-5">
-        <div className="flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300 mb-1.5">
+      <div className="mb-4 rounded-[10px] bg-amber-500/[0.08] p-4">
+        <div className="mb-1.5 flex items-center gap-2 text-sm font-extrabold text-amber-900 dark:text-amber-200">
           <ShieldAlert className="size-4" />التطبيق ما انضبط للحين
         </div>
-        <p className="text-[12px] text-muted-foreground leading-relaxed">
+        <p className="text-[13px] leading-relaxed text-muted-foreground">
           أنشئ تطبيقاً في TikTok for Developers وأضِف <code className="font-mono">TIKTOK_CLIENT_KEY</code> و
           <code className="font-mono mx-1">TIKTOK_CLIENT_SECRET</code> في Coolify. سجّل رابط التحويل:
-          <span dir="ltr" className="font-mono block mt-1 text-foreground">{status.redirectUri}</span>
+          <span dir="ltr" className="mt-1.5 block overflow-x-auto rounded-lg bg-card px-3 py-2 text-left font-mono text-[13px] text-foreground">{status.redirectUri}</span>
           <span className="block mt-1">ورابط الـ Webhook (للإشعارات الفورية):</span>
-          <span dir="ltr" className="font-mono block text-foreground">{status.webhookUrl}</span>
+          <span dir="ltr" className="mt-1.5 block overflow-x-auto rounded-lg bg-card px-3 py-2 text-left font-mono text-[13px] text-foreground">{status.webhookUrl}</span>
         </p>
       </div>
     );
@@ -37,7 +37,7 @@ export function TiktokConnection({ status, creator }: { status: any; creator?: a
 
   if (!status.connected) {
     return (
-      <div className="rounded-2xl border border-border/70 bg-card p-4 mb-5 flex items-center justify-between gap-4 flex-wrap card-elev">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-4 shadow-xs">
         <div className="flex items-center gap-3 min-w-0">
           <span className="flex size-11 items-center justify-center rounded-xl bg-black text-white"><Music2 className="size-6" /></span>
           <div className="min-w-0">
@@ -54,7 +54,7 @@ export function TiktokConnection({ status, creator }: { status: any; creator?: a
 
   const privacyOptions: string[] = creator?.privacy_level_options ?? [];
   return (
-    <div className="rounded-2xl border border-border/70 bg-card p-4 mb-5 card-elev">
+    <div className="mb-4 rounded-xl border border-border bg-card p-4 shadow-xs">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3 min-w-0">
           {status.avatarUrl ? (

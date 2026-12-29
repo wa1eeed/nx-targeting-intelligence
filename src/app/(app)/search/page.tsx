@@ -33,8 +33,8 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
   const total = groups ? searchTotal(groups) : 0;
 
   const form = (
-    <form action="/search" className="mx-auto max-w-xl">
-      <label htmlFor="search-q" className="mb-1 block text-xs font-semibold">ابحث في كل شيء</label>
+    <form action="/search" className="max-w-2xl">
+      <label htmlFor="search-q" className="mb-1.5 block text-[13px] font-bold">ابحث في كل شيء</label>
       <div className="group relative">
         <Search className="absolute right-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground pointer-events-none transition-colors group-focus-within:text-primary" />
         <input
@@ -43,10 +43,10 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
           autoFocus={!q}
           defaultValue={q}
           placeholder="ابحث بالاسم أو النطاق أو البريد أو الجوال أو الاحتياج…"
-          className="h-14 w-full rounded-2xl border border-border/70 bg-card pr-11 pl-4 text-base shadow-sm transition-all placeholder:text-muted-foreground focus:outline-none focus:border-primary/40 focus:ring-4 focus:ring-primary/10"
+          className="h-12 w-full rounded-[10px] border border-input bg-card ps-11 pe-4 text-base shadow-xs transition-colors placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
       </div>
-      <p className="mt-2 text-center text-xs leading-relaxed text-muted-foreground">{SEARCH_SCOPE_LABEL}</p>
+      <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">{SEARCH_SCOPE_LABEL}</p>
     </form>
   );
 
@@ -60,7 +60,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
       <div className="mb-6">{form}</div>
 
       {failed ? (
-        <div role="alert" className="flex items-center gap-2 rounded-2xl border border-destructive/25 bg-destructive/[0.06] px-4 py-4 text-sm font-semibold text-destructive">
+        <div role="alert" className="flex items-center gap-2 rounded-[10px] bg-destructive/[0.07] px-4 py-3.5 text-sm font-bold text-destructive">
           <AlertTriangle className="size-5 shrink-0" />
           تعذّر تنفيذ البحث الآن — هذا فشل تقني، وليس «لا نتائج». أعد المحاولة بعد قليل.
         </div>
@@ -78,19 +78,19 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Icon className="size-4 text-primary" />
-                    {label} <span className="font-normal text-muted-foreground">({items.length}{items.length === 25 ? " — أول 25" : ""})</span>
+                    {label} <span className="num rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-primary">{items.length}{items.length === 25 ? " — أول 25" : ""}</span>
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-1">
+                  <div className="divide-y divide-border">
                     {items.map((it) => (
-                      <Link key={it.id} href={it.href} className="group flex min-h-11 items-center gap-3 rounded-xl px-2 py-2 -mx-2 transition-colors hover:bg-accent">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary ring-1 ring-primary/10">
+                      <Link key={it.id} href={it.href} className="group -mx-2 flex min-h-11 items-center gap-3 rounded-[10px] px-2 py-2.5 transition-colors hover:bg-accent/60">
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-accent text-primary">
                           <Icon className="size-4" />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold group-hover:text-primary transition-colors">{it.title}</span>
-                          {it.subtitle ? <span className="block truncate text-xs text-muted-foreground">{it.subtitle}</span> : null}
+                          <span className="block truncate text-sm font-bold transition-colors group-hover:text-primary">{it.title}</span>
+                          {it.subtitle ? <span className="block truncate text-[13px] text-muted-foreground">{it.subtitle}</span> : null}
                         </span>
                         <ArrowLeft className="size-4 shrink-0 text-muted-foreground/30 transition-all group-hover:-translate-x-0.5 group-hover:text-primary" />
                       </Link>

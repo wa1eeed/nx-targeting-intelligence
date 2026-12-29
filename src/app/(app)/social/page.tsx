@@ -50,7 +50,7 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
   const sm = { label: SOCIAL_STATE_LABEL[state], variant: STATUS_VARIANT[state] };
 
   return (
-    <div className="rounded-2xl border border-border/70 bg-card overflow-hidden card-elev flex flex-col">
+    <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xs">
       {/* 9:16 cover */}
       <div className="relative aspect-[9/16] bg-muted">
         {cover ? (
@@ -76,8 +76,8 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
       </div>
 
       {/* Body */}
-      <div className="p-3 flex flex-col gap-2 flex-1">
-        {p.title ? <div className="text-xs text-muted-foreground truncate">{p.title}</div> : null}
+      <div className="flex flex-1 flex-col gap-2 p-4">
+        {p.title ? <div className="truncate text-[15px] font-extrabold">{p.title}</div> : null}
         <p className="text-sm leading-relaxed line-clamp-4 whitespace-pre-wrap">{p.caption || "—"}</p>
         {hashtags.length ? (
           <div className="flex flex-wrap gap-1">
@@ -202,17 +202,22 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
 
       <TiktokConnection status={tiktok} creator={creator} />
 
-      <div className="mb-5 flex items-start gap-2 rounded-xl border border-border/70 bg-muted/30 px-3.5 py-2.5 text-xs text-muted-foreground leading-relaxed">
-        <Info className="size-3.5 mt-0.5 shrink-0 text-primary" />
-        يولّد Claude المحتوى عبر MCP كمسودات هنا. «مسودة في تيك توك» تُرسل للنشر بنقرة من التطبيق (بلا مراجعة)؛ «النشر المباشر» على الحساب يتطلب صلاحية video.publish واجتياز مراجعة تيك توك (قبلها يُقيَّد المحتوى «خاص»).
-      </div>
+      <details className="mb-4 rounded-[10px] border border-border bg-card px-3.5 py-1">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-2"><Info className="size-4" />كيف يشتغل النشر؟</span>
+          <span aria-hidden className="text-muted-foreground">▾</span>
+        </summary>
+        <p className="pb-3 text-sm leading-relaxed text-muted-foreground">
+          المحتوى يوصل هنا مسودات للمراجعة. «مسودة في تيك توك» تنشرها بنقرة من التطبيق، و«النشر المباشر» يحتاج صلاحية النشر واجتياز مراجعة تيك توك، وقبلها يبقى المحتوى خاصاً.
+        </p>
+      </details>
 
       {tiktok.connected ? (
-        <div className="mb-4 inline-flex items-center gap-1 rounded-xl border border-border/70 bg-card/60 p-1 card-elev">
-          <Link scroll={false} href="/social" className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors", view === "posts" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent")}>
+        <div className="mb-4 inline-flex items-center gap-1 rounded-[10px] border border-border bg-muted/70 p-1">
+          <Link scroll={false} href="/social" className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 text-sm font-bold transition-colors", view === "posts" ? "bg-card text-primary shadow-xs ring-1 ring-border" : "text-muted-foreground hover:text-foreground")}>
             <Layers className="size-4" />المنشورات
           </Link>
-          <Link scroll={false} href="/social?view=insights" className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors", view === "insights" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent")}>
+          <Link scroll={false} href="/social?view=insights" className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 text-sm font-bold transition-colors", view === "insights" ? "bg-card text-primary shadow-xs ring-1 ring-border" : "text-muted-foreground hover:text-foreground")}>
             <BarChart3 className="size-4" />أداء الحساب
           </Link>
         </div>
@@ -222,7 +227,7 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
         <TiktokInsights videos={insights?.ok ? insights.videos ?? [] : []} error={insights && !insights.ok ? (insights as any).error : null} />
       ) : (
       <>
-      <div className="mb-4 flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-xl border border-border/70 bg-card/60 p-1 card-elev" aria-label="حالات المنشورات">
+      <div className="mb-4 flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-[10px] border border-border bg-muted/70 p-1 sm:w-fit" aria-label="حالات المنشورات">
         {TABS.map((t) => {
           const active = status === t.key;
           const count = t.key === "all" ? counts.total : (counts as any)[t.key] ?? 0;
@@ -232,19 +237,19 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
               aria-current={active ? "page" : undefined}
               href={t.key === "all" ? "/social" : `/social?status=${t.key}`}
               className={cn(
-                "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors",
-                active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-sm font-bold transition-colors",
+                active ? "bg-card text-primary shadow-xs ring-1 ring-border" : "text-muted-foreground hover:text-foreground",
               )}
             >
               {t.label}
-              <span className={cn("rounded-full px-1.5 text-xs tabular-nums", active ? "bg-primary/15" : "bg-muted")}>{count}</span>
+              <span className={cn("num rounded-full px-1.5 text-xs font-bold", active ? "bg-accent text-primary" : "bg-muted-foreground/15")}>{count}</span>
             </Link>
           );
         })}
       </div>
 
       {posts.length ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {posts.map((p) => <PostCard key={p.id} p={p} tk={tk} />)}
         </div>
       ) : (
