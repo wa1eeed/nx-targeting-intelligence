@@ -9,7 +9,6 @@ import { PageHeader, EmptyState } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { OpportunityStatusBadge } from "@/lib/labels";
-import { opportunityDisplayName } from "@/lib/opportunity-display";
 import { formatDateTime, timeAgo, cn } from "@/lib/utils";
 import { getInboxPage, getInboxClassCounts } from "@/lib/services/emails";
 import { getBriefingBounds, roundForDate } from "@/lib/services/briefings";
@@ -127,7 +126,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
       <PageHeader
         icon={<InboxIcon className="size-5" />}
         title="ردود العملاء"
-        description="اقرأ الرد، ثم قرّر من الإجراءات جنبه. الرد البشري يوقف المتابعات الآلية عن شركته."
+        description="اقرأ رد العميل أولاً، ثم قرّر من صناديق الإجراء جنبه. كل رد بشري يوقف المتابعات الآلية عن شركته فور وصوله."
       />
 
       {/* Boxes + search on one toolbar */}
@@ -202,14 +201,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
           );
         })}
       </div>
-      {/* Intent is the finer filter: on demand, not a second chip wall.
-          Opens itself when an intent filter is active (deep links). */}
-      <details className="mb-5" open={intent !== "all"}>
-        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">
-          تصفية بالنية{intent !== "all" ? `: ${REPLY_INTENT_LABEL[intent as ReplyIntent]}` : ""}
-          <span aria-hidden className="text-muted-foreground">▾</span>
-        </summary>
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="تصفية حسب نية الرد">
+      <div className="mb-5 flex items-center gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="تصفية حسب نية الرد">
         <span className="shrink-0 text-xs font-extrabold text-muted-foreground">النية:</span>
         {[{ key: "all", label: "كل النيات" }, ...Object.entries(REPLY_INTENT_LABEL).map(([key, label]) => ({ key, label }))].map((f) => {
           const on = intent === f.key;
@@ -221,7 +213,6 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
           );
         })}
       </div>
-      </details>
 
       {rows.length ? (
         <div className="space-y-4">
@@ -278,6 +269,10 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           </span>
                           <span className="flex flex-wrap justify-end gap-1">
                             <Badge variant={badge.variant}>{badge.label}</Badge>
+                            {(m as any).classificationSource === "claude" ? (
+                              <Badge variant="muted"><Sparkles className="size-3" aria-hidden />راجعه Claude</Badge>
+                            ) : null}
+                            {(m as any).classificationSource === "owner" ? <Badge variant="muted">صنّفه المالك</Badge> : null}
                             {done ? <Badge variant="success"><CheckCircle2 className="size-3" aria-hidden />منجز</Badge> : null}
                             {(m as any).archivedAt && box === "archive" ? <Badge variant="muted"><Archive className="size-3" aria-hidden />مؤرشف</Badge> : null}
                             {(m as any).trashedAt && box === "trash" ? <Badge variant="danger"><Trash2 className="size-3" aria-hidden />في السلة</Badge> : null}
@@ -322,7 +317,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                       {(m as any).claudeNote ? (
                         <div className="mt-3 flex max-w-[72ch] items-start gap-2 rounded-xl border border-primary/25 bg-primary/[0.05] px-3 py-2.5 text-[13px] leading-relaxed">
                           <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-                          <span><span className="font-bold text-primary">اقتراح الذكاء الاصطناعي: </span>{(m as any).claudeNote}</span>
+                          <span><span className="font-bold text-primary">اقتراح Claude: </span>{(m as any).claudeNote}</span>
                         </div>
                       ) : null}
 
@@ -338,7 +333,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                             <span className="inline-flex items-center gap-1.5">
                               <Target className="size-3.5 shrink-0 text-primary" aria-hidden />
-                              <span className="font-semibold text-foreground">{opportunityDisplayName(m.opportunity as any)}</span>
+                              <span className="font-semibold text-foreground">{m.opportunity.need}</span>
                               <OpportunityStatusBadge status={m.opportunity.status} />
                             </span>
                             {m.opportunity.campaign ? (
@@ -379,7 +374,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                                     trigger={
                                       <Button size="sm" variant="outline" className="min-h-11 w-full">
                                         <Reply className="size-4" aria-hidden />
-                                        {(m as any).suggestedReply ? "اكتب ردك (فيه اقتراح جاهز)" : "اكتب ردك بنفسك"}
+                                        {(m as any).suggestedReply ? "اكتب ردك (فيه اقتراح Claude)" : "اكتب ردك بنفسك"}
                                       </Button>
                                     } />
                                 </div>

@@ -26,7 +26,7 @@ export function SoundSettings() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="text-sm font-bold leading-[1.45]">أصوات التنبيه</div>
-          <p className="text-xs leading-[1.6] text-muted-foreground">
+          <p className="text-[13px] leading-[1.6] text-muted-foreground">
             نغمة قصيرة هادئة عند الإرسال والاستقبال ورد العميل والتنبيهات المستحقة فقط، مع الإشعار أعلى الصفحة.
             الإعداد لهذا المتصفح.
           </p>
