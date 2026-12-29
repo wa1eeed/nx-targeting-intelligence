@@ -15,7 +15,11 @@ export function TrendChart({ series, labels }: { series: Series[]; labels?: stri
 
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full h-24">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-28 w-full" role="img" aria-label={series.map((s) => `${s.label}: ${s.values.reduce((a, b) => a + b, 0)}`).join("، ")}>
+        {[0.25, 0.5, 0.75].map((f) => (
+          <line key={f} x1={0} x2={W} y1={H * f} y2={H * f} stroke="hsl(var(--border))" strokeWidth={0.6} vectorEffect="non-scaling-stroke" />
+        ))}
+        <line x1={0} x2={W} y1={H - 0.5} y2={H - 0.5} stroke="hsl(var(--border))" strokeWidth={1} vectorEffect="non-scaling-stroke" />
         {series.map((s) => {
           const pts = s.values.map((v, i) => `${x(i)},${y(v)}`);
           const area = `M0,${H} L${pts.join(" L")} L${W},${H} Z`;

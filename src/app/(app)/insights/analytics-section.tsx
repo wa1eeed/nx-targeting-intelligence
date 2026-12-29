@@ -15,42 +15,42 @@ export async function AnalyticsSection() {
     { companies: 0, opportunities: 0, sent: 0, replies: 0 },
   );
   const legend = [
-    { label: "شركات", value: totals.companies, color: "#6366f1", icon: Building2 },
-    { label: "فرص", value: totals.opportunities, color: "#0ea5e9", icon: Target },
-    { label: "مُرسلة", value: totals.sent, color: "#f59e0b", icon: Send },
-    { label: "ردود", value: totals.replies, color: "#10b981", icon: MessageSquare },
+    { label: "شركات", value: totals.companies, color: "#1d4470", icon: Building2 },
+    { label: "فرص", value: totals.opportunities, color: "#2a7f8f", icon: Target },
+    { label: "مُرسلة", value: totals.sent, color: "#b45309", icon: Send },
+    { label: "ردود", value: totals.replies, color: "#1e8a5a", icon: MessageSquare },
   ];
 
   return (
     <div>
-      <Card className="mb-5 overflow-hidden">
-        <CardHeader className="border-b border-border/60">
-          <CardTitle className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" />النشاط · آخر ٣٠ يوماً</CardTitle>
+      <Card className="mb-5">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" />النشاط · آخر 30 يوماً</CardTitle>
         </CardHeader>
         <CardContent className="pt-5 sm:pt-6">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
+          <div className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-border bg-border sm:grid-cols-4">
             {legend.map((l) => (
-              <div key={l.label} className="rounded-xl border border-border/70 bg-card px-3.5 py-2.5">
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <div key={l.label} className="bg-card px-4 py-3">
+                <div className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
                   <span className="size-2 rounded-full" style={{ background: l.color }} />{l.label}
                 </div>
-                <div className="mt-1 text-2xl font-extrabold tabular-nums" style={{ color: l.color }}>{l.value}</div>
+                <div className="num mt-1 text-2xl font-extrabold">{l.value}</div>
               </div>
             ))}
           </div>
           <TrendChart
             series={[
-              { label: "شركات", color: "#6366f1", values: series.map((d) => d.companies) },
-              { label: "فرص", color: "#0ea5e9", values: series.map((d) => d.opportunities) },
-              { label: "مُرسلة", color: "#f59e0b", values: series.map((d) => d.sent) },
-              { label: "ردود", color: "#10b981", values: series.map((d) => d.replies) },
+              { label: "شركات", color: "#1d4470", values: series.map((d) => d.companies) },
+              { label: "فرص", color: "#2a7f8f", values: series.map((d) => d.opportunities) },
+              { label: "مُرسلة", color: "#b45309", values: series.map((d) => d.sent) },
+              { label: "ردود", color: "#1e8a5a", values: series.map((d) => d.replies) },
             ]}
           />
         </CardContent>
       </Card>
 
-      <Card className="overflow-hidden">
-        <CardHeader className="border-b border-border/60">
+      <Card >
+        <CardHeader>
           <CardTitle className="flex items-center gap-2"><Megaphone className="size-4 text-primary" />أرقام كل حملة</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -78,8 +78,8 @@ export async function AnalyticsSection() {
                     ))}
                   </div>
                   <div className="mt-2.5 flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">نسبة الرد <span className="inline-flex items-center rounded-md bg-primary/10 px-1.5 font-bold text-primary tabular-nums">{c.replyRate}٪</span></span>
-                    <span className="text-muted-foreground">قيمة الفرص المفتوحة <b className="text-foreground tabular-nums">{k(c.pipeline)} ر.س</b></span>
+                    <span className="text-muted-foreground">نسبة الرد <span className="num inline-flex items-center rounded-full bg-accent px-2 py-0.5 font-bold text-primary">{c.replyRate}%</span></span>
+                    <span className="text-muted-foreground">قيمة الفرص المفتوحة <b className="money text-foreground">{k(c.pipeline)} ر.س</b></span>
                   </div>
                 </div>
               ))}
@@ -116,9 +116,9 @@ export async function AnalyticsSection() {
                       <td className="px-3 py-3 text-center tabular-nums">{c.replied}</td>
                       <td className="px-3 py-3 text-center tabular-nums font-semibold text-emerald-700 dark:text-emerald-300">{c.won}</td>
                       <td className="px-3 py-3 text-center tabular-nums">
-                        <span className="inline-flex items-center rounded-md bg-primary/10 px-1.5 text-primary font-semibold">{c.replyRate}٪</span>
+                        <span className="num inline-flex items-center rounded-full bg-accent px-2 py-0.5 text-primary font-bold">{c.replyRate}%</span>
                       </td>
-                      <td className="px-4 py-3 text-left tabular-nums text-muted-foreground">{k(c.pipeline)} ر.س</td>
+                      <td className="px-4 py-3 text-left text-muted-foreground"><span className="money">{k(c.pipeline)} ر.س</span></td>
                     </tr>
                   ))}
                 </tbody>

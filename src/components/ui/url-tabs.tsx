@@ -34,7 +34,7 @@ export function UrlTabs({
             href={`${basePath}?${param}=${t.key}`}
             aria-current={on ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-center text-[13px] font-semibold leading-tight transition-colors sm:px-3.5 sm:text-sm",
+              "inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-center text-[13px] font-bold leading-tight transition-colors sm:flex-none sm:px-3.5 sm:text-sm",
               on
                 ? "bg-card text-primary shadow-xs ring-1 ring-border"
                 : "text-muted-foreground hover:text-foreground",
