@@ -4,6 +4,22 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-29 — Owner visual verdict corrections
+
+### Changed
+- Home is today's decisions only: «أهم الفرص», «ملخص اليوم», «اطلب شغل»
+  and folded analytics removed from home (each has its own page); decisions
+  + pipeline value + 7-day strip, then the page ends.
+- Shell: clear-meaning sidebar icons at one size/weight, readable counter
+  badges beside labels, topbar = search + notifications + one account menu.
+- Messages: quieter header, readable section count circles, calm message
+  card (company, subject, one status, one labeled date), «اعتماد» the only
+  primary; «إرسال الآن» moved to the More menu with the difference stated.
+- Cards horizontally balanced in RTL via labeled fixed data columns
+  (container query): opportunities/companies/campaigns read like a calm
+  table on desktop, stack on mobile. Badge moved to the end zone.
+- Formula v5, limits, window, approval modes untouched; no migrations.
+
 ## 2026-12-29 — Counter/dispatcher clarity (live audit fixes)
 
 ### Fixed

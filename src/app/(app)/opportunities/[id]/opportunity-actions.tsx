@@ -311,7 +311,7 @@ export function DeleteOpportunity({ id }: { id: string }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" aria-label="حذف">
+        <Button variant="ghost" size="icon" className="size-11 text-muted-foreground hover:text-destructive" aria-label="حذف الفرصة">
           <Trash2 className="size-4" />
         </Button>
       </DialogTrigger>

@@ -250,7 +250,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
                       key={o.id}
                       o={o as any}
                       meta={[`أُرسل ${sentN}`, inflightN ? `قيد الإرسال ${inflightN}` : undefined].filter(Boolean)}
-                      nextStep={o.nextAction ? <>الخطوة الجاية: {o.nextAction}</> : undefined}
+                      nextStep={o.nextAction ? <>{o.nextAction}</> : undefined}
                     />
                   );
                 })}

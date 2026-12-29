@@ -9,7 +9,9 @@ not name — this standard is applied proactively, not only on request.
 
 1. **One page = one job.** One prominent primary action; everything else
    secondary or hidden until needed. No duplicate navigation, no duplicate
-   counters (sidebar only), no description repeating the title, no text
+   counters (sidebar only; exception owner-ordered 2026-12-29: message
+   work-section tabs carry readable count circles — they are work queues,
+   not duplicate navigation), no description repeating the title, no text
    longer than its need. Advanced detail on demand (disclosure), never
    dumped on first view.
 2. **Employee scenarios, not page shapes.** Review each page through real
@@ -28,9 +30,13 @@ One anatomy everywhere — opportunities, companies, campaigns, tasks,
 messages, hot board, landing pages (`src/components/ui/entity-card.tsx`):
 
 ```
-[leading]  Title — one line, truncated cleanly      [one status badge] [›]
-           Context — one line, secondary weight
-           Meta: max 3 short items · next step / date
+Wide card (container ≥64rem): labeled data columns, fixed widths,
+aligned across every card in the list — reads like a calm table.
+[leading]  Title — one line        [stat column] [stat column]  [badge] [›]
+           Context — one line      label/value   label/value
+Narrow card (mobile, half panels): same stats as a divided grid under
+the title. Badge always in the end zone, never crowding the title.
+No dead empty half in RTL; balance comes from columns, not filler.
 ```
 
 - No paragraphs, no text stuffing inside a card. Full text lives on the
@@ -147,3 +153,18 @@ in owner copy; raw English statuses and full need sentence in search
 results; search links landing on generic lists instead of the entity.
 Decision noted: company delete removed from the companies list, kept on
 the company page (destructive action separated).
+
+## Owner visual verdict corrections (2026-12-29, after deploy)
+
+- Home = today's decisions only. «أهم الفرص», «ملخص اليوم», «اطلب شغل»
+  and folded analytics were removed from home entirely (each has its own
+  page); home ends after decisions + pipeline value + 7-day strip.
+- Cards must be horizontally balanced in RTL: no dead empty half with
+  content hugging the start edge. Data sits in fixed aligned columns so
+  lists read like a calm table; mobile stacks.
+- Message card: company, subject, one status, one labeled date, «اعتماد»
+  primary, other actions secondary/menu. «إرسال الآن» never competes
+  visually with approval.
+- Sidebar icons: clear-meaning Lucide set, one size/weight; counters are
+  readable badges beside the label, not dots on the icon. Topbar: search,
+  notifications, one account menu (email/theme/sign-out).

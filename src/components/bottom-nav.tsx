@@ -8,7 +8,7 @@ import { NAV_ITEMS, isNavActive } from "@/components/nav-items";
 import { cn } from "@/lib/utils";
 
 const TAB_HREFS = ["/", "/messages", "/inbox", "/followups"];
-const TABS = NAV_ITEMS.filter((i) => TAB_HREFS.includes(i.href)).map((i) => ({ ...i, label: i.href === "/" ? "القيادة" : i.href === "/followups" ? "المتابعات" : i.href === "/inbox" ? "الوارد" : i.label, exact: i.href === "/" }));
+const TABS = NAV_ITEMS.filter((i) => TAB_HREFS.includes(i.href)).map((i) => ({ ...i, label: i.href === "/followups" ? "المتابعة" : i.href === "/inbox" ? "الردود" : i.label, exact: i.href === "/" }));
 const MORE = NAV_ITEMS.filter((i) => !TAB_HREFS.includes(i.href));
 
 /** App-style bottom tab bar for mobile; a "More" sheet holds the rest. */
@@ -32,6 +32,8 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
               <Link
                 key={t.href}
                 href={t.href}
+                aria-current={active ? "page" : undefined}
+                aria-label={badges[t.href] ? `${t.label} — ${badges[t.href]} ينتظرك` : undefined}
                 className={cn(
                   "relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[10px] text-xs font-bold leading-[1.35] transition-colors",
                   active ? "text-primary" : "text-muted-foreground",
@@ -39,9 +41,9 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
               >
                 
                 <span className={cn("relative flex h-7 w-12 items-center justify-center rounded-full", active && "bg-accent")}>
-                  <Icon className="size-5" />
+                  <Icon aria-hidden strokeWidth={2} className="size-5" />
                   {badges[t.href] ? (
-                    <span className="absolute -top-1.5 -left-2 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] leading-none h-[18px] font-bold text-white tabular-nums ring-2 ring-background" dir="ltr">
+                    <span aria-hidden className="absolute -top-2 -left-2.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-extrabold leading-none text-primary-foreground tabular-nums ring-2 ring-background" dir="ltr">
                       {badges[t.href] > 99 ? "99+" : badges[t.href]}
                     </span>
                   ) : null}
@@ -53,11 +55,14 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className={cn("flex flex-col items-center justify-center gap-0.5 text-xs font-medium", moreActive ? "text-primary" : "text-muted-foreground")}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-label={moreHasBadge ? "المزيد — فيه أقسام تنتظرك" : "المزيد"}
+            className={cn("flex min-h-11 flex-col items-center justify-center gap-0.5 text-xs font-bold leading-[1.35]", moreActive ? "text-primary" : "text-muted-foreground")}
           >
-            <span className="relative">
-              <MoreHorizontal className="size-5" />
-              {moreHasBadge ? <span className="absolute -top-1 -left-1 size-2 rounded-full bg-primary ring-2 ring-background" /> : null}
+            <span className="relative flex h-7 w-12 items-center justify-center">
+              <MoreHorizontal aria-hidden strokeWidth={2} className="size-5" />
+              {moreHasBadge ? <span aria-hidden className="absolute -top-0.5 left-1.5 size-2.5 rounded-full bg-primary ring-2 ring-background" /> : null}
             </span>
             المزيد
           </button>
@@ -83,6 +88,8 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
                   <Link
                     key={m.href}
                     href={m.href}
+                    aria-current={active ? "page" : undefined}
+                    aria-label={badges[m.href] ? `${m.label} — ${badges[m.href]} ينتظرك` : undefined}
                     onClick={() => setOpen(false)}
                     className={cn(
                       "relative flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-center text-[13px] font-bold transition-colors",
@@ -90,11 +97,11 @@ export function BottomNav({ badges = {} }: { badges?: Record<string, number> }) 
                     )}
                   >
                     {badges[m.href] ? (
-                      <span className="absolute top-1.5 left-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] leading-none h-[18px] font-bold text-white tabular-nums" dir="ltr">
+                      <span aria-hidden className="absolute top-1.5 left-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-extrabold leading-none text-primary-foreground tabular-nums" dir="ltr">
                         {badges[m.href] > 99 ? "99+" : badges[m.href]}
                       </span>
                     ) : null}
-                    <Icon className="size-5" />
+                    <Icon aria-hidden strokeWidth={2} className="size-5" />
                     <span className="leading-tight">{m.label}</span>
                   </Link>
                 );

@@ -84,22 +84,30 @@ export function TargetingList({
                 />
               </label>
               <EntityCard
-                className={isSel ? "flex-1 border-primary/50 ring-1 ring-primary/25" : "flex-1"}
+                className={isSel ? "min-w-0 flex-1 border-primary/50 ring-1 ring-primary/25" : "min-w-0 flex-1"}
                 href={`/targeting/${c.id}`}
                 ariaLabel={`فتح الشركة: ${name}`}
                 leading={
-                  <span className="flex size-10 items-center justify-center rounded-[10px] bg-accent text-base font-extrabold text-primary">
+                  <span className="hidden size-10 items-center justify-center rounded-[10px] bg-accent text-base font-extrabold text-primary sm:flex">
                     {String(name).trim().charAt(0) || "؟"}
                   </span>
                 }
                 title={name}
                 badge={<FitBadge rating={c.fitRating} />}
                 context={[c.sector, c.city, c.country].filter(Boolean).join(" · ") || "—"}
-                meta={[
-                  channelWords(c),
-                  `${c._count.opportunities} فرصة`,
-                  incomplete ? "بيانات ناقصة" : source || undefined,
-                ].filter(Boolean)}
+                stats={[
+                  { label: "قنوات التواصل", size: "xl", span: true, value: channelWords(c) },
+                  { label: "الفرص", size: "sm", value: c._count.opportunities },
+                  {
+                    label: "المصدر",
+                    size: "lg",
+                    value: incomplete ? (
+                      <span className="font-semibold text-amber-800 dark:text-amber-300">بيانات ناقصة</span>
+                    ) : (
+                      source || "—"
+                    ),
+                  },
+                ]}
                 actions={
                   <span className="flex items-center">
                     <form action={archiveCompanyAction}>

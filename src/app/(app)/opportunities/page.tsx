@@ -177,7 +177,7 @@ export default async function OpportunitiesPage({
               o={o as any}
               nextStep={
                 o.nextAction
-                  ? <>الخطوة الجاية: {o.nextAction}{o.followupAt ? ` · ${formatDate(o.followupAt)}` : ""}</>
+                  ? <>{o.followupAt ? <span className="font-bold">{formatDate(o.followupAt)}</span> : null}{o.followupAt ? " — " : ""}{o.nextAction}</>
                   : rec
                     ? rec.label
                     : timing.awaitingReply

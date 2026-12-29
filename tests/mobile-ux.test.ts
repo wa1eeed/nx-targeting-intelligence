@@ -30,11 +30,14 @@ test("campaign form asks who approves sending, as a campaign setting", () => {
   assert.match(s, /type="radio" name="mode"/);
 });
 
-test("queue lane filters are a 2-column grid on mobile, never cut chips", () => {
+test("queue lane tabs are one scrollable row on mobile, never cut chips", () => {
   const s = read("src/app/(app)/messages/page.tsx");
-  assert.match(s, /aria-label="أقسام الرسائل حسب حالتها" className="mb-4 grid grid-cols-2/);
-  assert.match(s, /flex flex-col gap-3 xl:flex-row/); // card stacks on mobile
-  assert.match(s, /w-full whitespace-normal break-words rounded-lg/); // held badge wraps
+  // Owner declutter 2026-12-29: tabs are one horizontal scroll row with
+  // count circles (was a 2-column grid eating half the mobile screen).
+  assert.match(s, /aria-label="أقسام الرسائل حسب حالتها" className="mb-4 flex gap-1\.5 overflow-x-auto/);
+  assert.match(s, /shrink-0 items-center gap-2 rounded-\[10px\] border px-3\.5/); // tab never cut
+  assert.match(s, /relative z-10 flex min-w-0 flex-wrap items-center gap-2/); // card actions wrap on mobile
+  assert.match(s, /w-full whitespace-normal break-words text-\[13px\] font-bold/); // state sentence wraps
 });
 
 test("company page: opportunities are unified cards, no duplicate mini funnel", () => {
