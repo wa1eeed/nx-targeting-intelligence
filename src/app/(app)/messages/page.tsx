@@ -242,9 +242,9 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
 
       {view === "campaigns" ? (
         groups.length ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="space-y-3">
             {groups.map((g) => (
-              <div key={g.campaignId ?? "none"} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5 shadow-xs">
+              <div key={g.campaignId ?? "none"} className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-xs lg:flex-row lg:items-center">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
@@ -254,16 +254,16 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                     <div className="text-xs text-muted-foreground mt-0.5">{g.total} رسالة · {g.sent} مُرسلة</div>
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-lg bg-muted/40 py-1.5">
+                <div className="grid flex-1 grid-cols-3 gap-px overflow-hidden rounded-[10px] border border-border bg-border text-center lg:max-w-md">
+                  <div className="bg-[hsl(var(--surface-2))] px-2 py-2.5">
                     <div className="text-sm font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1"><MailOpen className="size-3" />{g.opened}</div>
                     <div className="text-xs text-muted-foreground">فُتحت</div>
                   </div>
-                  <div className="rounded-lg bg-muted/40 py-1.5">
+                  <div className="bg-[hsl(var(--surface-2))] px-2 py-2.5">
                     <div className="text-sm font-extrabold tabular-nums text-primary flex items-center justify-center gap-1"><MousePointerClick className="size-3" />{g.clicked}</div>
                     <div className="text-xs text-muted-foreground">نُقر</div>
                   </div>
-                  <div className="rounded-lg bg-muted/40 py-1.5">
+                  <div className="bg-[hsl(var(--surface-2))] px-2 py-2.5">
                     <div className="text-sm font-extrabold tabular-nums text-amber-800 dark:text-amber-300 flex items-center justify-center gap-1"><FileEdit className="size-3" />{g.drafts}</div>
                     <div className="text-xs text-muted-foreground">مسودات</div>
                   </div>
@@ -529,7 +529,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
               <CardTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />كيف الإرسال ماشي؟ <span className="text-xs font-medium text-muted-foreground">كل الوقت</span></CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="grid flex-1 grid-cols-3 gap-px overflow-hidden rounded-[10px] border border-border bg-border text-center lg:max-w-md">
                 <div><div className="text-lg font-extrabold tabular-nums">{health.sent}</div><div className="text-xs text-muted-foreground">مُرسلة</div></div>
                 <div><div className="text-lg font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">{health.deliveryRate}%</div><div className="text-xs text-muted-foreground">تسليم</div></div>
                 <div><div className="text-lg font-extrabold tabular-nums text-primary">{health.openRate}%</div><div className="text-xs text-muted-foreground">فتح</div></div>
