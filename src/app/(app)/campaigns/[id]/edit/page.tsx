@@ -13,7 +13,7 @@ export default async function EditCampaignPage({ params }: { params: { id: strin
   if (!campaign) notFound();
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href={`/campaigns/${campaign.id}`} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4">
+      <Link href={`/campaigns/${campaign.id}`} className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-muted-foreground hover:text-foreground">
         <ArrowRight className="size-4" />عودة إلى الحملة
       </Link>
       <PageHeader icon={<Pencil className="size-5" />} title="تعديل الحملة" description={campaign.name} />
