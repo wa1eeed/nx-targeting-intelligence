@@ -9,7 +9,7 @@ export function CommandTrigger() {
       type="button"
       onClick={open}
       aria-label="بحث سريع"
-      className="group relative mx-2 hidden h-11 max-w-md flex-1 items-center gap-2 rounded-[10px] border border-transparent bg-muted ps-10 pe-2.5 text-sm text-muted-foreground transition-colors hover:border-input hover:text-foreground sm:flex"
+      className="group relative mx-2 hidden h-10 max-w-md flex-1 items-center gap-2 rounded-[10px] border border-transparent bg-muted ps-10 pe-2.5 text-sm text-muted-foreground transition-colors hover:border-input hover:text-foreground sm:flex"
     >
       <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none transition-colors group-hover:text-primary" />
       <span className="flex-1 text-right">ابحث بالاسم أو البريد أو الجوال…</span>
