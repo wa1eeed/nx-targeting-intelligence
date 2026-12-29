@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Globe, Plus, ExternalLink, Eye, Users, ImageOff } from "lucide-react";
+import { Globe, Plus, ExternalLink, Eye, Users, AlertTriangle, ImageOff } from "lucide-react";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,6 @@ import { landingPublishGate, claudeLandingRequest, landingThumbnail } from "@/li
 import { formatDate } from "@/lib/utils";
 import { env } from "@/lib/env";
 import { LandingRowActions } from "./landing-row-actions";
-import { EntityCard } from "@/components/ui/entity-card";
 import { Pagination, parsePage, paginate, clampPage } from "@/components/ui/pagination";
 import { LandingGrowth } from "@/components/settings-growth/landing-growth";
 import { conversionReport, listSubscribers } from "@/lib/services/subscribers";
@@ -58,12 +57,11 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
       <PageHeader
         icon={<Globe className="size-6" />}
         title="صفحات العرض"
-        description="راجع الصفحات، انشر الجاهز، وشوف العملاء اللي التقطتهم."
+        description={`صفحات يصمّمها Claude وفق «دليل تصميم صفحات العرض» (الإصدار ${guide.version}). بوابة نشر تمنع نشر القالب التجريبي، وكل صفحة منشورة تلتقط عملاء بنموذج أسفلها.`}
       />
 
-      <details className="mb-5 rounded-xl border border-border bg-card shadow-xs">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 text-sm font-extrabold text-primary [&::-webkit-details-marker]:hidden"><Plus className="size-4" />صفحة عرض جديدة<span aria-hidden className="ms-auto text-muted-foreground">▾</span></summary>
-        <div className="border-t border-border px-4 py-4 sm:px-5">
+      <Card className="mb-5">
+        <CardContent className="pt-5 sm:pt-6">
           <form action={createLandingPageAction} className="flex flex-wrap items-end gap-3">
             <div className="flex-1 min-w-0 sm:min-w-[12rem]">
               <Field label="عنوان الصفحة" htmlFor="lp-new-title"><Input id="lp-new-title" name="title" required placeholder="مثال: نظام تتبّع الأسطول" /></Field>
@@ -77,22 +75,24 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
             </Field>
             <Button type="submit"><Plus className="size-4" />إنشاء مسودة</Button>
           </form>
-          <p className="mt-2 text-[13px] text-muted-foreground">
-            تنشأ مسودة قالب. انسخ «طلب التصميم» من بطاقتها، راجع النتيجة، بعدين انشر. القالب ما يننشر مثل ما هو.
+          <p className="mt-2 text-xs text-muted-foreground">
+            تُنشأ كمسودة قالب — انسخ «طلب Claude» من بطاقتها (فيه معرفها) ليصمّم محتواها عبر MCP، ثم راجِع وانشر. القالب لا يُنشر كما هو.
           </p>
-        </div>
-      </details>
+        </CardContent>
+      </Card>
 
-      <form method="get" className="mb-4 flex flex-wrap items-center gap-2" role="search">
+      <form method="get" className="mb-4 flex flex-wrap items-end gap-3" role="search">
         <div className="min-w-0 sm:min-w-[14rem] flex-1">
-          <Input id="lp-q" name="q" defaultValue={q} placeholder="ابحث بالعنوان أو الرابط…" aria-label="بحث بالعنوان أو الرابط" />
+          <Field label="بحث بالعنوان أو الرابط" htmlFor="lp-q"><Input id="lp-q" name="q" defaultValue={q} placeholder="ابحث…" /></Field>
         </div>
-          <Select id="lp-status" name="status" defaultValue={status} className="w-40" aria-label="الحالة">
+        <Field label="الحالة" htmlFor="lp-status">
+          <Select id="lp-status" name="status" defaultValue={status} className="w-40">
             <option value="all">الكل</option>
             <option value="draft">مسودات</option>
             <option value="published">منشورة</option>
           </Select>
-        <Button type="submit" variant="outline">ابحث</Button>
+        </Field>
+        <Button type="submit" variant="outline">تصفية</Button>
         {q || status !== "all" ? <Button asChild variant="ghost"><Link href="/landing-pages">مسح الكل</Link></Button> : null}
       </form>
 
@@ -110,12 +110,12 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
                     <b>{l.name}</b>
                     {l.email ? <span dir="ltr" className="ms-2 text-muted-foreground">{l.email}</span> : null}
                     {l.phone ? <span dir="ltr" className="ms-2 text-muted-foreground">{l.phone}</span> : null}
-                    <span className="ms-2 text-[13px] text-muted-foreground">{formatDate(l.createdAt)}</span>
+                    <span className="ms-2 text-xs text-muted-foreground">{formatDate(l.createdAt)}</span>
                     {l.message ? <p className="mt-1 text-muted-foreground">{l.message}</p> : null}
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-muted-foreground">ما التقطت عملاء بعد من هذه الصفحة.</p>}
+            ) : <p className="text-sm text-muted-foreground">لا عملاء ملتقطين بعد من هذه الصفحة.</p>}
             <Pagination total={(leads as any).total ?? leads.length} page={leadsPage} pageSize={20} basePath="/landing-pages" params={{ q: q || undefined, status: status !== "all" ? status : undefined, leads: leadsFor.id, page: page > 1 ? String(page) : undefined }} paramName="leadsPage" />
           </CardContent>
         </Card>
@@ -129,68 +129,73 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
             const thumb = p.ogImage || landingThumbnail(p.html);
             const conv = p.views > 0 ? Math.round((p._count.leads / p.views) * 1000) / 10 : 0;
             return (
-              <div key={p.id} className="space-y-2">
-                <EntityCard
-                  href={`/landing-pages?leads=${p.id}`}
-                  ariaLabel={`فتح عملاء صفحة ${p.title}`}
-                  leading={
-                    <span className="hidden h-12 w-[4.5rem] overflow-hidden rounded-lg border border-border bg-muted sm:block">
-                      {thumb ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={thumb} alt="" className="size-full object-cover" />
-                      ) : (
-                        <span className="grid size-full place-items-center text-muted-foreground"><ImageOff className="size-5" /></span>
-                      )}
-                    </span>
-                  }
-                  title={p.title}
-                  badge={<Badge variant={published ? "success" : "muted"}>{published ? "منشورة" : "مسودة"}</Badge>}
-                  context={<span dir="ltr" className="font-mono">/landing/{p.slug}</span>}
-                  meta={[
-                    <span key="v" className="inline-flex items-center gap-1"><Eye className="size-3.5" />{p.views.toLocaleString("en")} مشاهدة</span>,
-                    <span key="l" className="inline-flex items-center gap-1"><Users className="size-3.5" />{p._count.leads} عميل ملتقط{published && p.views > 0 ? ` · تحويل ${conv}%` : ""}</span>,
-                    p.campaign ? <span key="c">الحملة: {p.campaign.name}</span> : <span key="u">آخر تحديث {formatDate(p.updatedAt)}</span>,
-                  ]}
-                  nextStep={!published && !gate.ok ? "ما تصلح للنشر للحين — شوف السبب تحت" : undefined}
-                />
-                <div className="flex flex-wrap items-center gap-1.5 ps-1">
-                  <Link href={`/landing/${p.slug}`} target="_blank" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-input bg-card px-3 text-sm font-semibold transition-colors hover:bg-accent/60">
-                    <Eye className="size-4" />معاينة<ExternalLink className="size-3.5" />
-                  </Link>
-                  <LandingRowActions
-                    id={p.id} status={p.status} title={p.title} slug={p.slug}
-                    publicUrl={`${base}/landing/${p.slug}`}
-                    claudeRequest={claudeLandingRequest(p)}
-                    seoTitle={p.seoTitle} seoDescription={p.seoDescription} ogImage={p.ogImage}
-                    blockers={gate.blockers}
-                  />
-                </div>
-                {!published && !gate.ok ? (
-                  <ul className="list-disc space-y-0.5 ps-6 text-[13px] text-amber-700 dark:text-amber-300">
-                    {gate.blockers.map((b: string, i: number) => <li key={i}>{b}</li>)}
-                  </ul>
-                ) : null}
-              </div>
+              <Card key={p.id}>
+                <CardContent className="flex flex-wrap items-center gap-4 pt-5 sm:pt-6">
+                  <div className="hidden h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-border/70 bg-muted sm:block">
+                    {thumb ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={thumb} alt="" className="size-full object-cover" />
+                    ) : (
+                      <span className="grid size-full place-items-center text-muted-foreground"><ImageOff className="size-5" /></span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-bold">{p.title}</h3>
+                      <Badge variant={published ? "success" : "muted"}>{published ? "منشورة" : "مسودة"}</Badge>
+                      {!published && !gate.ok ? <Badge variant="warning"><AlertTriangle className="size-3" />ما تصلح للنشر للحين</Badge> : null}
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      <Link href={`/landing/${p.slug}`} target="_blank" className="inline-flex min-h-11 items-center gap-1 font-mono text-primary hover:underline" dir="ltr">
+                        /landing/{p.slug}<ExternalLink className="size-3" />
+                      </Link>
+                      <span className="inline-flex items-center gap-1"><Eye className="size-3.5" />{p.views.toLocaleString("ar-SA")} مشاهدة</span>
+                      <Link href={`/landing-pages?leads=${p.id}`} className="inline-flex min-h-11 items-center gap-1 text-primary hover:underline">
+                        <Users className="size-3.5" />{p._count.leads} عميل ملتقط{published ? ` · تحويل ${conv}٪` : ""}
+                      </Link>
+                      <span>أُنشئت {formatDate(p.createdAt)}</span>
+                      {p.publishedAt ? <span>نُشرت {formatDate(p.publishedAt)}</span> : null}
+                      <span>آخر تحديث {formatDate(p.updatedAt)}</span>
+                      {p.campaign ? <span>الحملة: {p.campaign.name}</span> : null}
+                      {p.seoTitle ? <span>SEO: {p.seoTitle}</span> : <span>ما فيه عنوان بحث</span>}
+                    </div>
+                    {!published && !gate.ok ? (
+                      <ul className="mt-1.5 list-disc space-y-0.5 ps-5 text-xs text-amber-700 dark:text-amber-300">
+                        {gate.blockers.map((b, i) => <li key={i}>{b}</li>)}
+                      </ul>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Link href={`/landing/${p.slug}`} target="_blank" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                      <Eye className="size-4" />معاينة
+                    </Link>
+                    <LandingRowActions
+                      id={p.id} status={p.status} title={p.title} slug={p.slug}
+                      publicUrl={`${base}/landing/${p.slug}`}
+                      claudeRequest={claudeLandingRequest(p)}
+                      seoTitle={p.seoTitle} seoDescription={p.seoDescription} ogImage={p.ogImage}
+                      blockers={gate.blockers}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
             );
           })}
         </div>
       ) : (
         <EmptyState
           icon={<Globe className="size-6" />}
-          title={q || status !== "all" ? "ما لقينا شي" : "ما فيه صفحات عرض بعد"}
-          description={q || status !== "all" ? "جرّب بحث ثاني أو امسح التصفية." : "سو صفحة جديدة من فوق، وانسخ طلب التصميم من بطاقتها."}
+          title={q || status !== "all" ? "ما لقينا شي" : "لا توجد صفحات هبوط بعد"}
+          description={q || status !== "all" ? "جرب بحث ثاني أو امسح الفلتر." : "أنشئ مسودة ثم اانسخ طلب التصميم من بطاقتها ليصمّمها عبر MCP."}
         />
       )}
       <Pagination total={pagesTotal} page={page} pageSize={12} basePath="/landing-pages" params={{ q: q || undefined, status: status !== "all" ? status : undefined, leads: searchParams.leads, leadsPage: leadsPage > 1 ? String(leadsPage) : undefined }} />
 
       {/* Forms, subscribers, nurture, visits, conversion */}
-      <details className="mt-10">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl border border-border bg-card px-4 text-base font-extrabold shadow-xs [&::-webkit-details-marker]:hidden">
-          المشتركون والزيارات والتحويل
-          <span aria-hidden className="text-muted-foreground">▾</span>
-        </summary>
-        <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-          اشتراك بموافقة صريحة وتأكيد مزدوج، وزيارات مرتبطة بشركة أو جهة، وتحويل من الزيارة للحجز.
+      <div className="mt-10">
+        <h2 className="text-lg font-extrabold">النماذج والمشتركون والتغذية والتحويل</h2>
+        <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
+          اشتراك بموافقة صريحة وتأكيد مزدوج، تغذية بمهام لك للمؤكدين فقط، وزيارات مرتبطة بشركة أو جهة، وتقرير تحويل من الزيارة للحجز.
         </p>
         <div className="mt-4">
           {conversion ? (
@@ -210,7 +215,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
             <Card><CardContent className="pt-5 text-sm text-muted-foreground">تعذّر جلب بيانات المشتركين والتحويل — حدّث الصفحة وحاول مرة ثانية.</CardContent></Card>
           )}
         </div>
-      </details>
+      </div>
     </div>
   );
 }

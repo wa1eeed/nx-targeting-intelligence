@@ -101,19 +101,19 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
         <div className="space-y-5">
           <Card className="border-amber-500/25">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><Clock className="size-4 text-amber-500" />متابعاتك اللي جاء وقتها ({s.dueTotal})</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Clock className="size-4 text-amber-500" />متابعاتك اللي جاء وقتها</CardTitle>
               <p className="text-xs text-muted-foreground">تذكيرات فرص حان موعدها — قرارك: تابع، أجّل، أو أعد الاستهداف من تبويب إعادة الاستهداف.</p>
             </CardHeader>
             <CardContent className="pt-0">
               {s.due.length ? <div className="space-y-0.5">{s.due.map((o: any) => oppRow(o, "bg-amber-500"))}</div>
-                : <EmptyState icon={<Clock className="size-6" />} title="ما فيه متابعة حان وقتها" description="ما فيه متابعة حان وقتها الحين." />}
+                : <EmptyState icon={<Clock className="size-6" />} title="ما فيه متابعة حان وقتها" description="أول ما يحين وقت متابعة، تظهر هنا." />}
               {pager(s.dueTotal, s.duePage, "duePage")}
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><CalendarClock className="size-4 text-primary" />متابعاتك الجاية ({s.upcomingTotal})</CardTitle>
+              <CardTitle className="flex items-center gap-2"><CalendarClock className="size-4 text-primary" />متابعاتك الجاية</CardTitle>
               <p className="text-xs text-muted-foreground">تذكيرات فرص ضبطتها لموعد قادم — ليست رسائل مجدولة للإرسال.</p>
             </CardHeader>
             <CardContent className="pt-0">
@@ -125,7 +125,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
 
           <Card className="border-violet-500/25">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><Bot className="size-4 text-violet-500" />رسائل بتطلع لحالها ({s.scheduledLaterTotal})</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Bot className="size-4 text-violet-500" />رسائل بتطلع لحالها</CardTitle>
               <p className="text-xs text-muted-foreground">
                 رسالة أخيرة {s.closingTotal} · مؤجلة بقرارك {s.deferredTotal} — لا إجراء منك الآن؛ الرسالة أخيرة ترسل آلياً عند الاستحقاق إن لم يرد العميل أو يرتد أو يلغِ الاشتراك.{" "}
                 <Link href="/messages?lane=scheduled_later&campaignId=__active__" className="font-semibold text-primary hover:underline">كلها في صفحة الرسائل</Link>
@@ -162,7 +162,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
                     </div>
                   ))}
                 </div>
-              ) : <EmptyState icon={<Bot className="size-6" />} title="ما فيه رسالة تنتظر موعدها" description="ما فيه رسالة تنتظر موعدها للحين." />}
+              ) : <EmptyState icon={<Bot className="size-6" />} title="ما فيه رسالة تنتظر موعدها" description="الرسائل الأخيرة المجدولة تظهر هنا بموعدها." />}
               {pager(s.scheduledLaterTotal, s.autoPage, "autoPage")}
             </CardContent>
           </Card>
@@ -170,7 +170,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
 
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2"><Send className="size-4 text-emerald-500" />أُرسل مؤخراً ({s.sentTotal} كل الحملات)</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Send className="size-4 text-emerald-500" />أُرسل مؤخراً</CardTitle>
             <p className="text-xs text-muted-foreground">أحدث ما خرج للمزود فعلاً، شاملاً المرتدة — سجل تاريخي لا طابور إرسال.</p>
           </CardHeader>
           <CardContent className="pt-0">
@@ -199,7 +199,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
                   </div>
                 ))}
               </div>
-            ) : <EmptyState icon={<Inbox className="size-6" />} title="ما أرسلنا شيء للحين" description="ما أرسلنا شيء للحين. أول رسالة تطلع بتظهر هنا بوقتها." />}
+            ) : <EmptyState icon={<Inbox className="size-6" />} title="ما أرسلنا شيء للحين" description="أول رسالة تطلع تظهر هنا بوقتها." />}
             {pager(s.sentTotal, s.sentPage, "sentPage")}
           </CardContent>
         </Card>

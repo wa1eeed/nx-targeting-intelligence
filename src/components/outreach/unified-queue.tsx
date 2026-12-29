@@ -143,7 +143,7 @@ export async function UnifiedQueue({ campaignId, searchParams = {} }: { campaign
         <EmptyState
           icon={<CalendarClock className="size-6" />}
           title="كل اللي بيطلع فاضي"
-          description="ما فيه خطوات مجدولة ولا معتمدة ولا إعادة محاولات في الحملات النشطة. خطوات الحملات الموقوفة مجمّدة خارج الطابور ولا موعد إرسال لها حتى تستأنف الحملة فتُعاد جدولتها من لحظة الاستئناف."
+          description="ما فيه شي مجدول في الحملات النشطة. الموقوفة مجمدة بلا موعد لين تستأنف."
         />
       </div>
     );
@@ -158,9 +158,8 @@ export async function UnifiedQueue({ campaignId, searchParams = {} }: { campaign
   return (
     <div>
       <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
-        كل اللي بيطلع بمكان واحد وبترتيب التنفيذ الفعلي: خطوات مجدولة ومستحقة، معتمدة، وإعادة محاولات فشل مؤقت.
-        {held ? <> و<b className="text-foreground">{held} واقفة تحتاج قرارك</b> فوق.</> : null}
-        {" "}الموعد محسوب بمعادلة الإرسال (نافذة/أيام/حدود/تهدئة/تباعد). خطوات الحملات الموقوفة لا تظهر هنا: مجمّدة بلا موعد حتى الاستئناف.
+        بترتيب التنفيذ الفعلي، والموعد محسوب ضمن نافذة وحدود الحملة.
+        {held ? <> <b className="text-foreground">الواقفة تحتاج قرارك فوق.</b></> : null}
       </p>
       <FrozenCounter frozen={frozen} page={parsePage(searchParams.frozenPage)} baseParams={pagerParams} />
       <ol className="divide-y divide-border/60 rounded-2xl border border-border/70 bg-card">
@@ -177,7 +176,6 @@ export async function UnifiedQueue({ campaignId, searchParams = {} }: { campaign
                   <span className="font-bold">{it.company ?? "—"}</span>
                 )}
                 <Badge variant={it.kind === "held_step" ? "warning" : "muted"}>{UNIFIED_KIND_LABEL[it.kind]}</Badge>
-                <Badge variant="muted">{it.actionLabel}</Badge>
                 {!campaignId && it.campaignName ? <span className="text-xs text-muted-foreground">{it.campaignName}</span> : null}
               </div>
               <div className="mt-0.5 truncate text-sm text-muted-foreground">{it.title}</div>

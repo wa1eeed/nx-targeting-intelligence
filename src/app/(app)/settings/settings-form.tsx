@@ -66,7 +66,7 @@ export function SettingsForm({ settings }: { settings: any }) {
 
           {/* Offerings — what NX sells */}
           <div className={cn(tab === "offerings" ? "space-y-3" : "hidden")}>
-            <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground ring-1 ring-primary/10">
+            <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground ring-1 ring-primary/10">
               <b className="text-foreground">ما تقدّمه NX من منتجات وخدمات.</b> يراها Claude ضمن سياق العمل فيبني عليها الاستهداف والرسائل، وتُقترَح تلقائياً عند تحديد
               «المنتج/الخدمة» لأي فرصة. أبقِها محدّثة ومختصرة.
             </p>
@@ -75,7 +75,7 @@ export function SettingsForm({ settings }: { settings: any }) {
 
           {/* Policies — how Claude should act */}
           <div className={cn(tab === "policies" ? "space-y-4" : "hidden")}>
-            <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground ring-1 ring-primary/10">
+            <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground ring-1 ring-primary/10">
               <b className="text-foreground">سياسات العمل التي يلتزم بها Claude</b> في كل جولة — توجيه نوعي عام. (قواعد صياغة الرسائل مكانها «دليل الرسائل»، والأرقام التشغيلية في «الحدود».)
             </p>
             <Field label="تعليمات عامة" hint="تمشي على كل شغله."><Textarea name="claudeGeneralInstructions" defaultValue={settings.claudeGeneralInstructions} rows={3} dir="auto" /></Field>
@@ -86,7 +86,7 @@ export function SettingsForm({ settings }: { settings: any }) {
 
           {/* Limits — operational guardrails */}
           <div className={cn(tab === "limits" ? "space-y-4" : "hidden")}>
-            <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground ring-1 ring-primary/10">
+            <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground ring-1 ring-primary/10">
               <b className="text-foreground">حدود تشغيلية.</b> الحد اليومي للرسائل مفروض فعلياً في المحرك (وهو نفسه «الحد اليومي العام» في قسم الجدولة). أما عدد الشركات بالجولة وكم ندقق في البحث فهي <b className="text-foreground">تعليمات لـ Claude يقرأها ويلتزم بها، مو حدود برمجية مفروضة</b>.
             </p>
             <div className="grid sm:grid-cols-2 gap-4">

@@ -3,7 +3,8 @@ import { Flame, Clock, Target, PlayCircle, PauseCircle, Zap, FileEdit, Sparkles,
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/page-header";
-import { OpportunityStatusBadge, PriorityBadge } from "@/lib/labels";
+import { OpportunityStatusBadge, priorityLabel } from "@/lib/labels";
+import { opportunityDisplayName, companyContextLine } from "@/lib/opportunity-display";
 import { prisma } from "@/lib/prisma";
 import { outreachTiming, followupRecommendation } from "@/lib/outreach";
 import { getJourneyDue, JOURNEY_TRIGGER_LABEL, parseJourney } from "@/lib/services/journey";
@@ -23,7 +24,7 @@ const GROUPS: { key: GroupKey; label: string; desc: string; icon: any; dot: stri
   { key: "cold", label: "ساكتة من زمان — قرر فيها", desc: "مضى ≥ ٣٠ يوماً دون ردّ. أعِد الاستهداف برسالة جديدة أو علّقها.", icon: Snowflake, dot: "bg-destructive", text: "text-destructive", border: "border-destructive/25", bg: "bg-destructive/[0.04]" },
   { key: "due", label: "جاء وقت متابعتها", desc: "حان موعد المتابعة الذي ضبطته لهذه الفرصة.", icon: CalendarCheck, dot: "bg-primary", text: "text-primary", border: "border-primary/25", bg: "bg-primary/[0.04]" },
   { key: "warn", label: "ما ردوا — جاء وقت المتابعة", desc: "أرسلنا ولم يردّوا منذ ≥ ٣ أيام.", icon: MailQuestion, dot: "bg-amber-500", text: "text-amber-800 dark:text-amber-300", border: "border-amber-500/25", bg: "bg-amber-500/[0.04]" },
-  { key: "recent", label: "ما ردوا للحين — توّنا مرسلين", desc: "أُرسلت مؤخراً ولم يردّوا بعد (أقل من ٣ أيام).", icon: Hourglass, dot: "bg-muted-foreground", text: "text-muted-foreground", border: "border-border", bg: "bg-muted/20" },
+  { key: "recent", label: "ما ردوا للحين — توّنا مرسلين", desc: "أُرسلت مؤخراً ولم يردّوا بعد (أقل من 3 أيام).", icon: Hourglass, dot: "bg-muted-foreground", text: "text-muted-foreground", border: "border-border", bg: "bg-muted/20" },
 ];
 
 /** Tab-badge count using the exact same selection as the section below. */
@@ -133,10 +134,10 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
           <div>
             <div className="font-semibold text-foreground mb-1">ماذا تفعل الإجراءات؟</div>
             <ul className="space-y-1">
-              <li><span className="font-medium text-foreground">إعادة الاستهداف ▾</span> — ثلاث طرق تنتهي كلها بمسودة <span className="font-medium">للمراجعة قبل الإرسال</span>: صياغة بواسطة Claude، أو قالب جاهز، أو إدراج في مسار الحملة الآلي (إن وُجد).</li>
-              <li><span className="font-medium text-foreground">متابعة ▾</span> — يضبط تاريخ تذكير (بعد يوم/٣/أسبوع…)؛ تظهر عندها في «المواعيد».</li>
+              <li><span className="font-medium text-foreground">إعادة الاستهداف ▾</span> — ثلاث طرق تنتهي كلها بمسودة <span className="font-medium">للمراجعة قبل الإرسال</span>: صياغة بالذكاء الاصطناعي، أو قالب جاهز، أو إدراج في مسار الحملة الآلي (إن وُجد).</li>
+              <li><span className="font-medium text-foreground">متابعة ▾</span> — يضبط تاريخ تذكير (بعد يوم أو 3 أيام أو أسبوع…)؛ تظهر عندها في «المواعيد».</li>
               <li><span className="font-medium text-foreground">تعليق</span> — يوقف متابعة الفرصة ويزيلها من هذه القائمة.</li>
-              <li><span className="font-medium text-foreground">إطلاق إعادة الاستهداف</span> — يجهّز مسودات Claude للباردة/المستحقة/المنتظِرة ≥٣ أيام فقط، بعد تأكيد بالعدد؛ التواصل الحديث وخطوات المسار المستحقة مستبعدة.</li>
+              <li><span className="font-medium text-foreground">إطلاق إعادة الاستهداف</span> — يجهّز مسودات بالذكاء الاصطناعي للباردة/المستحقة/المنتظِرة 3 أيام فأكثر فقط، بعد تأكيد بالعدد؛ التواصل الحديث وخطوات المسار المستحقة مستبعدة.</li>
             </ul>
           </div>
           <div className="flex items-start gap-1.5 text-xs">
@@ -145,17 +146,6 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
           </div>
         </div>
       </details>
-
-      <div className="grid grid-cols-2 gap-3 mb-5">
-        <div className="rounded-2xl border border-primary/20 bg-primary/[0.04] px-5 py-4 card-elev">
-          <div className="text-2xl font-extrabold tabular-nums text-primary">{journeyDue.length}</div>
-          <div className="text-xs text-muted-foreground mt-0.5">خطوات مسار مستحقّة</div>
-        </div>
-        <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] px-5 py-4 card-elev">
-          <div className="text-2xl font-extrabold tabular-nums text-amber-800 dark:text-amber-300">{needAttention.length}</div>
-          <div className="text-xs text-muted-foreground mt-0.5">تحتاج متابعة/إعادة استهداف</div>
-        </div>
-      </div>
 
       <Card className="mb-5">
         <CardHeader className="pb-3">
@@ -202,7 +192,7 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
               action={retargetAllViaClaudeAction}
               fields={{ ids: allIds.join(",") }}
               title={`إطلاق إعادة الاستهداف لـ ${allIds.length} فرصة`}
-              consequence={`يجهّز Claude مسودة إعادة تفاعل لكل فرصة من الـ${allIds.length} (باردة/مستحقة/حان وقتها) وتصلك للمراجعة قبل أي إرسال. مستبعد: ${selection.excludedRecent} تواصل حديث (أقل من ٣ أيام) و${selection.excludedJourneyDue} لها خطوة مسار مستحقة أصلاً — لن تُكرَّر.`}
+              consequence={`يجهّز الذكاء الاصطناعي مسودة إعادة تفاعل لكل فرصة من الـ${allIds.length} (باردة/مستحقة/حان وقتها) وتصلك للمراجعة قبل أي إرسال. مستبعد: ${selection.excludedRecent} تواصل حديث (أقل من 3 أيام) و${selection.excludedJourneyDue} لها خطوة مسار مستحقة أصلاً — لن تُكرَّر.`}
               confirmLabel={`نعم، أطلق لـ ${allIds.length}`}
               trigger={
                 <Button type="button" size="sm" variant="outline" className="min-h-11">
@@ -224,7 +214,6 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <span className={`text-sm font-bold ${g.text}`}>{g.label}</span>
-                          <span className="inline-flex items-center justify-center rounded-full bg-background px-2 py-0.5 text-xs font-bold tabular-nums">{g.total}</span>
                         </div>
                         <div className="text-xs text-muted-foreground mt-0.5">{g.desc}</div>
                       </div>
@@ -234,15 +223,11 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
                         <div key={o.id} className="flex items-center justify-between gap-3 flex-wrap py-3">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <Link href={`/opportunities/${o.id}`} className="text-sm font-semibold hover:text-primary transition-colors truncate">{o.need}</Link>
+                              <Link href={`/opportunities/${o.id}`} className="text-sm font-semibold hover:text-primary transition-colors truncate">{opportunityDisplayName(o as any)}</Link>
                               <OpportunityStatusBadge status={o.status} />
-                              <PriorityBadge priority={o.priority} />
-                              {rec ? (
-                                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${rec.tone === "cold" ? "bg-destructive/12 text-destructive" : rec.tone === "due" ? "bg-primary/12 text-primary" : "bg-amber-500/12 text-amber-800 dark:text-amber-300"}`}>{rec.label}</span>
-                              ) : null}
                             </div>
                             <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5 flex-wrap">
-                              <span>{o.company?.nameAr || o.company?.nameEn}</span>
+                              <span>{companyContextLine(o.company as any)}</span><span>· أولوية {priorityLabel[o.priority] ?? o.priority}</span>{rec ? <span>· {rec.label}</span> : null}
                               {o.campaign ? <span>· {o.campaign.name}</span> : null}
                               {timing.daysSince != null ? (
                                 <span className="inline-flex items-center gap-1"><Clock className="size-3" />آخر تواصل منذ {timing.daysSince}ي</span>
@@ -270,7 +255,7 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
               })}
             </div>
           ) : (
-            <EmptyState icon={<Target className="size-6" />} title="ما فيه شيء يحتاجك الحين" description="ما فيه فرصة تحتاج متابعة الحين." />
+            <EmptyState icon={<Target className="size-6" />} title="ما فيه شيء يحتاجك الحين" description="أول ما تبرد فرصة أو يحين وقتها، تظهر هنا." />
           )}
           <Pagination total={retargetPage.total} page={retargetPage.page} pageSize={15} basePath="/followups" params={{ ...pagerParams, retargetPage: undefined }} paramName="retargetPage" />
         </CardContent>

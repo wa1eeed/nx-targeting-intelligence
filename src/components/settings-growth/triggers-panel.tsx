@@ -182,7 +182,7 @@ export function TriggersPanel({ rules, events, companies }: {
                 <h4 className="font-extrabold">{r.name}</h4>
                 <Badge variant={r.enabled ? "success" : "muted"}>{r.enabled ? "شغالة" : "موقوفة"}</Badge>
                 <SourceBadge source={r.source} sourceLabel={r.sourceLabel} />
-                <span className="ms-auto text-[13px] text-muted-foreground tabular-nums">{r._count?.events ?? 0} حدث</span>
+                <span className="ms-auto text-xs text-muted-foreground tabular-nums">{r._count?.events ?? 0} حدث</span>
               </div>
               <dl className="mt-2 grid gap-x-4 gap-y-1 text-[13px] text-muted-foreground sm:grid-cols-2 lg:grid-cols-3">
                 <div>نراقب: <b className="text-foreground">{KIND_LABEL[r.kind] ?? r.kind}</b></div>
@@ -272,7 +272,7 @@ export function TriggersPanel({ rules, events, companies }: {
                   <Building2 className="size-4 shrink-0 text-primary" aria-hidden />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold leading-snug">{e.companyName} — {e.label}</p>
-                    <p className="text-[13px] text-muted-foreground">{fmtDateTime(e.createdAt)} · {KIND_LABEL[e.kind] ?? e.kind}</p>
+                    <p className="text-xs text-muted-foreground">{fmtDateTime(e.createdAt)} · {KIND_LABEL[e.kind] ?? e.kind}</p>
                   </div>
                   <SourceBadge source={e.source} sourceLabel={e.sourceLabel} />
                   <Badge variant={e.status === "converted" ? "success" : e.status === "dismissed" ? "muted" : "warning"}>

@@ -30,38 +30,43 @@ export function QueueSummary({ queueCount, retargetCount, scheduleDue }: {
       next: "افتح إعادة الاستهداف واعتمد أو أجّل كل وحدة",
     },
   ];
+  const first = items.find((x) => x.count > 0);
+  const rest = items.filter((x) => x !== first && x.count > 0);
   return (
     <section aria-label="أولوية اليوم" className="mb-5 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
-      <h2 className="text-base font-extrabold">وش أولويتك اليوم؟</h2>
-      {total === 0 ? (
-        <div className="mt-3 rounded-xl bg-muted/40 px-4 py-5 text-center">
-          <CheckCircle2 className="mx-auto size-6 text-emerald-600" aria-hidden />
-          <p className="mt-2 text-sm font-bold">ما فيه شي مستحق ولا منتظر قرارك الحين</p>
-          <p className="mx-auto mt-1 max-w-lg text-[13px] leading-relaxed text-muted-foreground">
-            الخطوة التالية: الطابور يمتلئ آلياً من الحملات الشغالة ضمن حدودها. إذا تبغى شغلاً جديداً، أضف تكليف بحث من صفحة المهام.
-          </p>
-          <Link href="/tasks" className="mt-2 inline-flex min-h-11 items-center px-2 text-sm font-bold text-primary hover:underline">
-            افتح المهام وأضف تكليفاً
+      {total === 0 || !first ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <CheckCircle2 className="size-6 shrink-0 text-emerald-600" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold">ما فيه شي مستحق ولا منتظر قرارك الحين</p>
+            <p className="text-[13px] leading-relaxed text-muted-foreground">الطابور يمتلئ آلياً من الحملات الشغالة ضمن حدودها.</p>
+          </div>
+          <Link href="/tasks" className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-primary hover:underline">
+            أضف تكليف بحث
           </Link>
         </div>
       ) : (
-        <ol className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-3">
-          {items.map((it, i) => (
-            <li key={it.key}>
-              <Link href={it.href} scroll={false}
-                className={`flex h-full flex-col gap-1 rounded-xl border p-3.5 transition-colors hover:border-primary/40 ${it.count > 0 && i === items.findIndex((x) => x.count > 0) ? "border-primary/40 bg-primary/[0.04]" : "border-border bg-muted/20"}`}>
-                <span className="flex items-center gap-2 text-sm font-extrabold">
-                  <it.icon className="size-4 text-primary" aria-hidden />
-                  {it.label}
+        <div className="flex flex-wrap items-center gap-3">
+          <first.icon className="size-6 shrink-0 text-primary" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-extrabold">أولويتك: {first.label}</p>
+            <p className="text-[13px] leading-relaxed text-muted-foreground">{first.reason}</p>
+          </div>
+          <Link href={first.href} scroll={false} className="inline-flex min-h-11 items-center rounded-[10px] bg-primary px-4 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90">
+            {first.next}
+          </Link>
+          {rest.length ? (
+            <p className="w-full text-[13px] text-muted-foreground">
+              بعدها:{" "}
+              {rest.map((r, i) => (
+                <span key={r.key}>
+                  {i > 0 ? " · " : ""}
+                  <Link href={r.href} scroll={false} className="font-bold text-primary hover:underline">{r.label}</Link>
                 </span>
-                <span className="text-[13px] leading-relaxed text-muted-foreground">{it.reason}</span>
-                <span className="mt-auto pt-1 text-[13px] font-bold text-primary">
-                  {it.count > 0 ? `الخطوة التالية: ${it.next}` : "فارغ الحين — لا إجراء"}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ol>
+              ))}
+            </p>
+          ) : null}
+        </div>
       )}
     </section>
   );

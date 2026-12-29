@@ -82,7 +82,7 @@ export function BookingSettingsPanel({ settings, bookings, appUrl }: {
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/70 bg-muted/30 p-3.5">
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-bold text-muted-foreground">رابط الحجز العام — شاركه مع المهتمين</p>
+              <p className="text-xs font-bold text-muted-foreground">رابط الحجز العام — شاركه مع المهتمين</p>
               <p className="break-all font-mono text-[13px] font-bold" dir="ltr">{publicUrl}</p>
             </div>
             <Button size="sm" variant="outline" onClick={() => { navigator.clipboard?.writeText(publicUrl); setCopied(true); setTimeout(() => setCopied(false), 1600); }}>
@@ -167,7 +167,7 @@ export function BookingSettingsPanel({ settings, bookings, appUrl }: {
                     <p className="text-sm font-bold">
                       {b.name}{b.companyName ? <span className="font-normal text-muted-foreground"> — {b.companyName}</span> : null}
                     </p>
-                    <p className="text-[13px] leading-relaxed text-muted-foreground">
+                    <p className="text-xs leading-relaxed text-muted-foreground">
                       {fmtDateTime(b.startsAt)} إلى {fmtDateTime(b.endsAt)} ({b.timezone}) · <span dir="ltr">{b.email}</span>
                       {b.phone ? <> · <span dir="ltr">{b.phone}</span></> : null}
                     </p>

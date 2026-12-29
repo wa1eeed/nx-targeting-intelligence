@@ -39,7 +39,7 @@ function Code({ children }: { children: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="relative">
-      <pre dir="ltr" className="overflow-x-auto rounded-xl bg-neutral-950 p-3.5 pl-14 font-mono text-[13px] leading-relaxed text-neutral-100">{children}</pre>
+      <pre dir="ltr" className="overflow-x-auto rounded-xl bg-neutral-950 p-3.5 pl-14 font-mono text-xs leading-relaxed text-neutral-100">{children}</pre>
       <button type="button" aria-label="نسخ المثال"
         className="absolute end-2 top-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
         onClick={() => { navigator.clipboard?.writeText(children); setCopied(true); setTimeout(() => setCopied(false), 1600); }}>
@@ -156,14 +156,14 @@ export function WebhooksPanel({ endpoints, deliveries, appUrl }: {
                 {e.lastStatus ? (
                   <Badge variant={DELIVERY_META[e.lastStatus]?.variant ?? "muted"}>آخر تسليم: {DELIVERY_META[e.lastStatus]?.label ?? e.lastStatus}</Badge>
                 ) : <Badge variant="muted">ما انرسل لها شي بعد</Badge>}
-                <span className="ms-auto inline-flex items-center gap-1 text-[13px] text-muted-foreground">
+                <span className="ms-auto inline-flex items-center gap-1 text-xs text-muted-foreground">
                   <KeyRound className="size-3.5" aria-hidden />
                   السر {e.secret.configured ? <span dir="ltr" className="font-mono">{e.secret.masked}</span> : "غير مضبوط"}
                 </span>
               </div>
-              <p className="mt-1.5 break-all font-mono text-[13px] text-muted-foreground" dir="ltr">{e.url}</p>
+              <p className="mt-1.5 break-all font-mono text-xs text-muted-foreground" dir="ltr">{e.url}</p>
               <p className="mt-1 text-[13px] text-muted-foreground">
-                الأحداث: {e.events.length ? <span dir="ltr" className="font-mono text-[13px]">{e.events.join(", ")}</span> : "كل الأحداث"}
+                الأحداث: {e.events.length ? <span dir="ltr" className="font-mono text-xs">{e.events.join(", ")}</span> : "كل الأحداث"}
                 {e.lastError ? <span className="text-destructive"> · آخر خطأ: {e.lastError}</span> : null}
               </p>
               {editingId === e.id ? (
@@ -228,7 +228,7 @@ export function WebhooksPanel({ endpoints, deliveries, appUrl }: {
                         <span dir="ltr" className="font-mono text-[13px]">{d.event}</span>
                         <span className="font-normal text-muted-foreground"> ← {endpointName(d.endpointId)}</span>
                       </p>
-                      <p className="text-[13px] leading-relaxed text-muted-foreground tabular-nums">
+                      <p className="text-xs leading-relaxed text-muted-foreground tabular-nums">
                         {fmtDateTime(d.createdAt)} · المحاولات {d.attempts} من 5
                         {d.responseStatus ? ` · رد المستقبِل HTTP ${d.responseStatus}` : ""}
                         {d.status === "failed" && d.nextRetryAt ? ` · المحاولة الجاية ${fmtDateTime(d.nextRetryAt)}` : ""}
