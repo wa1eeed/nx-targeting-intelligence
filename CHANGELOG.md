@@ -4,6 +4,34 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-29 — Counter/dispatcher clarity (live audit fixes)
+
+### Fixed
+- Dispatcher status (MCP `get_dispatcher_status` + new settings panel)
+  names the governing layer: global values are an overall safety ceiling
+  and defaults for campaigns without overrides; each active campaign's
+  effective daily/hourly caps are shown and the narrower layer wins, so a
+  wider global ceiling (300/day, 09:00–17:00, Sun–Thu) can never widen a
+  campaign's owner limits (100/day, 20/hr, 07:00–15:00, all days). No
+  limit, window, spacing, formula v5, or approval mode changed.
+- Dispatcher state no longer says plain «شغال» while the bounce guard has
+  automated sending stopped: `stateAr`/`automatedSendingBlockedNow` carry
+  the exact guard reason, numbers, and next step in MCP and UI.
+- Reply counters reconcile: performance `repliesReceived` (real customers,
+  test excluded) now ships with `repliesInboxTotal` (inbox-list scope,
+  test included), `repliesExcludedAsTest`, and written definitions
+  (`src/lib/counter-definitions.ts`); home/inbox labels state the scope.
+- Sent counters renamed by meaning: dashboard `sentTotal` (sent lane,
+  bounced excluded) vs schedule `dispatchedTotal` (handed to provider,
+  bounced included — was also called `sentTotal`) vs deliverability
+  period sent (provider-handed within 7/30/90 days, bounced included),
+  each with its definition in the payload/UI label.
+- Activity images: usage split into `sentUses`/`draftUses`; candidates
+  already sent before the approval registry existed are labelled
+  «مستعملة فعلياً… غير معتمدة بعد» in MCP and settings. Usage is not
+  approval — nothing was approved on the owner's behalf and what gets
+  sent did not change.
+
 ## 2026-12-29 — UX page-by-page product reorganization
 
 ### Changed

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { queueLaneWhere, SENT_LANE_STATUSES } from "./campaign-gates";
 import { NOT_TEST_COMPANY, NOT_TEST_OPPORTUNITY, NOT_TEST_EMAIL } from "./test-data";
+import { COUNTER_DEFINITIONS } from "@/lib/counter-definitions";
 
 /** Test-data exclusion (2026-12-29): every stat/counter/report in this
  *  module counts real companies only. Explicit test views go through the
@@ -52,6 +53,7 @@ export async function getDashboardStats() {
     drafts,
     sentTotal,
     repliesReceived,
+    repliesInboxTotal,
     pendingTasks,
     followupsDue,
   ] = await Promise.all([
@@ -62,6 +64,9 @@ export async function getDashboardStats() {
     prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] }, AND: [EXECUTABLE_CAMPAIGN, NT_E] } as any }),
     prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: [...SENT_LANE_STATUSES] }, AND: [NT_E] } as any }), // = sent lane, single definition
     prisma.emailMessage.count({ where: { direction: "Inbound", AND: [NT_E] } as any }),
+    // Inbox-list scope (all inbound, test included) so the two reply
+    // numbers reconcile instead of competing (live audit 2026-12-29: 0 vs 4).
+    prisma.emailMessage.count({ where: { direction: "Inbound" } }),
     prisma.task.count({ where: { status: "Pending" } }),
     prisma.opportunity.count({ where: { ...NT_O, followupAt: { lte: new Date() }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [EXECUTABLE_CAMPAIGN] } as any }),
   ]);
@@ -74,6 +79,13 @@ export async function getDashboardStats() {
     drafts,
     sentTotal,
     repliesReceived,
+    repliesInboxTotal,
+    repliesExcludedAsTest: Math.max(0, repliesInboxTotal - repliesReceived),
+    counterDefinitions: {
+      sentTotal: COUNTER_DEFINITIONS.sentTotal,
+      repliesReceived: COUNTER_DEFINITIONS.repliesReceived,
+      repliesInboxTotal: COUNTER_DEFINITIONS.repliesInboxList,
+    },
     pendingTasks,
     followupsDue,
   };
@@ -238,7 +250,7 @@ export async function getSchedule(pages: { due?: number; upcoming?: number; auto
     AND: [NT_E, queueLaneWhere("scheduled_later", now)],
   } as any;
   const sentWhere = { direction: "Outbound", sentAt: { not: null }, AND: [NT_E] } as any;
-  const [dueTotal, upcomingTotal, scheduledLaterTotal, closingTotal, deferredTotal, unstampedTotal, sentTotal] = await Promise.all([
+  const [dueTotal, upcomingTotal, scheduledLaterTotal, closingTotal, deferredTotal, unstampedTotal, dispatchedTotal] = await Promise.all([
     prisma.opportunity.count({ where: dueWhere }),
     prisma.opportunity.count({ where: upcomingWhere }),
     prisma.emailMessage.count({ where: autoWhere }),
@@ -254,7 +266,7 @@ export async function getSchedule(pages: { due?: number; upcoming?: number; auto
   const duePage = clamp(pages.due, dueTotal);
   const upcomingPage = clamp(pages.upcoming, upcomingTotal);
   const autoPage = clamp(pages.auto, scheduledLaterTotal);
-  const sentPage = clamp(pages.sent, sentTotal);
+  const sentPage = clamp(pages.sent, dispatchedTotal);
   const skip = (page: number) => (page - 1) * SCHEDULE_PAGE_SIZE;
   const [due, upcoming, scheduledLater, recentSent] = await Promise.all([
     prisma.opportunity.findMany({
@@ -277,7 +289,8 @@ export async function getSchedule(pages: { due?: number; upcoming?: number; auto
   ]);
   return {
     due, upcoming, scheduledLater, recentSent,
-    dueTotal, upcomingTotal, scheduledLaterTotal, closingTotal, deferredTotal, unstampedTotal, sentTotal,
+    dueTotal, upcomingTotal, scheduledLaterTotal, closingTotal, deferredTotal, unstampedTotal, dispatchedTotal,
+    dispatchedTotalDefinition: COUNTER_DEFINITIONS.dispatchedTotal,
     duePage, upcomingPage, autoPage, sentPage, pageSize: SCHEDULE_PAGE_SIZE,
   };
 }

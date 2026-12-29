@@ -127,7 +127,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
       <PageHeader
         icon={<InboxIcon className="size-5" />}
         title="ردود العملاء"
-        description="اقرأ الرد، ثم قرّر من الإجراءات جنبه. الرد البشري يوقف المتابعات الآلية عن شركته."
+        description="اقرأ الرد، ثم قرّر من الإجراءات جنبه. الرد البشري يوقف المتابعات الآلية عن شركته. هذي القائمة تشمل ردود بيانات الاختبار؛ عدّاد الرئيسية والأداء يحسب ردود العملاء الحقيقيين فقط، فالفرق بين الرقمين هو ردود الاختبار."
       />
 
       {/* Boxes + search on one toolbar */}

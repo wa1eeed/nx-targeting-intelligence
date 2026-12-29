@@ -5,6 +5,7 @@ import { parseSpf, parseDmarc, parseDkim, type DnsCheck } from "@/lib/growth-com
 import { createNotification } from "./notifications-center";
 import { NOT_TEST_EMAIL } from "./test-data";
 import { getBounceGuardState } from "./email-gate";
+import { COUNTER_DEFINITIONS } from "@/lib/counter-definitions";
 
 /** Deliverability center: 7/30/90-day periods, a 30-day daily trend, real
  *  SPF/DKIM/DMARC DNS checks with Arabic fix guidance, and threshold alerts
@@ -24,7 +25,7 @@ async function periodStats(days: number, now = new Date()) {
     complained: rows.filter((r: any) => r.status === "Complained").length,
     unsubscribed: suppressions,
   };
-  return { days, input, health: deliverabilityHealth(input) };
+  return { days, input, sentDefinition: COUNTER_DEFINITIONS.deliverabilitySent, health: deliverabilityHealth(input) };
 }
 
 export async function getDeliverabilityCenter(now = new Date()) {

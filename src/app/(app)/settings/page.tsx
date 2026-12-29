@@ -49,6 +49,7 @@ import { getWhatsAppSettings, listWhatsAppTemplates, listWhatsAppOptIns, listWha
 import { getBookingSettings, listBookings } from "@/lib/services/booking";
 import { WhatsAppActivationGuide } from "./whatsapp-activation-guide";
 import { BounceGuardPanel } from "./bounce-guard-panel";
+import { DispatcherStatusPanel } from "./dispatcher-status-panel";
 import { TestDataPanel } from "./test-data-panel";
 import { TemplatesEditor, LessonsEditor } from "./templates-editor";
 import { SoundSettings } from "./sound-settings";
@@ -146,7 +147,7 @@ export default async function SettingsPage() {
   const companyOptions = (companyRows as any[]).map((c) => ({ id: c.id, name: c.nameAr || c.nameEn || "شركة" }));
   const companyName = (id: string | null | undefined) => companyOptions.find((c) => c.id === id)?.name ?? null;
   const approvedImages = await getActivityImageRegistry().catch(() => []);
-  const activityImages = collectActivityImages(await prisma.emailMessage.findMany({ where: { direction: "Outbound" }, select: { media: true }, orderBy: { createdAt: "desc" }, take: 500 }));
+  const activityImages = collectActivityImages(await prisma.emailMessage.findMany({ where: { direction: "Outbound" }, select: { media: true, status: true, sentAt: true }, orderBy: { createdAt: "desc" }, take: 500 }));
   const r2Ready = r2Configured();
   const r2Missing = r2MissingKeys();
   const base = env.appUrl.replace(/\/$/, "");
@@ -290,6 +291,7 @@ export default async function SettingsPage() {
 
           {/* ── Scheduling & auto-send (Wave 2) ──────────────────── */}
           <Section id="scheduling" icon={<CalendarClock className="size-5" />} title="وقت الإرسال وحدوده" desc="هذي الإعدادات تمشي على كل الحملات، إلا إذا غيرتها داخل حملة معينة.">
+            <DispatcherStatusPanel />
             <SchedulingForm cfg={scheduling} />
           </Section>
 
@@ -559,7 +561,8 @@ export default async function SettingsPage() {
                       ))}
                     </div>
                   ) : <p className="mb-4 text-[13px] text-amber-700 dark:text-amber-300">لا صورة معتمدة بعد — اعتمد من المرشحة أدناه بنشاط كل صورة حتى يختار الوكيل منها.</p>}
-                  <div className="mb-2 text-sm font-bold">صور استخدمناها — اعتمدها إذا تناسبك ({activityImages.length})</div>
+                  <div className="mb-2 text-sm font-bold">صور مرشحة غير معتمدة — استُعملت قبل سجل الاعتماد، اعتمدها بنشاطها إذا تناسبك ({activityImages.length})</div>
+                  <p className="mb-2 text-[13px] leading-relaxed text-muted-foreground">الاستعمال مو اعتماد: صورة انرسلت فعلياً لعملاء قبل ما يوجد سجل اعتماد تظهر هنا بحالتها الصحيحة «غير معتمدة» مع عدد مرات إرسالها، وما يعاد استعمالها إلا بعد اعتمادك. ما اعتمدنا أي صورة نيابة عنك.</p>
                   {activityImages.length ? (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                       {activityImages.map((img) => (
@@ -567,7 +570,7 @@ export default async function SettingsPage() {
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={img.url} alt={img.caption} loading="lazy" className="aspect-[16/10] w-full object-cover" />
                           <figcaption className="px-2 py-1.5 text-[13px] text-muted-foreground" title={img.caption}>
-                            <span className="block truncate">{img.caption} · استعملت {img.uses}</span>
+                            <span className="block truncate">{img.caption} · انرسلت {img.sentUses} · في مسودات {img.draftUses}</span>
                             {approvedImages.some((a) => a.url === img.url)
                               ? <span className="font-bold text-emerald-600 dark:text-emerald-400">معتمدة في السجل</span>
                               : (

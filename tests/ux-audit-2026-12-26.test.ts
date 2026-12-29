@@ -23,7 +23,7 @@ test("activity image library dedupes and counts uses", () => {
     { media: [{ type: "image", url: "https://x/a.webp", caption: "إنشاءات" }, { type: "video", url: "https://x/v.mp4" }] },
     { media: "bad" },
   ]);
-  assert.deepEqual(imgs, [{ url: "https://x/a.webp", caption: "إنشاءات", uses: 2 }]);
+  assert.deepEqual(imgs, [{ url: "https://x/a.webp", caption: "إنشاءات", uses: 2, sentUses: 0, draftUses: 2 }]);
   assert.match(read("src/app/(app)/settings/page.tsx"), /صور الأنشطة اللي اعتمدتها/);
 });
 

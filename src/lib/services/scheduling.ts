@@ -518,3 +518,63 @@ export function summarizeResumePlan(plan: {
     lastAt: times.length ? new Date(times[times.length - 1]) : null,
   };
 }
+
+// ── Governing layer (live audit 2026-12-29) ────────────────────────────────
+// The dispatcher status showed ONLY the global layer (300/day, 09:00–17:00,
+// Sun–Thu) beside the owner's campaign limits (100/day, 20/hr, 07:00–15:00,
+// all days) and read as a contradiction. Enforcement (emails.ts send guard +
+// capReadyAt) checks BOTH layers: global daily/hourly caps AND the campaign's
+// effective daily/hourly caps — the narrower wins, so a wider global ceiling
+// can never push a campaign past its own limits. Window/days/spacing come
+// from the campaign's effective values (its override replaces the global
+// default; the global window is a default for campaigns without an override,
+// not an intersection). These helpers name that governing layer explicitly.
+
+export type EffectiveCaps = {
+  /** min(globalDailyLimit, campaignDailyLimit) — the cap that actually binds. */
+  dailyCap: number;
+  dailyGovernedBy: "campaign" | "global" | "equal";
+  /** min of the positive hourly caps; 0 = no hourly cap on either layer. */
+  hourlyCap: number;
+  hourlyGovernedBy: "campaign" | "global" | "equal" | "none";
+};
+
+export function effectiveCaps(
+  global: Pick<SchedulingConfig, "globalDailyLimit" | "hourlyLimit">,
+  eff: Pick<SchedulingConfig, "campaignDailyLimit" | "campaignHourlyLimit">,
+): EffectiveCaps {
+  const dailyCap = Math.min(global.globalDailyLimit, eff.campaignDailyLimit);
+  const dailyGovernedBy =
+    eff.campaignDailyLimit < global.globalDailyLimit ? "campaign"
+    : global.globalDailyLimit < eff.campaignDailyLimit ? "global" : "equal";
+  const hourly = [global.hourlyLimit, eff.campaignHourlyLimit].filter((n) => n > 0);
+  const hourlyCap = hourly.length ? Math.min(...hourly) : 0;
+  const hourlyGovernedBy =
+    hourlyCap === 0 ? "none"
+    : eff.campaignHourlyLimit === hourlyCap && global.hourlyLimit === hourlyCap ? "equal"
+    : eff.campaignHourlyLimit === hourlyCap ? "campaign" : "global";
+  return { dailyCap, dailyGovernedBy, hourlyCap, hourlyGovernedBy };
+}
+
+export const GOVERNING_LAYER_AR =
+  "الطبقة الحاكمة: حدود الحملة الفعلية (تخصيص الحملة أو ما ترثه) مع السقف العام — الأضيق يفوز دائماً في الحد اليومي/الساعي، فالسقف العام الأوسع ما يوسّع حدود أي حملة. النافذة والأيام والتباعد من قيم الحملة الفعلية؛ قيم العام افتراضيات للحملات بلا تخصيص وسقف أمان إجمالي، مو حدود الحملة نفسها.";
+
+/** Dispatcher state sentence: master switch AND the bounce guard. Saying
+ *  «شغال» while the guard has automated sending stopped was the live
+ *  contradiction (2026-12-29: guard blocked, 7-day bounce 8% > 5%). */
+export function dispatcherStateAr(input: {
+  masterAutoSend: boolean;
+  windowStart: string;
+  windowEnd: string;
+  globalDailyLimit: number;
+  bounceGuard?: { blocked: boolean; reasonAr: string | null; nextStepAr: string | null } | null;
+}): string {
+  if (!input.masterAutoSend) {
+    return "الديسباتشر واقف: الإرسال التلقائي مقفل من المفتاح الرئيسي — ما تطلع رسائل تلقائياً، والإرسال اليدوي بقرار المالك لسا يشتغل.";
+  }
+  const base = `المفتاح الرئيسي شغال: الإرسال التلقائي مفعّل ضمن نافذة كل حملة الفعلية وحدودها (الأضيق يفوز)، والسقف العام ${input.globalDailyLimit}/يوم ونافذته الافتراضية ${input.windowStart}–${input.windowEnd} بتوقيت الرياض للحملات بلا تخصيص.`;
+  if (input.bounceGuard?.blocked) {
+    return `${base} لكن الإرسال التلقائي واقف حالياً: ${input.bounceGuard.reasonAr ?? "حارس الارتداد موقف الإرسال التلقائي مؤقتاً."}${input.bounceGuard.nextStepAr ? ` الخطوة التالية: ${input.bounceGuard.nextStepAr}` : ""} الإرسال اليدوي بقرار المالك ما يوقفه الحارس.`;
+  }
+  return base;
+}

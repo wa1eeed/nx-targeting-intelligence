@@ -5,6 +5,10 @@ import {
   parseSchedulingConfig,
   schedulingConfigToLimits,
   resolveEffectiveScheduling,
+  effectiveCaps,
+  dispatcherStateAr,
+  GOVERNING_LAYER_AR,
+  sendDaysLabel,
   type SchedulingConfig,
   type EffectiveScheduling,
 } from "./scheduling";
@@ -303,24 +307,32 @@ export async function getActivityImagesCatalog(activity?: string) {
   const approvedAll = await getActivityImageRegistry();
   const rows = await prisma.emailMessage.findMany({
     where: { direction: "Outbound" },
-    select: { media: true }, orderBy: { createdAt: "desc" }, take: 1000,
-  }).catch(() => [] as Array<{ media: unknown }>);
+    select: { media: true, status: true, sentAt: true }, orderBy: { createdAt: "desc" }, take: 1000,
+  }).catch(() => [] as Array<{ media: unknown; status: string; sentAt: Date | null }>);
   const approvedUrls = new Set(approvedAll.map((i) => i.url));
   const usedAll = collectActivityImages(rows)
     .filter((i) => !approvedUrls.has(i.url))
-    .map((i) => ({ ...i, status: "candidate" as const, requiresOwnerApproval: true }));
+    .map((i) => ({
+      ...i,
+      status: "candidate" as const,
+      requiresOwnerApproval: true,
+      usedInSentMail: i.sentUses > 0,
+      statusAr: i.sentUses > 0
+        ? `مستعملة فعلياً في ${i.sentUses} رسالة مرسلة قبل وجود سجل الاعتماد — غير معتمدة بعد، وتحتاج اعتماد المالك بنشاطها قبل أي إعادة استعمال`
+        : "ظهرت في مسودات فقط وما انرسلت — غير معتمدة، وتحتاج اعتماد المالك بنشاطها قبل أول استعمال",
+    }));
   const match = (text: string) =>
     !activity || text.includes(activity) || activity.includes(text);
   const approved = approvedAll
     .filter((i) => match(i.activity))
-    .map((i) => ({ ...i, status: "approved" as const, requiresOwnerApproval: false }));
+    .map((i) => ({ ...i, status: "approved" as const, requiresOwnerApproval: false, statusAr: "معتمدة من المالك بنشاطها" }));
   const candidates = usedAll.filter((i) => match(i.caption));
   return {
     approved,
     candidates,
     totalApproved: approvedAll.length,
     totalCandidates: usedAll.length,
-    rule: "approved-only for free picking; candidates are images already used in sent mail and need owner approval for their activity before reuse — never force-fit another activity's image",
+    rule: "approved-only for free picking; candidates are images already used in sent mail (sentUses) or drafts only (draftUses) and need owner approval for their activity before reuse — usage is not approval and candidates are never silently promoted; never force-fit another activity's image",
   };
 }
 
@@ -333,16 +345,49 @@ export async function getActivityImagesCatalog(activity?: string) {
 // master switch through saveSchedulingConfig (every owner limit/window
 // preserved), and read back what actually persisted.
 
+export type DispatcherCampaignLimits = {
+  campaignId: string;
+  name: string;
+  status: string;
+  sendingPaused: boolean;
+  /** Effective (governing) values for THIS campaign. */
+  campaignDailyLimit: number;
+  campaignHourlyLimit: number;
+  /** min(global, campaign) — the cap that actually binds this campaign. */
+  effectiveDailyCap: number;
+  effectiveHourlyCap: number;
+  dailyGovernedBy: "campaign" | "global" | "equal";
+  hourlyGovernedBy: "campaign" | "global" | "equal" | "none";
+  windowStart: string;
+  windowEnd: string;
+  sendDays: number[];
+  sendDaysLabel: string;
+  spacingMinutes: number;
+  sources: Record<string, "global" | "custom">;
+};
+
 export type DispatcherStatus = {
   masterAutoSend: boolean;
   autoSendApproved: boolean;
   autoSendApprovedSince: string | null;
+  /** Global layer: defaults for campaigns without overrides + overall
+   *  safety ceiling. NOT any single campaign's limits — see campaigns[]. */
   sendDays: number[];
   windowStart: string;
   windowEnd: string;
   globalDailyLimit: number;
   hourlyLimit: number;
   spacingMinutes: number;
+  globalLayerAr: string;
+  governingLayerAr: string;
+  campaigns: DispatcherCampaignLimits[];
+  /** Automated sending stopped right now by the bounce guard, if so. */
+  bounceGuard: {
+    blocked: boolean; windowDays: number; sent: number; bounced: number;
+    bounceRatePct: number; maxRatePct: number; minSample: number;
+    reasonAr: string | null; nextStepAr: string | null;
+  } | null;
+  automatedSendingBlockedNow: boolean;
   schedulerHeartbeatAt: Date | null;
   stateAr: string;
 };
@@ -351,6 +396,30 @@ export async function getDispatcherStatus(): Promise<DispatcherStatus> {
   const cfg = await getSchedulingConfig();
   const { getSchedulerHeartbeat } = await import("./journey");
   const heartbeat = await getSchedulerHeartbeat().catch(() => null);
+  const { getBounceGuardState } = await import("./email-gate");
+  const bounceGuard = await getBounceGuardState().catch(() => null);
+  const campaignRows = await prisma.campaign.findMany({
+    where: { status: "Active" },
+    select: { id: true, name: true, status: true, sendingPaused: true, schedulingOverrides: true },
+    orderBy: { updatedAt: "desc" }, take: 20,
+  }).catch(() => [] as any[]);
+  const campaigns: DispatcherCampaignLimits[] = campaignRows.map((c: any) => {
+    const eff = resolveEffectiveScheduling(cfg, c.schedulingOverrides);
+    const caps = effectiveCaps(cfg, eff);
+    return {
+      campaignId: c.id, name: c.name, status: c.status, sendingPaused: Boolean(c.sendingPaused),
+      campaignDailyLimit: eff.campaignDailyLimit,
+      campaignHourlyLimit: eff.campaignHourlyLimit,
+      effectiveDailyCap: caps.dailyCap,
+      effectiveHourlyCap: caps.hourlyCap,
+      dailyGovernedBy: caps.dailyGovernedBy,
+      hourlyGovernedBy: caps.hourlyGovernedBy,
+      windowStart: eff.windowStart, windowEnd: eff.windowEnd,
+      sendDays: eff.sendDays, sendDaysLabel: sendDaysLabel(eff.sendDays),
+      spacingMinutes: eff.spacingMinutes,
+      sources: eff.sources,
+    };
+  });
   return {
     masterAutoSend: cfg.masterAutoSend,
     autoSendApproved: cfg.autoSendApproved,
@@ -361,10 +430,17 @@ export async function getDispatcherStatus(): Promise<DispatcherStatus> {
     globalDailyLimit: cfg.globalDailyLimit,
     hourlyLimit: cfg.hourlyLimit,
     spacingMinutes: cfg.spacingMinutes,
+    globalLayerAr: `الطبقة العامة: سقف إجمالي ${cfg.globalDailyLimit}/يوم و${cfg.hourlyLimit}/ساعة، ونافذة افتراضية ${cfg.windowStart}–${cfg.windowEnd} (${sendDaysLabel(cfg.sendDays)}) للحملات بلا تخصيص — هذي مو حدود أي حملة مخصصة.`,
+    governingLayerAr: GOVERNING_LAYER_AR,
+    campaigns,
+    bounceGuard,
+    automatedSendingBlockedNow: Boolean(cfg.masterAutoSend && bounceGuard?.blocked),
     schedulerHeartbeatAt: heartbeat,
-    stateAr: cfg.masterAutoSend
-      ? `الديسباتشر شغال: الإرسال التلقائي مفعّل ضمن نافذة ${cfg.windowStart}–${cfg.windowEnd} بتوقيت الرياض وحد ${cfg.globalDailyLimit}/يوم.`
-      : "الديسباتشر واقف: الإرسال التلقائي مقفل من المفتاح الرئيسي — ما تطلع رسائل تلقائياً، والإرسال اليدوي بقرار المالك لسا يشتغل.",
+    stateAr: dispatcherStateAr({
+      masterAutoSend: cfg.masterAutoSend,
+      windowStart: cfg.windowStart, windowEnd: cfg.windowEnd,
+      globalDailyLimit: cfg.globalDailyLimit, bounceGuard,
+    }),
   };
 }
 
