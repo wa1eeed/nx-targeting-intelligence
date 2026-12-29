@@ -9,7 +9,8 @@ import { prisma } from "@/lib/prisma";
 import { ACTIVE_STATUSES } from "@/lib/metrics";
 import { RetargetSection, countRetargetAttention } from "./retarget-section";
 import { ScheduleSection } from "./schedule-section";
-import { HotCompaniesPanel } from "@/components/outreach/growth-panels";
+import { HotBoard } from "@/components/outreach/hot-board";
+import { ChannelTasksPanel } from "@/components/outreach/channel-tasks-panel";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "المتابعات" };
@@ -23,7 +24,7 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
   // Counts, live panel and the active tab load CONCURRENTLY (2026-12-25:
   // sequential awaits stacked three heavy query sets and the page timed
   // out into the route error boundary despite section isolation).
-  const [queueCount, retargetCount, scheduleDue, livePanel, hotPanel, tabSection] = await Promise.all([
+  const [queueCount, retargetCount, scheduleDue, livePanel, hotPanel, tasksPanel, tabSection] = await Promise.all([
     countUnifiedQueue().catch(() => 0),
     countRetargetAttention().catch(() => 0),
     prisma.opportunity.count({
@@ -33,7 +34,11 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
       } as any,
     }).catch(() => 0),
     safeSection("حالة الجدولة", () => LiveStatusPanel({})),
-    safeSection("عملاء سخنين", () => HotCompaniesPanel()),
+    safeSection("عملاء سخنين", () => HotBoard({ q: searchParams.hotQ ?? "", level: searchParams.hotLevel ?? "", min: searchParams.hotMin ?? "" })),
+    safeSection("مهام القنوات", () => ChannelTasksPanel({
+      channel: searchParams.taskChannel ?? "", status: searchParams.taskStatus ?? "open",
+      baseParams: { tab: searchParams.tab, hotQ: searchParams.hotQ, hotLevel: searchParams.hotLevel, hotMin: searchParams.hotMin },
+    })),
     tab === "queue"
       ? safeSection("كل اللي بيطلع", () => UnifiedQueue({ searchParams }))
       : tab === "retarget"
@@ -51,6 +56,7 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
       <OutreachTabs active="followups" />
       {livePanel}
       {hotPanel}
+      {tasksPanel}
       <UrlTabs
         basePath="/followups"
         active={tab}

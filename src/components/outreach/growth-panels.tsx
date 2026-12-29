@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Flame, Phone, MessageCircle, FlaskConical, ShieldCheck, ShieldAlert, ShieldX } from "lucide-react";
-import { getHotCompanies, getAbResults, getDeliverability } from "@/lib/services/growth";
+import { getHotCompanies, getAbResultsByStep, getDeliverability } from "@/lib/services/growth";
+import { AbResultsLive } from "./ab-results";
 import { INTEREST_LABEL, callLink, whatsappLink } from "@/lib/growth";
 import { Badge } from "@/components/ui/badge";
 
@@ -60,34 +61,27 @@ export async function HotCompaniesPanel() {
 }
 
 export async function AbResultsPanel({ campaignId }: { campaignId: string }) {
-  const r = await getAbResults(campaignId).catch(() => null);
-  if (!r) {
-    return (
-      <div className="mt-4 rounded-xl border border-dashed border-border p-4">
-        <div className="flex items-center gap-2 font-bold"><FlaskConical className="size-4 text-primary" aria-hidden /> اختبار A/B</div>
-        <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-          ما فيه اختبار شغال. فعّله من أي خطوة بريد في محرر المسار تحت — مطفأ افتراضياً، ولا يغيّر أي رسالة قائمة. الحكم على الرد أولاً ثم النقر.
-        </p>
-      </div>
-    );
+  const r = await getAbResultsByStep(campaignId).catch(() => null);
+  const steps: any[] = [...(r?.steps ?? [])];
+  // Legacy/seed journeys may carry `ab` instead of `abTest` — surface those
+  // enabled steps too (with an honest empty verdict) instead of hiding them.
+  if (!steps.length) {
+    const { prisma } = await import("@/lib/prisma");
+    const { abVerdict } = await import("@/lib/growth");
+    const campaign = await prisma.campaign.findUnique({ where: { id: campaignId }, select: { journey: true } }).catch(() => null);
+    const rawSteps = Array.isArray((campaign?.journey as any)?.steps) ? (campaign!.journey as any).steps : [];
+    for (const st of rawSteps) {
+      const ab = st?.abTest ?? st?.ab;
+      if (ab?.enabled) {
+        steps.push({
+          stepId: st.id, stepName: st.name || st.id, abEnabled: true,
+          splitPercentB: ab.splitPercentB ?? 50,
+          verdict: abVerdict({ sent: 0, clicked: 0, replied: 0 }, { sent: 0, clicked: 0, replied: 0 }),
+        });
+      }
+    }
   }
-  const row = (label: string, v: typeof r.a, winner: boolean) => (
-    <div className={`rounded-xl border p-3 ${winner ? "border-emerald-500/50 bg-emerald-500/[0.06]" : "border-border/70"}`}>
-      <div className="flex items-center gap-2 font-extrabold">النسخة {label}{winner ? <Badge variant="success">متقدمة</Badge> : null}</div>
-      <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
-        <div><dt className="text-xs text-muted-foreground">مرسلة</dt><dd className="text-lg font-extrabold tabular-nums">{v.sent}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">نقر</dt><dd className="text-lg font-extrabold tabular-nums">{v.clicked} <span className="text-xs">({v.clickRate}%)</span></dd></div>
-        <div><dt className="text-xs text-muted-foreground">رد</dt><dd className="text-lg font-extrabold tabular-nums">{v.replied} <span className="text-xs">({v.replyRate}%)</span></dd></div>
-      </dl>
-    </div>
-  );
-  return (
-    <div className="mt-4 space-y-3">
-      <div className="flex items-center gap-2 font-bold"><FlaskConical className="size-4 text-primary" aria-hidden /> نتيجة اختبار A/B</div>
-      <div className="grid gap-2 sm:grid-cols-2">{row("A", r.a, r.winner === "A")}{row("B", r.b, r.winner === "B")}</div>
-      <p className="text-[13px] leading-relaxed text-muted-foreground" role="status">{r.note}</p>
-    </div>
-  );
+  return <AbResultsLive campaignId={campaignId} steps={steps} />;
 }
 
 export async function DeliverabilityPanel() {

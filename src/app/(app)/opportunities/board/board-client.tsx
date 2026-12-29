@@ -5,6 +5,8 @@ import { GripVertical, ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PriorityBadge, OutreachStateBadge, type OutreachState } from "@/lib/labels";
 import { moveOpportunityStatusAction } from "@/lib/actions/opportunities";
+import { moveOpportunityStageAction } from "@/lib/actions/growth-complete";
+import { useRouter } from "next/navigation";
 import { OPPORTUNITY_STATUSES, OPPORTUNITY_STATUS_LABEL } from "@/lib/metrics";
 import { OutcomeDialog } from "@/components/outcome-dialog";
 
@@ -35,6 +37,8 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
   const [, start] = useTransition();
   const [outcome, setOutcome] = useState<{ id: string; to: "Won" | "Lost" } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const router = useRouter();
 
   const findCard = (id: string): { card: Card; from: string } | null => {
     for (const k of Object.keys(cols)) {
@@ -56,9 +60,14 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
       next[toStatus] = [found.card, ...(next[toStatus] ?? [])];
       return next;
     });
+    setError(null); setNotice(null);
     start(async () => {
       const r = await moveOpportunityStatusAction(id, toStatus);
       if (!r.ok) { setCols(snapshot); setError(r.error ?? "تعذّر النقل — أُعيدت البطاقة لمكانها."); }
+      else {
+        setNotice(`نُقلت «${found.card.companyName}» إلى ${OPPORTUNITY_STATUS_LABEL[toStatus as keyof typeof OPPORTUNITY_STATUS_LABEL] ?? toStatus} وسُجل النقل على خطها الزمني.`);
+        router.refresh();
+      }
     });
   };
 
@@ -72,6 +81,7 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
 
   return (
     <div>
+      {notice ? <p role="status" className="mb-3 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] px-4 py-3 text-sm font-semibold text-emerald-800 dark:text-emerald-200">{notice}</p> : null}
       {error ? <p role="alert" className="mb-3 rounded-xl border border-destructive/25 bg-destructive/[0.06] px-4 py-3 text-sm font-semibold text-destructive">{error}</p> : null}
       {outcome ? (
         <OutcomeDialog
@@ -146,11 +156,28 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
                       <div className="mt-2 flex items-center justify-between gap-2">
                         <OutreachStateBadge state={c.outreach} />
                         {c.estimatedValue ? (
-                          <span className="text-xs font-semibold text-muted-foreground tabular-nums shrink-0">{Math.round(c.estimatedValue).toLocaleString("en")} ر.س</span>
-                        ) : null}
+                          <span className="text-xs font-extrabold tabular-nums shrink-0">{Math.round(c.estimatedValue).toLocaleString("en")} ر.س</span>
+                        ) : (
+                          <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 shrink-0">بدون قيمة تقديرية</span>
+                        )}
                       </div>
-                      {c.nextAction ? <p className="pointer-events-none mt-2 text-xs leading-relaxed"><span className="font-bold">الخطوة الجاية:</span> {c.nextAction}</p> : null}
-                      {c.followupAt ? <p className="pointer-events-none mt-1 text-xs text-muted-foreground">موعد المتابعة: <span className="tabular-nums">{new Date(c.followupAt).toLocaleDateString("ar-SA-u-ca-gregory", { day: "numeric", month: "short" })}</span></p> : null}
+                      <p className="pointer-events-none mt-2 text-xs leading-relaxed">
+                        <span className="font-bold">الخطوة الجاية:</span> {c.nextAction || <span className="text-amber-800 dark:text-amber-300 font-semibold">ما حددتها — حدّدها تحت</span>}
+                      </p>
+                      {c.followupAt ? (() => {
+                        const due = new Date(c.followupAt);
+                        const overdue = due.getTime() < Date.now() && !["Won", "Lost"].includes(col.key);
+                        return (
+                          <p className={cn("pointer-events-none mt-1 text-xs font-semibold", overdue ? "text-destructive" : "text-muted-foreground")}>
+                            {overdue ? "متابعة متأخرة — كان موعدها " : "موعد المتابعة: "}
+                            <span className="tabular-nums">{due.toLocaleDateString("ar-SA-u-ca-gregory", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" })}</span>
+                          </p>
+                        );
+                      })() : <p className="pointer-events-none mt-1 text-xs font-semibold text-amber-800 dark:text-amber-300">ما فيه موعد متابعة</p>}
+                      <details className="relative z-10 mt-2" onClick={(e) => e.stopPropagation()}>
+                        <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold text-primary">حدّث الخطوة الجاية والموعد</summary>
+                        <NextStepForm card={c} status={col.key} />
+                      </details>
                       <span className="pointer-events-none mt-2 flex items-center gap-1 text-xs font-semibold text-primary">فتح الفرصة<ChevronLeft className="size-3.5" /></span>
                       <label className="relative z-10 mt-2 block">
                         <span className="sr-only">نقل «{c.need}» إلى حالة أخرى</span>
@@ -173,6 +200,40 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
         );
       })}
     </div>
+    </div>
+  );
+}
+
+function NextStepForm({ card, status }: { card: Card; status: string }) {
+  const router = useRouter();
+  const [nextAction, setNextAction] = useState(card.nextAction ?? "");
+  const [followupAt, setFollowupAt] = useState(card.followupAt ? card.followupAt.slice(0, 10) : "");
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState<string | null>(null);
+  return (
+    <div className="mt-1 space-y-2 rounded-lg border border-border/70 bg-muted/20 p-2">
+      <label className="block text-xs font-bold">الخطوة الجاية
+        <input value={nextAction} onChange={(e) => setNextAction(e.target.value)} placeholder="مثال: مكالمة عرض قصيرة"
+          className="mt-1 min-h-11 w-full rounded-lg border border-border bg-card px-2 text-sm font-normal" />
+      </label>
+      <label className="block text-xs font-bold">موعد المتابعة
+        <input type="date" value={followupAt} onChange={(e) => setFollowupAt(e.target.value)}
+          className="mt-1 min-h-11 w-full rounded-lg border border-border bg-card px-2 text-sm font-normal" />
+      </label>
+      <button type="button" disabled={pending}
+        className="inline-flex min-h-11 items-center rounded-lg bg-primary px-3 text-sm font-bold text-primary-foreground disabled:opacity-60"
+        onClick={() => start(async () => {
+          const fd = new FormData();
+          fd.set("opportunityId", card.id); fd.set("status", status);
+          fd.set("nextAction", nextAction.trim());
+          fd.set("followupAt", followupAt ? new Date(`${followupAt}T09:00:00+03:00`).toISOString() : "");
+          const r: any = await moveOpportunityStageAction(fd).catch(() => null);
+          if (r?.ok === false) setMsg(r.error ?? "ما انحفظ التحديث.");
+          else { setMsg("حُفظت الخطوة والموعد."); router.refresh(); }
+        })}>
+        حفظ الخطوة والموعد
+      </button>
+      {msg ? <p role="status" className="text-xs font-semibold">{msg}</p> : null}
     </div>
   );
 }

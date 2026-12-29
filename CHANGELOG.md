@@ -4,6 +4,41 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-29 — Outreach UI complete: followups, inbox, pipeline, company, journey + A/B
+
+### Added
+- Followups: ranked hot board (search/level/min-score filters, every score
+  factor explained with points, last event dated with its meaning, suggested
+  next step, call / manual-WhatsApp / opportunity / company actions) and a
+  channel-tasks panel (overdue/today/upcoming counts, channel+status filters
+  with matching counts, ready text with copy, manual action link,
+  complete-with-result / snooze presets+custom / cancel-with-reason).
+- Inbox: intent filter chips with counts consistent with the list (legacy
+  replies classified by the same definition), per-reply intent correction,
+  DB saved replies (best match first, copy + insert into draft) with full
+  CRUD manager (add/edit/enable-disable/delete), and link-reply-to-next-task
+  (channel + due date, idempotent).
+- Opportunities board: explained weighted forecast (per-stage value,
+  probability, contribution table), cards always show value (or its absence),
+  next step and follow-up date with overdue highlighting, inline next-step/
+  date editing, move success feedback; meeting-booking panel (settings,
+  weekly hours, public link copy, upcoming/past bookings, cancel).
+- Company page: interest summary with explained factors + engagement/task/
+  booking/call counts, log-a-call form, and a unified timeline (emails,
+  replies, calls, WhatsApp, channel tasks, bookings, stage changes) with
+  type filters and counts, open by default.
+- Campaign journey builder: visual map, add/delete/duplicate/reorder by drag
+  or move buttons, per-step trigger/channel/wait/exit rule, sector templates,
+  hypothetical-company simulation, live Arabic validation that blocks saving
+  (server `saveJourneyAction` enforces it too), legacy step shapes normalized
+  (`ab`/`delayDays`/`script`). A/B per email step, OFF by default: split
+  slider+number, variant B copy, A/B preview side by side; live per-step
+  results with significance, suggested-winner alert, apply-winner button
+  (force needs explicit confirmation), loser stops for future messages only.
+- Surface tests `tests/outreach-ui-surface.test.ts` (6) gate the above.
+  Safety unchanged: formula v5, limits, window, approval modes untouched;
+  WhatsApp manual via wa.me until the owner enables a provider.
+
 ## 2026-12-29 — Design system v3: radical redesign (owner rejected the thin first pass)
 
 ### Changed

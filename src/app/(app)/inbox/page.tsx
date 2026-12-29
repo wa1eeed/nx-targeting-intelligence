@@ -15,6 +15,13 @@ import { REPLY_CLASS_LABEL } from "@/lib/reply-classify";
 import { toSafeEmailHtml } from "@/lib/sanitize-html";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
 import { SavedReplies } from "./saved-replies";
+import { SavedRepliesManager } from "@/components/outreach/saved-replies-manager";
+import { ReplyNextStep } from "@/components/outreach/reply-next-step";
+import { listSavedReplies } from "@/lib/services/saved-replies";
+import { inboxBoxWhere } from "@/lib/services/emails";
+import { prisma } from "@/lib/prisma";
+import { REPLY_INTENT_LABEL, classifyReplyIntent, type ReplyIntent } from "@/lib/growth";
+import { stripQuotedReply } from "@/lib/reply-classify";
 import { replySafety } from "@/lib/mcp-permissions";
 import { Input, Field, Select } from "@/components/ui/input";
 import {
@@ -52,17 +59,36 @@ const FILTERS: { key: string; label: string }[] = [
 
 const PAGE_SIZE = 25;
 
-export default async function InboxPage({ searchParams }: { searchParams: { class?: string; page?: string; q?: string; state?: string; box?: string } }) {
+export default async function InboxPage({ searchParams }: { searchParams: { class?: string; page?: string; q?: string; state?: string; box?: string; intent?: string } }) {
   const active = FILTERS.some((f) => f.key === searchParams.class) ? searchParams.class! : "all";
   const page = parsePage(searchParams.page);
   const q = (searchParams.q ?? "").trim();
   const state = ["open", "done"].includes(searchParams.state ?? "") ? searchParams.state! : "all";
   const box = (["archive", "trash"].includes(searchParams.box ?? "") ? searchParams.box : "inbox") as "inbox" | "archive" | "trash";
-  const [{ items: rows, total }, counts, briefingBounds] = await Promise.all([
-    getInboxPage({ take: PAGE_SIZE, skip: (page - 1) * PAGE_SIZE, classification: active, q, state, box }),
+  const intent = searchParams.intent && searchParams.intent in REPLY_INTENT_LABEL ? searchParams.intent : "all";
+  // Effective intent = saved replyIntent, else classified from the text —
+  // the same definition the chips, the filter and each reply card use, so
+  // counts never disagree with the list (legacy replies have no saved intent).
+  const effectiveIntent = (m: any): string =>
+    m.replyIntent || classifyReplyIntent(stripQuotedReply(`${m.subject ?? ""} ${(m.body || "").replace(/<[^>]+>/g, " ")}`));
+  const [pageResult, counts, briefingBounds, savedReplies, intentRows] = await Promise.all([
+    intent === "all"
+      ? getInboxPage({ take: PAGE_SIZE, skip: (page - 1) * PAGE_SIZE, classification: active, q, state, box })
+      : getInboxPage({ take: 500, skip: 0, classification: active, q, state, box }).then((r) => {
+          const matched = r.items.filter((m: any) => effectiveIntent(m) === intent);
+          return { items: matched.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), total: matched.length };
+        }),
     getInboxClassCounts(),
     getBriefingBounds(),
+    listSavedReplies({ activeOnly: false }).catch(() => []),
+    prisma.emailMessage.findMany({
+      where: { direction: "Inbound", AND: [inboxBoxWhere(box)] } as any,
+      select: { replyIntent: true, subject: true, body: true } as any, take: 2000,
+    }).catch(() => [] as any[]),
   ]);
+  const { items: rows, total } = pageResult;
+  const intentCounts: Record<string, number> = {};
+  for (const m of intentRows as any[]) { const k = effectiveIntent(m); intentCounts[k] = (intentCounts[k] ?? 0) + 1; }
 
   return (
     <div className="animate-in">
@@ -72,6 +98,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
         description="ردود العملاء على رسائلنا، مع رسالتنا الأصلية وبيانات الشركة."
       />
       <OutreachTabs active="inbox" />
+      <SavedRepliesManager replies={savedReplies as any} />
 
       {/* Triage first (expert inbox standard): what needs the owner, in
           decision order, before the list. Counts are the same class counts
@@ -169,6 +196,23 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
         })}
       </div>
 
+      <div className="mb-5 flex flex-wrap items-center gap-1.5" role="group" aria-label="تصفية حسب نية الرد">
+        <span className="text-xs font-extrabold text-muted-foreground">النية:</span>
+        {[{ key: "all", label: "كل النيات" }, ...Object.entries(REPLY_INTENT_LABEL).map(([key, label]) => ({ key, label }))].map((f) => {
+          const on = intent === f.key;
+          const n = f.key === "all" ? Object.values(intentCounts).reduce((a, b) => a + (b || 0), 0) : (intentCounts[f.key] ?? 0);
+          return (
+            <Link scroll={false} aria-current={on ? "page" : undefined} key={f.key}
+              href={`/inbox?${new URLSearchParams({ ...(active !== "all" ? { class: active } : {}), ...(q ? { q } : {}), ...(state !== "all" ? { state } : {}), ...(box !== "inbox" ? { box } : {}), ...(f.key !== "all" ? { intent: f.key } : {}) }).toString()}`}
+              className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+                on ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:border-primary/40 hover:text-primary")}>
+              {f.label}
+              <span className={cn("rounded-full px-1.5 text-xs font-bold tabular-nums", on ? "bg-white/20" : "bg-muted")}>{n}</span>
+            </Link>
+          );
+        })}
+      </div>
+
       {rows.length ? (
         <div className="space-y-3">
           {rows.map((m) => {
@@ -243,7 +287,18 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           <span>{replySafety(cls).warning}</span>
                         </div>
                       ) : null}
-                      {replySafety(cls).canReply ? <SavedReplies bodyText={(m.body || "").replace(/<[^>]+>/g, " ")} /> : null}
+                      {replySafety(cls).canReply ? (
+                        <SavedReplies
+                          replies={savedReplies as any}
+                          intent={(((m as any).replyIntent as ReplyIntent) || classifyReplyIntent(stripQuotedReply((m.body || "").replace(/<[^>]+>/g, " "))))}
+                          draftInitial={{ toEmail: m.fromEmail ?? undefined, companyId: m.companyId ?? undefined, opportunityId: m.opportunityId ?? undefined, subject: `Re: ${m.subject ?? ""}`.trim() }}
+                        />
+                      ) : null}
+                      {box === "inbox" ? (
+                        <ReplyNextStep id={m.id}
+                          intent={((m as any).replyIntent as string) || classifyReplyIntent(stripQuotedReply((m.body || "").replace(/<[^>]+>/g, " ")))}
+                          intentSource={(m as any).replyIntentSource ?? null} />
+                      ) : null}
                       <div className="flex items-center gap-2 mt-3 flex-wrap">
                         {replySafety(cls).canReply ? (
                         <DraftEditor
@@ -391,7 +446,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
         />
       )}
 
-      <Pagination total={total} page={clampPage(page, total, PAGE_SIZE)} pageSize={PAGE_SIZE} basePath="/inbox" params={{ class: searchParams.class, q: q || undefined, state: state !== "all" ? state : undefined, box: box !== "inbox" ? box : undefined }} />
+      <Pagination total={total} page={clampPage(page, total, PAGE_SIZE)} pageSize={PAGE_SIZE} basePath="/inbox" params={{ class: searchParams.class, q: q || undefined, state: state !== "all" ? state : undefined, box: box !== "inbox" ? box : undefined, intent: intent !== "all" ? intent : undefined }} />
     </div>
   );
 }

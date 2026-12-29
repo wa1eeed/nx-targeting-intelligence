@@ -119,3 +119,38 @@ NX Engineering Core orchestration `aa4634af-7cd0-44ee-8b25-0ed6c8dd3083`
 backend/frontend/qa/documentation/ui-ux). `nx_work_claim` returned
 filter_mismatch for this provider, so stages were executed by one executor in
 expert roles and recorded on the manual tasks — not an independent team.
+
+## Outreach UI completion (2026-12-29, feat/complete-growth)
+
+Sections completed against `docs/COMPLETE-GROWTH-CONTRACTS.md`, each with a
+function + UX + empty/error + mobile + 44px + AA + RTL + plain Saudi copy
+gate, verified on the live demo environment (desktop + mobile screenshots):
+
+1. **Followups** — hot board (`components/outreach/hot-board.tsx`): ranked,
+   searchable/filterable, score factors with points, dated last event with
+   meaning, suggested next step, call/manual-WhatsApp/opportunity/company.
+   Channel tasks (`channel-tasks-panel.tsx` + `channel-tasks.tsx`):
+   overdue/today/upcoming, channel/status filters with matching counts,
+   ready text + copy, manual link, complete/snooze/cancel with reasons.
+2. **Inbox** — intent chips with counts using one effective-intent definition
+   (saved `replyIntent`, else classified — chips, filter and cards agree),
+   intent correction per reply, DB saved replies best-first with copy/insert
+   and a full CRUD manager, link to next task with channel/due.
+3. **Opportunities/board** — explained weighted forecast table by stage;
+   cards show value/next step/due (overdue in red, missing value/step/date
+   called out), inline next-step/date edit, drag + select move with outcome
+   capture and success feedback. Booking panel: settings + weekly hours +
+   public link + bookings list + cancel (no auto confirmation email).
+4. **Company** — interest summary with factors and counts, log-a-call, and a
+   unified filterable timeline including call logs and WhatsApp messages;
+   company stop/resume with reason was already present and stays.
+5. **Campaign journey + A/B** — visual builder (drag/button reorder,
+   duplicate, templates, simulation, exit rule per step), pre-save Arabic
+   validation blocking bad saves client- and server-side; A/B per email
+   step OFF by default with split control and side-by-side preview; live
+   per-step verdicts with significance, suggested winner, apply-winner
+   (force only with explicit confirmation).
+
+Deferred, honestly: none inside these sections. WhatsApp remains manual
+(wa.me) until the owner enables a provider; A/B results need real sends to
+reach significance. Surface tests: `tests/outreach-ui-surface.test.ts`.
