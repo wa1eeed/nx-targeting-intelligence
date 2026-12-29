@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { Search, Building2, Target, Megaphone, Mail, FileText, Share2, ListChecks, Settings, ArrowLeft, AlertTriangle } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Search, Building2, Target, Megaphone, Mail, FileText, Share2, ListChecks, Settings, AlertTriangle } from "lucide-react";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { unifiedSearch, searchTotal, type SearchGroups } from "@/lib/services/search";
 import { SEARCH_SCOPE_LABEL } from "@/lib/metrics";
+import { EntityCard } from "@/components/ui/entity-card";
 
 export const dynamic = "force-dynamic";
 
@@ -46,8 +46,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
           className="h-12 w-full rounded-[10px] border border-input bg-card ps-11 pe-4 text-base shadow-xs transition-colors placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
       </div>
-      <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">{SEARCH_SCOPE_LABEL}</p>
-    </form>
+          </form>
   );
 
   return (
@@ -55,7 +54,6 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
       <PageHeader
         icon={<Search className="size-5" />}
         title={q ? `نتائج «${q}»` : "البحث"}
-        description="دور على شركة أو فرصة أو رسالة."
       />
       <div className="mb-6">{form}</div>
 
@@ -69,35 +67,29 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
       ) : total === 0 ? (
         <EmptyState icon={<Search className="size-6" />} title="ما لقينا شيء" description="جرّب كلمة أخرى أو جزءاً من الاسم/النطاق/البريد." />
       ) : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="max-w-3xl space-y-6">
           {GROUPS.map(({ key, label, icon: Icon }) => {
             const items = groups![key];
             if (!items.length) return null;
             return (
-              <Card key={key}>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Icon className="size-4 text-primary" />
-                    {label} <span className="num rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-primary">{items.length}{items.length === 25 ? " — أول 25" : ""}</span>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="divide-y divide-border">
-                    {items.map((it) => (
-                      <Link key={it.id} href={it.href} className="group -mx-2 flex min-h-11 items-center gap-3 rounded-[10px] px-2 py-2.5 transition-colors hover:bg-accent/60">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-accent text-primary">
-                          <Icon className="size-4" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-bold transition-colors group-hover:text-primary">{it.title}</span>
-                          {it.subtitle ? <span className="block truncate text-[13px] text-muted-foreground">{it.subtitle}</span> : null}
-                        </span>
-                        <ArrowLeft className="size-4 shrink-0 text-muted-foreground/30 transition-all group-hover:-translate-x-0.5 group-hover:text-primary" />
-                      </Link>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+              <section key={key} aria-label={label}>
+                <h2 className="mb-2 flex items-center gap-2 text-sm font-extrabold">
+                  <Icon className="size-4 text-primary" />{label}
+                  {items.length === 25 ? <span className="text-[13px] font-medium text-muted-foreground">أول 25 نتيجة — ضيّق كلمة البحث</span> : null}
+                </h2>
+                <div className="grid gap-2">
+                  {items.map((it) => (
+                    <EntityCard
+                      key={it.id}
+                      href={it.href}
+                      ariaLabel={`فتح ${it.title}`}
+                      leading={<span className="flex size-10 items-center justify-center rounded-[10px] bg-accent text-primary"><Icon className="size-4" /></span>}
+                      title={it.title}
+                      context={it.subtitle || undefined}
+                    />
+                  ))}
+                </div>
+              </section>
             );
           })}
         </div>
