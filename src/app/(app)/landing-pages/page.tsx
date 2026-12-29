@@ -14,6 +14,9 @@ import { formatDate } from "@/lib/utils";
 import { env } from "@/lib/env";
 import { LandingRowActions } from "./landing-row-actions";
 import { Pagination, parsePage, paginate, clampPage } from "@/components/ui/pagination";
+import { LandingGrowth } from "@/components/settings-growth/landing-growth";
+import { conversionReport, listSubscribers } from "@/lib/services/subscribers";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +30,27 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
   const leads = leadsFor ? await listLandingLeads(leadsFor.id, 20, (leadsPageReq - 1) * 20) : Object.assign([], { total: 0 });
   const leadsPage = clampPage(leadsPageReq, (leads as any).total ?? leads.length, 20);
   const { pageItems: pageRows, page, total: pagesTotal } = paginate(pages, parsePage(searchParams.page), 12);
+
+  // Forms / subscribers / nurture / visits / conversion (complete growth).
+  const plain = (v: any) => JSON.parse(JSON.stringify(v ?? null));
+  const [conversion, subs, visitRows] = await Promise.all([
+    conversionReport(30).catch(() => null),
+    listSubscribers({ take: 100 }).catch(() => ({ items: [], counts: {} })),
+    prisma.pageVisit.findMany({ orderBy: { createdAt: "desc" }, take: 50 }).catch(() => []),
+  ]);
+  const visitCompanyIds = [...new Set((visitRows as any[]).map((v) => v.companyId).filter(Boolean))];
+  const visitContactIds = [...new Set((visitRows as any[]).map((v) => v.contactId).filter(Boolean))];
+  const visitSubIds = [...new Set((visitRows as any[]).map((v) => v.subscriberId).filter(Boolean))];
+  const subCompanyIds = [...new Set((subs.items as any[]).map((s) => s.companyId).filter(Boolean))];
+  const [visitCompanies, visitContacts, visitSubs] = await Promise.all([
+    prisma.company.findMany({ where: { id: { in: [...visitCompanyIds, ...subCompanyIds] } }, select: { id: true, nameAr: true, nameEn: true } }).catch(() => []),
+    prisma.contact.findMany({ where: { id: { in: visitContactIds } }, select: { id: true, name: true } }).catch(() => []),
+    prisma.subscriber.findMany({ where: { id: { in: visitSubIds } }, select: { id: true, email: true } }).catch(() => []),
+  ]);
+  const companyNameOf = (id: string | null) => {
+    const c = (visitCompanies as any[]).find((x) => x.id === id);
+    return c ? c.nameAr || c.nameEn : null;
+  };
 
   return (
     <div>
@@ -166,6 +190,32 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
         />
       )}
       <Pagination total={pagesTotal} page={page} pageSize={12} basePath="/landing-pages" params={{ q: q || undefined, status: status !== "all" ? status : undefined, leads: searchParams.leads, leadsPage: leadsPage > 1 ? String(leadsPage) : undefined }} />
+
+      {/* Forms, subscribers, nurture, visits, conversion */}
+      <div className="mt-10">
+        <h2 className="text-lg font-extrabold">النماذج والمشتركون والتغذية والتحويل</h2>
+        <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
+          اشتراك بموافقة صريحة وتأكيد مزدوج، تغذية بمهام لك للمؤكدين فقط، وزيارات مرتبطة بشركة أو جهة، وتقرير تحويل من الزيارة للحجز.
+        </p>
+        <div className="mt-4">
+          {conversion ? (
+            <LandingGrowth
+              conversion={plain(conversion)}
+              subscribers={plain((subs.items as any[]).map((s) => ({ ...s, companyName: companyNameOf(s.companyId) })))}
+              counts={subs.counts}
+              visits={plain((visitRows as any[]).map((v) => ({
+                ...v,
+                companyName: companyNameOf(v.companyId),
+                contactName: (visitContacts as any[]).find((c) => c.id === v.contactId)?.name ?? null,
+                subscriberEmail: (visitSubs as any[]).find((s) => s.id === v.subscriberId)?.email ?? null,
+              })))}
+              appUrl={base}
+            />
+          ) : (
+            <Card><CardContent className="pt-5 text-sm text-muted-foreground">تعذّر جلب بيانات المشتركين والتحويل — حدّث الصفحة وحاول مرة ثانية.</CardContent></Card>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

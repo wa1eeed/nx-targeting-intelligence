@@ -154,3 +154,67 @@ gate, verified on the live demo environment (desktop + mobile screenshots):
 Deferred, honestly: none inside these sections. WhatsApp remains manual
 (wa.me) until the owner enables a provider; A/B results need real sends to
 reach significance. Surface tests: `tests/outreach-ui-surface.test.ts`.
+
+## Settings, integrations, landing & public pages UI (2026-12-29, feat/complete-growth)
+
+Sections completed against `docs/COMPLETE-GROWTH-CONTRACTS.md`, each gated
+(function + empty/error/success + mobile + 44px + AA + RTL + plain Saudi
+copy) and screenshot-verified desktop + mobile on the demo environment
+(`~/workspace/isales-qa-shots/settings-growth/`). New components live in
+`src/components/settings-growth/`; settings gained seven tabs.
+
+1. **Deliverability center** (`#deliverability`) — alerts, 7/30/90-day
+   periods with bounce/complaint rate bars against watch/danger limits
+   (2/5%, 0.1/0.3%), suppression counts, 30-day daily trend chart + data
+   table, live SPF/DKIM/DMARC DNS checker (domain + selectors) with
+   per-check status, record, and step-by-step Arabic fix guidance, plus the
+   existing Resend domains/records card (moved here from Sending).
+2. **Saudi triggers** (`#triggers`) — rule CRUD + enable/disable + evaluate
+   now, evaluation schedule (interval, last/next), action task/opportunity,
+   manual fact entry per company, recent events with conversion state.
+   Every rule and event shows its source explicitly (existing / manual /
+   webhook); copy states no live external registry/tender source exists.
+3. **Webhooks** (`#webhooks`) — outgoing endpoint CRUD (https enforced,
+   secret shown once at creation, masked after), test send, delivery log
+   with status filter, attempts, next retry and backoff explanation;
+   incoming signed webhook documented in-UI with request example, event
+   types, and a Node HMAC signing example.
+4. **CRM connectors** (`#connectors`) — Brevo/HubSpot/Zoho: demo/live mode
+   (demo default, clearly labelled, sends nothing), masked secret state,
+   connection test, interested-only sync (hot/warm, cap 50), last
+   test/sync/error.
+5. **Phone** (`#phone`) — provider settings (demo/live, caller ID, SIP
+   fields, masked secret), connection test, log-a-call with outcome
+   (follow-up task auto-created for callback/not-now/interested/meeting),
+   duration, summary, next action, optional transcript; call log with
+   outcome/status/follow-up and expandable transcript.
+6. **WhatsApp** (`#whatsapp`) — explicit owner-decision warning banner;
+   manual default (task + ready text + wa.me works now), Meta Cloud API
+   primary on NX's account, 360dialog alternative, provider disabled by
+   default, masked secrets, connection test, templates with statuses +
+   create/sync, opt-in registry with immediate stop on cancel, message log
+   with delivery states. No activation, number, or send happens from QA.
+7. **Landing forms/nurture/conversion** (`/landing-pages`) — conversion
+   funnel 7/30/90 (visits → leads → confirmed subscribers → bookings) with
+   UTM campaign breakdown, public subscribe form link with consent +
+   double opt-in rules stated, subscribers with status counts, search/
+   filter, nurture step/exit state, recent page visits linked to
+   company/contact/subscriber with UTM.
+8. **Public booking** (`/booking/[slug]`) — real slots from settings
+   (weekly hours, duration, buffer, notice, horizon, timezone), day +
+   time picker, booker details, clear confirmation with cancel, full and
+   error states (slot-taken refreshes availability), mobile-first RTL
+   44px. Booking settings + upcoming bookings + cancel in Settings
+   (`#booking`). **Public subscribe** (`/subscribe`) with explicit consent
+   checkbox (refused without it) and double opt-in pending state;
+   `/subscribe/confirm?token=` confirmation landing with clear
+   success/expired states. Confirm token is never displayed on the form.
+9. **Middleware** — `/api/booking`, `/api/subscribers`, `/api/page-visits`
+   added to `PUBLIC_PATHS` per contract, plus `/booking` and `/subscribe`
+   so the public pages themselves are reachable anonymously (verified:
+   anonymous 200, full book → confirm → cancel and consent-gated
+   subscribe flows exercised in the demo browser).
+
+Safety: no real send, number activation, or subscription was performed;
+secrets are masked after save everywhere; WhatsApp stays manual until the
+owner enables a provider with his own account data.

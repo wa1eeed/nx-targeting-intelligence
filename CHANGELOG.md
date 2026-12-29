@@ -4,6 +4,32 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-29 — Settings/integrations/landing/public UI complete
+
+### Added
+- Settings tabs: deliverability center (7/30/90 bounce/complaint/suppression
+  vs safety limits, 30-day trend, live SPF/DKIM/DMARC checks with step-by-step
+  Arabic fixes, Resend domains), Saudi triggers (rule CRUD/evaluate/schedule,
+  manual facts, events — source existing/manual/webhook explicit on every
+  rule and event, no live registry/tender source), booking settings + public
+  link + upcoming bookings, WhatsApp (manual default, Meta primary /
+  360dialog alternative, provider disabled until owner decision, templates,
+  opt-in with immediate stop, message log), phone (provider settings/test,
+  log-a-call with outcome/follow-up/summary/transcript, call log), CRM
+  connectors Brevo/HubSpot/Zoho (demo default, interested-only sync, masked
+  secrets), Webhooks (outgoing CRUD/test/delivery log with retries, incoming
+  signed webhook documented with examples).
+- Landing pages: conversion funnel 7/30/90 with UTM breakdown, subscribers
+  with double opt-in status and nurture step/exit, page visits linked to
+  company/contact/subscriber, public subscribe form rules.
+- Public pages: `/booking/[slug]` (real slots from settings, day/time
+  picker, confirmation + cancel, full/error states) and `/subscribe` +
+  `/subscribe/confirm` (explicit consent, double opt-in). Middleware public
+  paths: `/api/booking`, `/api/subscribers`, `/api/page-visits`, `/booking`,
+  `/subscribe`.
+- Every section screenshot-gated desktop + mobile; no real send, number
+  activation, or subscription performed; secrets masked after save.
+
 ## 2026-12-29 — Outreach UI complete: followups, inbox, pipeline, company, journey + A/B
 
 ### Added
