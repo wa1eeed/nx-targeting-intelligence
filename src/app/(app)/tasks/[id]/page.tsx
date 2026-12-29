@@ -60,7 +60,7 @@ export default async function TaskDetail({ params }: { params: { id: string } })
 
   return (
     <div className="animate-in">
-      <Link href="/tasks" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
+      <Link href="/tasks" className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-muted-foreground transition-colors hover:text-foreground">
         <ArrowRight className="size-4" />
         ارجع للمهام
       </Link>
@@ -71,7 +71,7 @@ export default async function TaskDetail({ params }: { params: { id: string } })
         description={undefined}
       />
 
-      <div className="flex items-center gap-2 flex-wrap -mt-2 mb-6">
+      <div className="mb-5 flex flex-wrap items-center gap-2">
         <Badge variant="muted">{typeLabel[t.type] ?? t.type}</Badge>
         <PriorityBadge priority={t.priority} />
         <TaskStatusBadge status={t.status} />
@@ -104,7 +104,7 @@ export default async function TaskDetail({ params }: { params: { id: string } })
             <Card>
               <CardHeader><CardTitle className="flex items-center gap-2"><FileJson className="size-4 text-primary" />النتيجة</CardTitle></CardHeader>
               <CardContent>
-                <pre dir="ltr" className="text-xs bg-muted/50 rounded-lg p-3 overflow-x-auto leading-relaxed">{resultStr}</pre>
+                <pre dir="ltr" className="overflow-x-auto rounded-[10px] bg-[hsl(var(--surface-2))] p-3.5 text-[13px] leading-relaxed">{resultStr}</pre>
               </CardContent>
             </Card>
           ) : null}
@@ -131,7 +131,7 @@ export default async function TaskDetail({ params }: { params: { id: string } })
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-muted-foreground">لا عمليات مرتبطة بهذه المهمة بعد. تظهر هنا كل استدعاءات MCP التي تنفّذها أثناء هذه المهمة.</p>
+                <p className="text-sm text-muted-foreground">لا عمليات مرتبطة بهذي المهمة بعد. يظهر هنا كل شغل تنفّذ أثناءها.</p>
               )}
             </CardContent>
           </Card>
@@ -145,7 +145,7 @@ export default async function TaskDetail({ params }: { params: { id: string } })
               <Row label="بدأ التنفيذ">{t.startedAt ? <Timestamp value={t.startedAt} /> : "—"}</Row>
               <Row label="اكتمل">{t.completedAt ? <Timestamp value={t.completedAt} /> : "—"}</Row>
               <Row label="المدة">{duration ?? "—"}</Row>
-              <Row label="المصدر"><span className="font-mono text-xs">{t.createdBy}</span></Row>
+              <Row label="المصدر">{t.createdBy === "mcp" ? "الذكاء الاصطناعي" : t.createdBy === "system" ? "المسار آلياً" : "أنت"}</Row>
             </CardContent>
           </Card>
 
@@ -153,7 +153,7 @@ export default async function TaskDetail({ params }: { params: { id: string } })
             <Card>
               <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />الفرصة</CardTitle></CardHeader>
               <CardContent>
-                <Link href={`/opportunities/${t.opportunity.id}`} className="block -mx-2 px-2 py-2 rounded-lg hover:bg-accent transition-colors">
+                <Link href={`/opportunities/${t.opportunity.id}`} className="-mx-2 block rounded-[10px] px-2 py-2 transition-colors hover:bg-accent">
                   <div className="text-sm font-medium">{t.opportunity.need}</div>
                   <div className="text-xs text-muted-foreground">{t.opportunity.company?.nameAr || t.opportunity.company?.nameEn}</div>
                 </Link>

@@ -71,138 +71,130 @@ export default async function DashboardPage() {
   })();
 
   const attention = [
-    { icon: Inbox, count: stats.repliesReceived, label: "ردود وصلت من البداية — عالجها من ردود العملاء", href: "/inbox", chip: "bg-emerald-500/15 text-emerald-500" },
-    { icon: FileText, count: stats.drafts, label: "مسودات ومعتمدة تنتظر الإرسال، ومنها المجدولة", href: "/messages?campaignId=__all__", chip: "grad-bg text-white" },
+    { icon: Inbox, count: stats.repliesReceived, label: "رد وصل من البداية — عالجه من ردود العملاء", href: "/inbox", chip: "bg-emerald-500/15 text-emerald-500" },
+    { icon: FileText, count: stats.drafts, label: "رسالة تنتظر اعتمادك أو إرسالها", href: "/messages?campaignId=__all__", chip: "grad-bg text-white" },
     { icon: CalendarClock, count: stats.followupsDue, label: "جاء وقت متابعتها", href: "/opportunities?followupDue=1", chip: "bg-amber-500/15 text-amber-500" },
-    { icon: ListChecks, count: stats.pendingTasks, label: "مهمة معلّقة لـ Claude", href: "/tasks?lane=pending", chip: "bg-muted text-muted-foreground" },
+    { icon: ListChecks, count: stats.pendingTasks, label: "مهمة معلّقة بانتظار التنفيذ", href: "/tasks?lane=pending", chip: "bg-muted text-muted-foreground" },
   ].filter((a) => a.count > 0);
 
   return (
-    <div className="animate-in">
+    <div className="animate-in space-y-5">
       <PageHeader
         icon={<LayoutDashboard className="size-5" />}
         title="الرئيسية"
         description="وش صاير اليوم، ووش يحتاج قرارك."
       />
 
-      <OnboardingCard />
+      {/* Decision first: what needs the owner now, pipeline value beside it.
+          No dark hero band, no setup card above the day's decisions. */}
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card className="lg:col-span-2" aria-label="وش يحتاجك الحين">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <AlertTriangle className="size-4 text-amber-600" />
+              وش يحتاجك الحين
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col">
+            {attention.length ? (
+              <div className="my-auto divide-y divide-border">
+                {attention.map((a, i) => {
+                  const Icon = a.icon;
+                  return (
+                    <Link key={i} href={a.href} className="group flex min-h-11 items-center gap-3 py-3 first:pt-0 last:pb-0">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-accent text-primary"><Icon className="size-[18px]" /></span>
+                      <span className="num text-xl font-extrabold">{a.count}</span>
+                      <span className="min-w-0 flex-1 text-sm leading-relaxed text-muted-foreground">{a.label}</span>
+                      <ArrowLeft className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 py-1 text-sm text-muted-foreground">
+                <CheckCircle2 className="size-4 text-emerald-600" />ما فيه شيء عاجل الحين.
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
-      {/* Hero — the one signature gradient moment */}
-      <div className="relative mb-6 overflow-hidden rounded-3xl grad-bg text-white shadow-pop">
-        <div className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -left-10 bottom-0 size-48 rounded-full bg-black/10 blur-2xl" />
-        <div className="relative flex flex-wrap items-end justify-between gap-6 p-6 md:p-7">
-          <div className="min-w-0">
-            <div className="text-xs font-semibold uppercase tracking-widest text-white/70">قيمة الفرص المفتوحة (تقديرية، ما انحسمت بعد)</div>
-            <div className="mt-1 text-4xl md:text-5xl font-extrabold tabular-nums leading-none">
-              {Math.round(funnel.pipelineValue).toLocaleString("en")} <span className="text-2xl font-bold text-white/80">ر.س</span>
+        <Card aria-label="قيمة الفرص المفتوحة">
+          <CardContent className="flex h-full flex-col pt-5 sm:pt-5">
+            <div className="text-[13px] font-medium text-muted-foreground">قيمة الفرص المفتوحة (تقديرية، ما انحسمت بعد)</div>
+            <div className="money mt-1.5 text-[32px] font-extrabold leading-tight">
+              {Math.round(funnel.pipelineValue).toLocaleString("en")} <span className="text-lg font-bold text-muted-foreground">ر.س</span>
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-white/85">
-              <span className="inline-flex items-center gap-1.5"><Target className="size-4" />{stats.qualifiedOpportunities} فرصة مؤهّلة نشطة (حتى عرض سعر)</span>
-              <span className="inline-flex items-center gap-1.5"><Megaphone className="size-4" />{stats.activeCampaigns} حملة نشطة</span>
-              <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4" />{funnel.winRate}٪ فوز من كل الفرص</span>
+            <dl className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
+              <div className="flex items-center justify-between gap-2"><dt className="text-muted-foreground">فرص مؤهلة نشطة</dt><dd className="num font-bold">{stats.qualifiedOpportunities}</dd></div>
+              <div className="flex items-center justify-between gap-2"><dt className="text-muted-foreground">حملات نشطة</dt><dd className="num font-bold">{stats.activeCampaigns}</dd></div>
+              <div className="flex items-center justify-between gap-2"><dt className="text-muted-foreground">فوز من كل الفرص</dt><dd className="num font-bold">{funnel.winRate}%</dd></div>
+            </dl>
+            <div className="mt-auto flex gap-2 pt-5">
+              <Link href="/opportunities" className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-bold text-primary-foreground shadow-xs transition-colors hover:bg-primary/90">
+                <Target className="size-4" />الفرص
+              </Link>
+              <Link href="/followups" className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-input bg-card px-4 text-sm font-bold shadow-xs transition-colors hover:bg-accent">
+                <CalendarClock className="size-4" />المتابعات
+              </Link>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link href="/followups" className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 h-11 text-sm font-semibold backdrop-blur-sm ring-1 ring-white/20 hover:bg-white/25 transition-colors press">
-              <CalendarClock className="size-4" />المتابعات
-            </Link>
-            <Link href="/opportunities" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 h-11 text-sm font-semibold text-primary shadow-sm hover:bg-white/90 transition-colors press">
-              <Target className="size-4" />الفرص
-            </Link>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
 
-      <Card className="mb-6" aria-label="نتيجة آخر 7 أيام">
-        <CardContent className="pt-5 sm:pt-6">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-bold">نتيجة آخر 7 أيام</span>
-            <span className="text-xs text-muted-foreground">وش يحتاجك، ثم وش صار</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            {[
-              { label: "ردود مهتمة", value: weekly.interestedReplies, href: "/inbox", strong: true },
-              { label: "اجتماعات جديدة", value: weekly.meetings, href: "/opportunities?stage=meeting", strong: true },
-              { label: "صفقات رابحة", value: weekly.won, href: "/insights?tab=revenue", strong: true },
-              { label: "كل الردود", value: weekly.replies, href: "/inbox", strong: false },
-              { label: "أُرسلت", value: weekly.sent, href: "/messages?campaignId=__all__&lane=sent", strong: false },
-              { label: "فُتحت", value: weekly.opened, href: "/messages?campaignId=__all__&lane=sent", strong: false },
-              { label: "نُقرت", value: weekly.clicked, href: "/messages?campaignId=__all__&lane=sent", strong: false },
-            ].map((m) => (
-              <Link key={m.label} href={m.href} className="rounded-xl border border-border p-3 transition-colors hover:border-primary/40 hover:bg-accent/40">
-                <div className={m.strong ? "text-2xl font-extrabold tabular-nums text-primary" : "text-xl font-bold tabular-nums"}>{m.value}</div>
-                <div className="mt-0.5 text-xs text-muted-foreground">{m.label}</div>
-              </Link>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="mb-6">
-        <CardContent className="pt-5 sm:pt-6">
-          <div className="flex items-center gap-2 mb-3">
-            <AlertTriangle className="size-4 text-amber-500" />
-            <span className="text-sm font-bold">وش يحتاجك الحين</span>
-          </div>
-          {attention.length ? (
-            <div className="grid sm:grid-cols-2 gap-2.5">
-              {attention.map((a, i) => {
-                const Icon = a.icon;
-                return (
-                  <Link
-                    key={i}
-                    href={a.href}
-                    className="group flex items-center gap-3 rounded-xl border border-border p-3 hover:border-primary/40 hover:bg-accent/40 transition-colors"
-                  >
-                    <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl", a.chip)}><Icon className="size-4" /></span>
-                    <span className="min-w-0 flex-1 leading-tight">
-                      <span className="text-lg font-bold tabular-nums">{a.count}</span>{" "}
-                      <span className="text-sm text-muted-foreground">{a.label}</span>
-                    </span>
-                    <ArrowLeft className="size-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
-                  </Link>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground py-1.5">
-              <CheckCircle2 className="size-4 text-emerald-500" />ما فيه شيء عاجل الحين.
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      {/* Last 7 days: one divided strip, one KPI rhythm */}
+      <section aria-label="نتيجة آخر 7 أيام">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="section-title">نتيجة آخر 7 أيام</h2>
+          <span className="caption">اضغط أي رقم يفتح تفاصيله</span>
+        </div>
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border shadow-xs sm:grid-cols-4 lg:grid-cols-7">
+          {[
+            { label: "ردود مهتمة", value: weekly.interestedReplies, href: "/inbox", strong: true },
+            { label: "اجتماعات جديدة", value: weekly.meetings, href: "/opportunities?stage=meeting", strong: true },
+            { label: "صفقات رابحة", value: weekly.won, href: "/insights?tab=revenue", strong: true },
+            { label: "كل الردود", value: weekly.replies, href: "/inbox", strong: false },
+            { label: "أُرسلت", value: weekly.sent, href: "/messages?campaignId=__all__&lane=sent", strong: false },
+            { label: "فُتحت", value: weekly.opened, href: "/messages?campaignId=__all__&lane=sent", strong: false },
+            { label: "نُقرت", value: weekly.clicked, href: "/messages?campaignId=__all__&lane=sent", strong: false },
+          ].map((m) => (
+            <Link key={m.label} href={m.href} className="bg-card p-4 transition-colors hover:bg-accent/50">
+              <div className={m.strong ? "num text-2xl font-extrabold text-primary" : "num text-2xl font-extrabold"}>{m.value}</div>
+              <div className="mt-0.5 text-[13px] text-muted-foreground">{m.label}</div>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       {revenue.wonCount > 0 ? (
-        <Link href="/insights?tab=revenue" className="group mb-6 block overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-l from-emerald-500/[0.08] to-primary/[0.06] p-5 card-elev transition-all duration-300 hover:scale-[1.005] press">
+        <Link href="/insights?tab=revenue" className="group block rounded-xl border border-border bg-card p-5 shadow-xs card-hover press">
           <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
             <div className="flex items-center gap-3">
               <span className="flex size-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"><Coins className="size-5" /></span>
               <div>
-                <div className="text-xs font-medium text-muted-foreground">قيمة الصفقات اللي كسبناها محسوبة بالسنة (تشمل اللي مرة وحدة والتقديرات، ومو مبلغ انقبض)</div>
-                <div className="text-2xl font-extrabold tabular-nums leading-tight">{sar(revenue.annualRevenue)}</div>
+                <div className="text-xs font-medium text-muted-foreground">قيمة الصفقات الرابحة بالسنة (تقديرية، مو مبلغ انقبض)</div>
+                <div className="money text-2xl font-extrabold leading-tight">{sar(revenue.annualRevenue)}</div>
               </div>
             </div>
             <div className="h-9 w-px bg-border/60 hidden sm:block" />
             <div className="flex items-center gap-2">
               <Repeat className="size-4 text-muted-foreground" />
               <div>
-                <div className="text-xs text-muted-foreground">الدخل السنوي المتكرر (الشهري ×12 بس، بدون السنوي)</div>
-                <div className="text-base font-bold tabular-nums">{sar(revenue.arr)}</div>
+                <div className="text-xs text-muted-foreground">الدخل السنوي المتكرر (الشهري × 12)</div>
+                <div className="money text-base font-bold">{sar(revenue.arr)}</div>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Trophy className="size-4 text-muted-foreground" />
               <div>
                 <div className="text-xs text-muted-foreground">صفقات رابحة</div>
-                <div className="text-base font-bold tabular-nums">{revenue.wonCount} · فوز {revenue.winRate}٪ من المحسومة</div>
+                <div className="money text-base font-bold">{revenue.wonCount} · فوز {revenue.winRate}% من المحسومة</div>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <CalendarCheck className="size-4 text-muted-foreground" />
               <div>
                 <div className="text-xs text-muted-foreground">هذا الشهر</div>
-                <div className="text-base font-bold tabular-nums">{revenue.thisMonthCount} صفقة · {sar(revenue.thisMonthValue)}</div>
+                <div className="money text-base font-bold">{revenue.thisMonthCount} صفقة · {sar(revenue.thisMonthValue)}</div>
               </div>
             </div>
             <ArrowLeft className="ms-auto size-4 text-muted-foreground transition-transform group-hover:-translate-x-1" />
@@ -210,31 +202,24 @@ export default async function DashboardPage() {
         </Link>
       ) : null}
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 mb-6">
-        <StatCard href="/targeting" label="الشركات المكتشفة" hint="كل الوقت" value={stats.companies} icon={<Building2 className="size-4" />} />
-        <StatCard href="/opportunities?stage=qualifiedActive" label="الفرص المؤهلة النشطة" hint="مؤهلة حتى عرض سعر" value={stats.qualifiedOpportunities} icon={<Target className="size-4" />} tone="primary" />
-        <StatCard href="/targeting?discovered=today" label="شركات اليوم" hint="مكتشفة اليوم" value={stats.discoveredToday} icon={<Activity className="size-4" />} />
-        <StatCard href="/campaigns?status=Active" label="الحملات النشطة" hint="بحالة نشطة" value={stats.activeCampaigns} icon={<Megaphone className="size-4" />} />
-        <StatCard href="/messages?campaignId=__all__" label="مسودات ومعتمدة" hint="في الحملات الشغالة بس، وتشمل المجدولة" value={stats.drafts} icon={<FileText className="size-4" />} />
-        <StatCard href="/messages?campaignId=__all__&lane=sent" label="رسائل مُرسلة" hint="كل الوقت، شاملة في الطابور" value={stats.sentTotal} icon={<Mail className="size-4" />} />
-        <StatCard href="/inbox" label="ردود واردة" hint="كل الوقت" value={stats.repliesReceived} icon={<Inbox className="size-4" />} tone="success" />
-        <StatCard href="/tasks?lane=pending" label="مهام معلقة" hint="بانتظار Claude" value={stats.pendingTasks} icon={<ListChecks className="size-4" />} tone="warning" />
-        <StatCard href="/opportunities?followupDue=1" label="متابعات لازم تسويها" hint="موعدها اليوم أو فات" value={stats.followupsDue} icon={<CalendarClock className="size-4" />} tone="warning" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
+        <StatCard href="/targeting" label="الشركات المكتشفة" hint="كل الوقت" value={stats.companies} icon={<Building2 />} />
+        <StatCard href="/opportunities?stage=qualifiedActive" label="الفرص المؤهلة النشطة" hint="مؤهلة حتى عرض سعر" value={stats.qualifiedOpportunities} icon={<Target />} tone="primary" />
+        <StatCard href="/targeting?discovered=today" label="شركات اليوم" hint="اكتُشفت اليوم" value={stats.discoveredToday} icon={<Activity />} />
+        <StatCard href="/campaigns?status=Active" label="الحملات النشطة" hint="بحالة نشطة" value={stats.activeCampaigns} icon={<Megaphone />} />
+        <StatCard href="/messages?campaignId=__all__&lane=sent" label="رسائل مُرسلة" hint="كل الوقت" value={stats.sentTotal} icon={<Mail />} />
       </div>
 
-      <div className="mb-6">
-        <MetricDictionary />
-      </div>
+      <MetricDictionary />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
           {/* Quick assign */}
-          <Card className="relative overflow-hidden">
-            <div className="absolute inset-x-0 top-0 h-1 grad-bg" />
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <span className="flex size-7 items-center justify-center rounded-lg grad-bg text-white shadow-card"><Sparkles className="size-4" /></span>
-                <span className="grad-text">اطلب شغل من الذكاء الاصطناعي</span>
+                <Sparkles className="size-4 text-primary" />
+                اطلب شغل من الذكاء الاصطناعي
               </CardTitle>
               <p className="text-xs text-muted-foreground mt-1">اكتب وش تبغى بكلامك العادي، وبيبدأ فيه في جولته الجاية.</p>
             </CardHeader>
@@ -248,23 +233,23 @@ export default async function DashboardPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Activity className="size-4 text-primary" />
-                وش صار في آخر ١٤ يوم
+                وش صار في آخر 14 يوم
               </CardTitle>
             </CardHeader>
             <CardContent>
               <TrendChart
                 series={[
-                  { label: "شركات", color: "#6366f1", values: series.map((d) => d.companies) },
-                  { label: "فرص", color: "#0ea5e9", values: series.map((d) => d.opportunities) },
-                  { label: "مُرسلة", color: "#f59e0b", values: series.map((d) => d.sent) },
-                  { label: "ردود", color: "#10b981", values: series.map((d) => d.replies) },
+                  { label: "شركات", color: "#1d4470", values: series.map((d) => d.companies) },
+                  { label: "فرص", color: "#2a7f8f", values: series.map((d) => d.opportunities) },
+                  { label: "مُرسلة", color: "#b45309", values: series.map((d) => d.sent) },
+                  { label: "ردود", color: "#1e8a5a", values: series.map((d) => d.replies) },
                 ]}
               />
               <p className="mt-4 pt-4 border-t border-border text-xs font-bold">كم فرصة كملت من مرحلة للي بعدها — من البداية للحين</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
                 {conv.map((c) => (
                   <div key={c.label} className="text-center">
-                    <div className="text-lg font-bold tabular-nums text-primary">{c.value}٪</div>
+                    <div className="text-lg font-bold tabular-nums text-primary">{c.value}%</div>
                     <div className="text-xs text-muted-foreground leading-tight mt-0.5">{c.label}</div>
                   </div>
                 ))}
@@ -318,7 +303,7 @@ export default async function DashboardPage() {
             </CardHeader>
             <CardContent>
               {priority.length ? (
-                <div className="divide-y divide-border">
+                <div className="my-auto divide-y divide-border">
                   {priority.map((o) => (
                     <Link
                       key={o.id}
@@ -333,7 +318,7 @@ export default async function DashboardPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs tabular-nums text-muted-foreground">{o.qualificationScore}٪</span>
+                        <span className="text-xs tabular-nums text-muted-foreground">{o.qualificationScore}%</span>
                         <PriorityBadge priority={o.priority} />
                         <OpportunityStatusBadge status={o.status} />
                       </div>
@@ -377,7 +362,7 @@ export default async function DashboardPage() {
               </div>
               <div className="mt-3 pt-3 border-t border-border text-xs text-muted-foreground flex justify-between">
                 <span>قيمة الفرص المفتوحة (تقديرية)</span>
-                <span className="text-foreground tabular-nums">{Math.round(funnel.pipelineValue).toLocaleString("en")} ر.س</span>
+                <span className="money font-bold text-foreground">{Math.round(funnel.pipelineValue).toLocaleString("en")} ر.س</span>
               </div>
             </CardContent>
           </Card>
@@ -417,6 +402,7 @@ export default async function DashboardPage() {
           </Card>
         </div>
       </div>
+      <OnboardingCard />
     </div>
   );
 }

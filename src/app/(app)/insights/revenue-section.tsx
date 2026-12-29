@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Coins, TrendingUp, Trophy, Percent, CalendarCheck, Repeat, Megaphone, ArrowLeft, LineChart } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard } from "@/components/stat-card";
+import { EmptyState } from "@/components/page-header";
 import { getRevenue, getRevenueByMonth } from "@/lib/services/stats";
 import { formatDate } from "@/lib/utils";
 import { ExportButton } from "@/components/export-button";
@@ -16,15 +17,11 @@ export async function RevenueSection() {
 
   if (r.wonCount === 0) {
     return (
-      <Card>
-        <CardContent className="py-14 text-center">
-          <Coins className="mx-auto mb-3 size-8 text-muted-foreground" />
-          <p className="text-sm font-medium">ما سجلت أي صفقة للحين</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            سجّل صفقة رابحة من صفحة الفرصة (زر «تسجيل صفقة») لتظهر هنا قيمة الفلوس والصفقات.
-          </p>
-        </CardContent>
-      </Card>
+      <EmptyState
+        icon={<Coins className="size-6" />}
+        title="ما سجلت أي صفقة للحين"
+        description="سجّل صفقة رابحة من صفحة الفرصة بزر «تسجيل صفقة»، وتظهر هنا قيمة الفلوس والصفقات."
+      />
     );
   }
 
@@ -40,12 +37,12 @@ export async function RevenueSection() {
         <StatCard href="/opportunities?status=Won" label="قيمة العقود بالسنة (مو فلوس انقبضت)" value={sar(r.annualRevenue)} icon={<Coins className="size-4" />} tone="primary" hint="شهري×12 + سنوي + مرة واحدة" />
         <StatCard label="الدخل الشهري الثابت" value={sar(r.mrr)} icon={<Repeat className="size-4" />} tone="success" hint={`سنوياً ≈ ${sar(r.arr)}`} />
         <StatCard label="متوسط قيمة الصفقة" value={sar(r.avgDeal)} icon={<TrendingUp className="size-4" />} />
-        <StatCard href="/opportunities?stage=decided" label="نسبة الفوز من اللي انتهت" value={`${r.winRate}٪`} icon={<Percent className="size-4" />} hint={`${r.wonCount} رابحة · ${r.lostCount} خاسرة`} />
+        <StatCard href="/opportunities?stage=decided" label="نسبة الفوز من اللي انتهت" value={`${r.winRate}%`} icon={<Percent className="size-4" />} hint={`${r.wonCount} رابحة · ${r.lostCount} خاسرة`} />
       </div>
 
       {/* Monthly revenue trend (last 6 months) */}
       <Card className="mb-6">
-        <CardHeader className="flex-row items-center justify-between border-b border-border/60">
+        <CardHeader className="flex-row items-center justify-between">
           <CardTitle className="flex items-center gap-2"><LineChart className="size-4 text-primary" />الصفقات كل شهر</CardTitle>
           <span className="text-xs text-muted-foreground">آخر 6 أشهر · قيمة سنوية للصفقات المُغلقة</span>
         </CardHeader>
@@ -56,8 +53,8 @@ export async function RevenueSection() {
               return (
                 <div key={b.key} className="flex flex-1 flex-col items-center justify-end gap-2">
                   <span className="text-xs font-bold tabular-nums text-muted-foreground">{b.value > 0 ? Math.round(b.value / 100000).toLocaleString("en") + "k" : ""}</span>
-                  <div className="flex w-full max-w-[52px] flex-col justify-end overflow-hidden rounded-t-lg bg-muted/40" style={{ height: "120px" }}>
-                    <div className="w-full rounded-t-lg bg-gradient-to-t from-primary to-primary/70 transition-all" style={{ height: `${Math.max(b.value > 0 ? 6 : 0, pct)}%` }} />
+                  <div className="flex w-full max-w-[52px] flex-col justify-end overflow-hidden rounded-t-md bg-muted" style={{ height: "120px" }}>
+                    <div className="w-full rounded-t-md bg-primary transition-all" style={{ height: `${Math.max(b.value > 0 ? 6 : 0, pct)}%` }} />
                   </div>
                   <span className="text-xs font-medium text-muted-foreground">{b.label}</span>
                   {b.count > 0 ? <span className="text-xs text-muted-foreground">{b.count} صفقة</span> : <span className="text-xs text-transparent">0</span>}
@@ -71,28 +68,28 @@ export async function RevenueSection() {
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Revenue composition + this month */}
         <Card>
-          <CardHeader className="border-b border-border/60">
+          <CardHeader>
             <CardTitle className="flex items-center gap-2"><Coins className="size-4 text-primary" />من وين تجي الفلوس</CardTitle>
           </CardHeader>
           <CardContent className="pt-5 sm:pt-6 space-y-4">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <div>
                 <div className="text-xs text-muted-foreground">صفقات مرة وحدة</div>
-                <div className="text-lg font-extrabold tabular-nums">{sar(r.oneTime)}</div>
+                <div className="money text-lg font-extrabold">{sar(r.oneTime)}</div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">عقود سنوية</div>
-                <div className="text-lg font-extrabold tabular-nums">{sar(r.yearly)}</div>
+                <div className="money text-lg font-extrabold">{sar(r.yearly)}</div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">دخل ثابت بالسنة</div>
-                <div className="text-lg font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">{sar(r.arr)}</div>
+                <div className="money text-lg font-extrabold text-emerald-700 dark:text-emerald-300">{sar(r.arr)}</div>
               </div>
             </div>
-            <div className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/[0.05] px-4 py-3 text-sm">
+            <div className="flex items-center gap-2 rounded-[10px] bg-accent/60 px-4 py-3 text-sm">
               <CalendarCheck className="size-4 shrink-0 text-primary" />
               <span>
-                هذا الشهر: <b className="tabular-nums">{r.thisMonthCount}</b> صفقة بقيمة سنوية <b className="tabular-nums">{sar(r.thisMonthValue)}</b>
+                هذا الشهر: <b className="tabular-nums">{r.thisMonthCount}</b> صفقة بقيمة سنوية <b className="money">{sar(r.thisMonthValue)}</b>
               </span>
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground text-pretty">
@@ -103,7 +100,7 @@ export async function RevenueSection() {
 
         {/* Revenue by campaign (attribution) */}
         <Card>
-          <CardHeader className="flex-row items-center justify-between border-b border-border/60">
+          <CardHeader className="flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2"><Megaphone className="size-4 text-primary" />الصفقات حسب الحملة</CardTitle>
             <Link href="/campaigns" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors">
               الحملات <ArrowLeft className="size-3" />
@@ -128,20 +125,20 @@ export async function RevenueSection() {
 
       {/* Recent wins */}
       <Card className="mt-6">
-        <CardHeader className="border-b border-border/60">
+        <CardHeader>
           <CardTitle className="flex items-center gap-2"><Trophy className="size-4 text-emerald-500" />آخر الصفقات</CardTitle>
         </CardHeader>
         <CardContent className="pt-5 sm:pt-6">
           <ul className="divide-y divide-border/60">
             {r.recentWins.map((w, i) => (
               <li key={i} className="flex items-center gap-3 py-2.5">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"><Trophy className="size-4" /></span>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"><Trophy className="size-4" /></span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold">{w.company}</div>
                   <div className="truncate text-xs text-muted-foreground">{w.need} · {contractLabel(w.contract)}</div>
                 </div>
                 <div className="shrink-0 text-left">
-                  <div className="text-sm font-extrabold tabular-nums">{sar(w.value)}</div>
+                  <div className="money text-sm font-extrabold">{sar(w.value)}</div>
                   {w.at ? <div className="text-xs text-muted-foreground">{formatDate(w.at)}</div> : null}
                 </div>
               </li>

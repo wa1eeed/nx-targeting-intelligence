@@ -9,7 +9,7 @@ import { playSound, soundForFlash } from "@/lib/sounds";
 const STYLE: Record<Flash["type"], { icon: any; ring: string; tint: string; fg: string }> = {
   success: { icon: CheckCircle2, ring: "ring-emerald-500/30", tint: "bg-emerald-500/10", fg: "text-emerald-700 dark:text-emerald-300" },
   error: { icon: AlertCircle, ring: "ring-destructive/30", tint: "bg-destructive/10", fg: "text-destructive" },
-  info: { icon: Info, ring: "ring-primary/30", tint: "bg-primary/10", fg: "text-primary" },
+  info: { icon: Info, ring: "ring-primary/30", tint: "bg-accent", fg: "text-primary" },
 };
 
 /**
@@ -47,7 +47,7 @@ export function Toaster({ flash }: { flash: Flash | null }) {
             key={t.id}
             role="status"
             className={cn(
-              "pointer-events-auto flex items-center gap-2.5 rounded-xl border border-border/70 bg-card px-3.5 py-2.5 shadow-pop ring-1 animate-in",
+              "pointer-events-auto flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-pop ring-1 animate-in",
               s.ring,
             )}
           >

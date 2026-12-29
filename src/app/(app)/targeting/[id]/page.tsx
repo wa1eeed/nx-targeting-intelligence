@@ -52,6 +52,12 @@ import { applyMergeTags, type MergeContext } from "@/lib/merge-tags";
 import { getScheduledSends } from "@/lib/services/outreach-journey";
 import { ScheduledSends } from "@/components/outreach/scheduled-sends";
 import { OutreachControl } from "@/components/outreach/outreach-control";
+import { CompanySummary } from "@/components/outreach/company-summary";
+import { CompanyTimeline, type TimelineItem } from "@/components/outreach/company-timeline";
+import { getCompanySummary } from "@/lib/services/growth";
+import { listCallLogs, CALL_OUTCOME_LABEL } from "@/lib/services/phone";
+import { listChannelTasks, CHANNEL_TASK_LABEL } from "@/lib/services/channel-tasks";
+import { prisma } from "@/lib/prisma";
 import { AddContact } from "./add-contact";
 import { AddOpportunity } from "./add-opportunity";
 import { QualificationBar } from "@/components/qualification-bar";
@@ -123,9 +129,14 @@ function InfoRow({ icon, label, value, href }: { icon: React.ReactNode; label: s
 export default async function CompanyProfile({ params }: { params: { id: string } }) {
   const c = await getCompany(params.id);
   if (!c) notFound();
-  const [signature, scheduledSends] = await Promise.all([
+  const [signature, scheduledSends, summary, callLogs, channelTasks, waMessages, companyBookings] = await Promise.all([
     getEmailSignature(),
     getScheduledSends({ companyId: params.id }),
+    getCompanySummary(params.id).catch(() => null),
+    listCallLogs({ companyId: params.id, take: 50 }).catch(() => []),
+    listChannelTasks({ companyId: params.id, take: 50 }).catch(() => []),
+    prisma.whatsAppMessage.findMany({ where: { companyId: params.id }, orderBy: { createdAt: "desc" }, take: 50 }).catch(() => []),
+    prisma.booking.findMany({ where: { companyId: params.id }, orderBy: { startsAt: "desc" }, take: 20 }).catch(() => []),
   ]);
   const companyEmail = c.email || c.salesEmail || c.procurementEmail || c.adminEmail || "";
   const waNumber = c.whatsapp || c.mobile || c.phone || "";
@@ -323,6 +334,20 @@ export default async function CompanyProfile({ params }: { params: { id: string 
           stop={(c as any).outreachStoppedAt ? { reason: (c as any).outreachStoppedReason, at: (c as any).outreachStoppedAt, by: (c as any).outreachStoppedBy, scope: "company" } : null}
         />
       </div>
+
+      {summary ? (
+        <CompanySummary
+          companyId={c.id}
+          phone={c.mobile || c.phone || c.whatsapp || ""}
+          whatsappHref={waHref ?? null}
+          data={{
+            interest: summary.interest, email: summary.email,
+            pendingChannelTasks: summary.pendingChannelTasks,
+            upcomingBookings: summary.upcomingBookings, callLogs: summary.callLogs,
+            nextFollowupAt: summary.opportunities.nextFollowupAt ? new Date(summary.opportunities.nextFollowupAt).toISOString() : null,
+          }}
+        />
+      ) : null}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
@@ -599,21 +624,45 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             </CardContent>
           </Card>
 
-          <CollapsibleCard title="كل اللي صار مع الشركة — خط واحد" icon={<ActivityIcon className="size-4 text-primary" />}>
+          <CollapsibleCard title="كل اللي صار مع الشركة — خط واحد" icon={<ActivityIcon className="size-4 text-primary" />} defaultOpen>
             <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
-              رسائل وردود وأحداث كل فرص الشركة وجهاتها في خط واحد، الأحدث أولاً. ردّ بشري واحد يوقف المتابعات الآلية عن الشركة كلها.
+              رسائل وردود ومكالمات وواتساب ومهام وحجوزات وأحداث كل فرص الشركة في خط واحد، الأحدث أولاً، وبفلاتر حسب النوع. ردّ بشري واحد يوقف المتابعات الآلية عن الشركة كلها.
             </p>
             {(() => {
-              const merged = [
-                ...c.activities.map((a: any) => ({ id: `a-${a.id}`, type: a.type, summary: a.summary, createdAt: a.createdAt, source: a.source as string | null })),
+              const items: TimelineItem[] = [
+                ...c.activities.map((a: any) => ({ id: `a-${a.id}`, kind: a.type === "email" ? "other" : a.type, summary: a.summary, at: new Date(a.createdAt).toISOString() })),
                 ...c.emails.map((e: any) => ({
-                  id: `e-${e.id}`, type: "email",
+                  id: `e-${e.id}`, kind: e.direction === "Inbound" ? "reply" : "email",
                   summary: e.direction === "Inbound" ? `ردّ وارد: ${e.subject || "(بلا موضوع)"}` : `رسالة ${e.status === "Clicked" ? "نُقرت" : e.status === "Opened" ? "فُتحت" : e.status === "Bounced" ? "ارتدت" : "أُرسلت/جُهزت"}: ${e.subject || "(بلا موضوع)"}${e.abVariant ? ` · نسخة ${e.abVariant}` : ""}`,
-                  createdAt: e.receivedAt ?? e.sentAt ?? e.createdAt, source: null,
+                  at: new Date(e.receivedAt ?? e.sentAt ?? e.createdAt).toISOString(),
                 })),
-              ].sort((x, y) => new Date(y.createdAt).getTime() - new Date(x.createdAt).getTime()).slice(0, 60);
-              return merged.length ? <Timeline items={merged} />
-                : <p className="text-sm text-muted-foreground leading-relaxed">ما صار شي مع هذي الشركة للحين. أول رسالة أو حدث بيظهر هنا.</p>;
+                ...(callLogs as any[]).map((l: any) => ({
+                  id: `call-${l.id}`, kind: "call",
+                  summary: `مكالمة ${l.direction === "inbound" ? "واردة" : "صادرة"}${l.outcome ? ` — ${l.outcomeLabel ?? CALL_OUTCOME_LABEL[l.outcome] ?? l.outcome}` : ""}${l.durationSec ? ` (${Math.round(l.durationSec / 60)} دقيقة)` : ""}`,
+                  detail: [l.summary, l.nextAction ? `الخطوة الجاية: ${l.nextAction}` : null].filter(Boolean).join(" · ") || null,
+                  at: new Date(l.startedAt ?? l.createdAt).toISOString(),
+                })),
+                ...(waMessages as any[]).map((w: any) => ({
+                  id: `wa-${w.id}`, kind: "whatsapp",
+                  summary: `واتساب ${w.direction === "inbound" ? "وارد" : "صادر"} (${w.provider === "manual" ? "يدوي" : w.provider}) — ${{ queued: "بانتظار الإرسال", sent: "أُرسل", delivered: "وصل", read: "قُرئ", failed: "فشل", received: "استُلم" }[w.status as string] ?? w.status}`,
+                  detail: w.body || null,
+                  at: new Date(w.createdAt).toISOString(),
+                })),
+                ...(channelTasks as any[]).map((t: any) => ({
+                  id: `task-${t.id}`, kind: t.channel === "call" ? "call" : t.channel === "whatsapp" ? "whatsapp" : "task",
+                  summary: `${t.label ?? CHANNEL_TASK_LABEL[t.channel] ?? t.channel}: ${t.title} — ${{ pending: "مفتوحة", snoozed: "مؤجلة", done: "منجزة", cancelled: "ملغاة" }[t.status as string] ?? t.status}`,
+                  detail: t.result || t.cancelReason || null,
+                  at: new Date(t.completedAt ?? t.cancelledAt ?? t.dueAt).toISOString(),
+                })),
+                ...(companyBookings as any[]).map((b: any) => ({
+                  id: `bk-${b.id}`, kind: "booking",
+                  summary: `حجز اجتماع: ${b.name} — ${b.status === "cancelled" ? "ملغي" : "مؤكد"}`,
+                  detail: b.notes || null,
+                  at: new Date(b.startsAt).toISOString(),
+                })),
+              ].sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime()).slice(0, 120);
+              return items.length ? <CompanyTimeline items={items} />
+                : <p className="text-sm text-muted-foreground leading-relaxed">ما صار شي مع هذي الشركة للحين. أول رسالة أو مكالمة أو حدث بيظهر هنا.</p>;
             })()}
           </CollapsibleCard>
 

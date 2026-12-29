@@ -10,7 +10,7 @@ import {
 } from "@/lib/actions/opportunities";
 
 const content =
-  "z-50 min-w-[260px] rounded-xl border border-border/70 bg-card p-1.5 shadow-pop animate-in data-[state=open]:fade-in-0";
+  "z-50 min-w-[260px] rounded-xl border border-border bg-card p-1.5 shadow-pop animate-in data-[state=open]:fade-in-0";
 const item =
   "flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-right text-sm transition-colors hover:bg-accent focus:bg-accent focus:outline-none";
 

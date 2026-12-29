@@ -7,41 +7,45 @@ import { NxLogo } from "@/components/nx-logo";
 
 const NAV_GROUPS = ["شغل اليوم", "البيع", "النمو والأدوات"] as const;
 
+/** Sidebar (design system v3): three clear groups, one-line items, the count
+ *  badge sits right next to its label (never detached at the far edge), and
+ *  icons keep a comfortable inset from the edge. */
 export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
   const pathname = usePathname();
-  const Badge = ({ href }: { href: string }) =>
-    badges[href] ? (
-      <span className="ms-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold leading-none text-white tabular-nums" dir="ltr">
-        {badges[href] > 99 ? "99+" : badges[href]}
-      </span>
-    ) : null;
   return (
-    <aside className="hidden md:flex w-[17rem] shrink-0 flex-col border-l border-border/70 glass sticky top-0 h-screen">
-      <div className="flex items-center gap-2.5 px-5 h-16 border-b border-border/70">
-        <NxLogo className="h-10 w-auto" />
+    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-l border-border bg-card md:flex">
+      <div className="flex h-14 items-center gap-2.5 border-b border-border px-5">
+        <NxLogo className="h-8 w-auto" />
         <div className="leading-tight">
-          <div className="text-[15px] font-extrabold leading-[1.3]">NX Targeting</div>
-          <div className="text-xs font-bold leading-[1.3] text-primary">Intelligence</div>
+          <div className="text-[15px] font-extrabold leading-[1.3]" dir="ltr">iSales</div>
+          <div className="text-xs leading-[1.3] text-muted-foreground">NX Solutions</div>
         </div>
       </div>
-      <nav aria-label="التنقل الرئيسي" className="flex-1 space-y-5 overflow-y-auto p-3">
+      <nav aria-label="التنقل الرئيسي" className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
         {NAV_GROUPS.map((group) => (
           <div key={group}>
-            <div className="px-3 pb-1.5 text-[11px] font-extrabold tracking-wide text-muted-foreground">{group}</div>
+            <div className="px-3 pb-1.5 text-xs font-extrabold text-muted-foreground">{group}</div>
             <div className="space-y-0.5">
               {NAV_ITEMS.filter((i) => i.group === group).map((item) => {
                 const active = isNavActive(pathname, item.href);
                 const Icon = item.icon;
+                const count = badges[item.href];
                 return (
                   <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}
+                    title={"hint" in item && item.hint ? item.hint : undefined}
                     className={cn(
-                      "group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[15px] font-medium leading-[1.45] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
-                      active ? "bg-primary/10 text-primary font-bold" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                      "flex min-h-11 items-center gap-2.5 rounded-[10px] px-3 text-sm transition-colors",
+                      active
+                        ? "bg-accent font-extrabold text-accent-foreground"
+                        : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}>
-                    {active ? <span className="absolute inset-y-1.5 right-0 w-1 rounded-full grad-bg" aria-hidden /> : null}
-                    <Icon aria-hidden className="size-5 shrink-0" />
-                    <span className="min-w-0 flex-1 leading-[1.45]">{item.label}{"hint" in item && item.hint ? <span className="block truncate text-xs font-normal leading-[1.5] text-muted-foreground">{item.hint}</span> : null}</span>
-                    <Badge href={item.href} />
+                    <Icon aria-hidden className={cn("size-[18px] shrink-0", active ? "text-primary" : "text-muted-foreground/80")} />
+                    <span className="truncate">{item.label}</span>
+                    {count ? (
+                      <span className="num inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold leading-none text-primary-foreground" dir="ltr">
+                        {count > 99 ? "99+" : count}
+                      </span>
+                    ) : null}
                   </Link>
                 );
               })}
@@ -49,8 +53,8 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
           </div>
         ))}
       </nav>
-      <div className="p-4 text-xs text-muted-foreground border-t border-border leading-relaxed">
-        العقل: Claude Cowork · الذاكرة والرئيسية: هذه المنصة
+      <div className="border-t border-border px-5 py-3.5 text-xs text-muted-foreground">
+        NX Solutions · <span dir="ltr">iSales</span>
       </div>
     </aside>
   );

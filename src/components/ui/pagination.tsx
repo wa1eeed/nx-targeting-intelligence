@@ -48,12 +48,12 @@ export function Pagination({
   const from = (current - 1) * pageSize + 1;
   const to = Math.min(current * pageSize, total);
 
-  const navBtn = "inline-flex min-h-11 items-center gap-1 rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:border-primary/40 hover:text-primary";
+  const navBtn = "inline-flex min-h-11 items-center gap-1 rounded-[10px] border border-input bg-card px-3 text-sm font-bold shadow-xs transition-colors hover:border-primary/40 hover:text-primary";
   const disabled = "pointer-events-none opacity-40";
 
   return (
     <nav className="mt-5 flex flex-col items-center justify-between gap-3 sm:flex-row" aria-label="ترقيم الصفحات">
-      <span className="text-xs text-muted-foreground tabular-nums">{from}–{to} من {total}</span>
+      <span className="num text-[13px] text-muted-foreground">{from}–{to} من {total}</span>
       <div className="flex items-center gap-1">
         <Link href={href(current - 1)} className={cn(navBtn, current <= 1 && disabled)} aria-label="السابق" aria-disabled={current <= 1}>
           <ChevronRight className="size-4" />السابق
@@ -69,7 +69,7 @@ export function Pagination({
                 aria-current={n === current ? "page" : undefined}
                 aria-label={`صفحة ${n}`}
                 className={cn(
-                  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-sm font-medium tabular-nums transition-colors",
+                  "num inline-flex min-h-11 min-w-11 items-center justify-center rounded-[10px] text-sm font-bold transition-colors",
                   n === current ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:border-primary/40 hover:text-primary",
                 )}
               >

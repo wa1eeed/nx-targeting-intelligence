@@ -45,9 +45,9 @@ export function CampaignSchedulingFields({
 
   return (
     <div className="space-y-4">
-      <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground ring-1 ring-primary/10">
+      <p className="rounded-[10px] bg-accent/60 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground">
         <b className="text-foreground">إعدادات جدولة الإرسال</b> — حدود مفروضة فعلياً على خروج الرسائل (رسالة/يوم وساعة ونافذة وتباعد).
-        لا تخلطها مع <b className="text-foreground">«شركات البحث في كل جولة تشغيل»</b> في معايير الاستهداف: ذاك عدد شركات يبحثها Claude بالتشغيل الواحد، ولا يقيّد الإرسال.
+        لا تخلطها مع <b className="text-foreground">«شركات البحث في كل جولة تشغيل»</b> في معايير الاستهداف: ذاك عدد شركات تُبحث بالتشغيل الواحد، ولا يقيّد الإرسال.
         كل قيمة هنا <b className="text-foreground">ترث العام</b> من إعدادات الجدولة أو <b className="text-foreground">تخصصها</b> لهالحملة، والقيمة الفعلية ظاهرة جنب كل حقل.
       </p>
       <div className="grid md:grid-cols-2 gap-4">
@@ -119,7 +119,7 @@ export function CampaignSchedulingFields({
           {SEND_DAY_LABELS.map((label, day) => (
             <label
               key={day}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border/80 bg-background px-3.5 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:checked]:text-primary has-[:disabled]:opacity-50"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-input bg-card px-3.5 text-sm font-bold has-[:checked]:border-primary has-[:checked]:bg-accent has-[:checked]:text-primary has-[:disabled]:opacity-50"
             >
               <input
                 type="checkbox"

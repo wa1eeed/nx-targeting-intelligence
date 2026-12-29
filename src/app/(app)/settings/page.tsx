@@ -32,7 +32,21 @@ import { LiveStatusPanel } from "@/components/outreach/live-status-panel";
 import { getSchedulingConfig } from "@/lib/services/settings";
 import { CalendarClock } from "lucide-react";
 import { ResendDomains } from "./resend-domains";
-import { DeliverabilityPanel } from "@/components/outreach/growth-panels";
+import { ShieldCheck as ShieldCheckIcon, Zap, Webhook, Blocks, Phone, CalendarClock as CalendarClockIcon } from "lucide-react";
+import { DeliverabilityCenter } from "@/components/settings-growth/deliverability-center";
+import { TriggersPanel } from "@/components/settings-growth/triggers-panel";
+import { WebhooksPanel } from "@/components/settings-growth/webhooks-panel";
+import { ConnectorsPanel } from "@/components/settings-growth/connectors-panel";
+import { PhonePanel } from "@/components/settings-growth/phone-panel";
+import { WhatsAppPanel } from "@/components/settings-growth/whatsapp-panel";
+import { BookingSettingsPanel } from "@/components/settings-growth/booking-settings-panel";
+import { getDeliverabilityCenter } from "@/lib/services/deliverability-center";
+import { listTriggerRules, listTriggerEvents } from "@/lib/services/triggers";
+import { listWebhookEndpoints, listWebhookDeliveries } from "@/lib/services/webhooks-out";
+import { listConnectors } from "@/lib/services/connectors";
+import { listCallLogs } from "@/lib/services/phone";
+import { getWhatsAppSettings, listWhatsAppTemplates, listWhatsAppOptIns, listWhatsAppMessages } from "@/lib/services/whatsapp-provider";
+import { getBookingSettings, listBookings } from "@/lib/services/booking";
 import { TemplatesEditor, LessonsEditor } from "./templates-editor";
 import { SoundSettings } from "./sound-settings";
 import { Volume2 } from "lucide-react";
@@ -50,6 +64,13 @@ const SECTIONS = [
   { id: "writing", label: "دليل الرسائل", icon: <PenLine /> },
   { id: "landing", label: "دليل الهبوط", icon: <Globe /> },
   { id: "sending", label: "الإرسال والردود", icon: <Mail /> },
+  { id: "deliverability", label: "سلامة الإرسال", icon: <ShieldCheckIcon /> },
+  { id: "triggers", label: "المحفزات السعودية", icon: <Zap /> },
+  { id: "booking", label: "حجز الاجتماعات", icon: <CalendarClockIcon /> },
+  { id: "whatsapp", label: "واتساب", icon: <MessageCircle /> },
+  { id: "phone", label: "الهاتف", icon: <Phone /> },
+  { id: "connectors", label: "موصلات CRM", icon: <Blocks /> },
+  { id: "webhooks", label: "Webhooks", icon: <Webhook /> },
   { id: "connect", label: "ربط Claude", icon: <Plug /> },
   { id: "storage", label: "التخزين وصور الأنشطة", icon: <HardDrive /> },
   { id: "tools", label: "الاختبار والصلاحيات", icon: <Stethoscope /> },
@@ -100,6 +121,27 @@ function Section({
 export default async function SettingsPage() {
   const [settings, campaignCount, signature, tiktok, guide, landingGuide, scheduling, mcpPerms, mcpActivity] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature(), getTiktokStatus(), getMessageGuide(), getLandingGuide(), getSchedulingConfig(), getMcpPermissions(), getMcpLastActivity()]);
   const providerReady = getEmailProvider().configured;
+  // Complete-growth settings data (deliverability/triggers/booking/whatsapp/
+  // phone/connectors/webhooks). Each source fails soft to an empty state.
+  const plain = (v: any) => JSON.parse(JSON.stringify(v ?? null));
+  const [deliverability, triggerRules, triggerEvents, webhookEndpoints, webhookDeliveries, connectors, callLogs, waSettings, waTemplates, waOptIns, waMessages, bookingSettings, bookings, companyRows] = await Promise.all([
+    getDeliverabilityCenter().catch(() => null),
+    listTriggerRules().catch(() => []),
+    listTriggerEvents({ take: 50 }).catch(() => []),
+    listWebhookEndpoints().catch(() => []),
+    listWebhookDeliveries({ take: 100 }).catch(() => []),
+    listConnectors().catch(() => []),
+    listCallLogs({ take: 50 }).catch(() => []),
+    getWhatsAppSettings().catch(() => null),
+    listWhatsAppTemplates().then((r) => r.templates).catch(() => []),
+    listWhatsAppOptIns({ take: 100 }).catch(() => []),
+    listWhatsAppMessages({ take: 50 }).catch(() => []),
+    getBookingSettings("meeting").catch(() => null),
+    listBookings({ status: "confirmed", from: new Date(), take: 50 }).catch(() => []),
+    prisma.company.findMany({ where: { archived: false }, select: { id: true, nameAr: true, nameEn: true }, orderBy: { nameAr: "asc" }, take: 500 }).catch(() => []),
+  ]);
+  const companyOptions = (companyRows as any[]).map((c) => ({ id: c.id, name: c.nameAr || c.nameEn || "شركة" }));
+  const companyName = (id: string | null | undefined) => companyOptions.find((c) => c.id === id)?.name ?? null;
   const approvedImages = await getActivityImageRegistry().catch(() => []);
   const activityImages = collectActivityImages(await prisma.emailMessage.findMany({ where: { direction: "Outbound" }, select: { media: true }, orderBy: { createdAt: "desc" }, take: 500 }));
   const r2Ready = r2Configured();
@@ -196,7 +238,7 @@ export default async function SettingsPage() {
                   {[
                     { name: "بريد الإرسال (Resend)", icon: Mail, color: "text-primary", badge: providerReady ? { v: "success", t: "متّصل" } : { v: "danger", t: "ما انضبط للحين" }, detail: providerReady ? effectiveFrom || "جاهز للإرسال" : "أضف RESEND_API_KEY" },
                     { name: "تيك توك", icon: Music2, wa: false, badge: tiktok.connected ? { v: "success", t: "مربوط" } : { v: "muted", t: tiktok.configured ? "غير مربوط" : "ما انضبط للحين" }, detail: tiktok.connected ? tiktok.nickname || "حساب مربوط" : "اربط من صفحة TikTok", href: "/social" },
-                    { name: "واتساب", icon: MessageCircle, wa: true, badge: { v: "info", t: "يدوي" }, detail: "الإرسال يدوي من واتساب. الإرسال التلقائي ما انربط للحين." },
+                    { name: "واتساب", icon: MessageCircle, wa: true, badge: { v: "info", t: "يدوي افتراضياً" }, detail: "مهمة ونص جاهز ورابط wa.me يعمل الآن — المزود معطّل بقسم واتساب لين تفعّله بقرارك.", href: "/settings#whatsapp" },
                     { name: "ربط Claude (MCP)", icon: Plug, color: "text-primary", badge: env.mcpToken ? { v: "success", t: "جاهز" } : { v: "danger", t: "غير مُعد" }, detail: "الموصّل في بطاقة «ربط Claude»" },
                     { name: "حفظ الصور والمرفقات", icon: HardDrive, badge: r2Ready ? { v: "success", t: "متّصل" } : { v: "muted", t: "ما انضبط للحين" }, detail: r2Ready ? "جاهز للصور والمرفقات" : "أضف مفاتيح R2" },
                   ].map((it: any) => {
@@ -348,15 +390,84 @@ export default async function SettingsPage() {
               </Card>
             </div>
 
-            {/* DNS setup guide (sending + receiving) */}
+            <p className="text-[13px] leading-relaxed text-muted-foreground">
+              أرقام الارتداد والشكاوى وفحص SPF وDKIM وDMARC ونطاقات Resend كلها في قسم «سلامة الإرسال» اللي بعده.
+            </p>
+          </Section>
+
+          {/* ── Deliverability center ─────────────────────────────── */}
+          <Section id="deliverability" icon={<ShieldCheckIcon className="size-5" />} title="مركز سلامة الإرسال" desc="أرقام الارتداد والشكاوى والمنع بفترات 7 و30 و90 يوم، واتجاه يومي، وفحص SPF وDKIM وDMARC مع إصلاح خطوة بخطوة، ونطاقات Resend.">
+            {deliverability ? (
+              <DeliverabilityCenter
+                periods={plain(deliverability.periods)}
+                trend30={plain(deliverability.trend30)}
+                alerts={deliverability.alerts}
+                defaultDomain={(rs as any).sendingDomain || "nx.sa"}
+              />
+            ) : (
+              <Card><CardContent className="pt-5 text-sm text-muted-foreground">تعذّر جلب أرقام سلامة الإرسال — حدّث الصفحة وحاول مرة ثانية.</CardContent></Card>
+            )}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />نطاقات الإرسال وسجلات DNS</CardTitle>
+                <CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />نطاقات Resend وسجلاتها</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4"><DeliverabilityPanel /><ResendDomains sendingDomain={(rs as any).sendingDomain} replyDomain={(rs as any).replyDomain} /></div>
+                <ResendDomains sendingDomain={(rs as any).sendingDomain} replyDomain={(rs as any).replyDomain} />
               </CardContent>
             </Card>
+          </Section>
+
+          {/* ── Saudi triggers ────────────────────────────────────── */}
+          <Section id="triggers" icon={<Zap className="size-5" />} title="المحفزات السعودية" desc="قواعد تراقب انتهاء سجل أو ترخيص أو فرعاً جديداً على حقائق محفوظة عندنا — مصدر كل قاعدة وحدث مكتوب صراحة: موجودة في المنصة، إدخال يدوي، أو Webhook وارد.">
+            <TriggersPanel
+              rules={plain(triggerRules)}
+              events={plain((triggerEvents as any[]).map((e) => ({ ...e, companyName: companyName(e.companyId) ?? "شركة" })))}
+              companies={companyOptions}
+            />
+          </Section>
+
+          {/* ── Booking ───────────────────────────────────────────── */}
+          <Section id="booking" icon={<CalendarClockIcon className="size-5" />} title="حجز الاجتماعات" desc="صفحة حجز عامة بمواعيد حقيقية من دوامك — الحجز ينشئ مهمة تذكير وإشعاراً، وبدون بريد تأكيد تلقائي.">
+            {bookingSettings ? (
+              <BookingSettingsPanel settings={plain(bookingSettings)} bookings={plain(bookings)} appUrl={base} />
+            ) : (
+              <Card><CardContent className="pt-5 text-sm text-muted-foreground">تعذّر جلب إعدادات الحجز — حدّث الصفحة وحاول مرة ثانية.</CardContent></Card>
+            )}
+          </Section>
+
+          {/* ── WhatsApp ──────────────────────────────────────────── */}
+          <Section id="whatsapp" icon={<MessageCircle className="size-5" />} title="واتساب" desc="يدوي افتراضياً بمهمة ونص جاهز ورابط wa.me يعمل الآن. المزود (Meta أساسي بحساب NX، و360dialog بديل) معطّل ولا يتفعل إلا بقرارك وبيانات حسابك.">
+            {waSettings ? (
+              <WhatsAppPanel
+                settings={plain(waSettings)}
+                templates={plain(waTemplates)}
+                optIns={plain((waOptIns as any[]).map((o) => ({ ...o, companyName: companyName(o.companyId) })))}
+                messages={plain(waMessages)}
+                companies={companyOptions}
+                appUrl={base}
+              />
+            ) : (
+              <Card><CardContent className="pt-5 text-sm text-muted-foreground">تعذّر جلب إعدادات واتساب — حدّث الصفحة وحاول مرة ثانية.</CardContent></Card>
+            )}
+          </Section>
+
+          {/* ── Phone ─────────────────────────────────────────────── */}
+          <Section id="phone" icon={<Phone className="size-5" />} title="الهاتف" desc="إعدادات مزود الهاتف واختباره، وتسجيل مكالماتك بنتيجتها ومتابعتها وملخصها وتفريغها على الخط الزمني.">
+            <PhonePanel
+              connector={plain((connectors as any[]).find((c) => c.provider === "phone") ?? null)}
+              calls={plain((callLogs as any[]).map((c) => ({ ...c, companyName: companyName(c.companyId) })))}
+              companies={companyOptions}
+            />
+          </Section>
+
+          {/* ── CRM connectors ────────────────────────────────────── */}
+          <Section id="connectors" icon={<Blocks className="size-5" />} title="موصلات CRM" desc="Brevo وHubSpot وZoho — وضع تجريبي واضح بلا مفاتيح، ومزامنة للمهتمين فقط (ساخن ودافئ) عند التفعيل بمفتاحك.">
+            <ConnectorsPanel connectors={plain(connectors)} />
+          </Section>
+
+          {/* ── Webhooks ──────────────────────────────────────────── */}
+          <Section id="webhooks" icon={<Webhook className="size-5" />} title="Webhooks" desc="نقاط صادرة موقّعة بسجل تسليم وإعادة محاولة، وWebhook وارد موقّع موثق بأمثلة جاهزة للنسخ.">
+            <WebhooksPanel endpoints={plain(webhookEndpoints)} deliveries={plain(webhookDeliveries)} appUrl={base} />
           </Section>
 
           {/* ── Connect Claude (MCP) ─────────────────────────────── */}

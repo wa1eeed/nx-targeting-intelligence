@@ -3,11 +3,11 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset",
+  "num inline-flex items-center gap-1 rounded-full px-2.5 py-[3px] text-xs font-bold leading-snug ring-1 ring-inset",
   {
     variants: {
       variant: {
-        default: "bg-primary/10 text-primary ring-primary/15",
+        default: "bg-accent text-primary ring-primary/15",
         secondary: "bg-secondary text-secondary-foreground ring-border",
         outline: "text-foreground ring-border",
         success: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 ring-emerald-500/20",

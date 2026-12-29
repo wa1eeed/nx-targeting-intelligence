@@ -16,7 +16,7 @@ export function MessageJourneyPositionStrip({ pos, className }: { pos: MessageJo
   return (
     <div
       aria-label={`موضع الرسالة في الرحلة: الرسالة ${pos.position} من ${pos.total}، ${pos.kindLabel}`}
-      className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-primary/15 bg-primary/[0.04] px-3 py-2 text-xs", className)}
+      className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[10px] bg-accent/60 px-3.5 py-2 text-[13px]", className)}
     >
       <span className="inline-flex items-center gap-1.5 font-bold text-primary">
         <Route className="size-3.5 shrink-0" />

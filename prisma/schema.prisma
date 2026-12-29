@@ -252,6 +252,9 @@ model LandingLead {
   email         String?
   phone         String?
   message       String?
+  consent       Boolean     @default(false)
+  utm           Json        @default("{}")
+  subscriberId  String?
   createdAt     DateTime    @default(now())
 
   @@index([landingPageId, createdAt])
@@ -316,6 +319,13 @@ model Company {
   // the active directory without being deleted.
   archived        Boolean  @default(false)
   archivedReason  String?
+
+  // Saudi-trigger facts (2026-12-29 complete growth): stored facts only,
+  // evaluated by TriggerRule; live registry feeds plug in via source adapter.
+  commercialRegExpiresAt DateTime?
+  licenseExpiresAt       DateTime?
+  tenderMatches          Int      @default(0)
+  newBranchAt            DateTime?
 
   // Company-wide outreach stop (scope = "all campaigns"): blocks every send to this
   // company's opportunities. Single source of truth read by the send gate and every UI.
@@ -495,6 +505,9 @@ model EmailMessage {
   // A/B variant that produced this message ("A" | "B"); null = no test ran.
   // Additive column (2026-12-29); existing rows and the live v5 campaign are untouched.
   abVariant       String?
+  // Reply intent (price/meeting/details/...) classified at intake, owner-correctable.
+  replyIntent     String?
+  replyIntentSource String?
 
   status         EmailStatus @default(Draft)
   // Send gate (campaign-gates): false = template placeholder whose real content
@@ -669,4 +682,337 @@ model SocialPost {
   @@index([status])
   @@index([platform])
   @@index([createdAt])
+}
+
+
+// =========================================================================
+// Complete growth backend (2026-12-29) — additive only.
+// Safety: A/B off by default, non-email channels are tasks only, nurture is
+// consented-only and exits on reply/booking, nothing here auto-sends.
+// =========================================================================
+
+/// In-platform notification (hot company, booking, trigger, deliverability…).
+model Notification {
+  id            String    @id @default(cuid())
+  kind          String    // hot_company | booking | trigger | deliverability | system
+  title         String
+  body          String    @default("")
+  href          String?
+  companyId     String?
+  opportunityId String?
+  dedupeKey     String?   @unique
+  readAt        DateTime?
+  createdAt     DateTime  @default(now())
+  @@index([readAt, createdAt])
+  @@index([kind, createdAt])
+}
+
+/// Non-email journey/channel step as an owner task with due date + lifecycle.
+/// The platform NEVER sends on call/WhatsApp/LinkedIn itself.
+model JourneyTask {
+  id            String    @id @default(cuid())
+  channel       String    // call | whatsapp | linkedin | email_review | meeting_reminder | nurture | trigger | reply_followup
+  title         String
+  instructions  String    @default("")
+  status        String    @default("pending") // pending | done | snoozed | cancelled
+  dueAt         DateTime  @default(now())
+  snoozedUntil  DateTime?
+  completedAt   DateTime?
+  cancelledAt   DateTime?
+  cancelReason  String?
+  result        String?
+  companyId     String?
+  opportunityId String?
+  campaignId    String?
+  stepId        String?
+  dedupeKey     String?   @unique
+  createdBy     String    @default("system")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  @@index([status, dueAt])
+  @@index([opportunityId])
+  @@index([companyId])
+}
+
+/// Owner-editable saved reply (copy/insert only — never auto-sent).
+model SavedReply {
+  id        String   @id @default(cuid())
+  label     String
+  intent    String?  // price | meeting | details | not_now | not_interested | has_solution | unknown
+  body      String
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([active, sortOrder])
+  @@index([intent])
+}
+
+model BookingSettings {
+  id              String   @id @default(cuid())
+  slug            String   @unique @default("meeting")
+  enabled         Boolean  @default(false)
+  title           String   @default("احجز مكالمة قصيرة")
+  description     String   @default("")
+  durationMinutes Int      @default(15)
+  bufferMinutes   Int      @default(0)
+  minNoticeHours  Int      @default(2)
+  maxDaysAhead    Int      @default(14)
+  timezone        String   @default("Asia/Riyadh")
+  // { "0": [["09:00","17:00"]], ... } keyed by weekday 0=Sunday, local wall time.
+  weeklyHours     Json     @default("{}")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  bookings        Booking[]
+}
+
+model Booking {
+  id              String   @id @default(cuid())
+  settingsId      String
+  settings        BookingSettings @relation(fields: [settingsId], references: [id], onDelete: Cascade)
+  name            String
+  email           String
+  phone           String?
+  companyName     String?
+  companyId       String?
+  opportunityId   String?
+  startsAt        DateTime
+  endsAt          DateTime
+  timezone        String   @default("Asia/Riyadh")
+  status          String   @default("confirmed") // confirmed | cancelled
+  notes           String?
+  cancelTokenHash String?
+  calendarEventId String?
+  calendarProvider String?
+  reminderTaskId  String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  @@index([settingsId, startsAt])
+  @@index([status, startsAt])
+  @@index([email])
+}
+
+/// Consented subscriber with double opt-in. Only confirmed rows may enter nurture.
+model Subscriber {
+  id               String    @id @default(cuid())
+  email            String    @unique
+  name             String?
+  phone            String?
+  companyId        String?
+  contactId        String?
+  status           String    @default("pending") // pending | confirmed | unsubscribed
+  consentAt        DateTime?
+  consentSource    String?
+  confirmTokenHash String?
+  confirmExpiresAt DateTime?
+  confirmedAt      DateTime?
+  unsubscribedAt   DateTime?
+  utm              Json      @default("{}")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  enrollments      NurtureEnrollment[]
+  @@index([status])
+  @@index([companyId])
+}
+
+model NurtureEnrollment {
+  id           String    @id @default(cuid())
+  subscriberId String
+  subscriber   Subscriber @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+  journeyKey   String    @default("default")
+  status       String    @default("active") // active | exited | completed
+  currentStep  Int       @default(0)
+  nextDueAt    DateTime?
+  exitReason   String?
+  exitedAt     DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  @@unique([subscriberId, journeyKey])
+  @@index([status, nextDueAt])
+}
+
+/// Landing-page visit with UTM + optional company/contact/subscriber link.
+model PageVisit {
+  id            String   @id @default(cuid())
+  landingPageId String?
+  slug          String?
+  path          String   @default("")
+  visitorKey    String?
+  companyId     String?
+  contactId     String?
+  subscriberId  String?
+  utmSource     String?
+  utmMedium     String?
+  utmCampaign   String?
+  utmTerm       String?
+  utmContent    String?
+  referrer      String?
+  createdAt     DateTime @default(now())
+  @@index([landingPageId, createdAt])
+  @@index([companyId])
+  @@index([utmCampaign])
+}
+
+model TriggerRule {
+  id              String    @id @default(cuid())
+  name            String
+  kind            String    // cr_expiry | license_expiry | tender_match | new_branch
+  enabled         Boolean   @default(true)
+  withinDays      Int       @default(60)
+  action          String    @default("task") // task | opportunity
+  // Owner scope 2026-12-29: triggers run ONLY on data already in iSales,
+  // manual entry, or the signed incoming webhook — no live registry/tender
+  // data source is built or needed. Source is explicit for the UI.
+  source          String    @default("existing") // existing | manual | webhook
+  intervalHours   Int       @default(24)
+  lastEvaluatedAt DateTime?
+  nextEvaluateAt  DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  events          TriggerEvent[]
+  @@index([enabled, nextEvaluateAt])
+}
+
+model TriggerEvent {
+  id            String   @id @default(cuid())
+  ruleId        String
+  rule          TriggerRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  companyId     String
+  kind          String
+  label         String
+  source        String   @default("existing") // existing | manual | webhook
+  status        String   @default("new") // new | converted | dismissed
+  taskId        String?
+  opportunityId String?
+  dedupeKey     String   @unique
+  createdAt     DateTime @default(now())
+  @@index([companyId])
+  @@index([status, createdAt])
+}
+
+model WebhookEndpoint {
+  id              String   @id @default(cuid())
+  name            String
+  url             String
+  secretEncrypted String   @default("")
+  events          Json     @default("[]") // string[]; empty = all
+  enabled         Boolean  @default(true)
+  lastStatus      String?
+  lastError       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  deliveries      WebhookDelivery[]
+}
+
+model WebhookDelivery {
+  id             String   @id @default(cuid())
+  endpointId     String
+  endpoint       WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  event          String
+  payload        Json     @default("{}")
+  status         String   @default("pending") // pending | delivered | failed | dead
+  attempts       Int      @default(0)
+  nextRetryAt    DateTime?
+  responseStatus Int?
+  lastError      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  @@index([status, nextRetryAt])
+  @@index([endpointId, createdAt])
+}
+
+/// External connector / provider config. Secrets live ONLY in configEncrypted
+/// (AES-256-GCM, key from AUTH_SECRET); API surfaces return masked state.
+model ConnectorConfig {
+  id              String    @id @default(cuid())
+  provider        String    @unique // brevo | hubspot | zoho | phone | calendar
+  enabled         Boolean   @default(false)
+  mode            String    @default("demo") // demo | live
+  configEncrypted String    @default("")
+  lastTestAt      DateTime?
+  lastTestOk      Boolean?
+  lastSyncAt      DateTime?
+  lastError       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model CallLog {
+  id            String    @id @default(cuid())
+  companyId     String?
+  opportunityId String?
+  contactId     String?
+  phone         String
+  direction     String    @default("outbound") // outbound | inbound
+  status        String    @default("logged") // logged | completed | no_answer | busy | failed
+  outcome       String?   // interested | meeting_booked | not_now | not_interested | callback | other
+  startedAt     DateTime  @default(now())
+  endedAt       DateTime?
+  durationSec   Int?
+  transcript    String?
+  summary       String?
+  nextAction    String?
+  provider      String    @default("demo")
+  externalId    String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  @@index([companyId, startedAt])
+  @@index([opportunityId, startedAt])
+}
+
+/// WhatsApp explicit opt-in per phone (Meta policy + owner rule). Sending
+/// via a provider requires status=opted_in; opt-out stops immediately.
+model WhatsAppOptIn {
+  id         String    @id @default(cuid())
+  phone      String    @unique // E.164 digits, e.g. 9665xxxxxxxx
+  status     String    @default("unknown") // opted_in | opted_out | unknown
+  source     String?   // form | manual | webhook | import
+  companyId  String?
+  contactId  String?
+  optedInAt  DateTime?
+  optedOutAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  @@index([status])
+  @@index([companyId])
+}
+
+/// WhatsApp message log with delivery states from the signed Meta webhook.
+model WhatsAppMessage {
+  id                String   @id @default(cuid())
+  direction         String   @default("outbound") // outbound | inbound
+  phone             String
+  provider          String   @default("manual") // manual | meta | dialog360 | demo
+  kind              String   @default("text") // text | template
+  templateName      String?
+  body              String   @default("")
+  status            String   @default("queued") // queued | sent | delivered | read | failed | received
+  providerMessageId String?  @unique
+  error             String?
+  companyId         String?
+  contactId         String?
+  opportunityId     String?
+  campaignId        String?
+  stepId            String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  @@index([phone, createdAt])
+  @@index([status])
+  @@index([companyId])
+}
+
+/// WhatsApp template registry (synced/created via provider; demo seeds none).
+model WhatsAppTemplate {
+  id         String   @id @default(cuid())
+  name       String
+  language   String   @default("ar")
+  category   String   @default("MARKETING") // MARKETING | UTILITY | AUTHENTICATION
+  status     String   @default("PENDING") // APPROVED | PENDING | REJECTED | PAUSED
+  body       String   @default("")
+  provider   String   @default("meta")
+  externalId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  @@unique([provider, name, language])
+  @@index([status])
 }

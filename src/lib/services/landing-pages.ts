@@ -200,7 +200,21 @@ export async function captureLandingLead(slug: string, input: LeadInput) {
     select: { id: true },
   });
   if (dupe) return { ok: true as const, duplicate: true };
-  const lead = await prisma.landingLead.create({ data: { landingPageId: page.id, ...v.lead } });
+  // Explicit consent + UTM are stored with the lead; a consented email also
+  // starts double opt-in as a pending subscriber (never auto-confirmed).
+  let subscriberId: string | null = null;
+  let confirmToken: string | undefined;
+  if (input.consent === true && v.lead.email) {
+    const { subscribe } = await import("./subscribers");
+    const sub = await subscribe({
+      email: v.lead.email, name: v.lead.name, phone: v.lead.phone ?? undefined,
+      consent: true, consentSource: `landing:${slug}`, utm: input.utm,
+    }).catch(() => null);
+    if (sub?.ok) { subscriberId = sub.subscriberId; confirmToken = (sub as any).confirmToken; }
+  }
+  const lead = await prisma.landingLead.create({
+    data: { landingPageId: page.id, ...v.lead, consent: input.consent === true, utm: (input.utm ?? {}) as any, subscriberId },
+  });
   // Nurture step 1 (2026-12-29): a consented lead becomes one follow-up task
   // immediately. No outbound email/WhatsApp is auto-sent from the form.
   await prisma.task.create({ data: {
@@ -213,5 +227,5 @@ export async function captureLandingLead(slug: string, input: LeadInput) {
     summary: `عميل محتمل جديد من صفحة «${page.title}»: ${v.lead.name}`,
     detail: { landingPageId: page.id, leadId: lead.id },
   }).catch(() => {});
-  return { ok: true as const, duplicate: false };
+  return { ok: true as const, duplicate: false, subscriberId, confirmToken };
 }

@@ -4,6 +4,148 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-29 — Settings/integrations/landing/public UI complete
+
+### Added
+- Settings tabs: deliverability center (7/30/90 bounce/complaint/suppression
+  vs safety limits, 30-day trend, live SPF/DKIM/DMARC checks with step-by-step
+  Arabic fixes, Resend domains), Saudi triggers (rule CRUD/evaluate/schedule,
+  manual facts, events — source existing/manual/webhook explicit on every
+  rule and event, no live registry/tender source), booking settings + public
+  link + upcoming bookings, WhatsApp (manual default, Meta primary /
+  360dialog alternative, provider disabled until owner decision, templates,
+  opt-in with immediate stop, message log), phone (provider settings/test,
+  log-a-call with outcome/follow-up/summary/transcript, call log), CRM
+  connectors Brevo/HubSpot/Zoho (demo default, interested-only sync, masked
+  secrets), Webhooks (outgoing CRUD/test/delivery log with retries, incoming
+  signed webhook documented with examples).
+- Landing pages: conversion funnel 7/30/90 with UTM breakdown, subscribers
+  with double opt-in status and nurture step/exit, page visits linked to
+  company/contact/subscriber, public subscribe form rules.
+- Public pages: `/booking/[slug]` (real slots from settings, day/time
+  picker, confirmation + cancel, full/error states) and `/subscribe` +
+  `/subscribe/confirm` (explicit consent, double opt-in). Middleware public
+  paths: `/api/booking`, `/api/subscribers`, `/api/page-visits`, `/booking`,
+  `/subscribe`.
+- Every section screenshot-gated desktop + mobile; no real send, number
+  activation, or subscription performed; secrets masked after save.
+
+## 2026-12-29 — Outreach UI complete: followups, inbox, pipeline, company, journey + A/B
+
+### Added
+- Followups: ranked hot board (search/level/min-score filters, every score
+  factor explained with points, last event dated with its meaning, suggested
+  next step, call / manual-WhatsApp / opportunity / company actions) and a
+  channel-tasks panel (overdue/today/upcoming counts, channel+status filters
+  with matching counts, ready text with copy, manual action link,
+  complete-with-result / snooze presets+custom / cancel-with-reason).
+- Inbox: intent filter chips with counts consistent with the list (legacy
+  replies classified by the same definition), per-reply intent correction,
+  DB saved replies (best match first, copy + insert into draft) with full
+  CRUD manager (add/edit/enable-disable/delete), and link-reply-to-next-task
+  (channel + due date, idempotent).
+- Opportunities board: explained weighted forecast (per-stage value,
+  probability, contribution table), cards always show value (or its absence),
+  next step and follow-up date with overdue highlighting, inline next-step/
+  date editing, move success feedback; meeting-booking panel (settings,
+  weekly hours, public link copy, upcoming/past bookings, cancel).
+- Company page: interest summary with explained factors + engagement/task/
+  booking/call counts, log-a-call form, and a unified timeline (emails,
+  replies, calls, WhatsApp, channel tasks, bookings, stage changes) with
+  type filters and counts, open by default.
+- Campaign journey builder: visual map, add/delete/duplicate/reorder by drag
+  or move buttons, per-step trigger/channel/wait/exit rule, sector templates,
+  hypothetical-company simulation, live Arabic validation that blocks saving
+  (server `saveJourneyAction` enforces it too), legacy step shapes normalized
+  (`ab`/`delayDays`/`script`). A/B per email step, OFF by default: split
+  slider+number, variant B copy, A/B preview side by side; live per-step
+  results with significance, suggested-winner alert, apply-winner button
+  (force needs explicit confirmation), loser stops for future messages only.
+- Surface tests `tests/outreach-ui-surface.test.ts` (6) gate the above.
+  Safety unchanged: formula v5, limits, window, approval modes untouched;
+  WhatsApp manual via wa.me until the owner enables a provider.
+
+## 2026-12-29 — Design system v3: radical redesign (owner rejected the thin first pass)
+
+### Changed
+- One design system (`docs/DESIGN-SYSTEM.md`): tokens for color/spacing/
+  type/shadow/radius/motion in `globals.css`; flat light surfaces, NX navy
+  single accent, Tajawal, RTL, AA, 44px, visible focus, reduced motion.
+  Grain/glow/gradient hero moments removed; legacy gradient classes now
+  resolve to flat navy so parallel sections stay on-brand.
+- Shell: sidebar three groups, one-line items, count badge next to its
+  label, icon inset; solid 56px topbar; solid mobile bottom nav that
+  never covers content (safe-area padding). Unified 22–24px page header.
+- Home recomposed decision-first (needs-you list + pipeline value, 7-day
+  divided KPI strip, five core KPIs, compact setup card at the end).
+- Messages: one segmented view switch, collapsed explainer, solid-navy
+  active lane, status reasons as readable blocks, labeled dates that
+  never scramble in RTL. Campaigns: status tabs with counts, full-width
+  list rows; create/edit form section descriptions + sticky save bar.
+- Insights: flat funnel stage rows with conversion, divided KPI strips,
+  NX chart palette, Latin `%`. Tasks: queue-health strip, lane segmented
+  control, divided list rows. Social/search: segmented state tabs,
+  collapsed explainers, grouped divided results.
+- Login split brand panel (flat navy, real logo); unsubscribe and landing
+  lead form on the same rhythm. Latin tabular digits everywhere; money
+  units (`.money`) never split across lines.
+- No sending logic, message formula, limits or approval behavior changed;
+  component props kept stable for parallel sections.
+
+## 2026-12-29 — Complete growth backend (owner: full completion, not partial)
+
+### Added
+- Additive migration `20261229120000_complete_growth_backend`: Notification,
+  JourneyTask, SavedReply, BookingSettings/Booking, Subscriber/
+  NurtureEnrollment, PageVisit, TriggerRule/TriggerEvent (explicit source:
+  existing/manual/webhook — no live registry/tender data source),
+  WebhookEndpoint/WebhookDelivery, ConnectorConfig (AES-256-GCM secrets),
+  CallLog, WhatsAppOptIn/WhatsAppMessage/WhatsAppTemplate, plus additive
+  columns (company trigger facts, EmailMessage.replyIntent, LandingLead
+  consent/UTM).
+- A/B two-proportion z-test significance + suggested winner + per-step live
+  results + apply-winner (loser stops; existing messages untouched).
+- Interest factors in Arabic, hot search/filters, in-platform notifications
+  (hot/booking/trigger/deliverability) in the existing bell feed.
+- Channel tasks (call/WhatsApp/LinkedIn) with due/snooze/complete/cancel and
+  a unified stop rule; company summary service.
+- Deliverability center: 7/30/90-day periods, 30-day daily trend, real
+  SPF/DKIM/DMARC DNS checks with Arabic fix guidance, threshold alerts.
+- SavedReply CRUD, reply-intent classification/correction, inbox intent
+  search + counts, reply-to-next-task linking. Fixed inbox box filter hiding
+  replies whose raw JSON lacked archive keys (AnyNull semantics).
+- Pipeline stage moves with activity + explained weighted forecast; meeting
+  booking (settings, public link, timezone slots, conflict prevention,
+  reminder task, swappable CalendarSync demo adapter).
+- Journey validation with Arabic error per problem, pure simulation,
+  step add/remove/reorder/update with validate-before-save.
+- Consented subscribers with double opt-in, page-visit UTM tracking linked
+  to company/contact, separate nurture (confirmed only, exits on
+  reply/booking/unsubscribe), conversion reports.
+- Saudi trigger rules evaluated on existing/manual/webhook facts only,
+  converting to task/opportunity; outgoing webhooks with delivery log,
+  backoff retries and test send; Brevo/HubSpot/Zoho connectors (encrypted
+  secrets, demo mode without keys, interested-only sync).
+- Phone provider adapter (demo; live seam for the owner's SIP line) with
+  CallLog on the timeline, outcome follow-ups, optional transcript/summary.
+- WhatsApp provider layer: manual task + ready text + wa.me default;
+  Meta WhatsApp Cloud API direct (primary, no intermediary subscription)
+  and 360dialog alternative behind one interface, explicit opt-in, 24h
+  window/template rules, template registry, signed Meta webhook for
+  delivery states/inbound/opt-out. Default disabled — no subscription,
+  number activation, or real sending without owner decision/credentials.
+- Server actions (`actions/growth-complete.ts`), session admin API
+  (`/api/growth/[...path]`), public booking/subscriber/page-visit APIs,
+  WhatsApp webhook route, cron housekeeping (triggers/webhook retries/
+  nurture/snoozed tasks/deliverability alert — none auto-send), MCP read
+  tools + write tools gated by new owner permission `allowGrowthWrites`.
+- Contracts for UI teams: `docs/COMPLETE-GROWTH-CONTRACTS.md`. Tests:
+  217/217 (logic + DB integration against local test Postgres), typecheck
+  clean. Formula v5, send limits/window, approval modes unchanged; A/B off
+  by default; no new auto-send anywhere.
+- Integration step for UI teams: add `/api/booking`, `/api/subscribers`,
+  `/api/page-visits` to middleware PUBLIC_PATHS for the public pages.
+
 ## 2026-12-29 — Growth features (Brevo-inspired) + design system v2
 
 ### Added

@@ -210,6 +210,27 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
     });
   }
 
-  const total = leadCount + replyCount + draftCount + followupCount + scheduledSoon + (health.bounceLevel !== "ok" || health.complaintLevel !== "ok" ? 1 : 0) + (autoStop ? 1 : 0);
+  // Persistent center notifications (hot company, booking, trigger,
+  // deliverability) — unread rows join the same feed and badge.
+  const centerRows = await prisma.notification.findMany({
+    where: { readAt: null }, orderBy: { createdAt: "desc" }, take: 4,
+  }).catch(() => []);
+  const centerCount = await prisma.notification.count({ where: { readAt: null } }).catch(() => 0);
+  if (centerCount > 0) {
+    groups.unshift({
+      key: "center",
+      label: "تنبيهات المنصة",
+      icon: "alert",
+      tone: "amber",
+      href: "/followups",
+      count: centerCount,
+      items: centerRows.map((n: any) => ({
+        title: n.title, subtitle: n.body || undefined,
+        href: n.href || "/followups", ago: timeAgo(n.createdAt),
+      })),
+    });
+  }
+
+  const total = centerCount + leadCount + replyCount + draftCount + followupCount + scheduledSoon + (health.bounceLevel !== "ok" || health.complaintLevel !== "ok" ? 1 : 0) + (autoStop ? 1 : 0);
   return { groups, total };
 }

@@ -2,229 +2,210 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   iSales design system v3 (2026-12-29) — radical redesign.
+   One token set for every surface (app, login, landing, unsubscribe) and for
+   the parallel sections (followups/inbox/opportunities/targeting/settings):
+   quiet light surfaces, NX navy as the single accent, Tajawal, RTL,
+   AA contrast, 44px targets, visible focus, reduced motion.
+   Full documentation + component sources: docs/DESIGN-SYSTEM.md
+   ========================================================================== */
+
 @layer base {
   :root {
-    /* Cool corporate base — matches NX Admin Hub's light background */
-    --background: 214 22% 96.5%;
-    --foreground: 216 40% 13%;
+    /* ---- Color tokens (HSL channels, consumed by tailwind.config) ---- */
+    --background: 216 27% 96%;
+    --foreground: 217 35% 16%;
     --card: 0 0% 100%;
-    --card-foreground: 216 40% 13%;
-    /* Primary: NX navy (solid buttons + accents) — the NX Admin Hub identity */
-    --primary: 213 52% 27%;
+    --card-foreground: 217 35% 16%;
+    --primary: 213 58% 27%;           /* NX navy — the one accent */
     --primary-foreground: 0 0% 100%;
-    --secondary: 214 18% 95%;
-    --secondary-foreground: 216 30% 22%;
-    --muted: 214 18% 94.5%;
-    --muted-foreground: 215 14% 39%; /* AA on light surfaces for small text */
-    --accent: 211 42% 93%;
-    --accent-foreground: 213 52% 30%;
-    --destructive: 2 72% 52%;
+    --secondary: 214 22% 94%;
+    --secondary-foreground: 216 32% 24%;
+    --muted: 214 22% 94%;
+    --muted-foreground: 215 16% 38%;  /* AA on white + on --background */
+    --accent: 212 45% 93%;            /* navy tint: hover / selected wash */
+    --accent-foreground: 213 58% 26%;
+    --destructive: 2 72% 46%;
     --destructive-foreground: 0 0% 100%;
-    --success: 158 64% 40%;
-    --warning: 35 92% 48%;
-    --info: 199 89% 42%;
-    --border: 214 16% 88%;
-    --input: 214 16% 87%;
-    --ring: 213 54% 36%;
-    --radius: 0.9rem;
-    /* Design system v2 (2026-12-29): one spacing/type/surface scale */
+    --success: 158 64% 32%;
+    --warning: 32 90% 38%;
+    --info: 201 85% 36%;
+    --border: 214 20% 87%;
+    --input: 214 18% 82%;
+    --ring: 213 62% 34%;
+
+    /* ---- Shape / spacing / type / motion tokens ---- */
+    --radius: 0.75rem;                /* 12px cards; controls 10px, chips pill */
     --space-page: clamp(1rem, 2.5vw, 2rem);
     --space-section: 1.25rem;
+    --space-card: 1.25rem;
     --surface-1: var(--card);
-    --surface-2: 214 20% 97.5%;
-    --surface-3: 214 18% 94.5%;
-    --text-display: clamp(1.625rem, 2.2vw, 2rem);
-    --text-title: 1.0625rem;
+    --surface-2: 216 27% 98%;         /* inset wells inside cards */
+    --surface-3: 214 22% 94%;         /* tracks, table head */
+    --text-display: clamp(1.375rem, 1.6vw, 1.5rem); /* page title 22–24px */
+    --text-title: 0.9375rem;          /* section/card title 15px */
     --text-body: 0.9375rem;
-    --text-caption: 0.8125rem;
-    --touch: 2.75rem; /* 44px */
+    --text-caption: 0.8125rem;        /* 13px, never smaller for meaning */
+    --touch: 2.75rem;                 /* 44px minimum target */
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-fast: 120ms;
+    --dur: 200ms;
 
-    /* Teal accent (the NX logo mark) — the far end of the signature gradient */
-    --accent-2: 187 52% 38%;
-    --grad: linear-gradient(135deg, hsl(214 56% 23%), hsl(203 48% 28%) 55%, hsl(190 46% 33%));
-    --glow-a: hsl(213 50% 24% / 0.09);
-    --glow-b: hsl(190 50% 36% / 0.06);
-    /* Shadows tinted with the navy hue, not flat black */
-    --shadow-xs: 0 1px 2px hsl(214 40% 20% / 0.05);
-    --shadow-sm: 0 1px 2px hsl(214 40% 20% / 0.06), 0 1px 3px hsl(214 40% 20% / 0.05);
-    --shadow-md: 0 6px 16px -4px hsl(214 40% 22% / 0.10), 0 2px 6px -2px hsl(214 40% 22% / 0.06);
-    --shadow-lg: 0 24px 48px -16px hsl(214 45% 22% / 0.22);
-    --grain: 0.022;
+    /* Legacy aliases for parallel sections: gradient moments are gone,
+       these resolve to the flat navy system so old classes stay on-brand. */
+    --accent-2: 187 52% 34%;          /* NX teal, logo-adjacent use only */
+    --grad: linear-gradient(0deg, hsl(var(--primary)), hsl(var(--primary)));
+    --glow-a: hsl(213 50% 24% / 0.05);
+    --glow-b: hsl(190 50% 36% / 0.04);
+    --shadow-xs: 0 1px 2px hsl(217 35% 16% / 0.05);
+    --shadow-sm: 0 1px 2px hsl(217 35% 16% / 0.06), 0 1px 3px hsl(217 35% 16% / 0.05);
+    --shadow-md: 0 8px 20px -8px hsl(217 35% 20% / 0.16), 0 2px 6px -2px hsl(217 35% 20% / 0.07);
+    --shadow-lg: 0 24px 48px -16px hsl(217 40% 20% / 0.24);
+    --grain: 0;
   }
 
   .dark {
-    --background: 215 30% 7%;
-    --foreground: 214 22% 93%;
-    --card: 216 26% 10.5%;
-    --card-foreground: 214 22% 93%;
-    --primary: 210 68% 60%;
-    --primary-foreground: 214 40% 9%;
-    --secondary: 215 20% 16%;
-    --secondary-foreground: 214 16% 90%;
-    --muted: 215 20% 15%;
-    --muted-foreground: 214 13% 62%;
-    --accent: 214 26% 18%;
-    --accent-foreground: 210 68% 74%;
-    --destructive: 2 66% 58%;
+    --background: 216 30% 8%;
+    --foreground: 214 24% 92%;
+    --card: 216 27% 11%;
+    --card-foreground: 214 24% 92%;
+    --primary: 210 72% 66%;
+    --primary-foreground: 214 45% 10%;
+    --secondary: 215 22% 17%;
+    --secondary-foreground: 214 18% 90%;
+    --muted: 215 22% 16%;
+    --muted-foreground: 214 14% 66%;
+    --accent: 214 30% 19%;
+    --accent-foreground: 210 72% 78%;
+    --destructive: 2 70% 62%;
     --destructive-foreground: 0 0% 100%;
-    --success: 158 60% 48%;
-    --warning: 35 90% 56%;
-    --info: 199 85% 58%;
-    --border: 215 18% 20%;
-    --input: 215 18% 22%;
-    --ring: 210 68% 60%;
-
-    --accent-2: 186 58% 50%;
-    --grad: linear-gradient(135deg, hsl(211 58% 38%), hsl(200 54% 42%) 55%, hsl(188 54% 45%));
-    --glow-a: hsl(210 62% 56% / 0.14);
-    --glow-b: hsl(188 60% 52% / 0.10);
-    --shadow-xs: 0 1px 2px hsl(0 0% 0% / 0.3);
-    --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.32);
-    --shadow-md: 0 8px 22px -6px hsl(0 0% 0% / 0.5);
-    --shadow-lg: 0 28px 56px -18px hsl(0 0% 0% / 0.65);
-    --grain: 0.04;
+    --success: 158 58% 52%;
+    --warning: 35 90% 58%;
+    --info: 199 85% 60%;
+    --border: 215 20% 21%;
+    --input: 215 18% 26%;
+    --ring: 210 72% 66%;
+    --surface-2: 216 27% 13%;
+    --surface-3: 215 22% 17%;
+    --accent-2: 186 58% 52%;
+    --shadow-xs: 0 1px 2px hsl(0 0% 0% / 0.35);
+    --shadow-sm: 0 1px 3px hsl(0 0% 0% / 0.4);
+    --shadow-md: 0 10px 24px -8px hsl(0 0% 0% / 0.55);
+    --shadow-lg: 0 28px 56px -18px hsl(0 0% 0% / 0.7);
   }
 
-  * {
-    @apply border-border;
-  }
+  * { @apply border-border; }
   html {
     overflow-x: clip;
-    /* Anchored/focused content clears the sticky topbar (4rem) + settings
-       tab strip, so focus is never obscured under chrome (WCAG 2.4.11). */
-    scroll-padding-top: 8.5rem;
+    scroll-padding-top: 8.5rem; /* topbar + sticky tab strips */
   }
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
   }
-  /* Scroll anchoring off only where tab switches swap panel heights. */
   [data-settings-shell] { overflow-anchor: none; }
-  /* ui-ux-pro-max touch & interaction: pointer + no tap delay on controls */
   button:not(:disabled), [role="tab"], [role="button"], summary {
     cursor: pointer;
     touch-action: manipulation;
   }
   button:disabled { cursor: not-allowed; }
   body { overflow-x: clip; }
-  /* Mobile: media/embeds never force horizontal scroll */
   img, video, iframe { max-width: 100%; }
-  /* Long strings wrap inside cards without shattering Arabic words:
-     break-word for prose, anywhere only for URLs/code-like strings. */
   p, li, td, th, label { overflow-wrap: break-word; }
   a[href^="http"], code, kbd { overflow-wrap: anywhere; }
   button, [role="tab"] { white-space: nowrap; }
   @media (max-width: 767px) {
-    input, select, textarea { font-size: 16px; } /* prevent iOS focus zoom */
+    input, select, textarea { font-size: 16px; }
     main { overflow-x: clip; }
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "cv11", "ss01";
-    line-height: 1.6; /* Arabic body text needs >=1.5 (Tajawal metrics) */
+    font-size: var(--text-body);
+    line-height: 1.65;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
-    background-image:
-      radial-gradient(55rem 55rem at 100% -10%, var(--glow-a), transparent 60%),
-      radial-gradient(48rem 48rem at -10% 8%, var(--glow-b), transparent 55%);
-    background-attachment: fixed;
-  }
-  /* Fixed grain overlay for depth — breaks digital flatness */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    opacity: var(--grain);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   h1, h2, h3 {
     text-wrap: balance;
-    /* No negative tracking: Arabic is a connected script and tightening
-       letter-spacing breaks letterforms (owner text-aesthetics pass). */
     letter-spacing: 0;
-    line-height: 1.35;
+    line-height: 1.4;
   }
-  /* Text rhythm on every page: readable measure, pretty wrapping, and
-     Latin/number runs isolated so bidi never scrambles emails/URLs/dates. */
   p { text-wrap: pretty; }
   [dir="ltr"] { unicode-bidi: isolate; }
-  td, th { vertical-align: top; }
+  time { unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+  td, th { vertical-align: middle; }
   small { line-height: 1.6; }
-  ::selection {
-    background: hsl(var(--primary) / 0.22);
-  }
-  /* Refined, thin scrollbars */
+  ::selection { background: hsl(var(--primary) / 0.2); }
   * {
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--muted-foreground) / 0.28) transparent;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.3) transparent;
   }
   *::-webkit-scrollbar { width: 9px; height: 9px; }
   *::-webkit-scrollbar-thumb {
-    background: hsl(var(--muted-foreground) / 0.26);
+    background: hsl(var(--muted-foreground) / 0.28);
     border-radius: 9999px;
     border: 2px solid transparent;
     background-clip: content-box;
   }
-  *::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.4); background-clip: content-box; }
 }
 
 @layer utilities {
-  .glass {
-    background: hsl(var(--card) / 0.68);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
-    box-shadow: inset 0 1px 0 0 hsl(0 0% 100% / 0.06);
-  }
+  /* Chrome surfaces: solid, content never shows through navigation. */
+  .glass { background: hsl(var(--card)); }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { scrollbar-width: none; }
 
-  .grad-bg { background-image: var(--grad); }
-  .grad-text {
-    background-image: var(--grad);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  /* Thin gradient hairline border via mask */
-  .grad-border {
-    position: relative;
-    border: 1px solid transparent;
-    background:
-      linear-gradient(hsl(var(--card)), hsl(var(--card))) padding-box,
-      var(--grad) border-box;
-  }
+  .grad-bg { background-color: hsl(var(--primary)); background-image: none; }
+  .grad-text { color: hsl(var(--primary)); }
+  .grad-border { border: 1px solid hsl(var(--border)); }
 
   .shadow-xs { box-shadow: var(--shadow-xs); }
-  /* Elevated surface: tinted drop shadow + a 1px "lit-from-above" inner highlight
-     on the top edge for a premium, tactile feel. */
-  .card-elev {
-    box-shadow: var(--shadow-sm), inset 0 1px 0 0 hsl(0 0% 100% / 0.55);
-    transition: box-shadow 0.25s cubic-bezier(0.22,1,0.36,1), transform 0.25s cubic-bezier(0.22,1,0.36,1), border-color 0.25s ease;
-  }
-  .dark .card-elev { box-shadow: var(--shadow-sm), inset 0 1px 0 0 hsl(0 0% 100% / 0.05); }
+  .card-elev { box-shadow: var(--shadow-xs); }
   @media (hover: hover) and (pointer: fine) {
-    .card-hover:hover { box-shadow: var(--shadow-md), inset 0 1px 0 0 hsl(0 0% 100% / 0.6); transform: translateY(-3px); border-color: hsl(var(--primary) / 0.28); }
-    .dark .card-hover:hover { box-shadow: var(--shadow-md), inset 0 1px 0 0 hsl(0 0% 100% / 0.07); }
+    .card-hover { transition: border-color var(--dur) ease, box-shadow var(--dur) ease; }
+    .card-hover:hover { border-color: hsl(var(--primary) / 0.35); box-shadow: var(--shadow-sm); }
   }
-  .shadow-card { box-shadow: var(--shadow-md); }
+  .shadow-card { box-shadow: var(--shadow-sm); }
   .shadow-pop { box-shadow: var(--shadow-lg); }
+  .sheen { position: relative; }
 
-  /* A soft spotlight that follows nothing — a fixed radial sheen for hero cards. */
-  .sheen { position: relative; overflow: hidden; }
-  .sheen::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(120% 80% at 85% -10%, hsl(0 0% 100% / 0.14), transparent 60%);
-  }
-
-  .press { transition: transform 0.12s ease; }
-  .press:active { transform: scale(0.97); }
+  .press { transition: transform var(--dur-fast) ease; }
+  .press:active { transform: scale(0.98); }
 
   .text-balance { text-wrap: balance; }
   .text-pretty { text-wrap: pretty; }
 
-  /* Skeleton shimmer */
+  /* Numbers & money: Latin digits, tabular, bidi-isolated, never split. */
+  .num, .money {
+    font-variant-numeric: tabular-nums;
+    unicode-bidi: isolate;
+    white-space: nowrap;
+  }
+
+  .page-rhythm > * + * { margin-top: var(--space-section); }
+  .section-title { font-size: var(--text-title); font-weight: 800; line-height: 1.45; }
+  .caption { font-size: var(--text-caption); line-height: 1.6; color: hsl(var(--muted-foreground)); }
+  .kpi-value { font-size: 1.625rem; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .touch { min-height: var(--touch); min-width: var(--touch); }
+
+  /* One table treatment everywhere */
+  table { border-collapse: separate; border-spacing: 0; width: 100%; }
+  thead th {
+    font-size: var(--text-caption);
+    font-weight: 700;
+    color: hsl(var(--muted-foreground));
+    text-align: start;
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid hsl(var(--border));
+    background: hsl(var(--surface-2));
+    white-space: nowrap;
+  }
+  tbody td { padding: 0.75rem; border-bottom: 1px solid hsl(var(--border) / 0.6); }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr { transition: background-color var(--dur-fast) ease; }
+  @media (hover: hover) { tbody tr:hover { background: hsl(var(--accent) / 0.4); } }
+
   .skeleton {
     position: relative;
     overflow: hidden;
@@ -236,32 +217,27 @@
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background: linear-gradient(90deg, transparent, hsl(var(--foreground) / 0.06), transparent);
+    background: linear-gradient(90deg, transparent, hsl(var(--foreground) / 0.05), transparent);
     animation: shimmer 1.4s infinite;
   }
   @keyframes shimmer { 100% { transform: translateX(100%); } }
 
-  /* Staggered entry for lists/cards */
-  .animate-in { animation: fade-up 0.5s cubic-bezier(0.22,1,0.36,1) both; }
+  .animate-in { animation: fade-up 0.35s var(--ease) both; }
   @keyframes fade-up {
-    from { opacity: 0; transform: translateY(8px); }
+    from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: none; }
   }
-
-  /* Staggered entry: direct children cascade in rather than mounting all at once. */
-  .stagger > * { animation: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-  .stagger > *:nth-child(1) { animation-delay: 0.03s; }
-  .stagger > *:nth-child(2) { animation-delay: 0.07s; }
-  .stagger > *:nth-child(3) { animation-delay: 0.11s; }
-  .stagger > *:nth-child(4) { animation-delay: 0.15s; }
-  .stagger > *:nth-child(5) { animation-delay: 0.19s; }
-  .stagger > *:nth-child(6) { animation-delay: 0.23s; }
-  .stagger > *:nth-child(7) { animation-delay: 0.27s; }
-  .stagger > *:nth-child(8) { animation-delay: 0.31s; }
+  .stagger > * { animation: fade-up 0.35s var(--ease) both; }
+  .stagger > *:nth-child(1) { animation-delay: 0.02s; }
+  .stagger > *:nth-child(2) { animation-delay: 0.05s; }
+  .stagger > *:nth-child(3) { animation-delay: 0.08s; }
+  .stagger > *:nth-child(4) { animation-delay: 0.11s; }
+  .stagger > *:nth-child(5) { animation-delay: 0.14s; }
+  .stagger > *:nth-child(6) { animation-delay: 0.17s; }
+  .stagger > *:nth-child(7) { animation-delay: 0.2s; }
+  .stagger > *:nth-child(8) { animation-delay: 0.23s; }
 }
 
-/* Visible keyboard focus everywhere (WCAG 2.4.7): solid NX ring, never
-   translucent. Mouse clicks stay clean; only keyboard focus shows it. */
 :focus-visible {
   outline: 3px solid hsl(var(--ring));
   outline-offset: 2px;
@@ -272,9 +248,6 @@
   :focus-visible { outline: 3px solid Highlight; }
   [role="tab"][aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
-
-/* Keep app chrome above the grain layer */
-#app-shell, main { position: relative; z-index: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -287,7 +260,6 @@
   .animate-in, .stagger > * { animation: none !important; }
 }
 
-/* Wave 7: checkbox/radio rows are 44px targets everywhere */
 label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) {
   min-height: 44px;
 }
@@ -295,17 +267,5 @@ input[type="checkbox"], input[type="radio"] {
   width: 1.25rem;
   height: 1.25rem;
   flex-shrink: 0;
-}
-
-/* ===== Design system v2: shared page rhythm for every surface ===== */
-@layer utilities {
-  .page-rhythm > * + * { margin-top: var(--space-section); }
-  .section-title { font-size: var(--text-title); font-weight: 800; line-height: 1.45; }
-  .caption { font-size: var(--text-caption); line-height: 1.6; color: hsl(var(--muted-foreground)); }
-  .kpi-value { font-size: 1.5rem; font-weight: 800; line-height: 1.3; font-variant-numeric: tabular-nums; }
-  .touch { min-height: var(--touch); min-width: var(--touch); }
-  table { border-collapse: separate; border-spacing: 0; }
-  thead th { font-size: var(--text-caption); font-weight: 800; color: hsl(var(--muted-foreground)); text-align: start; }
-  tbody tr { transition: background-color .15s ease; }
-  @media (hover: hover) { tbody tr:hover { background: hsl(var(--accent) / .45); } }
+  accent-color: hsl(var(--primary));
 }

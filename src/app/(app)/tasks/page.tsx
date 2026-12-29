@@ -26,7 +26,7 @@ const typeLabel: Record<string, string> = {
 function Origin({ by }: { by: string }) {
   const map: Record<string, { label: string; icon: any; cls: string }> = {
     ui: { label: "أنت", icon: User, cls: "bg-muted text-muted-foreground ring-border/60" },
-    mcp: { label: "Claude", icon: Bot, cls: "bg-primary/10 text-primary ring-primary/15" },
+    mcp: { label: "الذكاء الاصطناعي", icon: Bot, cls: "bg-primary/10 text-primary ring-primary/15" },
     system: { label: "آلي (مسار)", icon: Zap, cls: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 ring-emerald-500/20" },
   };
   const m = map[by] ?? map.ui;
@@ -70,60 +70,56 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
         description="اطلب الشغل بكلامك العادي، وشوف وش تنفذ فعلاً."
       />
 
-      {/* How tasks work */}
-      <Card className="mb-5 border-primary/15 bg-primary/[0.02]">
-        <CardContent className="pt-5 sm:pt-6">
-          <div className="flex items-start gap-2.5">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Info className="size-4" /></span>
-            <div className="text-xs text-muted-foreground leading-relaxed space-y-2">
-              <p><strong className="text-foreground">المهمة = تكليف ينتظر Claude ليقرأه وينفّذه</strong> في جولته القادمة (نموذج سحب: المنصة لا تشغّل Claude، بل Claude يسحب المهام المعلّقة عبر MCP عند تشغيل Cowork).</p>
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                <span className="inline-flex items-center gap-1"><Origin by="ui" /> أنشأتها أنت</span>
-                <span className="inline-flex items-center gap-1"><Origin by="mcp" /> أنشأها Claude</span>
-                <span className="inline-flex items-center gap-1"><Origin by="system" /> أنشأها مسار التسويق آلياً</span>
-              </p>
-              <p><strong className="text-foreground">متى تنتهي؟</strong> حين يكملها Claude (مكتملة) أو تفشل (فاشلة) أو تُلغيها أنت. المهمة المعلّقة تبقى حتى يلتقطها. <strong className="text-foreground">الجدولة الزمنية</strong> (أرسِل بعد مدّة) يتولّاها مجدول المسار الداخلي، لا هذه القائمة — المنصة ليس فيها مؤقّت يشغّل Claude.</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <details className="mb-4 rounded-[10px] border border-border bg-card px-3.5 py-1">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-2"><Info className="size-4" />كيف تشتغل المهام؟</span>
+          <span aria-hidden className="text-muted-foreground">▾</span>
+        </summary>
+        <div className="space-y-2 pb-3 text-sm leading-relaxed text-muted-foreground">
+          <p><strong className="text-foreground">المهمة تكليف ينتظر الذكاء الاصطناعي</strong> يقرأه وينفّذه في جولته الجاية. المنصة ما تشغّله بنفسها؛ هو يسحب المهام المعلّقة عند التشغيل.</p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span className="inline-flex items-center gap-1"><Origin by="ui" /> أنشأتها أنت</span>
+            <span className="inline-flex items-center gap-1"><Origin by="mcp" /> أنشأها الذكاء الاصطناعي</span>
+            <span className="inline-flex items-center gap-1"><Origin by="system" /> أنشأها المسار آلياً</span>
+          </p>
+          <p>تنتهي المهمة إذا اكتملت أو فشلت أو ألغيتها. المعلّقة تبقى لين يلتقطها. مواعيد الإرسال يديرها مجدول المسار، مو هذي القائمة.</p>
+        </div>
+      </details>
 
-      {/* Queue health — true counts, oldest wait, stuck (Wave 4) */}
-      <Card className="mb-5">
-        <CardContent className="pt-5 sm:pt-6">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-            <span className="font-bold">وضع المهام</span>
-            <span>معلقة <b className="tabular-nums">{health.counts.Pending}</b></span>
-            <span>قيد التنفيذ <b className="tabular-nums">{health.counts.Running}</b></span>
-            <span className={health.counts.Failed ? "font-bold text-destructive" : ""}>فاشلة <b className="tabular-nums">{health.counts.Failed}</b></span>
-            <span>أقدم انتظار: <b>{health.oldestPendingAgeHours === null ? "لا معلقة" : health.oldestPendingAgeHours < 1 ? "أقل من ساعة" : `${health.oldestPendingAgeHours} ساعة`}</b></span>
-            <span className={health.stuck ? "font-bold text-destructive" : ""}>عالقة (انتهى حجزها): <b className="tabular-nums">{health.stuck}</b></span>
-            <span className="text-muted-foreground">الإجمالي {health.total} مهمة</span>
-          </div>
-          <nav aria-label="مسارات المهام" className="mt-4 flex flex-wrap gap-2">
-            {LANES.map((l) => (
-              <Link scroll={false}
-                key={l.key}
-                href={`/tasks?lane=${l.key}`}
-                aria-current={lane.key === l.key ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors ${lane.key === l.key ? "border-primary bg-primary/10 text-primary" : "border-border hover:border-primary/40"} ${l.key === "failed" && laneCount(l) > 0 ? "text-destructive" : ""}`}
-              >
-                {l.label}
-                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold tabular-nums">{laneCount(l)}</span>
-              </Link>
-            ))}
-          </nav>
-        </CardContent>
-      </Card>
+      <section aria-label="وضع المهام" className="mb-5">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border shadow-xs sm:grid-cols-3 lg:grid-cols-6">
+          {[
+            { label: "معلقة", value: health.counts.Pending, danger: false },
+            { label: "قيد التنفيذ", value: health.counts.Running, danger: false },
+            { label: "فاشلة", value: health.counts.Failed, danger: health.counts.Failed > 0 },
+            { label: "عالقة (انتهى حجزها)", value: health.stuck, danger: health.stuck > 0 },
+            { label: "أقدم انتظار", value: health.oldestPendingAgeHours === null ? "لا معلقة" : health.oldestPendingAgeHours < 1 ? "أقل من ساعة" : `${health.oldestPendingAgeHours} ساعة`, danger: false },
+            { label: "الإجمالي", value: health.total, danger: false },
+          ].map((s) => (
+            <div key={s.label} className="bg-card px-4 py-3">
+              <div className={`num text-xl font-extrabold ${s.danger ? "text-destructive" : ""}`}>{s.value}</div>
+              <div className="mt-0.5 text-[13px] text-muted-foreground">{s.label}</div>
+            </div>
+          ))}
+        </div>
+        <nav aria-label="أقسام المهام" className="mt-3 flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-[10px] border border-border bg-muted/70 p-1 sm:w-fit">
+          {LANES.map((l) => (
+            <Link scroll={false} key={l.key} href={`/tasks?lane=${l.key}`} aria-current={lane.key === l.key ? "page" : undefined}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-sm font-bold transition-colors ${lane.key === l.key ? "bg-card text-primary shadow-xs ring-1 ring-border" : "text-muted-foreground hover:text-foreground"} ${l.key === "failed" && laneCount(l) > 0 && lane.key !== l.key ? "text-destructive" : ""}`}>
+              {l.label}
+              <span className={`num rounded-full px-1.5 text-xs font-bold ${lane.key === l.key ? "bg-accent text-primary" : "bg-muted-foreground/15"}`}>{laneCount(l)}</span>
+            </Link>
+          ))}
+        </nav>
+      </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
-          <Card className="relative overflow-hidden">
-            <div className="absolute inset-x-0 top-0 h-1 grad-bg" />
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <span className="flex size-7 items-center justify-center rounded-lg grad-bg text-white shadow-card"><Sparkles className="size-4" /></span>
-                <span className="grad-text">اطلب شغل جديد</span>
+                <Sparkles className="size-4 text-primary" />
+                اطلب شغل جديد
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -141,9 +137,9 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
             </CardHeader>
             <CardContent className="pt-0">
               {tasks.length ? (
-                <div className="space-y-2.5">{tasks.map((t) => <TaskRow key={t.id} t={t} />)}</div>
+                <div className="divide-y divide-border">{tasks.map((t) => <TaskRow key={t.id} t={t} />)}</div>
               ) : (
-                <EmptyState icon={<CheckCircle2 className="size-6" />} title="ما فيه مهام هنا" description={lane.key === "failed" ? "لا فشل يحتاج قرارك — ممتاز." : "أضف تكليفاً أعلاه ليقرأه Claude في التشغيل التالي."} />
+                <EmptyState icon={<CheckCircle2 className="size-6" />} title="ما فيه مهام هنا" description={lane.key === "failed" ? "لا فشل يحتاج قرارك — ممتاز." : "أضف تكليفاً فوق، ويقرأه الذكاء الاصطناعي في التشغيل الجاي."} />
               )}
               <Pagination total={tasks.total} page={clampPage(pageReq, tasks.total, 25)} pageSize={25} basePath="/tasks" params={{ lane: lane.key !== "pending" ? lane.key : undefined, opsPage: opsPageReq > 1 ? String(opsPageReq) : undefined }} />
             </CardContent>
@@ -182,36 +178,34 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
 
 function TaskRow({ t, muted = false }: { t: any; muted?: boolean }) {
   return (
-    <div className={`group relative overflow-hidden rounded-xl border border-border/60 bg-muted/15 p-3 pr-4 transition-all ${muted ? "opacity-75" : "hover:border-primary/30 hover:bg-accent/30"}`}>
-      <span className={`absolute inset-y-2.5 right-0 w-1 rounded-full ${statusAccent[t.status] ?? "bg-muted-foreground/40"}`} />
-      <div className="ps-2">
-        <div className="flex items-start justify-between gap-2">
-          <Link href={`/tasks/${t.id}`} className="min-w-0 flex-1">
-            <p className="text-sm leading-relaxed group-hover:text-primary transition-colors line-clamp-2">{t.instructions}</p>
-          </Link>
-          <div className="flex items-center gap-1 shrink-0">
-            <PriorityBadge priority={t.priority} />
-            <TaskStatusBadge status={t.status} />
-          </div>
+    <div className={`group py-3.5 first:pt-0 last:pb-0 ${muted ? "opacity-75" : ""}`}>
+      <div className="flex items-start justify-between gap-3">
+        <Link href={`/tasks/${t.id}`} className="flex min-w-0 flex-1 items-start gap-2.5">
+          <span aria-hidden className={`mt-2 size-2 shrink-0 rounded-full ${statusAccent[t.status] ?? "bg-muted-foreground/40"}`} />
+          <p className="line-clamp-2 text-sm font-medium leading-relaxed transition-colors group-hover:text-primary">{t.instructions}</p>
+        </Link>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <PriorityBadge priority={t.priority} />
+          <TaskStatusBadge status={t.status} />
         </div>
-        <div className="flex items-center justify-between gap-2 mt-2 flex-wrap">
-          <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
-            <Origin by={t.createdBy} />
-            <span className="rounded-full bg-muted px-2 py-0.5">{typeLabel[t.type]}</span>
-            <span className="inline-flex items-center gap-1"><Clock className="size-3" /><Timestamp value={t.createdAt} /></span>
-            {t.campaign ? <Link href={`/campaigns/${t.campaignId}`} className="hover:text-primary hover:underline">{t.campaign.name}</Link> : null}
-            {t.completedAt ? <span>· انتهت <Timestamp value={t.completedAt} /></span> : null}
-          </div>
-          <div className="flex items-center gap-0.5">
-            {t.status === "Failed" || t.status === "Cancelled" ? <RetryTask id={t.id} /> : null}
-            {t.status === "Running" && t.claimExpiresAt && new Date(t.claimExpiresAt) < new Date() ? <RecoverStuckTask id={t.id} /> : null}
-            {t.status === "Pending" ? <EditTask task={t} /> : null}
-            {t.status === "Pending" || t.status === "Running" ? <CancelTask id={t.id} /> : null}
-            <DeleteTask id={t.id} />
-          </div>
-        </div>
-        {t.error ? <p className="text-xs text-destructive mt-1.5 line-clamp-2">خطأ: {t.error}</p> : null}
       </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 ps-[18px]">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <Origin by={t.createdBy} />
+          <span className="rounded-full bg-muted px-2 py-0.5 font-medium">{typeLabel[t.type]}</span>
+          <span className="inline-flex items-center gap-1">أُنشئت <Timestamp value={t.createdAt} /></span>
+          {t.campaign ? <Link href={`/campaigns/${t.campaignId}`} className="font-medium hover:text-primary hover:underline">{t.campaign.name}</Link> : null}
+          {t.completedAt ? <span>· انتهت <Timestamp value={t.completedAt} /></span> : null}
+        </div>
+        <div className="flex items-center gap-0.5">
+          {t.status === "Failed" || t.status === "Cancelled" ? <RetryTask id={t.id} /> : null}
+          {t.status === "Running" && t.claimExpiresAt && new Date(t.claimExpiresAt) < new Date() ? <RecoverStuckTask id={t.id} /> : null}
+          {t.status === "Pending" ? <EditTask task={t} /> : null}
+          {t.status === "Pending" || t.status === "Running" ? <CancelTask id={t.id} /> : null}
+          <DeleteTask id={t.id} />
+        </div>
+      </div>
+      {t.error ? <p className="mt-2 rounded-lg bg-destructive/[0.07] px-3 py-2 text-[13px] leading-relaxed text-destructive">خطأ: {t.error}</p> : null}
     </div>
   );
 }

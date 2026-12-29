@@ -76,7 +76,7 @@ export function shouldCountView(opts: {
 }
 
 // ── Lead capture validation ────────────────────────────────────────────────
-export type LeadInput = { name: string; email?: string; phone?: string; message?: string; honeypot?: string };
+export type LeadInput = { name: string; email?: string; phone?: string; message?: string; honeypot?: string; consent?: boolean; utm?: Record<string, string> };
 export type LeadValidation = { ok: true; lead: { name: string; email: string | null; phone: string | null; message: string | null } } | { ok: false; error: string };
 
 export function validateLead(input: LeadInput): LeadValidation {

@@ -27,24 +27,24 @@ export function CompanyCardHead({
 }) {
   const display = (name || "—").trim();
   const initial = display.replace(/[^\p{L}\p{N}]/u, "").charAt(0) || "؟";
-  const avatarCls = accent === "amber" ? "bg-amber-500/15 text-amber-800 dark:text-amber-300" : "bg-primary/10 text-primary";
+  const avatarCls = accent === "amber" ? "bg-amber-500/15 text-amber-800 dark:text-amber-300" : "bg-accent text-primary";
 
   const Avatar = (
-    <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold", avatarCls)}>{initial}</span>
+    <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-[10px] text-[15px] font-extrabold", avatarCls)}>{initial}</span>
   );
 
   return (
     <div className="flex min-w-0 items-start gap-2.5">
-      {companyId ? <Link href={`/targeting/${companyId}`} aria-label="بروفايل الشركة" className="transition-transform hover:scale-105">{Avatar}</Link> : Avatar}
+      {companyId ? <Link href={`/targeting/${companyId}`} aria-label="بروفايل الشركة" className="shrink-0">{Avatar}</Link> : Avatar}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           {companyId ? (
-            <Link href={`/targeting/${companyId}`} className="truncate text-sm font-bold hover:text-primary hover:underline">{display}</Link>
+            <Link href={`/targeting/${companyId}`} className="truncate text-[15px] font-extrabold hover:text-primary hover:underline">{display}</Link>
           ) : (
-            <span className="truncate text-sm font-bold">{display}</span>
+            <span className="truncate text-[15px] font-extrabold">{display}</span>
           )}
         </div>
-        {subtitle ? <div className="mt-0.5 truncate text-xs text-muted-foreground">{subtitle}</div> : null}
+        {subtitle ? <div className="mt-0.5 truncate text-[13px] text-muted-foreground">{subtitle}</div> : null}
         <div className="mt-1.5 flex flex-wrap items-center gap-1">
           {companyId ? <Chip href={`/targeting/${companyId}`} icon={<Building2 className="size-3" />} label="بروفايل الشركة" strong /> : null}
           {opportunityId ? <Chip href={`/opportunities/${opportunityId}`} icon={<Target className="size-3" />} label="الفرصة" /> : null}
@@ -60,8 +60,8 @@ function Chip({ href, icon, label, strong }: { href: string; icon: React.ReactNo
     <Link
       href={href}
       className={cn(
-        "inline-flex max-w-[12rem] items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors",
-        strong ? "bg-primary/10 text-primary hover:bg-primary/15" : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+        "inline-flex min-h-8 max-w-[12rem] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold transition-colors",
+        strong ? "bg-accent text-primary hover:bg-accent/70" : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground",
       )}
     >
       {icon}

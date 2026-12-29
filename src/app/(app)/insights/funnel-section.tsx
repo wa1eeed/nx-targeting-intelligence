@@ -16,38 +16,36 @@ export async function FunnelSection() {
         <StatCard label="قيمة الفرص المفتوحة (تقديرية)" value={money(f.pipelineValue)} icon={<Wallet className="size-4" />} tone="primary" href="/opportunities?stage=open" />
         <StatCard label="القيمة بعد حساب فرصة الفوز" value={money(f.weightedValue)} icon={<Scale className="size-4" />} hint="للترتيب بس، مو توقع فلوس" href="/opportunities?stage=open" />
         <StatCard label="قيمة الصفقات اللي كسبناها" value={money(f.wonValue)} icon={<Trophy className="size-4" />} tone="success" href="/opportunities?status=Won" />
-        <StatCard label="نسبة الفوز من كل الفرص" value={`${f.winRate}٪`} icon={<Percent className="size-4" />} hint="من كل الفرص المسجلة" href="/opportunities?status=Won" />
-        <StatCard label="نسبة الفوز من اللي انتهت" value={`${f.winRateDecided}٪`} icon={<Percent className="size-4" />} hint="من الصفقات والخساير بس" href="/opportunities?stage=decided" />
+        <StatCard label="نسبة الفوز من كل الفرص" value={`${f.winRate}%`} icon={<Percent className="size-4" />} hint="من كل الفرص المسجلة" href="/opportunities?status=Won" />
+        <StatCard label="نسبة الفوز من اللي انتهت" value={`${f.winRateDecided}%`} icon={<Percent className="size-4" />} hint="من الصفقات والخساير بس" href="/opportunities?stage=decided" />
       </div>
 
-      <Card className="overflow-hidden">
-        <CardHeader className="flex-row items-center justify-between border-b border-border/60">
+      <Card >
+        <CardHeader className="flex-row items-center justify-between">
           <CardTitle className="flex items-center gap-2"><Filter className="size-4 text-primary" />الفرص حسب المرحلة</CardTitle>
           <Link href="/targeting" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors">
             من {f.companies} شركة لقيناها <ArrowLeft className="size-3" />
           </Link>
         </CardHeader>
         <CardContent className="pt-5 sm:pt-6">
-          <div className="space-y-1 max-w-2xl mx-auto">
+          <div className="mx-auto max-w-3xl space-y-1">
             {f.stages.map((s, i) => {
               const prev = i > 0 ? f.stages[i - 1].count : null;
               const conv = prev && prev > 0 ? Math.round((s.count / prev) * 100) : null;
-              const width = s.count === 0 ? 22 : Math.max(22, Math.round((s.count / first) * 100)); // min width is layout only; count is exact
+              const width = s.count === 0 ? 0 : Math.max(2, Math.round((s.count / first) * 100));
               return (
                 <div key={s.key}>
                   {conv !== null ? (
-                    <div className="flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium text-muted-foreground">
-                      <TrendingDown className="size-3" />تحويل {conv}٪
+                    <div className="flex items-center gap-1.5 py-1 ps-36 text-xs font-medium text-muted-foreground">
+                      <TrendingDown className="size-3" />كمل من اللي قبلها {conv}%
                     </div>
                   ) : null}
-                  <Link
-                    href={s.href}
-                    className="group relative mx-auto flex h-16 items-center justify-between overflow-hidden rounded-2xl px-6 text-white shadow-card transition-all duration-300 hover:scale-[1.015] press"
-                    style={{ width: `${width}%`, minWidth: "200px", background: `linear-gradient(135deg, hsl(214 54% ${34 - i * 3}%), hsl(${200 - i * 3} 48% ${38 - i * 3}%))` }}
-                  >
-                    <span className="pointer-events-none absolute -right-6 -top-8 size-24 rounded-full bg-white/10 blur-xl" />
-                    <span className="relative text-sm font-bold">{s.label}</span>
-                    <span className="relative text-2xl font-extrabold tabular-nums">{s.count}</span>
+                  <Link href={s.href} className="group flex min-h-11 items-center gap-3 rounded-[10px] px-2 py-1.5 transition-colors hover:bg-accent/50">
+                    <span className="w-32 shrink-0 text-sm font-bold">{s.label}</span>
+                    <span className="h-5 flex-1 overflow-hidden rounded-md bg-muted">
+                      <span className="block h-full rounded-md bg-primary" style={{ width: `${width}%`, opacity: 1 - i * 0.11 }} />
+                    </span>
+                    <span className="num w-10 shrink-0 text-left text-lg font-extrabold">{s.count}</span>
                   </Link>
                 </div>
               );
@@ -55,9 +53,9 @@ export async function FunnelSection() {
           </div>
 
           {f.bottleneck ? (
-            <div className="mt-6 flex items-center justify-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-sm text-amber-700 dark:text-amber-300 text-center leading-relaxed">
+            <div className="mt-6 flex items-center gap-2 rounded-[10px] bg-amber-500/[0.08] px-4 py-3 text-sm text-amber-900 dark:text-amber-200 leading-relaxed">
               <TrendingDown className="size-4 shrink-0" />
-              <span>أقل مرحلة تكمل بعدها الفرص: <b>{f.bottleneck.from} ← {f.bottleneck.to}</b> بنسبة {f.bottleneck.pct}٪ — هنا تضيع أكثر الفرص، ركز عليها.</span>
+              <span>أقل مرحلة تكمل بعدها الفرص: <b>{f.bottleneck.from} ← {f.bottleneck.to}</b> بنسبة {f.bottleneck.pct}% — هنا تضيع أكثر الفرص، ركز عليها.</span>
             </div>
           ) : null}
 
@@ -65,7 +63,7 @@ export async function FunnelSection() {
             <span className="inline-flex items-center gap-1.5"><XCircle className="size-4 text-destructive" />فرص خسرناها: <span className="font-bold text-foreground tabular-nums">{f.lost}</span></span>
             <span>عمر الفرص المفتوحة: متوسط <span className="font-bold text-foreground tabular-nums">{f.openAvgAgeDays}</span> يوم · الأقدم <span className="font-bold text-foreground tabular-nums">{f.openOldestDays}</span> يوم ({f.openCount} مفتوحة)</span>
           </div>
-          <p className="mt-3 text-center text-xs leading-relaxed text-muted-foreground text-pretty">
+          <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground text-pretty">
             المراحل تراكمية: كل مرحلة تشمل من بعدها. اضغط أي مرحلة لفتح قائمتها بنفس العدد. القيمة المرجّحة = مجموع (القيمة التقديرية × درجة التأهيل) للفرص المفتوحة.
           </p>
         </CardContent>
@@ -73,7 +71,7 @@ export async function FunnelSection() {
 
       {aging.active.length ? (
         <Card className="mt-6">
-          <CardHeader className="flex-row items-center justify-between border-b border-border/60">
+          <CardHeader className="flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2"><Hourglass className="size-4 text-primary" />كم تقعد الفرصة في كل مرحلة</CardTitle>
             <span className="text-xs text-muted-foreground">من آخر مرة تحركت</span>
           </CardHeader>
@@ -102,7 +100,7 @@ export async function FunnelSection() {
               })}
             </div>
             {aging.slowest && aging.active.length > 1 ? (
-              <div className="mt-5 flex items-center justify-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-sm text-amber-700 dark:text-amber-300 text-center leading-relaxed">
+              <div className="mt-5 flex items-center gap-2 rounded-[10px] bg-amber-500/[0.08] px-4 py-3 text-sm text-amber-900 dark:text-amber-200 leading-relaxed">
                 <Hourglass className="size-4 shrink-0" />
                 <span>الفرص تمكث أطول في مرحلة <b>{aging.slowest.label}</b> (متوسط {aging.slowest.avgDays} يوم) — حرّكها بمتابعة أو إعادة استهداف.</span>
               </div>
@@ -113,7 +111,7 @@ export async function FunnelSection() {
 
       {loss.total > 0 ? (
         <Card className="mt-6">
-          <CardHeader className="flex-row items-center justify-between border-b border-border/60">
+          <CardHeader className="flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2"><XCircle className="size-4 text-destructive" />ليش خسرنا</CardTitle>
             <span className="text-xs text-muted-foreground">{loss.total} فرصة خاسرة</span>
           </CardHeader>
@@ -124,13 +122,13 @@ export async function FunnelSection() {
                   <span className="w-28 shrink-0 text-xs font-medium">{r.reason}</span>
                   <div className="relative h-6 flex-1 overflow-hidden rounded-lg bg-muted">
                     <div className="h-full rounded-lg bg-destructive/55" style={{ width: `${Math.max(6, r.pct)}%` }} />
-                    <span className="absolute inset-y-0 right-2 flex items-center text-xs font-bold tabular-nums text-foreground/80">{r.pct}٪</span>
+                    <span className="absolute inset-y-0 right-2 flex items-center text-xs font-bold tabular-nums text-foreground/80">{r.pct}%</span>
                   </div>
                   <span className="w-12 shrink-0 text-xs text-muted-foreground tabular-nums text-left">{r.count} فرصة</span>
                 </div>
               ))}
             </div>
-            <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground text-pretty">
+            <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground text-pretty">
               سجّل سبب الخسارة من زر «تسجيل خسارة» في صفحة الفرصة ليظهر هنا — يساعد على تحسين الاستهداف والرسائل والتسعير.
             </p>
           </CardContent>

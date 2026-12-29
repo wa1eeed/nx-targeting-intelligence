@@ -37,14 +37,14 @@ export function QueueFilters({
   return (
     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:flex-wrap">
       <form onSubmit={(e) => { e.preventDefault(); build({ q: text.trim() || null }); }} className="relative flex-1 min-w-0 sm:min-w-[180px]">
-        <label htmlFor="queue-search" className="mb-1.5 block text-[12px] font-semibold text-muted-foreground">بحث في الطابور</label>
+        <label htmlFor="queue-search" className="mb-1.5 block text-[13px] font-bold">بحث في الطابور</label>
         <Search className="pointer-events-none absolute right-3 bottom-3.5 size-4 text-muted-foreground" />
         <input
           id="queue-search"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="ابحث بالموضوع أو البريد أو الشركة…"
-          className="h-11 w-full rounded-xl border border-border/80 bg-background/60 pr-9 pl-8 text-base sm:text-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/25"
+          className="h-11 w-full rounded-[10px] border border-input bg-card ps-9 pe-10 text-base shadow-xs outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/25 sm:text-sm"
         />
         {text ? (
           <button type="button" onClick={() => { setText(""); build({ q: null }); }} className="absolute left-0.5 bottom-0.5 inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground" aria-label="مسح البحث">
@@ -54,7 +54,7 @@ export function QueueFilters({
       </form>
 
       <div className="relative w-full min-w-0 sm:w-[260px] sm:shrink-0">
-        <label htmlFor="queue-campaign" className="mb-1.5 block text-[12px] font-semibold text-muted-foreground">
+        <label htmlFor="queue-campaign" className="mb-1.5 block text-[13px] font-bold">
           الحملة{isDefaultCampaign ? <span className="font-medium text-primary"> · الافتراضي: المقاولين النشطة</span> : null}
         </label>
         <Megaphone className="pointer-events-none absolute right-3 bottom-3.5 size-4 text-muted-foreground" />
@@ -62,7 +62,7 @@ export function QueueFilters({
           id="queue-campaign"
           value={campaignId ?? "__all__"}
           onChange={(e) => build({ campaignId: e.target.value })}
-          className="h-11 w-full appearance-none rounded-xl border border-border/80 bg-background/60 pr-9 pl-8 text-base sm:text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/25 sm:max-w-[260px]"
+          className="h-11 w-full appearance-none rounded-[10px] border border-input bg-card ps-9 pe-9 text-base shadow-xs outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/25 sm:max-w-[260px] sm:text-sm"
         >
           <option value="__all__">كل الحملات</option>
           <option value="__active__">الحملات النشطة فقط</option>

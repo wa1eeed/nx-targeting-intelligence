@@ -33,22 +33,22 @@ export function QuickTask({ campaigns }: { campaigns: { id: string; name: string
         rows={3}
         placeholder="مثال: ابحث عن شركات لوجستية سعودية لديها مؤشرات احتياج لنظام إدارة الشحنات، وسجّل الفرص المؤهلة وجهّز استراتيجية التواصل."
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <Select name="type" className="w-auto">
+      <div className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
+        <Select name="type" className="w-full">
           <option value="Research">بحث عن شركات</option>
           <option value="Marketing">كتابة وإرسال رسائل</option>
           <option value="Followup">متابعة وقراءة نتائج</option>
           <option value="Enrichment">تكملة بيانات الشركات</option>
           <option value="Custom">مخصص</option>
         </Select>
-        <Select name="priority" className="w-auto">
+        <Select name="priority" className="w-full">
           <option value="Medium">أولوية متوسطة</option>
           <option value="High">أولوية عالية</option>
           <option value="Urgent">عاجلة</option>
           <option value="Low">منخفضة</option>
         </Select>
         {campaigns.length ? (
-          <Select name="campaignId" className="w-auto">
+          <Select name="campaignId" className="w-full">
             <option value="">بدون ربط بحملة</option>
             {campaigns.map((c) => (
               <option key={c.id} value={c.id}>
@@ -57,12 +57,10 @@ export function QuickTask({ campaigns }: { campaigns: { id: string; name: string
             ))}
           </Select>
         ) : null}
-        <div className="flex-1" />
         <Submit />
       </div>
-      <p className="text-xs text-muted-foreground leading-relaxed">
-        سيقرأ Claude هذه المهمة عند تشغيل Cowork التالي (يدوياً أو مجدولاً)، ثم تظهر النتائج هنا. إضافة
-        المهمة لا توقظ Claude فوراً.
+      <p className="text-[13px] leading-relaxed text-muted-foreground">
+        يقرأ الذكاء الاصطناعي المهمة في تشغيله الجاي، وتظهر النتيجة هنا. إضافتها ما تشغّله فوراً.
       </p>
     </form>
   );

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Megaphone, Building2, Target, Mail, Zap, ShieldCheck, Search as SearchIcon } from "lucide-react";
+import { Plus, Megaphone, Building2, Target, Mail, Zap, ShieldCheck, Search as SearchIcon, ArrowLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,45 +33,55 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
           </Button>
         }
       />
-      {status ? (
-        <p className="mb-4 text-sm text-muted-foreground">
-          فلتر نشط: حملات بحالة <b className="text-foreground">{status === "Active" ? "نشطة" : status}</b> — {total} من {all.length}.{" "}
-          <Link href="/campaigns" className="font-semibold text-primary hover:underline">عرض الكل</Link>
-        </p>
-      ) : null}
+      <nav aria-label="فلترة الحملات بالحالة" className="mb-4 flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-[10px] border border-border bg-muted/70 p-1 sm:w-fit">
+        {[
+          { key: undefined, label: "الكل", count: all.length },
+          { key: "Active", label: "نشطة", count: all.filter((c: any) => c.status === "Active").length },
+          { key: "Paused", label: "موقوفة", count: all.filter((c: any) => c.status === "Paused").length },
+          { key: "Draft", label: "مسودة", count: all.filter((c: any) => c.status === "Draft").length },
+          { key: "Archived", label: "مؤرشفة", count: all.filter((c: any) => c.status === "Archived").length },
+        ].map((s) => {
+          const on = status === s.key;
+          return (
+            <Link key={s.label} scroll={false} href={s.key ? `/campaigns?status=${s.key}` : "/campaigns"} aria-current={on ? "page" : undefined}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-sm font-bold transition-colors ${on ? "bg-card text-primary shadow-xs ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`}>
+              {s.label}
+              <span className={`num rounded-full px-1.5 text-xs font-bold ${on ? "bg-accent text-primary" : "bg-muted-foreground/15"}`}>{s.count}</span>
+            </Link>
+          );
+        })}
+      </nav>
       {campaigns.length ? (
-        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="space-y-3">
           {campaigns.map((c: any) => {
             const mm = modeMeta[c.mode] ?? modeMeta.ManualApproval;
             const ModeIcon = mm.icon;
-            const active = c.status === "Active";
             return (
-            <Link key={c.id} href={`/campaigns/${c.id}`} aria-label={`فتح الحملة: ${c.name}`} className="group animate-in block min-h-11 press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-2xl">
-              <Card className="h-full card-hover hover:border-primary/40 overflow-hidden">
-                <div className={active ? "h-1 grad-bg" : "h-1 bg-border"} />
-                <CardContent className="pt-5 sm:pt-6">
-                  <div className="flex items-start justify-between gap-2 mb-2.5">
-                    <div className="flex items-start gap-2.5 min-w-0">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/10">
-                        <Megaphone className="size-4" />
-                      </span>
-                      <h3 className="font-bold leading-tight text-[15px] group-hover:text-primary transition-colors text-balance">{c.name}</h3>
+            <Link key={c.id} href={`/campaigns/${c.id}`} aria-label={`فتح الحملة: ${c.name}`} className="group animate-in block press rounded-xl">
+              <Card className="card-hover">
+                <CardContent className="flex flex-col gap-4 pt-5 sm:pt-5 lg:flex-row lg:items-center">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-accent text-primary">
+                      <Megaphone className="size-[18px]" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-extrabold leading-snug group-hover:text-primary transition-colors">{c.name}</h3>
+                        <CampaignStatusBadge status={c.status} />
+                      </div>
+                      {c.objective ? <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground text-pretty">{c.objective}</p> : null}
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        <PriorityBadge priority={c.priority} />
+                        <Badge variant="muted" className={mm.cls}><ModeIcon className="size-3" />{campaignModeLabel[c.mode]}</Badge>
+                      </div>
                     </div>
-                    <CampaignStatusBadge status={c.status} />
                   </div>
-                  <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed min-h-[2.5rem] text-pretty">
-                    {c.objective || "—"}
-                  </p>
-                  <div className="flex items-center gap-2 mt-3 flex-wrap">
-                    <PriorityBadge priority={c.priority} />
-                    <Badge variant="muted" className={mm.cls}><ModeIcon className="size-3" />{campaignModeLabel[c.mode]}</Badge>
+                  <div className="grid shrink-0 grid-cols-3 gap-px overflow-hidden rounded-[10px] border border-border bg-border lg:w-[330px]">
+                    <div className="bg-[hsl(var(--surface-2))] px-2 py-2.5 text-center"><div className="num text-lg font-extrabold">{c._count.companies}</div><div className="text-xs text-muted-foreground">شركة</div></div>
+                    <div className="bg-[hsl(var(--surface-2))] px-2 py-2.5 text-center"><div className="num text-lg font-extrabold text-primary">{c._count.opportunities}</div><div className="text-xs text-muted-foreground">فرصة</div></div>
+                    <div className="bg-[hsl(var(--surface-2))] px-2 py-2.5 text-center"><div className="num text-lg font-extrabold">{c._count.emails}</div><div className="text-xs text-muted-foreground">رسالة وارد وصادر</div></div>
                   </div>
-                  <div className="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-border/70">
-                    <div className="text-center"><div className="text-base font-bold tabular-nums">{c._count.companies}</div><div className="text-xs text-muted-foreground inline-flex items-center gap-0.5"><Building2 className="size-2.5" />شركة</div></div>
-                    <div className="text-center"><div className="text-base font-bold tabular-nums text-primary">{c._count.opportunities}</div><div className="text-xs text-muted-foreground inline-flex items-center gap-0.5"><Target className="size-2.5" />فرصة</div></div>
-                    <div className="text-center"><div className="text-base font-bold tabular-nums">{c._count.emails}</div><div className="text-xs text-muted-foreground inline-flex items-center gap-0.5"><Mail className="size-2.5" />رسالة (وارد+صادر)</div></div>
-                  </div>
-                  <div className="mt-3 text-xs font-semibold text-primary">فتح الحملة</div>
+                  <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-primary">فتح الحملة<ArrowLeft className="size-4" /></span>
                 </CardContent>
               </Card>
             </Link>
@@ -80,7 +90,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
       ) : (
         <EmptyState
           icon={<Megaphone className="size-6" />}
-          title="لا توجد حملات بعد"
+          title={status ? "لا حملات بهذي الحالة" : "لا حملات بعد"}
           description="سو أول حملة وقل فيها وش تبيع ولمن."
           action={
             <Button asChild>
