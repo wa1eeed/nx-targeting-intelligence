@@ -23,14 +23,14 @@ export function MessageDates({
     <dl
       aria-label="تواريخ الرسالة"
       className={cn(
-        "grid grid-cols-2 gap-x-3 gap-y-2 rounded-lg bg-muted/40 px-3 py-2.5 sm:grid-cols-3",
+        "grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-[10px] border border-border/70 bg-[hsl(var(--surface-2))] px-3.5 py-3 sm:grid-cols-3",
         compact ? "xl:grid-cols-3" : "lg:grid-cols-5",
         className,
       )}
     >
       {rows.map((r) => (
         <div key={r.key} className="min-w-0">
-          <dt className={cn("text-xs leading-tight", r.primary ? "font-bold text-primary" : "font-medium text-muted-foreground")}>
+          <dt className={cn("text-xs font-bold leading-tight", r.primary ? "text-primary" : "text-muted-foreground")}>
             {r.label}
           </dt>
           <dd className="mt-0.5 min-w-0">
@@ -38,7 +38,7 @@ export function MessageDates({
               dateTime={r.at.toISOString()}
               title={formatDateTimeFull(r.at)}
               className={cn(
-                "block truncate text-xs tabular-nums",
+                "num block truncate text-[13px]",
                 r.primary ? "font-bold text-foreground" : "font-medium text-foreground/80",
               )}
             >

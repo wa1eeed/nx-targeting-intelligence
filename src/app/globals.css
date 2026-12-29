@@ -133,6 +133,7 @@
   }
   p { text-wrap: pretty; }
   [dir="ltr"] { unicode-bidi: isolate; }
+  time { unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
   td, th { vertical-align: middle; }
   small { line-height: 1.6; }
   ::selection { background: hsl(var(--primary) / 0.2); }
