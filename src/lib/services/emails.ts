@@ -185,6 +185,7 @@ export type DraftInput = {
   attachments?: AttachmentItem[];
   inheritCampaignAssets?: boolean;
   journeyStepId?: string | null;
+  abVariant?: string | null;
   fromEmail?: string;
   /** false = template placeholder, content not generated yet (send gate). */
   contentGenerated?: boolean;
@@ -231,6 +232,7 @@ export async function createEmailDraft(input: DraftInput, source: OperationSourc
       attachments: (input.attachments ?? []) as any,
       inheritCampaignAssets: input.inheritCampaignAssets ?? true,
       journeyStepId: input.journeyStepId ?? undefined,
+      abVariant: input.abVariant ?? undefined,
       contentGenerated: resolveContentGenerated(input.body, input.contentGenerated),
       fromEmail: input.fromEmail ?? env.resendFrom ?? undefined,
     },
@@ -938,7 +940,13 @@ export async function recordInbound(input: {
         const nextAction = replyClass === "requested_stop" ? "مراجعة — قد يطلب إيقاف المراسلة" : "رد المؤسس";
         await prisma.opportunity.update({ where: { id: opp.id }, data: { status: "Replied", nextAction } }).catch(() => {});
       }
-      await stopJourney(parent.opportunityId, "ردّ العميل").catch(() => {});
+      // One human reply stops automated chasing of the WHOLE company
+      // (all its opportunities/contacts), not just this opportunity.
+      const { stopCompanyJourneys } = await import("./journey");
+      const stopped = opp?.companyId
+        ? await stopCompanyJourneys(opp.companyId, "ردّ العميل").catch(() => 0)
+        : 0;
+      if (!stopped) await stopJourney(parent.opportunityId, "ردّ العميل").catch(() => {});
     }
     await logActivity({
       type: "email",
@@ -1292,6 +1300,9 @@ export async function applyDeliveryEvent(event: {
       opportunityId: email.opportunityId,
       eventType: event.type === "email.opened" ? "opened" : "clicked",
     }).catch(() => {});
+    // Hot-company alert: one idempotent follow-up task, never an auto-send.
+    const { maybeCreateHotTask } = await import("./growth");
+    await maybeCreateHotTask(email.opportunityId).catch(() => false);
   }
   return { ok: true };
 }

@@ -6,6 +6,8 @@ import { logOperation } from "./logger";
 import { evaluateStepSequencing, planResumeReschedule, isWithinSendWindow, nextSendWindowStart, isFollowupEnabled, isClosingAutoDispatchEligible, journeyStopHoldReason } from "./campaign-gates";
 import { getSchedulingConfig, getEffectiveScheduling } from "./settings";
 import { isAutoDispatchEligible, journeyCapReached } from "./scheduling";
+import { abAssign } from "@/lib/growth";
+import { buildWhatsappDraft } from "./whatsapp";
 
 /**
  * Event-driven marketing journey engine.
@@ -28,9 +30,20 @@ import { isAutoDispatchEligible, journeyCapReached } from "./scheduling";
  */
 
 export type JourneyTriggerOn = "clicked" | "opened" | "no_open" | "no_reply";
+export type JourneyChannel = "email" | "call" | "whatsapp" | "linkedin";
+export const JOURNEY_CHANNEL_LABEL: Record<JourneyChannel, string> = {
+  email: "بريد", call: "مهمة اتصال", whatsapp: "واتساب (مسودة ومهمة)", linkedin: "مهمة LinkedIn",
+};
 export type JourneyStep = {
   id: string;
   name?: string;
+  // Multichannel step (2026-12-29): email sends/queues as before; call,
+  // whatsapp and linkedin NEVER auto-send — they create one follow-up task
+  // with a ready script/draft for the owner. Default email (legacy steps).
+  channel?: JourneyChannel;
+  // A/B test on this step, OFF unless enabled here. Deterministic per
+  // opportunity; variant B swaps subject/body; judged on reply then click.
+  abTest?: { enabled?: boolean; splitPercentB?: number; subjectB?: string; bodyB?: string };
   // afterDays: threshold for time triggers (no_open/no_reply).
   trigger: { on: JourneyTriggerOn; afterDays?: number };
   // delayMinutes: wait this long AFTER an event trigger (opened/clicked) before
@@ -55,6 +68,13 @@ function normalizeStep(s: any): JourneyStep {
     id: s?.id ?? Math.random().toString(36).slice(2, 9),
     trigger: { on, ...(s?.trigger?.afterDays != null ? { afterDays: Number(s.trigger.afterDays) || 3 } : {}) },
     action: s?.action === "auto_send" ? "auto_send" : "queue",
+    channel: ["call", "whatsapp", "linkedin"].includes(s?.channel) ? s.channel : "email",
+    abTest: s?.abTest && typeof s.abTest === "object" ? {
+      enabled: !!s.abTest.enabled,
+      splitPercentB: Math.max(0, Math.min(100, Number(s.abTest.splitPercentB) || 50)),
+      subjectB: typeof s.abTest.subjectB === "string" ? s.abTest.subjectB : "",
+      bodyB: typeof s.abTest.bodyB === "string" ? s.abTest.bodyB : "",
+    } : undefined,
   } as JourneyStep;
 }
 
@@ -85,7 +105,24 @@ function companyEmail(company: {
 /** Has this journey step already produced an email for this opportunity? */
 async function stepFired(opportunityId: string, stepId: string): Promise<boolean> {
   const n = await prisma.emailMessage.count({ where: { opportunityId, journeyStepId: stepId } });
-  return n > 0;
+  if (n > 0) return true;
+  // Non-email steps leave an activity marker instead of a message.
+  const acts = await prisma.activity.findMany({
+    where: { opportunityId, type: "followup" }, select: { meta: true }, take: 200,
+  }).catch(() => []);
+  return acts.some((a: any) => a?.meta?.journeyStepId === stepId);
+}
+
+/** Stop EVERY active journey of a company (2026-12-29): one human reply from
+ *  any contact stops automated chasing of the whole company, not just that
+ *  opportunity. Returns how many opportunities were stopped. */
+export async function stopCompanyJourneys(companyId: string | null | undefined, reason: string): Promise<number> {
+  if (!companyId) return 0;
+  const opps = await prisma.opportunity.findMany({
+    where: { companyId, journeyStatus: "active" }, select: { id: true },
+  }).catch(() => []);
+  for (const o of opps) await stopJourney(o.id, reason).catch(() => {});
+  return opps.length;
 }
 
 /** Is a delayed action for this step already scheduled and still pending? */
@@ -126,6 +163,7 @@ type OppWithRels = {
   campaignId: string | null;
   journeyStatus: string;
   status: string;
+  need?: string;
   company: any;
   campaign: any;
 };
@@ -147,8 +185,36 @@ async function executeStep(opp: OppWithRels, step: JourneyStep): Promise<void> {
     await prisma.opportunity.update({ where: { id: opp.id }, data: { journeyStatus: "done" } }).catch(() => {});
     return;
   }
-  const subject = step.subject?.trim() || `متابعة — ${opp.company?.nameAr || opp.company?.nameEn || ""}`.trim();
-  const body = step.body?.trim() || "";
+  const companyName = opp.company?.nameAr || opp.company?.nameEn || "";
+  // Multichannel step: one owner task with a ready script/draft. Nothing is
+  // sent on call/WhatsApp/LinkedIn by the platform — the owner acts.
+  if (step.channel && step.channel !== "email") {
+    const phone = opp.company?.whatsapp || opp.company?.mobile || opp.company?.phone || "";
+    let instructions: string;
+    if (step.channel === "whatsapp") {
+      const draft = step.body?.trim() ? { text: step.body.trim() } : buildWhatsappDraft({ emails: [], company: opp.company, need: opp.need });
+      instructions = phone
+        ? `واتساب لـ ${companyName} (${phone}) — راجِع وارسِل بنفسك، ما نرسل تلقائياً:\n${draft.text}`
+        : `خطوة واتساب لـ ${companyName} لكن ما فيه رقم واتساب موثق — اتصل بهم أو وثّق الرقم أولاً، لا ترسل لرقم غير مؤكد.`;
+    } else if (step.channel === "call") {
+      instructions = `اتصل بـ ${companyName}${phone ? ` (${phone})` : " — الرقم غير موثق، وثّقه قبل الاتصال"}. ${step.body?.trim() || "اسأل وش لفت نظرهم واعرض مكالمة عرض قصيرة."}`;
+    } else {
+      instructions = `تواصل LinkedIn مع صانع قرار في ${companyName}. ${step.body?.trim() || "اذكر نشاطهم أو توسعهم، بدون بيع مباشر."}`;
+    }
+    await createTask({ instructions, type: "Followup", priority: "High",
+      campaignId: opp.campaignId, opportunityId: opp.id, createdBy: "system" }).catch(() => {});
+    await prisma.opportunity.update({ where: { id: opp.id }, data: { followupAt: new Date() } }).catch(() => {});
+    await logActivity({ type: "followup",
+      summary: `خطوة ${JOURNEY_CHANNEL_LABEL[step.channel]} جاهزة كمهمة: ${step.name || step.id}`,
+      opportunityId: opp.id, companyId: opp.companyId, source: "system",
+      meta: { journeyStepId: step.id, channel: step.channel } }).catch(() => {});
+    return;
+  }
+  // A/B: off by default; deterministic per opportunity+step; B swaps copy.
+  const abVariant = step.abTest?.enabled ? abAssign(`${opp.id}:${step.id}`, step.abTest.splitPercentB ?? 50) : null;
+  const subject = (abVariant === "B" && step.abTest?.subjectB?.trim() ? step.abTest.subjectB.trim()
+    : step.subject?.trim()) || `متابعة — ${companyName}`.trim();
+  const body = (abVariant === "B" && step.abTest?.bodyB?.trim() ? step.abTest.bodyB.trim() : step.body?.trim()) || "";
   const isClosingStep = step.trigger.on === "no_reply";
   // Full automation (owner 2026-12-26): the closing step auto-sends at its
   // due moment in a RestrictedAutoSend campaign even if the step was
@@ -169,6 +235,7 @@ async function executeStep(opp: OppWithRels, step: JourneyStep): Promise<void> {
       opportunityId: opp.id,
       campaignId: opp.campaignId,
       journeyStepId: step.id,
+      abVariant,
       inheritCampaignAssets: step.inheritAssets ?? true,
       targetingReason: `خطوة مسار تسويق (${JOURNEY_TRIGGER_LABEL[step.trigger.on]})`,
     },

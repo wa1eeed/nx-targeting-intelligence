@@ -25,6 +25,7 @@ import { JourneyEditor } from "./journey-editor";
 import { getEmailSignature } from "@/lib/services/settings";
 import { EmailJourneyPanel } from "@/components/outreach/email-journey-panel";
 import { JourneyAnalytics } from "@/components/outreach/journey-analytics";
+import { AbResultsPanel } from "@/components/outreach/growth-panels";
 import { UrlTabs, resolveTab } from "@/components/ui/url-tabs";
 import { isCampaignSendingPaused, countPendingJourney } from "@/lib/services/journey";
 import { getLatestBriefing, getRoundsSummary, getBriefingBounds, roundForDate } from "@/lib/services/briefings";
@@ -203,7 +204,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       {steps.length ? (
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" />نتائج خطوات المتابعة</CardTitle></CardHeader>
-          <CardContent><JourneyAnalytics campaignId={c.id} /></CardContent>
+          <CardContent><JourneyAnalytics campaignId={c.id} /><AbResultsPanel campaignId={c.id} /></CardContent>
         </Card>
       ) : null}
 

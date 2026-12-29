@@ -18,6 +18,8 @@ type Card = {
   estimatedValue: number | null;
   currency: string;
   outreach: OutreachState;
+  nextAction?: string | null;
+  followupAt?: string | null;
 };
 
 const ACCENTS: Record<string, string> = {
@@ -147,6 +149,8 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
                           <span className="text-xs font-semibold text-muted-foreground tabular-nums shrink-0">{Math.round(c.estimatedValue).toLocaleString("en")} ر.س</span>
                         ) : null}
                       </div>
+                      {c.nextAction ? <p className="pointer-events-none mt-2 text-xs leading-relaxed"><span className="font-bold">الخطوة الجاية:</span> {c.nextAction}</p> : null}
+                      {c.followupAt ? <p className="pointer-events-none mt-1 text-xs text-muted-foreground">موعد المتابعة: <span className="tabular-nums">{new Date(c.followupAt).toLocaleDateString("ar-SA-u-ca-gregory", { day: "numeric", month: "short" })}</span></p> : null}
                       <span className="pointer-events-none mt-2 flex items-center gap-1 text-xs font-semibold text-primary">فتح الفرصة<ChevronLeft className="size-3.5" /></span>
                       <label className="relative z-10 mt-2 block">
                         <span className="sr-only">نقل «{c.need}» إلى حالة أخرى</span>

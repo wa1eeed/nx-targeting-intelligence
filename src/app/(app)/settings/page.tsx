@@ -32,6 +32,7 @@ import { LiveStatusPanel } from "@/components/outreach/live-status-panel";
 import { getSchedulingConfig } from "@/lib/services/settings";
 import { CalendarClock } from "lucide-react";
 import { ResendDomains } from "./resend-domains";
+import { DeliverabilityPanel } from "@/components/outreach/growth-panels";
 import { TemplatesEditor, LessonsEditor } from "./templates-editor";
 import { SoundSettings } from "./sound-settings";
 import { Volume2 } from "lucide-react";
@@ -353,7 +354,7 @@ export default async function SettingsPage() {
                 <CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />نطاقات الإرسال وسجلات DNS</CardTitle>
               </CardHeader>
               <CardContent>
-                <ResendDomains sendingDomain={(rs as any).sendingDomain} replyDomain={(rs as any).replyDomain} />
+                <div className="space-y-4"><DeliverabilityPanel /><ResendDomains sendingDomain={(rs as any).sendingDomain} replyDomain={(rs as any).replyDomain} /></div>
               </CardContent>
             </Card>
           </Section>

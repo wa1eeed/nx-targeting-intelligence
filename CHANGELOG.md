@@ -4,6 +4,35 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-29 — Growth features (Brevo-inspired) + design system v2
+
+### Added
+- Journey A/B testing per email step (off by default, deterministic per
+  opportunity, judged on reply then click; results panel on campaign page;
+  additive `abVariant` column + migration).
+- Interest score with hot-companies panel on follow-ups and one idempotent
+  urgent follow-up task per hot company per day (task only, no auto-send).
+- Multichannel journey steps (call/WhatsApp/LinkedIn create owner tasks with
+  ready scripts; platform never sends on those channels), visual step map and
+  sector templates in the journey editor.
+- One human reply now stops automated chasing of the whole company; merged
+  company timeline across opportunities/contacts.
+- Deliverability center in Settings (30-day bounce/complaint thresholds above
+  Resend domain records).
+- Reply intent detection + Saudi saved replies (copy-only) in the inbox;
+  weighted forecast + next action/follow-up date on the pipeline board.
+- Landing-lead nurture task on capture; Saudi-trigger evaluation with signed
+  incoming webhook (`/api/webhooks/incoming`), outgoing webhook helper, and
+  read-only MCP tools `get_hot_companies` / `get_ab_results` /
+  `get_deliverability`; click-to-call/WhatsApp link helpers as the single
+  switch point for a future Saudi phone partner (deferred, documented).
+- Design system v2: three-group information architecture (شغل اليوم / البيع /
+  النمو والأدوات), design tokens and shared page rhythm, 1440px shell,
+  unified PageHeader. Identity, Tajawal, RTL and live campaign formula/limits
+  unchanged. Full detail: `docs/GROWTH-AND-DESIGN-2026-12-29.md`.
+- Needs owner deploy from main in Coolify (migration runs on start); visual
+  verdict is acceptance.
+
 ## 2026-12-28 — Bilingual email format: RTL/LTR sections, divider, link button
 
 ### Changed

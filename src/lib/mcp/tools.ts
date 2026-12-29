@@ -43,6 +43,7 @@ import { guardedAttempts, blockedAttempts, guardErrorMessage } from "@/lib/mcp-p
 import { getMcpPermissions } from "@/lib/services/settings";
 import { getJourneyDue, runJourneyStep, getScheduledJourneyActions } from "@/lib/services/journey";
 import { upsertSocialPost, listSocialPosts } from "@/lib/services/social";
+import { getHotCompanies, getAbResults, getDeliverability } from "@/lib/services/growth";
 
 export type ToolContext = { source: "mcp" };
 
@@ -593,6 +594,24 @@ export const tools: McpTool[] = [
       await appendLearning(a.note, a.context);
       return { ok: true };
     },
+  },
+  {
+    name: "get_hot_companies",
+    description: "العملاء السخنين الآن بدرجة الاهتمام وأسبابها (نقر/رد/فتح وحداثة). قراءة فقط — المتابعة مهمة للمالك، لا إرسال تلقائي.",
+    schema: z.object({ limit: z.number().int().min(1).max(50).optional() }),
+    handler: async (a) => getHotCompanies(a.limit ?? 10),
+  },
+  {
+    name: "get_ab_results",
+    description: "نتيجة اختبار A/B لحملة: مرسلة/نقر/رد لكل نسخة والحكم (الرد أولاً ثم النقر، بعد 30 لكل نسخة).",
+    schema: z.object({ campaignId: z.string() }),
+    handler: async (a) => (await getAbResults(a.campaignId)) ?? { note: "لا اختبار A/B شغال في هذي الحملة." },
+  },
+  {
+    name: "get_deliverability",
+    description: "سلامة الإرسال آخر N يوم: ارتداد وشكاوى ومنع مع حدود الأمان وحكم واضح.",
+    schema: z.object({ days: z.number().int().min(1).max(90).optional() }),
+    handler: async (a) => getDeliverability(a.days ?? 30),
   },
   {
     name: "get_performance_summary",

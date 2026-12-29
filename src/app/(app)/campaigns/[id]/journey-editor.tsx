@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea, Select } from "@/components/ui/input";
 import { saveCampaignJourneyAction } from "@/lib/actions/campaigns";
 import { looksLikeHtml, toSafeEmailHtml } from "@/lib/sanitize-html";
+import { JOURNEY_TEMPLATES } from "@/lib/growth";
 
 type TriggerOn = "clicked" | "opened" | "no_open" | "no_reply";
 type DelayUnit = "immediate" | "minutes" | "hours" | "days";
@@ -16,6 +17,8 @@ type Step = {
   action: "auto_send" | "queue";
   subject?: string;
   body?: string;
+  channel?: "email" | "call" | "whatsapp" | "linkedin";
+  abTest?: { enabled?: boolean; splitPercentB?: number; subjectB?: string; bodyB?: string };
   inheritAssets?: boolean;
   _delayValue?: number;
   _delayUnit?: DelayUnit;
@@ -89,6 +92,10 @@ export function JourneyEditor({
       action: s.action,
       subject: s.subject,
       body: s.body,
+      channel: s.channel ?? "email",
+      abTest: s.channel && s.channel !== "email" ? undefined : s.abTest?.enabled
+        ? { enabled: true, splitPercentB: s.abTest.splitPercentB ?? 50, subjectB: s.abTest.subjectB ?? "", bodyB: s.abTest.bodyB ?? "" }
+        : undefined,
       inheritAssets: s.inheritAssets !== false,
     }));
 
@@ -117,6 +124,30 @@ export function JourneyEditor({
           هذي الحملة مو على اختيار «الذكاء الاصطناعي يعتمد ويرسل»، عشان كذا المتابعة ما تطلع من نفسها؛ بتجهز كمسودة تنتظر قرارك. إذا تبغاها تطلع من نفسها، غير اختيار الحملة من تعديل الحملة.
         </p>
       ) : null}
+
+      {steps.length ? (
+        <nav aria-label="خريطة المسار" className="overflow-x-auto rounded-xl border border-border/70 bg-muted/20 p-3">
+          <ol className="flex min-w-max items-stretch gap-2">
+            {steps.map((s, i) => (
+              <li key={s.id} className="flex items-center gap-2">
+                <div className="w-40 rounded-xl border border-border bg-card p-2.5">
+                  <div className="text-[11px] font-bold text-primary">خطوة {i + 1} · {{ email: "بريد", call: "اتصال", whatsapp: "واتساب", linkedin: "LinkedIn" }[s.channel ?? "email"]}{s.abTest?.enabled ? " · A/B" : ""}</div>
+                  <div className="mt-0.5 truncate text-xs font-bold">{s.name || s.subject || "خطوة بدون اسم"}</div>
+                  <div className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                    {TRIGGERS.find((t) => t.v === s.trigger.on)?.label}{isTimed(s.trigger.on) ? ` (${s.trigger.afterDays ?? 3} يوم)` : ""}
+                  </div>
+                </div>
+                {i < steps.length - 1 ? <span aria-hidden className="text-muted-foreground">←</span> : null}
+              </li>
+            ))}
+            <li className="flex items-center"><span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-800 dark:text-emerald-200">ردّ واحد = إيقاف عن الشركة كلها</span></li>
+          </ol>
+        </nav>
+      ) : (
+        <p className="rounded-xl border border-dashed border-border px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+          ما فيه خطوات للحين. أضف خطوة تحت أو طبّق قالباً جاهزاً، وبتظهر خريطة المسار هنا.
+        </p>
+      )}
 
       <div className="space-y-3">
         {steps.map((s, i) => {
@@ -171,6 +202,38 @@ export function JourneyEditor({
                   <option value="auto_send">إرسال آلي فوري</option>
                 </Select>
               </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label className="text-xs text-muted-foreground space-y-1 block">قناة الخطوة
+                  <Select value={s.channel ?? "email"} onChange={(e) => upd(i, { channel: e.target.value as Step["channel"] })} className="text-xs w-full min-h-11">
+                    <option value="email">بريد</option>
+                    <option value="call">مهمة اتصال — ما نتصل تلقائياً</option>
+                    <option value="whatsapp">واتساب — مسودة ومهمة لك</option>
+                    <option value="linkedin">مهمة LinkedIn</option>
+                  </Select>
+                </label>
+                {(!s.channel || s.channel === "email") ? (
+                  <label className="flex min-h-11 items-center gap-2 text-xs cursor-pointer self-end rounded-lg border border-border px-3">
+                    <input type="checkbox" checked={!!s.abTest?.enabled}
+                      onChange={(e) => upd(i, { abTest: { ...s.abTest, enabled: e.target.checked, splitPercentB: s.abTest?.splitPercentB ?? 50 } })}
+                      className="size-4 accent-[hsl(var(--primary))]" />
+                    اختبار A/B على هذي الخطوة — مطفأ افتراضياً
+                  </label>
+                ) : <p className="text-xs text-muted-foreground self-end leading-relaxed">هذي القناة تنشئ مهمة لك بنص جاهز، ولا ترسل شيئاً من نفسها.</p>}
+              </div>
+              {s.abTest?.enabled && (!s.channel || s.channel === "email") ? (
+                <div className="rounded-lg border border-primary/25 bg-primary/[0.04] p-3 space-y-2">
+                  <p className="text-xs leading-relaxed">النسخة A هي الموضوع والنص فوق. النسخة B تحت، والتوزيع ثابت لكل شركة. الحكم على الرد أولاً ثم النقر، بعد 30 رسالة لكل نسخة.</p>
+                  <div className="flex items-center gap-2 text-xs">
+                    <span>نسبة النسخة B</span>
+                    <Input type="number" min={5} max={95} value={s.abTest.splitPercentB ?? 50}
+                      onChange={(e) => upd(i, { abTest: { ...s.abTest, splitPercentB: Math.max(5, Math.min(95, Number(e.target.value) || 50)) } })}
+                      className="text-xs w-20 min-h-11" />
+                    <span>%</span>
+                  </div>
+                  <Input value={s.abTest.subjectB ?? ""} onChange={(e) => upd(i, { abTest: { ...s.abTest, subjectB: e.target.value } })} placeholder="موضوع النسخة B" className="text-xs min-h-11" />
+                  <Textarea value={s.abTest.bodyB ?? ""} onChange={(e) => upd(i, { abTest: { ...s.abTest, bodyB: e.target.value } })} rows={3} placeholder="نص النسخة B — اتركه فارغاً لاختبار الموضوع فقط" dir="auto" className="text-xs" />
+                </div>
+              ) : null}
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
@@ -203,9 +266,22 @@ export function JourneyEditor({
         })}
       </div>
 
-      <div className="flex items-center gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={() => setSteps((s) => [...s, newStep()])}><Plus className="size-4" />إضافة خطوة</Button>
-        <Button type="submit" size="sm" disabled={pending}>{pending ? <Loader2 className="size-4 animate-spin" /> : null}حفظ المسار</Button>
+      <div className="rounded-xl border border-dashed border-border p-3 space-y-2">
+        <div className="text-xs font-bold">قوالب جاهزة — تطبق كخطوات تقدر تعدلها قبل الحفظ</div>
+        <div className="flex flex-wrap gap-2">
+          {JOURNEY_TEMPLATES.map((t) => (
+            <Button key={t.id} type="button" variant="outline" size="sm" className="min-h-11"
+              title={t.description}
+              onClick={() => setSteps(t.steps.map((st) => ({ ...st, trigger: { ...st.trigger }, channel: st.channel as Step["channel"], action: "queue" as const, inheritAssets: true, _delayValue: minutesToUnit(st.delayMinutes).value, _delayUnit: minutesToUnit(st.delayMinutes).unit })))}>
+              {t.name}
+            </Button>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground leading-relaxed">تطبيق قالب يستبدل الخطوات المعروضة هنا فقط، ولا يحفظ ولا يرسل حتى تضغط «حفظ المسار».</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setSteps((s) => [...s, newStep()])}><Plus className="size-4" />إضافة خطوة</Button>
+        <Button type="submit" size="sm" className="min-h-11" disabled={pending}>{pending ? <Loader2 className="size-4 animate-spin" /> : null}حفظ المسار</Button>
         {saved ? <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300"><Check className="size-3" />تم الحفظ</span> : null}
       </div>
     </form>

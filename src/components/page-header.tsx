@@ -12,7 +12,7 @@ export function PageHeader({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-4 mb-7">
+    <div className="mb-6 flex flex-col gap-3 border-b border-border/60 pb-5 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-4">
       <div className="flex min-w-0 items-start gap-3.5">
         {icon ? (
           <div className="sheen flex size-12 shrink-0 items-center justify-center rounded-2xl grad-bg text-white shadow-card ring-1 ring-white/10 mt-0.5">
@@ -20,7 +20,7 @@ export function PageHeader({
           </div>
         ) : null}
         <div>
-          <h1 className="text-[26px] md:text-3xl font-extrabold leading-[1.3]">{title}</h1>
+          <h1 className="font-extrabold leading-[1.3]" style={{ fontSize: "var(--text-display)" }}>{title}</h1>
           {description ? (
             <p className="text-sm text-muted-foreground mt-2 max-w-2xl leading-relaxed text-pretty">{description}</p>
           ) : null}
