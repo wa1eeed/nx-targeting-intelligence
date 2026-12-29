@@ -98,7 +98,7 @@
   * { @apply border-border; }
   html {
     overflow-x: clip;
-    scroll-padding-top: 7rem;
+    scroll-padding-top: 8.5rem; /* topbar + sticky tab strips */
   }
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }

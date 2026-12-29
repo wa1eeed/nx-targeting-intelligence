@@ -226,7 +226,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-accent/70 px-3.5 py-2">
           <div className="flex items-center gap-2 min-w-0">
             <Megaphone className="size-4 text-primary shrink-0" />
-            <span className="text-sm font-bold truncate">حملة: {activeCampaignName || "—"}{isDefaultCampaign ? <span className="font-medium text-primary"> · الافتراضية</span> : null}</span>
+            <span className="text-sm font-bold truncate">حملة: {activeCampaignName || "—"}{isDefaultCampaign ? <span className="font-medium text-primary"> · الافتراضي عند فتح الطابور</span> : null}</span>
             <span className="rounded-full bg-primary/12 text-primary px-2 py-0.5 text-xs font-semibold tabular-nums">{outboundTotal}</span>
           </div>
           <span className="flex items-center gap-3 shrink-0">
@@ -295,7 +295,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">وش يصير للرسالة؟<span aria-hidden className="text-muted-foreground">▾</span></summary>
         <p className="pb-3 text-sm leading-relaxed text-muted-foreground">
           1) تنتظر اعتمادك. 2) إذا اعتمدتها تطلع لحالها في وقت الإرسال. 3) طلعت.
-          كل رسالة في قسم واحد بس، فلا تجمع أعداد الأقسام. «مجدولة لاحقاً» نوعين: رسالة أخيرة تنتظر موعدها وبتطلع لحالها إذا العميل ما رد،
+          كل رسالة تلقاها في قسم واحد بس، فلا تجمع أعداد الأقسام. «مجدولة لاحقاً» نوعين: رسالة أخيرة تنتظر موعدها وبتطلع لحالها إذا العميل ما رد،
           ورسالة أنت أجلتها وبترجع تنتظر اعتمادك. وسبب كل رسالة واقفة أو ناقصها محتوى أو ما وصلت مكتوب في بطاقتها.
         </p>
       </details>

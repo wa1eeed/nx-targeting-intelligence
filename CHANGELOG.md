@@ -4,6 +4,33 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-29 — Design system v3: radical redesign (owner rejected the thin first pass)
+
+### Changed
+- One design system (`docs/DESIGN-SYSTEM.md`): tokens for color/spacing/
+  type/shadow/radius/motion in `globals.css`; flat light surfaces, NX navy
+  single accent, Tajawal, RTL, AA, 44px, visible focus, reduced motion.
+  Grain/glow/gradient hero moments removed; legacy gradient classes now
+  resolve to flat navy so parallel sections stay on-brand.
+- Shell: sidebar three groups, one-line items, count badge next to its
+  label, icon inset; solid 56px topbar; solid mobile bottom nav that
+  never covers content (safe-area padding). Unified 22–24px page header.
+- Home recomposed decision-first (needs-you list + pipeline value, 7-day
+  divided KPI strip, five core KPIs, compact setup card at the end).
+- Messages: one segmented view switch, collapsed explainer, solid-navy
+  active lane, status reasons as readable blocks, labeled dates that
+  never scramble in RTL. Campaigns: status tabs with counts, full-width
+  list rows; create/edit form section descriptions + sticky save bar.
+- Insights: flat funnel stage rows with conversion, divided KPI strips,
+  NX chart palette, Latin `%`. Tasks: queue-health strip, lane segmented
+  control, divided list rows. Social/search: segmented state tabs,
+  collapsed explainers, grouped divided results.
+- Login split brand panel (flat navy, real logo); unsubscribe and landing
+  lead form on the same rhythm. Latin tabular digits everywhere; money
+  units (`.money`) never split across lines.
+- No sending logic, message formula, limits or approval behavior changed;
+  component props kept stable for parallel sections.
+
 ## 2026-12-29 — Complete growth backend (owner: full completion, not partial)
 
 ### Added
