@@ -6,13 +6,13 @@ function Submit() {
   const { pending } = useFormStatus();
   return (
     <button type="submit" disabled={pending}
-      className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#1e3a5f] px-5 text-[15px] font-bold text-white transition hover:brightness-110 disabled:opacity-60">
+      className="inline-flex min-h-11 w-full items-center justify-center rounded-[10px] bg-[#1d4470] px-5 text-[15px] font-bold text-white transition hover:brightness-110 disabled:opacity-60">
       {pending ? "جارٍ الإرسال…" : "أرسل طلب التواصل"}
     </button>
   );
 }
 
-const field = "min-h-11 w-full rounded-xl border border-neutral-300 bg-white px-3 text-[15px] text-neutral-900 outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/25";
+const field = "min-h-11 w-full rounded-[10px] border border-neutral-300 bg-white px-3 text-[15px] text-neutral-900 outline-none focus:border-[#1d4470] focus:ring-2 focus:ring-[#1d4470]/25";
 
 /** Public lead-capture form appended to every published landing page.
  *  Stores the lead + notifies the owner in-platform; sends no email. */
@@ -21,14 +21,14 @@ export function LandingLeadForm({ slug }: { slug: string }) {
   if (state?.ok) {
     return (
       <section dir="rtl" className="mx-auto max-w-xl px-5 py-14 text-center" style={{ fontFamily: "'Tajawal', system-ui, sans-serif" }}>
-        <h2 className="text-2xl font-extrabold text-[#16314f]">وصلنا طلبك، شكراً لك</h2>
+        <h2 className="text-2xl font-extrabold text-[#1d4470]">وصلنا طلبك، شكراً لك</h2>
         <p className="mt-2 text-neutral-600">{state.duplicate ? "طلبك مسجّل عندنا من قبل — بنتواصل معك قريباً." : "بنتواصل معك قريباً على بياناتك."}</p>
       </section>
     );
   }
   return (
-    <section dir="rtl" className="mx-auto max-w-xl px-5 py-14" style={{ fontFamily: "'Tajawal', system-ui, sans-serif" }}>
-      <h2 className="text-center text-2xl font-extrabold text-[#16314f]">اطلب التواصل</h2>
+    <section dir="rtl" className="mx-auto max-w-xl px-5 py-14"><div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8"> style={{ fontFamily: "'Tajawal', system-ui, sans-serif" }}>
+      <h2 className="text-center text-2xl font-extrabold text-[#1d4470]">اطلب التواصل</h2>
       <p className="mt-2 text-center text-neutral-600">اترك بياناتك وبنتواصل معك. بياناتك عند NX Solutions فقط.</p>
       <form action={action} className="mt-6 space-y-3">
         <input type="hidden" name="slug" value={slug} />
@@ -55,6 +55,7 @@ export function LandingLeadForm({ slug }: { slug: string }) {
         {state?.error ? <p role="alert" className="text-sm font-semibold text-red-700">{state.error}</p> : null}
         <Submit />
       </form>
+      </div>
     </section>
   );
 }
