@@ -14,7 +14,7 @@ function Toggle({
       <input type="checkbox" name={name} defaultChecked={defaultChecked} className="mt-1 size-4 shrink-0 accent-[hsl(var(--primary))]" />
       <span>
         <span className="block text-sm font-semibold">{label}</span>
-        <span className="block text-xs leading-relaxed text-muted-foreground">{hint}</span>
+        <span className="block text-[13px] leading-relaxed text-muted-foreground">{hint}</span>
       </span>
     </label>
   );
@@ -40,10 +40,10 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
     <form action={saveSchedulingAction} className="space-y-5">
       <div className="rounded-xl border border-primary/25 bg-primary/[0.04] px-4 py-3 text-sm leading-relaxed">
         <b>متى تطلع الرسالة:</b> {SEND_TIME_EQUATION}
-        <span className="mt-1 block text-xs text-muted-foreground">
+        <span className="mt-1 block text-[13px] text-muted-foreground">
           المنطقة الزمنية ثابتة: Asia/Riyadh (توقيت الرياض). كل قيمة هنا مفروضة فعلياً في المحرك، والحملة ترثها أو تخصصها من نموذج تعديل الحملة.
         </span>
-        <span className="mt-2 block text-xs leading-relaxed text-muted-foreground">
+        <span className="mt-2 block text-[13px] leading-relaxed text-muted-foreground">
           <b className="text-foreground">من يقرر إن الرسالة تطلع؟ اختيارك في الحملة نفسها، مو مفاتيح هذي الصفحة.</b> «أنا أعتمد كل رسالة» يعني كل رسالة تنتظرك. «الذكاء الاصطناعي يعتمد ويرسل» يعني يقدر يعتمد ويرسل بدون ما ينتظرك، والمتابعة والرسالة الأخيرة تطلعان من نفسها في موعدها. «بحث بس، بدون رسائل» يعني ما نكتب ولا نرسل. مفاتيح هذي الصفحة تضبط وقت الإرسال والحدود بس، وما تغير اختيار الحملة.
         </span>
       </div>
@@ -68,7 +68,7 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
                 </label>
               ))}
             </div>
-            <p className="mt-1.5 text-xs text-muted-foreground">برا هالأيام ما تطلع رسالة، والمجدول ينتظر أول يوم مسموح. الافتراضي: الأحد–الخميس.</p>
+            <p className="mt-1.5 text-[13px] text-muted-foreground">برا هالأيام ما تطلع رسالة، والمجدول ينتظر أول يوم مسموح. الافتراضي: الأحد–الخميس.</p>
           </fieldset>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

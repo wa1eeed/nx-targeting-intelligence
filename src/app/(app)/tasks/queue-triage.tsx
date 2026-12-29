@@ -189,13 +189,23 @@ export function cleanupCandidates(tasks: TriageTask[], now = new Date()): Cleanu
   return out.slice(0, 15);
 }
 
-export function CleanupPanel({ candidates }: { candidates: CleanupCandidate[]; scanned: number }) {
+export function CleanupPanel({ candidates, scanned }: { candidates: CleanupCandidate[]; scanned: number }) {
   return (
-    <div>
-      <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
-        اقتراحات بس، ما يتنفذ شي تلقائياً: معلقة 7 أيام فأكثر للإلغاء القابل للتراجع، فاشلة 14 يوماً فأكثر، ومنتهية 30 يوماً فأكثر للحذف النهائي.
-      </p>
-      <div>
+    <Card className="mb-5">
+      <CardHeader className="pb-3">
+        <CardTitle className="flex flex-wrap items-center gap-2">
+          <Recycle className="size-4 text-primary" aria-hidden />
+          تنظيف الطابور — قواعد ظاهرة، وكل قرار بيدك
+          <span className="num text-xs font-medium text-muted-foreground">({candidates.length} مرشحة من {scanned} مفحوصة)</span>
+        </CardTitle>
+        <ul className="list-inside list-disc space-y-0.5 text-[13px] leading-relaxed text-muted-foreground">
+          <li>معلقة 7 أيام فأكثر: اقتراح إلغاء — <b className="text-foreground">قابل للتراجع</b> (الملغاة ترجع بزر «إعادة محاولة»).</li>
+          <li>فاشلة 14 يوماً فأكثر: إعادة محاولة أو حذف.</li>
+          <li>منتهية 30 يوماً فأكثر: حذف فقط — <b className="text-foreground">نهائي وما يتراجع</b>، لأن النظام ما فيه أرشفة مهام بعد.</li>
+          <li>ما ينحذف ولا يتلغى شي تلقائياً أبداً؛ هذي قائمة اقتراحات بس.</li>
+        </ul>
+      </CardHeader>
+      <CardContent className="pt-0">
         {candidates.length ? (
           <ul className="divide-y divide-border">
             {candidates.map(({ task: t, rule, reversible }) => (
@@ -218,10 +228,10 @@ export function CleanupPanel({ candidates }: { candidates: CleanupCandidate[]; s
           </ul>
         ) : (
           <p className="rounded-xl bg-muted/40 px-4 py-4 text-[13px] leading-relaxed text-muted-foreground">
-            الطابور نظيف — ما فيه قديم يستاهل حذف الحين.
+            الطابور نظيف حسب القواعد فوق — ما فيه قديم يستاهل أرشفة أو حذف الحين. الخطوة التالية: ركّز على «مهام اليوم» فوق.
           </p>
         )}
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 }

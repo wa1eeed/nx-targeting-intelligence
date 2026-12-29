@@ -12,9 +12,9 @@ import {
   Activity as ActivityIcon,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
-import { TaskStatusBadge, priorityLabel } from "@/lib/labels";
-import { opportunityDisplayName, companyContextLine } from "@/lib/opportunity-display";
+import { TaskStatusBadge, PriorityBadge } from "@/lib/labels";
 import { Timestamp } from "@/components/ui/timestamp";
 import { getTask } from "@/lib/services/tasks";
 import { RetryTask, RecoverStuckTask } from "../task-actions";
@@ -72,13 +72,14 @@ export default async function TaskDetail({ params }: { params: { id: string } })
       />
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
+        <Badge variant="muted">{typeLabel[t.type] ?? t.type}</Badge>
+        <PriorityBadge priority={t.priority} />
         <TaskStatusBadge status={t.status} />
-        <span className="text-[13px] text-muted-foreground">{typeLabel[t.type] ?? t.type} · أولوية {priorityLabel[t.priority] ?? t.priority}</span>
         {t.status === "Failed" || t.status === "Cancelled" ? <RetryTask id={t.id} /> : null}
         {t.status === "Running" && t.claimExpiresAt && new Date(t.claimExpiresAt) < new Date() ? <RecoverStuckTask id={t.id} /> : null}
         {t.campaign ? (
-          <Link href={`/campaigns/${t.campaignId}`} className="inline-flex min-h-11 items-center gap-1 text-[13px] font-bold text-primary hover:underline">
-            <Megaphone className="size-3.5" aria-hidden />{t.campaign.name}
+          <Link href={`/campaigns/${t.campaignId}`}>
+            <Badge variant="outline" className="gap-1"><Megaphone className="size-3" />{t.campaign.name}</Badge>
           </Link>
         ) : null}
       </div>
@@ -109,7 +110,7 @@ export default async function TaskDetail({ params }: { params: { id: string } })
           ) : null}
 
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><ActivityIcon className="size-4 text-primary" />العمليات المسجلة</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><ActivityIcon className="size-4 text-primary" />العمليات المسجّلة (آخر {t.logs.length})</CardTitle></CardHeader>
             <CardContent>
               {t.logs.length ? (
                 <ul className="space-y-3">
@@ -123,14 +124,14 @@ export default async function TaskDetail({ params }: { params: { id: string } })
                       <div className="min-w-0">
                         <div className="text-sm leading-snug">{op.summary}</div>
                         <div className="text-xs text-muted-foreground">
-                          <Timestamp value={op.createdAt} />
+                          <span className="font-mono">{op.tool}</span> · {op.source} · <Timestamp value={op.createdAt} />
                         </div>
                       </div>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-muted-foreground">ما فيه عمليات مرتبطة بهذي المهمة بعد.</p>
+                <p className="text-sm text-muted-foreground">لا عمليات مرتبطة بهذي المهمة بعد. يظهر هنا كل شغل تنفّذ أثناءها.</p>
               )}
             </CardContent>
           </Card>
@@ -153,8 +154,8 @@ export default async function TaskDetail({ params }: { params: { id: string } })
               <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />الفرصة</CardTitle></CardHeader>
               <CardContent>
                 <Link href={`/opportunities/${t.opportunity.id}`} className="-mx-2 block rounded-[10px] px-2 py-2 transition-colors hover:bg-accent">
-                  <div className="text-sm font-medium">{opportunityDisplayName(t.opportunity as any)}</div>
-                  <div className="text-xs text-muted-foreground">{companyContextLine(t.opportunity.company as any)}</div>
+                  <div className="text-sm font-medium">{t.opportunity.need}</div>
+                  <div className="text-xs text-muted-foreground">{t.opportunity.company?.nameAr || t.opportunity.company?.nameEn}</div>
                 </Link>
               </CardContent>
             </Card>

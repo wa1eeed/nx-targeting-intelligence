@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Share2, Music2, Instagram, Ghost, Twitter, Image as ImageIcon, Video, Hash, Rocket, CheckCircle2, Undo2, Trash2, Info, Layers, RefreshCw, BarChart3 } from "lucide-react";
+import { Pencil, Share2, Music2, Instagram, Ghost, Twitter, Image as ImageIcon, Video, Hash, Rocket, CheckCircle2, Undo2, Trash2, Info, Layers, RefreshCw, BarChart3 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
@@ -8,7 +8,7 @@ import { PageHeader, EmptyState } from "@/components/page-header";
 import { Timestamp } from "@/components/ui/timestamp";
 import { Pagination, parsePage, clampPage } from "@/components/ui/pagination";
 import { cn } from "@/lib/utils";
-import { listSocialPosts, getSocialCounts, type SocialStatus, type SocialMedia } from "@/lib/services/social";
+import { listSocialPosts, type SocialStatus, type SocialMedia } from "@/lib/services/social";
 import { setSocialStatusAction, deleteSocialPostAction, refreshTiktokStatusAction, cancelSocialScheduleAction, retrySocialPostAction } from "@/lib/actions/social";
 import { socialDisplayState, SOCIAL_STATE_LABEL } from "@/lib/social-state";
 import { formatDateTime } from "@/lib/utils";
@@ -61,43 +61,45 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
             {p.kind === "video" ? <Video className="size-8" /> : <ImageIcon className="size-8" />}
           </div>
         )}
-        <div className="absolute top-2 right-2 flex items-center gap-1">
-          <span className="inline-flex items-center gap-1 rounded-full bg-black/60 text-white px-2 py-0.5 text-xs font-semibold backdrop-blur">
-            <PIcon className="size-3" />{plat.label}
-          </span>
-        </div>
+        {p.platform !== "tiktok" ? (
+          <div className="absolute top-2 right-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-black/60 text-white px-2 py-0.5 text-[13px] font-semibold backdrop-blur">
+              <PIcon className="size-3" />{plat.label}
+            </span>
+          </div>
+        ) : null}
         <div className="absolute top-2 left-2"><Badge variant={sm.variant}>{sm.label}</Badge></div>
         {media.length > 1 ? (
-          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/60 text-white px-2 py-0.5 text-xs backdrop-blur">
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/60 text-white px-2 py-0.5 text-[13px] backdrop-blur">
             <Layers className="size-3" />{media.length}
           </span>
         ) : null}
-        <span className="absolute bottom-2 right-2 rounded-full bg-black/60 text-white px-2 py-0.5 text-xs backdrop-blur">{KIND_LABEL[p.kind] ?? p.kind}</span>
       </div>
 
       {/* Body */}
       <div className="flex flex-1 flex-col gap-2 p-4">
         {p.title ? <div className="truncate text-[15px] font-extrabold">{p.title}</div> : null}
-        <p className="text-sm leading-relaxed line-clamp-4 whitespace-pre-wrap">{p.caption || "—"}</p>
+        <p className="text-sm leading-relaxed line-clamp-2 whitespace-pre-wrap">{p.caption || "—"}</p>
         {hashtags.length ? (
           <div className="flex flex-wrap gap-1">
-            {hashtags.slice(0, 8).map((h, i) => (
-              <span key={i} className="inline-flex items-center gap-0.5 text-xs text-primary" dir="ltr"><Hash className="size-2.5" />{h.replace(/^#/, "")}</span>
+            {hashtags.slice(0, 3).map((h, i) => (
+              <span key={i} className="inline-flex items-center gap-0.5 text-[13px] text-primary" dir="ltr"><Hash className="size-2.5" />{h.replace(/^#/, "")}</span>
             ))}
+            {hashtags.length > 3 ? <span className="text-[13px] text-muted-foreground">+{hashtags.length - 3}</span> : null}
           </div>
         ) : null}
         {state === "scheduled" && p.scheduledAt ? (
-          <p className="rounded-lg border border-primary/25 bg-primary/[0.05] px-2.5 py-1.5 text-xs font-semibold text-primary">
+          <p className="rounded-lg border border-primary/25 bg-primary/[0.05] px-2.5 py-1.5 text-[13px] font-semibold text-primary">
             يُنشر تلقائياً: {formatDateTime(p.scheduledAt)} — لا زر نشر الآن منعاً للنشر المزدوج.
           </p>
         ) : null}
         {state === "failed" ? (
-          <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/[0.06] px-2.5 py-1.5 text-xs font-semibold text-destructive">
+          <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/[0.06] px-2.5 py-1.5 text-[13px] font-semibold text-destructive">
             سبب الفشل: {p.failureReason || "غير مسجّل (فشل قديم)"}
           </p>
         ) : null}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-          <span className="text-xs text-muted-foreground"><Timestamp value={p.updatedAt} /></span>
+          <span className="text-[13px] text-muted-foreground">{KIND_LABEL[p.kind] ?? p.kind} · آخر تحديث <Timestamp value={p.updatedAt} /></span>
           <div className="flex items-center gap-0.5">
             {state === "draft" ? (
               <form action={setSocialStatusAction}>
@@ -154,7 +156,7 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
                 <Button type="submit" size="sm" variant="outline" className="min-h-11"><RefreshCw className="size-3.5" />إعادة محاولة</Button>
               </form>
             ) : null}
-            <PostEditor post={p} trigger={<Button size="icon" variant="ghost" className="size-11 text-muted-foreground" aria-label="تعديل"><ImageIcon className="size-3.5" /></Button>} />
+            <PostEditor post={p} trigger={<Button size="icon" variant="ghost" className="size-11 text-muted-foreground" aria-label="تعديل المنشور"><Pencil className="size-3.5" /></Button>} />
             <ConfirmAction
               action={deleteSocialPostAction}
               fields={{ id: p.id }}
@@ -174,9 +176,8 @@ function PostCard({ p, tk }: { p: any; tk: any }) {
 export default async function SocialPage({ searchParams }: { searchParams: { status?: string; view?: string; page?: string } }) {
   const status = (["draft", "ready", "scheduled", "failed", "published"].includes(searchParams.status || "") ? searchParams.status : "all") as string;
   const pageReq = parsePage(searchParams.page);
-  const [posts, counts, tiktok] = await Promise.all([
+  const [posts, tiktok] = await Promise.all([
     listSocialPosts({ ...(status === "all" ? {} : { status: status as SocialStatus }), take: 24, skip: (pageReq - 1) * 24 }),
-    getSocialCounts(),
     getTiktokStatus(),
   ]);
   const view = searchParams.view === "insights" && tiktok.connected ? "insights" : "posts";
@@ -196,7 +197,7 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
       <PageHeader
         icon={<Music2 className="size-5" />}
         title="TikTok"
-        description="منشورات تيك توك اللي جهزها الذكاء الاصطناعي. راجعها قبل النشر."
+        description="راجع المنشور، بعدين انشره."
         action={<PostEditor />}
       />
 
@@ -230,7 +231,6 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
       <div className="mb-4 flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-[10px] border border-border bg-muted/70 p-1 sm:w-fit" aria-label="حالات المنشورات">
         {TABS.map((t) => {
           const active = status === t.key;
-          const count = t.key === "all" ? counts.total : (counts as any)[t.key] ?? 0;
           return (
             <Link scroll={false}
               key={t.key}
@@ -242,7 +242,6 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
               )}
             >
               {t.label}
-              <span className={cn("num rounded-full px-1.5 text-xs font-bold", active ? "bg-accent text-primary" : "bg-muted-foreground/15")}>{count}</span>
             </Link>
           );
         })}
@@ -255,8 +254,8 @@ export default async function SocialPage({ searchParams }: { searchParams: { sta
       ) : (
         <EmptyState
           icon={<Share2 className="size-6" />}
-          title="لا منشورات بعد"
-          description="سو منشور من زر «منشور جديد»، أو اطلب من الذكاء الاصطناعي يجهزه لك."
+          title={status === "all" ? "ما فيه منشورات بعد" : "ما فيه منشورات بهذه الحالة"}
+          description={status === "all" ? "سو منشور من زر «منشور جديد» فوق." : "جرّب حالة ثانية من الفلتر فوق."}
         />
       )}
       <Pagination total={(posts as any).total ?? posts.length} page={clampPage(pageReq, (posts as any).total ?? posts.length, 24)} pageSize={24} basePath="/social" params={{ status: status !== "all" ? status : undefined }} />

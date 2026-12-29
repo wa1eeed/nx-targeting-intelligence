@@ -95,9 +95,9 @@ export function SwitchRow({
       />
       <span className="min-w-0">
         <span className="block text-sm font-bold leading-snug">{label}</span>
-        {desc ? <span className="block text-xs leading-relaxed text-muted-foreground">{desc}</span> : null}
+        {desc ? <span className="block text-[13px] leading-relaxed text-muted-foreground">{desc}</span> : null}
       </span>
-      <span className={cn("ms-auto shrink-0 rounded-md px-2 py-0.5 text-xs font-bold ring-1 ring-inset",
+      <span className={cn("ms-auto shrink-0 rounded-md px-2 py-0.5 text-[13px] font-bold ring-1 ring-inset",
         checked ? "bg-emerald-500/12 text-emerald-700 ring-emerald-500/25 dark:text-emerald-300" : "bg-muted text-muted-foreground ring-border")}>
         {checked ? "مفعّل" : "موقوف"}
       </span>
@@ -117,11 +117,11 @@ export function SecretField({
       <label className="text-sm font-medium leading-none">
         {label}{" "}
         {configured ? (
-          <span className="rounded-md bg-emerald-500/12 px-1.5 py-0.5 text-[11px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-500/25 dark:text-emerald-300">
+          <span className="rounded-md bg-emerald-500/12 px-1.5 py-0.5 text-[13px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-500/25 dark:text-emerald-300">
             محفوظ {masked ? <span dir="ltr" className="font-mono">{masked}</span> : ""}
           </span>
         ) : (
-          <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-bold text-muted-foreground ring-1 ring-inset ring-border">غير مضبوط</span>
+          <span className="rounded-md bg-muted px-1.5 py-0.5 text-[13px] font-bold text-muted-foreground ring-1 ring-inset ring-border">غير مضبوط</span>
         )}
       </label>
       <input
@@ -129,7 +129,7 @@ export function SecretField({
         placeholder={configured ? "اتركه فاضياً للإبقاء على المحفوظ" : placeholder || "الصق المفتاح هنا"}
         className="flex h-11 w-full rounded-xl border border-border/80 bg-background px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:text-sm"
       />
-      {hint ? <p className="text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="text-[13px] leading-relaxed text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }

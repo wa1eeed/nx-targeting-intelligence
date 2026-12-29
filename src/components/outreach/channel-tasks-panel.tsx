@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ListTodo } from "lucide-react";
 import { listChannelTasks, CHANNEL_TASK_LABEL } from "@/lib/services/channel-tasks";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { ChannelTaskList, type ChannelTaskItem } from "./channel-tasks";
 
@@ -38,6 +39,11 @@ export async function ChannelTasksPanel({ channel = "", status = "open", basePar
   const matchChannel = (t: any) =>
     !ch ? true : ch === "other" ? !["call", "whatsapp", "linkedin", "reply_followup", "meeting_reminder", "number_search"].includes(t.channel) : t.channel === ch;
   const rows = byStatus[st].filter(matchChannel);
+  const now = Date.now();
+  const endToday = (() => { const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); })();
+  const overdue = openRows.filter((t: any) => t.overdue).length;
+  const today = openRows.filter((t: any) => !t.overdue && new Date(t.dueAt).getTime() <= endToday).length;
+  const upcoming = openRows.length - overdue - today;
 
   const href = (patch: Record<string, string>) => {
     const p = new URLSearchParams();
@@ -67,16 +73,26 @@ export async function ChannelTasksPanel({ channel = "", status = "open", basePar
       <div className="mb-1 flex flex-wrap items-center gap-2">
         <ListTodo className="size-5 text-primary" aria-hidden />
         <h2 className="text-base font-extrabold">مهام القنوات — شغلك أنت اليوم</h2>
+        <Badge variant="muted" className="ms-auto tabular-nums">{openRows.length} مفتوحة</Badge>
       </div>
       <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
-        نص جاهز تنسخه أو تفتحه برابط — ما يرسل شيء من نفسه.
+        اتصال وواتساب يدوي وLinkedIn بنص جاهز تنسخه أو تفتحه برابط — ما يُرسل شيء من نفسه.
+        ردّ العميل أو حجزه أو إيقاف شركته يلغي مهامها المفتوحة تلقائياً.
       </p>
+      <dl className="mb-3 grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-xl bg-destructive/[0.06] px-2 py-2"><dt className="text-xs font-bold text-destructive">متأخرة</dt><dd className="text-lg font-extrabold tabular-nums">{overdue}</dd></div>
+        <div className="rounded-xl bg-amber-500/10 px-2 py-2"><dt className="text-xs font-bold text-amber-800 dark:text-amber-300">مستحقة اليوم</dt><dd className="text-lg font-extrabold tabular-nums">{today}</dd></div>
+        <div className="rounded-xl bg-muted/50 px-2 py-2"><dt className="text-xs font-bold text-muted-foreground">قادمة</dt><dd className="text-lg font-extrabold tabular-nums">{upcoming}</dd></div>
+      </dl>
 
       <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="تصفية حسب القناة">
         {CHANNEL_FILTERS.map((c) => {
+          const n = byStatus[st].filter((t: any) => (c.key === "" ? true : c.key === "other"
+            ? !["call", "whatsapp", "linkedin", "reply_followup", "meeting_reminder", "number_search"].includes(t.channel)
+            : t.channel === c.key)).length;
           return (
             <Link key={c.key || "all"} href={href({ taskChannel: c.key })} scroll={false} aria-current={ch === c.key ? "page" : undefined} className={chip(ch === c.key)}>
-              {c.label}
+              {c.label}<span className={cn("rounded-full px-1.5 text-xs tabular-nums", ch === c.key ? "bg-white/20" : "bg-muted")}>{n}</span>
             </Link>
           );
         })}
@@ -84,7 +100,7 @@ export async function ChannelTasksPanel({ channel = "", status = "open", basePar
       <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="تصفية حسب الحالة">
         {STATUS_FILTERS.map((s) => (
           <Link key={s.key} href={href({ taskStatus: s.key })} scroll={false} aria-current={st === s.key ? "page" : undefined} className={chip(st === s.key)}>
-            {s.label}
+            {s.label}<span className={cn("rounded-full px-1.5 text-xs tabular-nums", st === s.key ? "bg-white/20" : "bg-muted")}>{byStatus[s.key].filter(matchChannel).length}</span>
           </Link>
         ))}
       </div>

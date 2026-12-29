@@ -15,7 +15,7 @@ export function ResetData() {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted-foreground leading-relaxed">
+      <p className="text-[13px] text-muted-foreground leading-relaxed">
         يحذف نهائياً: <span className="text-foreground">الشركات والفرص والحملات والرسائل</span> وما يتبعها
         (جهات الاتصال، النشاط، المهام، الموجزات). ويُبقي: الإعدادات ووش تبيع NX ولمن، ربط MCP وResend،
         الممنوعين من المراسلة، وسجل العمليات. <span className="text-destructive font-medium">ما تقدر ترجعها.</span>
@@ -52,12 +52,12 @@ export function ResetData() {
         </Button>
       </div>
       {result ? (
-        <p className="flex items-start gap-1.5 text-xs text-emerald-700 dark:text-emerald-300">
+        <p className="flex items-start gap-1.5 text-[13px] text-emerald-700 dark:text-emerald-300">
           <CheckCircle2 className="size-3.5 mt-px shrink-0" />{result}
         </p>
       ) : null}
       {err ? (
-        <p className="flex items-start gap-1.5 text-xs text-destructive">
+        <p className="flex items-start gap-1.5 text-[13px] text-destructive">
           <AlertTriangle className="size-3.5 mt-px shrink-0" />{err}
         </p>
       ) : null}
