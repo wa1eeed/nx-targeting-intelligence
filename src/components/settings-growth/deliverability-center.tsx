@@ -263,7 +263,7 @@ export function DeliverabilityCenter({
               </button>
             ))}
             <span className="ms-auto inline-flex min-h-11 items-center text-[13px] text-muted-foreground tabular-nums">
-              مرسلة {num(p.input.sent)} · وصلت {num(p.input.delivered)} · منع/إلغاء {num(p.input.unsubscribed)} ({p.health.unsubscribeRate}%)
+              خرجت للمزود بالفترة شاملة المرتدة {num(p.input.sent)} · وصلت {num(p.input.delivered)} · منع/إلغاء {num(p.input.unsubscribed)} ({p.health.unsubscribeRate}%)
             </span>
           </div>
 

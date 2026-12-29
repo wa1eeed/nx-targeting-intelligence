@@ -50,7 +50,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
     { label: "متابعاتك اللي جاء وقتها", sub: "تذكيرات فرص ضبطتها — قرارك", value: s.dueTotal, cls: "text-amber-800 dark:text-amber-300", icon: Hand },
     { label: "متابعاتك الجاية", sub: "تذكيرات فرص لم يحن موعدها", value: s.upcomingTotal, cls: "text-primary", icon: Hand },
     { label: "رسائل بتطلع لحالها", sub: `لا إجراء منك · منها رسالة أخيرة ${s.closingTotal} · مؤجلة بقرارك ${s.deferredTotal}`, value: s.scheduledLaterTotal, cls: "text-violet-700 dark:text-violet-300", icon: Bot },
-    { label: "أُرسلت (كل الحملات)", sub: "خرجت للمزود فعلاً، شاملة المرتدة", value: s.sentTotal, cls: "text-emerald-700 dark:text-emerald-300", icon: History },
+    { label: "أُرسلت (كل الحملات)", sub: "خرجت للمزود فعلاً، شاملة المرتدة", value: s.dispatchedTotal, cls: "text-emerald-700 dark:text-emerald-300", icon: History },
   ];
 
   const oppRow = (o: any, accent: string) => {
@@ -200,7 +200,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
                 ))}
               </div>
             ) : <EmptyState icon={<Inbox className="size-6" />} title="ما أرسلنا شيء للحين" description="أول رسالة تطلع تظهر هنا بوقتها." />}
-            {pager(s.sentTotal, s.sentPage, "sentPage")}
+            {pager(s.dispatchedTotal, s.sentPage, "sentPage")}
           </CardContent>
         </Card>
       </div>

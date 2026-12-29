@@ -65,7 +65,7 @@ export default async function DashboardPage() {
   })();
 
   const attention = [
-    { icon: Inbox, count: stats.repliesReceived, label: "رد عميل ينتظر معالجتك", href: "/inbox", chip: "bg-emerald-500/15 text-emerald-500" },
+    { icon: Inbox, count: stats.repliesReceived, label: "رد عميل حقيقي وصل (بدون بيانات الاختبار)", href: "/inbox", chip: "bg-emerald-500/15 text-emerald-500" },
     { icon: FileText, count: stats.drafts, label: "رسالة تنتظر اعتمادك أو إرسالها", href: "/messages?campaignId=__all__", chip: "grad-bg text-white" },
     { icon: CalendarClock, count: stats.followupsDue, label: "جاء وقت متابعتها", href: "/opportunities?followupDue=1", chip: "bg-amber-500/15 text-amber-500" },
     { icon: ListChecks, count: stats.pendingTasks, label: "مهمة معلقة", href: "/tasks?lane=pending", chip: "bg-muted text-muted-foreground" },
