@@ -48,7 +48,7 @@ import { listCallLogs } from "@/lib/services/phone";
 import { getWhatsAppSettings, listWhatsAppTemplates, listWhatsAppOptIns, listWhatsAppMessages } from "@/lib/services/whatsapp-provider";
 import { getBookingSettings, listBookings } from "@/lib/services/booking";
 import { WhatsAppActivationGuide } from "./whatsapp-activation-guide";
-import { BounceGuardPanel } from "./bounce-guard-panel";
+import { DeliveryStopPanel } from "./delivery-stop-panel";
 import { DispatcherStatusPanel } from "./dispatcher-status-panel";
 import { TestDataPanel } from "./test-data-panel";
 import { TemplatesEditor, LessonsEditor } from "./templates-editor";
@@ -385,8 +385,8 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Deliverability center ─────────────────────────────── */}
-          <Section id="deliverability" icon={<ShieldCheckIcon className="size-5" />} title="سلامة الإرسال" desc="أرقام الارتداد والشكاوى والمنع بفترات 7 و30 و90 يوم، واتجاه يومي، وفحص SPF وDKIM وDMARC مع إصلاح خطوة بخطوة، ونطاقات Resend.">
-            <BounceGuardPanel />
+          <Section id="deliverability" icon={<ShieldCheckIcon className="size-5" />} title="سلامة الإرسال" desc="إعدادات إيقاف الإرسال إذا ارتفعت الرسائل المرتدة أو الشكاوى، وأرقام التسليم، وفحص نطاق الإرسال.">
+            <DeliveryStopPanel cfg={scheduling} />
             <TestDataPanel />
             {deliverability ? (
               <DeliverabilityCenter

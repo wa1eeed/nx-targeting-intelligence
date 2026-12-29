@@ -13,7 +13,7 @@ import {
   retryDelayMinutes,
   isAutoDispatchEligible,
   journeyCapReached,
-  healthStopReason,
+  deliveryStopReason,
   SCHEDULING_DEFAULTS,
   buildStatusSentence,
 } from "../src/lib/services/scheduling";
@@ -137,16 +137,25 @@ test("retry backoff doubles and auto-dispatch is since-gated", () => {
   assert.equal(isAutoDispatchEligible({ status: "Approved", approvedAt: "2026-12-24T01:00:00Z", contentGenerated: true }, { ...cfg, masterAutoSend: false }), false);
 });
 
-test("journey caps and health stop honour 0=unlimited / off-by-default", () => {
+test("journey caps and delivery stop honour 0=unlimited and owner switches", () => {
   const eff = { maxMessagesPerClient: 4, maxJourneyDays: 90 };
   assert.equal(journeyCapReached({ sentToClient: 4, eff }), "max_messages_per_client");
   assert.equal(journeyCapReached({ sentToClient: 2, firstSentAt: "2026-01-01T00:00:00Z", eff, now: THU_10_RIYADH }), "max_journey_days");
   assert.equal(journeyCapReached({ sentToClient: 99, eff: { maxMessagesPerClient: 0, maxJourneyDays: 0 } }), null);
 
   const base = { sent: 100, bounceRate: 9, complaintRate: 0 };
-  assert.equal(healthStopReason({ ...base, cfg: { healthAutoStop: false, bounceStopPct: 5, complaintStopPct: 0.3, healthMinSample: 20 } }), null);
-  assert.equal(healthStopReason({ ...base, cfg: { healthAutoStop: true, bounceStopPct: 5, complaintStopPct: 0.3, healthMinSample: 20 } }), "health_bounce_stop");
-  assert.equal(healthStopReason({ sent: 5, bounceRate: 50, complaintRate: 0, cfg: { healthAutoStop: true, bounceStopPct: 5, complaintStopPct: 0.3, healthMinSample: 20 } }), null);
+  const cfg = {
+    stopAutomatedOnHighBounce: true, bounceRateMaxPct: 5, bounceRateMinSent: 50,
+    stopAutomatedOnHighComplaints: false, complaintRateMaxPct: 0.3,
+  };
+  assert.equal(deliveryStopReason({ ...base, cfg: { ...cfg, stopAutomatedOnHighBounce: false } }), null);
+  assert.equal(deliveryStopReason({ ...base, cfg }), "health_bounce_stop");
+  assert.equal(deliveryStopReason({ sent: 5, bounceRate: 50, complaintRate: 0, cfg }), null);
+  assert.equal(deliveryStopReason({ sent: 100, bounceRate: 5, complaintRate: 0, cfg }), null);
+  assert.equal(
+    deliveryStopReason({ sent: 1000, bounceRate: 0, complaintRate: 0.3, cfg: { ...cfg, stopAutomatedOnHighComplaints: true } }),
+    "health_complaint_stop",
+  );
 });
 
 test("bulk approved-only and one-per-company are configurable", () => {

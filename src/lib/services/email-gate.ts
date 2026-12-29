@@ -2,6 +2,7 @@ import { promises as dns } from "dns";
 import { prisma } from "@/lib/prisma";
 import { DISPATCHED_STATUSES } from "./campaign-gates";
 import { createNotification } from "./notifications-center";
+import { SCHEDULING_DEFAULTS, type SchedulingConfig } from "./scheduling";
 
 /**
  * Pre-send email gate (2026-12-29) + provider-failure classification.
@@ -17,14 +18,16 @@ import { createNotification } from "./notifications-center";
  *  1. Syntax: strict local@domain shape (labels, TLD, lengths).
  *  2. Suppression list: exact address OR a whole-domain entry.
  *  3. Address history: this exact address bounced or complained before.
- *  4. Domain history: ≥3 bounces in 90 days AND bounces ≥50% of everything
- *     dispatched to that domain in the window → domain blocked.
+ *  4. Domain history: repeated bounces from one recipient domain, using
+ *     the owner's Settings values (default ≥3 bounces in 90 days AND
+ *     bounces ≥50% of everything dispatched to that domain).
  *  5. MX: a CONFIRMED NXDOMAIN (the domain does not exist) blocks. Any
  *     other DNS outcome — timeout, SERVFAIL, no resolver in the
  *     environment — never blocks on its own: unverifiable ≠ invalid.
- *  6. Bounce guard (automated sending only): 7-day bounce rate >5% on a
- *     sample of ≥50 dispatched messages pauses AUTOMATED dispatch and
- *     raises a notification. A deliberate manual owner send still works.
+ *  6. Delivery stop rule (automated sending only): when the recent bounce
+ *     or complaint rate crosses the owner's Settings limits, automated
+ *     dispatch pauses and a notification explains why. A deliberate manual
+ *     owner send still works.
  */
 
 export type GateReasonCode =
@@ -59,16 +62,16 @@ export const GATE_REASON_AR: Record<GateReasonCode, { label: string; nextStep: s
     nextStep: "لا تراسله مرة أخرى؛ تواصل مع الشركة بقناة ثانية إن لزم.",
   },
   domain_bounce_blocked: {
-    label: "نطاق المستلم يرتدّ بشكل متكرر — حظرناه مؤقتاً لحماية سمعة الإرسال",
-    nextStep: "تحقق من عناوين هذي الشركة من مصدر رسمي قبل أي محاولة جديدة؛ الحظر يزول تلقائياً لما تطلع الارتدادات من نافذة 90 يوم.",
+    label: "عناوين نطاق هذي الشركة ترتد بشكل متكرر، فأوقفنا الإرسال لها مؤقتاً",
+    nextStep: "تحقق من عناوين الشركة من مصدر رسمي قبل أي محاولة جديدة. تقدر تراجع قاعدة إيقاف النطاق من الإعدادات ← سلامة الإرسال.",
   },
   domain_nxdomain: {
     label: "نطاق المستلم غير موجود أصلاً (NXDOMAIN مؤكد)",
     nextStep: "العنوان مكتوب غلط أو النطاق منتهي — صحّحه من موقع الشركة الرسمي أو احذفه.",
   },
   bounce_guard_stop: {
-    label: "أوقفنا الإرسال التلقائي مؤقتاً لأن نسبة الارتداد آخر 7 أيام تجاوزت 5%",
-    nextStep: "نظّف العناوين المرتدة من بيانات الشركات وتحقق من مصادرها، وبيرجع الإرسال التلقائي لحاله لما تنزل النسبة. الإرسال اليدوي بقرارك لسا يشتغل.",
+    label: "أوقفنا الإرسال التلقائي مؤقتاً لأن نسبة الرسائل المرتدة تجاوزت الحد اللي اخترته في الإعدادات",
+    nextStep: "راجع العناوين المرتدة ومصادرها، أو عدّل الحد من الإعدادات ← سلامة الإرسال. يرجع الإرسال التلقائي لحاله لما تنزل النسبة تحت الحد.",
   },
 };
 
@@ -172,53 +175,134 @@ async function implicitMx(domain: string, resolver: MxResolver, mxNxdomain = fal
   }
 }
 
-// ------------------------------------------------------- bounce guard rules
+// ------------------------------------------- delivery stop rules (Settings)
 
-export const BOUNCE_GUARD = { windowDays: 7, maxRatePct: 5, minSample: 50 } as const;
-export const DOMAIN_BOUNCE_BLOCK = { windowDays: 90, minBounces: 3, minBounceSharePct: 50 } as const;
+/** Defaults only. The live values come from Settings
+ *  (Setting.operationLimits via parseSchedulingConfig) so the owner can
+ *  change every number below from the platform, with no code change. */
+export const BOUNCE_GUARD = {
+  windowDays: SCHEDULING_DEFAULTS.bounceRateWindowDays,
+  maxRatePct: SCHEDULING_DEFAULTS.bounceRateMaxPct,
+  minSample: SCHEDULING_DEFAULTS.bounceRateMinSent,
+} as const;
+export const DOMAIN_BOUNCE_BLOCK = {
+  windowDays: SCHEDULING_DEFAULTS.domainBounceWindowDays,
+  minBounces: SCHEDULING_DEFAULTS.domainBounceMinCount,
+  minBounceSharePct: SCHEDULING_DEFAULTS.domainBounceMinSharePct,
+} as const;
+
+export type DeliveryStopSettings = Pick<
+  SchedulingConfig,
+  | "stopAutomatedOnHighBounce"
+  | "bounceRateWindowDays"
+  | "bounceRateMaxPct"
+  | "bounceRateMinSent"
+  | "bounceStopScope"
+  | "stopAutomatedOnHighComplaints"
+  | "complaintRateMaxPct"
+  | "blockRepeatedBounceDomain"
+  | "domainBounceWindowDays"
+  | "domainBounceMinCount"
+  | "domainBounceMinSharePct"
+>;
 
 export type BounceGuardState = {
+  /** Plain-language name shown to the owner; internal identifiers keep the
+   *  older bounce-guard name for compatibility. */
+  titleAr: string;
+  enabled: boolean;
+  scope: "all" | "new_addresses_only";
   windowDays: number;
   sent: number;
   bounced: number;
   bounceRatePct: number;
   minSample: number;
   maxRatePct: number;
+  bounceBlocked: boolean;
+  complaintsEnabled: boolean;
+  complained: number;
+  complaintRatePct: number;
+  complaintMaxRatePct: number;
+  complaintBlocked: boolean;
+  /** True when either enabled rule currently stops automated sending. */
   blocked: boolean;
   reasonAr: string | null;
   nextStepAr: string | null;
+  settingsAr: string;
 };
 
-/** Pure guard rule: >5% bounced over 7 days, sample ≥50. Below the sample
- *  the rate is noise (1 bounce of 10 sends = 10% must not stop sending). */
-export function evaluateBounceGuard(input: { sent: number; bounced: number }): BounceGuardState {
+const pct1 = (n: number, total: number) => (total > 0 ? Math.round((n / total) * 1000) / 10 : 0);
+
+/** Pure delivery-stop rule. Below the minimum sent count the percentage is
+ *  noise (1 bounce of 10 sends = 10% must not stop sending). */
+export function evaluateBounceGuard(input: {
+  sent: number;
+  bounced: number;
+  complained?: number;
+  settings?: Partial<DeliveryStopSettings>;
+}): BounceGuardState {
+  const cfg: DeliveryStopSettings = { ...SCHEDULING_DEFAULTS, ...(input.settings ?? {}) };
   const sent = Math.max(0, Math.floor(input.sent));
   const bounced = Math.max(0, Math.floor(input.bounced));
-  const rate = sent > 0 ? Math.round((bounced / sent) * 1000) / 10 : 0;
-  const blocked = sent >= BOUNCE_GUARD.minSample && rate > BOUNCE_GUARD.maxRatePct;
+  const complained = Math.max(0, Math.floor(input.complained ?? 0));
+  const bounceRatePct = pct1(bounced, sent);
+  const complaintRatePct = pct1(complained, sent);
+  const enoughSent = sent >= cfg.bounceRateMinSent;
+  const bounceBlocked = cfg.stopAutomatedOnHighBounce && enoughSent && bounceRatePct > cfg.bounceRateMaxPct;
+  const complaintBlocked =
+    cfg.stopAutomatedOnHighComplaints && enoughSent && complaintRatePct >= cfg.complaintRateMaxPct;
+  const blocked = bounceBlocked || complaintBlocked;
+  const scopeAr = cfg.bounceStopScope === "new_addresses_only"
+    ? "الرسائل التلقائية الأولى لعناوين جديدة فقط؛ المتابعات للعناوين اللي وصلتها رسالة قبل تستمر"
+    : "كل الرسائل التلقائية";
+  const reasonAr = bounceBlocked
+    ? `أوقفنا ${scopeAr} مؤقتاً لأن نسبة الرسائل المرتدة آخر ${cfg.bounceRateWindowDays} أيام ${bounceRatePct}% (${bounced} من ${sent})، وهي أعلى من الحد اللي اخترته ${cfg.bounceRateMaxPct}%.`
+    : complaintBlocked
+      ? `أوقفنا الإرسال التلقائي مؤقتاً لأن نسبة الشكاوى آخر ${cfg.bounceRateWindowDays} أيام ${complaintRatePct}% (${complained} من ${sent})، ووصلت للحد اللي اخترته ${cfg.complaintRateMaxPct}%.`
+      : null;
   return {
-    windowDays: BOUNCE_GUARD.windowDays,
+    titleAr: "إيقاف الإرسال التلقائي إذا ارتفعت الرسائل المرتدة أو الشكاوى",
+    enabled: cfg.stopAutomatedOnHighBounce,
+    scope: cfg.bounceStopScope,
+    windowDays: cfg.bounceRateWindowDays,
     sent,
     bounced,
-    bounceRatePct: rate,
-    minSample: BOUNCE_GUARD.minSample,
-    maxRatePct: BOUNCE_GUARD.maxRatePct,
+    bounceRatePct,
+    minSample: cfg.bounceRateMinSent,
+    maxRatePct: cfg.bounceRateMaxPct,
+    bounceBlocked,
+    complaintsEnabled: cfg.stopAutomatedOnHighComplaints,
+    complained,
+    complaintRatePct,
+    complaintMaxRatePct: cfg.complaintRateMaxPct,
+    complaintBlocked,
     blocked,
-    reasonAr: blocked
-      ? `نسبة الارتداد آخر 7 أيام ${rate}% (${bounced} من ${sent}) وتجاوزت حد 5% — الإرسال التلقائي واقف مؤقتاً.`
-      : null,
+    reasonAr,
     nextStepAr: blocked ? GATE_REASON_AR.bounce_guard_stop.nextStep : null,
+    settingsAr: cfg.stopAutomatedOnHighBounce
+      ? `إذا تجاوزت الرسائل المرتدة ${cfg.bounceRateMaxPct}% من آخر ${cfg.bounceRateWindowDays} أيام، وبعد إرسال ${cfg.bounceRateMinSent} رسالة على الأقل، نوقف ${scopeAr}.`
+      : "إيقاف الإرسال بسبب ارتفاع الرسائل المرتدة مقفل من الإعدادات.",
   };
 }
 
-/** Pure domain-block rule: ≥3 bounces in 90 days AND bounces are at least
- *  half of everything dispatched to the domain in that window. One bad
+/** Pure repeated-domain rule, using the owner's Settings values. One bad
  *  address at a healthy domain (many deliveries) never blocks the domain. */
-export function evaluateDomainBounceBlock(input: { dispatched: number; bounced: number }): boolean {
+export function evaluateDomainBounceBlock(input: {
+  dispatched: number;
+  bounced: number;
+  settings?: Partial<DeliveryStopSettings>;
+}): boolean {
+  const cfg: DeliveryStopSettings = { ...SCHEDULING_DEFAULTS, ...(input.settings ?? {}) };
+  if (!cfg.blockRepeatedBounceDomain) return false;
   const dispatched = Math.max(0, Math.floor(input.dispatched));
   const bounced = Math.max(0, Math.floor(input.bounced));
-  if (bounced < DOMAIN_BOUNCE_BLOCK.minBounces || dispatched <= 0) return false;
-  return (bounced / dispatched) * 100 >= DOMAIN_BOUNCE_BLOCK.minBounceSharePct;
+  if (bounced < cfg.domainBounceMinCount || dispatched <= 0) return false;
+  return (bounced / dispatched) * 100 >= cfg.domainBounceMinSharePct;
+}
+
+async function loadDeliveryStopSettings(): Promise<DeliveryStopSettings> {
+  const { getSchedulingConfig } = await import("./settings");
+  return getSchedulingConfig();
 }
 
 // ------------------------------------------------- provider error taxonomy
@@ -323,7 +407,13 @@ const NOT_TEST_EMAIL = {
  */
 export async function verifyRecipientBeforeSend(
   rawEmail: string,
-  opts: { excludeEmailId?: string; mxResolver?: MxResolver; now?: Date; skipMx?: boolean } = {},
+  opts: {
+    excludeEmailId?: string;
+    mxResolver?: MxResolver;
+    now?: Date;
+    skipMx?: boolean;
+    settings?: DeliveryStopSettings;
+  } = {},
 ): Promise<RecipientGateResult> {
   const syntax = validateEmailSyntax(rawEmail);
   const reasons: GateReasonCode[] = [];
@@ -337,7 +427,8 @@ export async function verifyRecipientBeforeSend(
   }
   const { email, domain } = syntax;
   const now = opts.now ?? new Date();
-  const since90 = new Date(now.getTime() - DOMAIN_BOUNCE_BLOCK.windowDays * 86400000);
+  const cfg = opts.settings ?? (await loadDeliveryStopSettings().catch(() => SCHEDULING_DEFAULTS));
+  const sinceDomain = new Date(now.getTime() - cfg.domainBounceWindowDays * 86400000);
 
   const [suppressions, addressHistory, domainRows] = await Promise.all([
     prisma.suppression.findMany({
@@ -356,7 +447,7 @@ export async function verifyRecipientBeforeSend(
       where: {
         direction: "Outbound",
         toEmail: { endsWith: `@${domain}`, mode: "insensitive" },
-        sentAt: { gte: since90 },
+        sentAt: { gte: sinceDomain },
         status: { in: [...DISPATCHED_STATUSES] },
         AND: [NOT_TEST_EMAIL as any],
         ...(opts.excludeEmailId ? { id: { not: opts.excludeEmailId } } : {}),
@@ -374,7 +465,7 @@ export async function verifyRecipientBeforeSend(
     dispatched90d: domainRows.length,
     bounced90d: domainRows.filter((r) => r.status === "Bounced").length,
   };
-  if (evaluateDomainBounceBlock({ dispatched: domainHistory.dispatched90d, bounced: domainHistory.bounced90d })) {
+  if (evaluateDomainBounceBlock({ dispatched: domainHistory.dispatched90d, bounced: domainHistory.bounced90d, settings: cfg })) {
     reasons.push("domain_bounce_blocked");
   }
 
@@ -387,15 +478,26 @@ export async function verifyRecipientBeforeSend(
   return {
     ok: reasons.length === 0,
     email, domain, reasons,
-    explanations: reasons.map((code) => ({ code, labelAr: GATE_REASON_AR[code].label, nextStepAr: GATE_REASON_AR[code].nextStep })),
+    explanations: reasons.map((code) => ({
+      code,
+      labelAr: code === "domain_bounce_blocked"
+        ? `أوقفنا الإرسال لنطاق هذي الشركة مؤقتاً: ارتدت ${domainHistory.bounced90d} رسالة من ${domainHistory.dispatched90d} أرسلناها له آخر ${cfg.domainBounceWindowDays} يوم.`
+        : GATE_REASON_AR[code].label,
+      nextStepAr: GATE_REASON_AR[code].nextStep,
+    })),
     mx, domainHistory,
   };
 }
 
-/** Live 7-day bounce-guard state from our own dispatch record (test
- *  companies excluded — a test bounce must not stop real sending). */
-export async function getBounceGuardState(now = new Date()): Promise<BounceGuardState> {
-  const since = new Date(now.getTime() - BOUNCE_GUARD.windowDays * 86400000);
+/** Live delivery-stop state from our own dispatch record, using the
+ *  owner's Settings values. Test companies are excluded — a test bounce
+ *  must not stop real sending. */
+export async function getBounceGuardState(
+  now = new Date(),
+  settings?: DeliveryStopSettings,
+): Promise<BounceGuardState> {
+  const cfg = settings ?? (await loadDeliveryStopSettings().catch(() => SCHEDULING_DEFAULTS));
+  const since = new Date(now.getTime() - cfg.bounceRateWindowDays * 86400000);
   const rows = await prisma.emailMessage.findMany({
     where: {
       direction: "Outbound", sentAt: { gte: since },
@@ -407,20 +509,22 @@ export async function getBounceGuardState(now = new Date()): Promise<BounceGuard
   return evaluateBounceGuard({
     sent: rows.length,
     bounced: rows.filter((r) => r.status === "Bounced").length,
+    complained: rows.filter((r) => r.status === "Complained").length,
+    settings: cfg,
   });
 }
 
-/** Raise ONE notification per day while the guard blocks automated sending,
- *  with the Arabic reason and the next step in the body. */
+/** Raise ONE notification per day while automated sending is stopped for
+ *  high bounces or complaints, with the plain reason and next step. */
 export async function maybeNotifyBounceGuard(state: BounceGuardState, now = new Date()): Promise<boolean> {
   if (!state.blocked) return false;
   const day = now.toISOString().slice(0, 10);
   const res = await createNotification({
     kind: "deliverability",
-    title: "أوقفنا الإرسال التلقائي مؤقتاً — نسبة الارتداد عالية",
+    title: "أوقفنا الإرسال التلقائي مؤقتاً لارتفاع الرسائل المرتدة أو الشكاوى",
     body: `${state.reasonAr} الخطوة التالية: ${state.nextStepAr}`,
-    href: "/settings",
-    dedupeKey: `bounce-guard:${day}`,
+    href: "/settings#deliverability",
+    dedupeKey: `delivery-stop:${day}`,
   }).catch(() => ({ created: false }));
   return res.created;
 }

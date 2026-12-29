@@ -59,10 +59,14 @@ Every outgoing message carries an unsubscribe mechanism (`src/lib/unsubscribe.ts
 
 ## Deliverability — sending health
 
-The messages page shows a **sending-health** panel (`getSendingHealth`): counts and
-rates for delivered / opened, plus **bounce rate** and **complaint rate** against
-industry thresholds (warning / critical), with an alert when either climbs. High
-bounce/complaint rates are what get a sending domain throttled, so this is monitored.
+The messages page shows delivery counts and rates. The enforceable stop rule
+lives in Settings → **سلامة الإرسال** under the plain title **إيقاف الإرسال
+التلقائي إذا ارتفعت الرسائل المرتدة أو الشكاوى**. Every value is owner-editable
+there: on/off, scope (all automated messages or first messages to new
+addresses only), bounce percentage, recent-day window, minimum sent count,
+complaint on/off and percentage, and the repeated-bounce domain rule. The
+same panel shows the current numbers, whether sending is stopped, why, and
+the next step. Manual owner sends are not stopped by this rule.
 
 ## Marketing journey
 

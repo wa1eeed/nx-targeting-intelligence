@@ -53,23 +53,23 @@ test("global cap binds when it is the narrower layer; 0 hourly = no cap", () => 
   assert.equal(none.dailyGovernedBy, "equal");
 });
 
-test("dispatcher state names the bounce-guard stop, never plain «شغال»", () => {
+test("dispatcher state names the delivery stop, never plain «شغال»", () => {
   const blocked = dispatcherStateAr({
     masterAutoSend: true, windowStart: "09:00", windowEnd: "17:00", globalDailyLimit: 300,
     bounceGuard: {
       blocked: true,
-      reasonAr: "نسبة الارتداد آخر 7 أيام 8% (13 من 162) وتجاوزت حد 5% — الإرسال التلقائي واقف مؤقتاً.",
+      reasonAr: "أوقفنا كل الرسائل التلقائية مؤقتاً لأن نسبة الرسائل المرتدة آخر 7 أيام 8% (13 من 162)، وهي أعلى من الحد اللي اخترته 5%.",
       nextStepAr: "نظّف العناوين المرتدة.",
     },
   });
-  assert.match(blocked, /واقف حالياً/);
+  assert.match(blocked, /أوقفنا كل الرسائل التلقائية/);
   assert.match(blocked, /8%/);
   assert.match(blocked, /الخطوة التالية/);
   const clear = dispatcherStateAr({
     masterAutoSend: true, windowStart: "09:00", windowEnd: "17:00", globalDailyLimit: 300,
     bounceGuard: { blocked: false, reasonAr: null, nextStepAr: null },
   });
-  assert.doesNotMatch(clear, /واقف حالياً/);
+  assert.doesNotMatch(clear, /أوقفنا كل الرسائل التلقائية/);
   assert.match(clear, /الأضيق يفوز/);
   const off = dispatcherStateAr({
     masterAutoSend: false, windowStart: "09:00", windowEnd: "17:00", globalDailyLimit: 300,
@@ -117,7 +117,7 @@ test("surfaces carry the definitions and governing layer (source assertions)", (
   assert.match(stats, /dispatchedTotal/);
   assert.doesNotMatch(stats, /unstampedTotal, sentTotal/);
   const panel = read("src/app/(app)/settings/dispatcher-status-panel.tsx");
-  assert.match(panel, /الإرسال التلقائي واقف — حارس الارتداد/);
+  assert.match(panel, /الإرسال التلقائي واقف لارتفاع الرسائل المرتدة أو الشكاوى/);
   assert.match(panel, /effectiveDailyCap/);
   const settingsPage = read("src/app/(app)/settings/page.tsx");
   assert.match(settingsPage, /DispatcherStatusPanel/);

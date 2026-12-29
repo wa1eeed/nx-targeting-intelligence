@@ -405,11 +405,16 @@ export type DispatcherStatus = {
   globalLayerAr: string;
   governingLayerAr: string;
   campaigns: DispatcherCampaignLimits[];
-  /** Automated sending stopped right now by the bounce guard, if so. */
+  /** Current state of the owner's delivery stop rule. Internal name kept
+   *  for compatibility; owner-facing words describe the action plainly. */
   bounceGuard: {
-    blocked: boolean; windowDays: number; sent: number; bounced: number;
+    titleAr: string; enabled: boolean; scope: "all" | "new_addresses_only";
+    blocked: boolean; bounceBlocked: boolean; complaintBlocked: boolean;
+    windowDays: number; sent: number; bounced: number;
     bounceRatePct: number; maxRatePct: number; minSample: number;
-    reasonAr: string | null; nextStepAr: string | null;
+    complaintsEnabled: boolean; complained: number; complaintRatePct: number;
+    complaintMaxRatePct: number;
+    reasonAr: string | null; nextStepAr: string | null; settingsAr: string;
   } | null;
   automatedSendingBlockedNow: boolean;
   schedulerHeartbeatAt: Date | null;
@@ -458,7 +463,12 @@ export async function getDispatcherStatus(): Promise<DispatcherStatus> {
     governingLayerAr: GOVERNING_LAYER_AR,
     campaigns,
     bounceGuard,
-    automatedSendingBlockedNow: Boolean(cfg.masterAutoSend && bounceGuard?.blocked),
+    // With «new addresses only», follow-ups still go out, so automated
+    // sending as a whole is not blocked; stateAr says exactly what waits.
+    automatedSendingBlockedNow: Boolean(
+      cfg.masterAutoSend && bounceGuard?.blocked &&
+      (bounceGuard.complaintBlocked || bounceGuard.scope === "all"),
+    ),
     schedulerHeartbeatAt: heartbeat,
     stateAr: dispatcherStateAr({
       masterAutoSend: cfg.masterAutoSend,
@@ -485,7 +495,7 @@ export async function setDispatcherEnabled(enabled: boolean, by: string): Promis
   const { logOperation } = await import("./logger");
   await logOperation({
     tool: "dispatcher.set_enabled", source: "system",
-    summary: `${enabled ? "شُغّل" : "أُوقف"} الديسباتشر (الإرسال التلقائي) بواسطة ${by} — الحدود والنافذة ما تغيرت`,
+    summary: `${enabled ? "شُغّل" : "أُوقف"} الإرسال التلقائي بواسطة ${by} — الحدود والنافذة ما تغيرت`,
     detail: { enabled, by, autoSendApprovedSince: next.autoSendApprovedSince },
   }).catch(() => {});
   return getDispatcherStatus();

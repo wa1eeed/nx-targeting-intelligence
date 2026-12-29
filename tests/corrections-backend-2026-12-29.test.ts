@@ -58,14 +58,14 @@ test("gate MX: DNS failure alone never blocks (no-DNS environment stays sendable
   }
 });
 
-test("bounce guard: >5% over 7d blocks only with a real sample (>=50)", () => {
+test("delivery stop: >5% over 7d blocks only with a real sample (>=50)", () => {
   assert.equal(BOUNCE_GUARD.minSample, 50);
   assert.equal(BOUNCE_GUARD.maxRatePct, 5);
   // 13/162 = 8% — the live 2026-12-29 state — blocks automated sending.
   const live = evaluateBounceGuard({ sent: 162, bounced: 13 });
   assert.equal(live.blocked, true);
   assert.equal(live.bounceRatePct, 8);
-  assert.match(live.reasonAr ?? "", /الإرسال التلقائي واقف/);
+  assert.match(live.reasonAr ?? "", /أوقفنا كل الرسائل التلقائية/);
   assert.ok((live.nextStepAr ?? "").length > 10);
   // Exactly 5% does not block (rule is strictly greater).
   assert.equal(evaluateBounceGuard({ sent: 100, bounced: 5 }).blocked, false);
