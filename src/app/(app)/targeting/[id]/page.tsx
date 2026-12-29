@@ -212,7 +212,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             {c.activity ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{c.activity}</p> : null}
             {c.dataCompleteness < 100 ? (
               <div className="mt-3 flex max-w-sm items-center gap-2">
-                <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">اكتمال البيانات {c.dataCompleteness}٪</span>
+                <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">اكتمال البيانات {c.dataCompleteness}%</span>
                 <div className="flex-1"><CompletenessBar value={c.dataCompleteness} /></div>
               </div>
             ) : null}

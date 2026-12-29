@@ -4,6 +4,33 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-29 — UX page-by-page product reorganization
+
+### Changed
+- Owner-confirmed five-point UX standard written in `docs/UX-STANDARD.md`
+  and applied to every page: one page = one job, one primary action, no
+  duplicate navigation/counters, no text stuffing, progressive disclosure,
+  employee scenarios, five-second test, delete/merge/hide first.
+- Unified card anatomy (`EntityCard`) and click contract platform-wide;
+  opportunity card represents the opportunity (short display name, stage
+  badge, value, next step) with the company as secondary context linking
+  to its page. Long opportunity need appears only on the detail page.
+- Home: decisions first, one KPI strip, pipeline value once. Messages:
+  approve is the only primary, lane counters removed. Followups: priority
+  line then tabs. Tasks: duplicate today list removed.
+- Opportunities/companies: compact filter toolbar, duplicate latest rail
+  and bucket counters removed, one badge per card. Company/opportunity/
+  campaign detail: compact entity header, no gradient hero, no duplicated
+  stats/funnels/timelines.
+- Settings: 19 overflow tabs replaced by a grouped section rail; live
+  queue panel removed from settings; advanced folded. Insights: one
+  number per meaning. Landing/social/search: unified cards, no in-page
+  counters.
+- One date/number language: Arabic relative time, Latin digits, `%`.
+  Search results use short opportunity names, Arabic statuses, entity links.
+- Formula v5, sending limits/window and approval modes untouched; no new
+  automatic sending; no migrations; deep links preserved.
+
 ## 2026-12-29 — Queue triage, safe A/B setup, WhatsApp activation guide
 
 ### Added

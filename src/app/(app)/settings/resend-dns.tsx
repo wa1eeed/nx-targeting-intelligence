@@ -80,7 +80,7 @@ export function ResendDnsGuide({ sendingDomain, replyDomain }: { sendingDomain?:
       <div className="flex items-start gap-2 rounded-xl border border-border/70 bg-muted/20 px-3.5 py-3 text-[13px] leading-relaxed text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" />
         <span>
-          بعد الإضافة: اضغط «تحقّق» في لوحة Resend (غالباً خلال ١٥ دقيقة). ثم وجّه Webhook التسليم في Resend إلى
+          بعد الإضافة: اضغط «تحقّق» في لوحة Resend (غالباً خلال 15 دقيقة). ثم وجّه Webhook التسليم في Resend إلى
           <code className="mx-1 font-mono" dir="ltr">/api/webhooks/resend</code>
           وWebhook الاستقبال (Inbound) إلى
           <code className="mx-1 font-mono" dir="ltr">/api/webhooks/resend</code>.

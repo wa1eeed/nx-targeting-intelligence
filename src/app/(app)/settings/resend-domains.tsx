@@ -110,7 +110,7 @@ export async function ResendDomains({ sendingDomain, replyDomain }: { sendingDom
 
       <p className="flex items-start gap-2 rounded-xl border border-border/70 bg-muted/20 px-3.5 py-3 text-[13px] leading-relaxed text-muted-foreground">
         <RefreshCw className="mt-0.5 size-4 shrink-0" />
-        أضِف السجلات عند مزوّد نطاقك (DNS)، ثم «تحقّق» (غالباً خلال ١٥ دقيقة). للاستقبال، فعّل Inbound في Resend ووجّهه إلى <code className="mx-1 font-mono" dir="ltr">/api/webhooks/resend</code>. الإدارة كلها من هنا — لا حاجة لفتح لوحة Resend. وعند التحويل لخدمة متعددة المستخدمين سيدير كل مشترِك نطاقه بشكل مستقل ومعزول.
+        أضِف السجلات عند مزوّد نطاقك (DNS)، ثم «تحقّق» (غالباً خلال 15 دقيقة). للاستقبال، فعّل Inbound في Resend ووجّهه إلى <code className="mx-1 font-mono" dir="ltr">/api/webhooks/resend</code>. الإدارة كلها من هنا — لا حاجة لفتح لوحة Resend. وعند التحويل لخدمة متعددة المستخدمين سيدير كل مشترِك نطاقه بشكل مستقل ومعزول.
       </p>
     </div>
   );

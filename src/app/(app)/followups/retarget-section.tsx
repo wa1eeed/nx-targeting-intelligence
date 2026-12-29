@@ -21,9 +21,9 @@ import { OpportunityMessagePreview } from "@/components/outreach/opportunity-mes
 // how much they need a decision: cold first, then due, then waiting.
 type GroupKey = "cold" | "due" | "warn" | "recent";
 const GROUPS: { key: GroupKey; label: string; desc: string; icon: any; dot: string; text: string; border: string; bg: string }[] = [
-  { key: "cold", label: "ساكتة من زمان — قرر فيها", desc: "مضى ≥ ٣٠ يوماً دون ردّ. أعِد الاستهداف برسالة جديدة أو علّقها.", icon: Snowflake, dot: "bg-destructive", text: "text-destructive", border: "border-destructive/25", bg: "bg-destructive/[0.04]" },
+  { key: "cold", label: "ساكتة من زمان — قرر فيها", desc: "مضى ≥ 30 يوماً دون ردّ. أعِد الاستهداف برسالة جديدة أو علّقها.", icon: Snowflake, dot: "bg-destructive", text: "text-destructive", border: "border-destructive/25", bg: "bg-destructive/[0.04]" },
   { key: "due", label: "جاء وقت متابعتها", desc: "حان موعد المتابعة الذي ضبطته لهذه الفرصة.", icon: CalendarCheck, dot: "bg-primary", text: "text-primary", border: "border-primary/25", bg: "bg-primary/[0.04]" },
-  { key: "warn", label: "ما ردوا — جاء وقت المتابعة", desc: "أرسلنا ولم يردّوا منذ ≥ ٣ أيام.", icon: MailQuestion, dot: "bg-amber-500", text: "text-amber-800 dark:text-amber-300", border: "border-amber-500/25", bg: "bg-amber-500/[0.04]" },
+  { key: "warn", label: "ما ردوا — جاء وقت المتابعة", desc: "أرسلنا ولم يردّوا منذ ≥ 3 أيام.", icon: MailQuestion, dot: "bg-amber-500", text: "text-amber-800 dark:text-amber-300", border: "border-amber-500/25", bg: "bg-amber-500/[0.04]" },
   { key: "recent", label: "ما ردوا للحين — توّنا مرسلين", desc: "أُرسلت مؤخراً ولم يردّوا بعد (أقل من 3 أيام).", icon: Hourglass, dot: "bg-muted-foreground", text: "text-muted-foreground", border: "border-border", bg: "bg-muted/20" },
 ];
 

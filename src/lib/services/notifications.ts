@@ -169,7 +169,7 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
       items: [
         {
           title: "الإرسال موقوف آلياً لحماية سمعة النطاق",
-          subtitle: `ارتداد ${health.bounceRate}٪ · شكاوى ${health.complaintRate}٪ (عينة ${health.sent}) — راجِع القوائم أو عدّل العتبات من الجدولة`,
+          subtitle: `ارتداد ${health.bounceRate}% · شكاوى ${health.complaintRate}% (عينة ${health.sent}) — راجِع القوائم أو عدّل العتبات من الجدولة`,
           href: "/settings#scheduling",
         },
       ],
@@ -187,7 +187,7 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
       items: [
         {
           title: "ارتفاع الارتداد أو الشكاوى",
-          subtitle: `ارتداد ${health.bounceRate}٪ · شكاوى ${health.complaintRate}٪ — راجِع جودة القوائم والمحتوى`,
+          subtitle: `ارتداد ${health.bounceRate}% · شكاوى ${health.complaintRate}% — راجِع جودة القوائم والمحتوى`,
           href: "/messages",
         },
       ],

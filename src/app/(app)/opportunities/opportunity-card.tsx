@@ -61,7 +61,7 @@ export function OpportunityCard({
     items.push(<span className={o.priority === "Urgent" ? "font-semibold text-destructive" : "font-semibold text-amber-800 dark:text-amber-300"}>أولوية {priorityLabel[o.priority]}</span>);
   }
   items.push(...(meta ?? []));
-  if (items.length < 3 && o.qualificationScore != null) items.push(`تأهيل ${o.qualificationScore}٪`);
+  if (items.length < 3 && o.qualificationScore != null) items.push(`تأهيل ${o.qualificationScore}%`);
 
   return (
     <EntityCard

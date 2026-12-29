@@ -134,7 +134,7 @@ export function selectResumeQueue(
 
 export const COOLDOWN_HOURS = 48;
 export const HOLD_REASON_AR: Record<string, string> = {
-  cooldown_48h: "لسا ما مرت ٤٨ ساعة على آخر رسالة لنفس الشركة",
+  cooldown_48h: "لسا ما مرت 48 ساعة على آخر رسالة لنفس الشركة",
   outside_send_window: "برا وقت الإرسال بتوقيت الرياض",
   closing_held: "رسالة أخيرة تنتظر موعدها بعد المتابعة",
   held_until: "واقفة لين يجي موعدها",
@@ -149,11 +149,11 @@ export const HOLD_REASON_AR: Record<string, string> = {
   journey_stopped_complained: "وقفت المتابعة لأن العميل اشتكى على الرسالة",
   journey_stopped_unsubscribed: "وقفت المتابعة لأن العميل ألغى الاشتراك",
   journey_stopped_suppressed: "وقفت المتابعة لأن العنوان صار في الممنوعين من المراسلة",
-  human_review_overdue: "تأخرت أكثر من ٧ أيام وتحتاج تراجعها بنفسك",
+  human_review_overdue: "تأخرت أكثر من 7 أيام وتحتاج تراجعها بنفسك",
   daily_limit: "وصلنا حد الإرسال اليوم",
   campaign_daily_limit_reached: "اكتمل الحد اليومي للحملة",
   global_daily_limit_reached: "اكتمل الحد اليومي العام",
-  batch_cap: "ما دخلت دفعة الإرسال هذي، وحدها ٢٠ رسالة",
+  batch_cap: "ما دخلت دفعة الإرسال هذي، وحدها 20 رسالة",
   one_per_company_per_batch: "رسالة أخرى لنفس الشركة في نفس الدفعة",
   prior_step_unsent: "رسالة المتابعة اللي قبلها لسا ما طلعت",
   nothing_sent: "لسا ما أرسلنا لهذي الفرصة شيء",
@@ -186,7 +186,7 @@ export const HOLD_REASON_AR: Record<string, string> = {
   recipient_complained_before: "هذا العنوان اشتكى علينا كرسائل مزعجة من قبل",
   domain_bounce_blocked: "نطاق المستلم يرتدّ بشكل متكرر — حظرناه مؤقتاً لحماية سمعة الإرسال",
   domain_nxdomain: "نطاق المستلم غير موجود أصلاً — العنوان مكتوب غلط أو النطاق منتهي",
-  bounce_guard_stop: "أوقفنا الإرسال التلقائي مؤقتاً لأن نسبة الارتداد آخر ٧ أيام تجاوزت ٥٪",
+  bounce_guard_stop: "أوقفنا الإرسال التلقائي مؤقتاً لأن نسبة الارتداد آخر 7 أيام تجاوزت 5%",
   structural_failure: "فشل بنيوي عند مزود البريد (نطاق غير موثق/مفتاح/حساب) — الرسالة ما طلعت وتنتظر إعادة إدراج بعد إصلاح السبب",
   recipient_invalid: "المزود رفض عنوان المستلم نفسه كغير صالح",
 };
@@ -545,9 +545,9 @@ export function queueLaneWhere(lane: QueueLane, now = new Date()): Record<string
 // (sends automatically in the window) -> sent. Held/ungenerated/failed are
 // off-flow states with their own reason on each card.
 export const QUEUE_LANES: Array<{ key: QueueLane; label: string; hint: string }> = [
-  { key: "awaiting", label: "١ · يحتاج اعتمادك", hint: "رسائل جاهزة تنتظرك: اعتمدها أو عدّلها أو ارفضها" },
-  { key: "ready", label: "٢ · معتمدة، بتطلع لحالها", hint: "اعتمدتها، وبتطلع لحالها في وقت الإرسال وضمن حد اليوم. ما عليك شيء" },
-  { key: "sent", label: "٣ · طلعت", hint: "طلعت خلاص. هنا تشوف: وصلت؟ انفتحت؟ جاء رد؟" },
+  { key: "awaiting", label: "1 · يحتاج اعتمادك", hint: "رسائل جاهزة تنتظرك: اعتمدها أو عدّلها أو ارفضها" },
+  { key: "ready", label: "2 · معتمدة، بتطلع لحالها", hint: "اعتمدتها، وبتطلع لحالها في وقت الإرسال وضمن حد اليوم. ما عليك شيء" },
+  { key: "sent", label: "3 · طلعت", hint: "طلعت خلاص. هنا تشوف: وصلت؟ انفتحت؟ جاء رد؟" },
   { key: "scheduled_later", label: "مجدولة لاحقاً", hint: "رسالة أخيرة أو رسالة أجلتها، ولسا ما جاء وقتها. ما عليك شيء؛ الأخيرة بتطلع لحالها في وقتها إذا العميل ما رد وما ارتدت رسالته وما ألغى الاشتراك" },
   { key: "held", label: "واقفة — تحتاج قرارك", hint: "جاء وقتها أو وقفت متابعتها. شوف سببها في بطاقتها، وحررها أو اعتمدها أو ارفضها" },
   { key: "ungenerated", label: "ناقصها محتوى", hint: "ما تنعتمد ولا تطلع لين يكتمل نصها أو صورتها" },

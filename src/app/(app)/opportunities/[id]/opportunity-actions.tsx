@@ -171,7 +171,7 @@ export function FollowupActions({ opportunityId }: { opportunityId: string }) {
           }, "جُدولت المتابعة")
         }
       >
-        <CalendarClock className="size-4" />جدوِل متابعة (٣ أيام)
+        <CalendarClock className="size-4" />جدوِل متابعة (3 أيام)
       </Button>
       <Button size="sm" variant="ghost" disabled={pending} onClick={() => act(() => moveOpportunityStatusAction(opportunityId, "OnHold"), "عُلّقت")}>
         <Snowflake className="size-4" />تبريد

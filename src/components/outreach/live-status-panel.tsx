@@ -116,7 +116,7 @@ export async function LiveStatusPanel({ campaignId }: { campaignId?: string }) {
           <div>
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="text-sm font-bold">اللي بيطلع بعد شوي</h3>
-              <span className="text-xs text-muted-foreground">أقرب ٥ مواعيد إرسال فعلية في {s.scopeLabel} — «مجدولة لاحقاً» بنفس تعريف صفحة الرسائل ونفس النطاق، فالعدد والرابط يطابقان وجهتهما</span>
+              <span className="text-xs text-muted-foreground">أقرب 5 مواعيد إرسال فعلية في {s.scopeLabel} — «مجدولة لاحقاً» بنفس تعريف صفحة الرسائل ونفس النطاق، فالعدد والرابط يطابقان وجهتهما</span>
             </div>
             <ol className="divide-y divide-border/60 rounded-xl border border-border/70 bg-background/70">
               {s.nextFive.map((it, idx) => (

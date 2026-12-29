@@ -486,7 +486,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         <StatCard label="الشركات" value={c._count.companies} icon={<Building2 className="size-4" />} />
         <StatCard label="الفرص" value={c._count.opportunities} icon={<Target className="size-4" />} tone="primary" hint={`قيمة المفتوحة ${Math.round(metrics.pipelineValue).toLocaleString("en")} ر.س`} />
         <StatCard label="رسائل مُرسلة" value={metrics.sent} icon={<Mail className="size-4" />} />
-        <StatCard label="نسبة الرد" value={`${metrics.replyRate}٪`} icon={<TrendingUp className="size-4" />} tone="success" hint={`${metrics.winRate}٪ فوز من كل فرص الحملة`} />
+        <StatCard label="نسبة الرد" value={`${metrics.replyRate}%`} icon={<TrendingUp className="size-4" />} tone="success" hint={`${metrics.winRate}% فوز من كل فرص الحملة`} />
       </div>
 
       {/* URL tabs (Wave 3): ?tab=performance|messages|settings, only the

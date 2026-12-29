@@ -211,7 +211,7 @@ export async function deferDraftAction(formData: FormData) {
   if (!session) return;
   try {
     await deferEmailDraft(id, session.email ?? "manager", 3);
-    setFlash("أجلنا الرسالة ٣ أيام. تلقاها في «مجدولة لاحقاً» وتقدر تفك تأجيلها قبل وقتها");
+    setFlash("أجلنا الرسالة 3 أيام. تلقاها في «مجدولة لاحقاً» وتقدر تفك تأجيلها قبل وقتها");
   } catch (e) {
     setFlash(e instanceof Error ? e.message : "تعذّر التأجيل", "error");
   }

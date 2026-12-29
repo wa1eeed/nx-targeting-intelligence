@@ -209,7 +209,7 @@ export function GuideEditor({
         <label className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
           <span className="font-semibold">صلاحية القراءة (بالساعات)</span>
           <Input type="number" min={1} max={168} value={readHours} onChange={(e) => { setReadHours(Number(e.target.value) || 24); touch(); }} className="w-20" />
-          <span className="text-muted-foreground">بعدها يقرأ Claude الدليل من جديد. الافتراضي ٢٤، من ١ إلى ١٦٨.</span>
+          <span className="text-muted-foreground">بعدها يقرأ Claude الدليل من جديد. الافتراضي 24، من 1 إلى 168.</span>
         </label>
       </div>
 

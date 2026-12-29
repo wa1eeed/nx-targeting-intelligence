@@ -163,7 +163,7 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
                           <><span aria-hidden className="text-border">·</span><span className={c.priority === "Urgent" ? "font-semibold text-destructive" : "font-semibold text-amber-800 dark:text-amber-300"}>أولوية {priorityLabel[c.priority]}</span></>
                         ) : null}
                         <span aria-hidden className="text-border">·</span>
-                        <span className="tabular-nums">تأهيل {c.qualificationScore}٪</span>
+                        <span className="tabular-nums">تأهيل {c.qualificationScore}%</span>
                       </p>
                       <p className="pointer-events-none mt-1.5 truncate text-[13px]">
                         <span className="font-bold">الخطوة الجاية:</span>{" "}

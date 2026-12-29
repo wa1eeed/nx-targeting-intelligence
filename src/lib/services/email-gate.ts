@@ -60,14 +60,14 @@ export const GATE_REASON_AR: Record<GateReasonCode, { label: string; nextStep: s
   },
   domain_bounce_blocked: {
     label: "نطاق المستلم يرتدّ بشكل متكرر — حظرناه مؤقتاً لحماية سمعة الإرسال",
-    nextStep: "تحقق من عناوين هذي الشركة من مصدر رسمي قبل أي محاولة جديدة؛ الحظر يزول تلقائياً لما تطلع الارتدادات من نافذة ٩٠ يوم.",
+    nextStep: "تحقق من عناوين هذي الشركة من مصدر رسمي قبل أي محاولة جديدة؛ الحظر يزول تلقائياً لما تطلع الارتدادات من نافذة 90 يوم.",
   },
   domain_nxdomain: {
     label: "نطاق المستلم غير موجود أصلاً (NXDOMAIN مؤكد)",
     nextStep: "العنوان مكتوب غلط أو النطاق منتهي — صحّحه من موقع الشركة الرسمي أو احذفه.",
   },
   bounce_guard_stop: {
-    label: "أوقفنا الإرسال التلقائي مؤقتاً لأن نسبة الارتداد آخر ٧ أيام تجاوزت ٥٪",
+    label: "أوقفنا الإرسال التلقائي مؤقتاً لأن نسبة الارتداد آخر 7 أيام تجاوزت 5%",
     nextStep: "نظّف العناوين المرتدة من بيانات الشركات وتحقق من مصادرها، وبيرجع الإرسال التلقائي لحاله لما تنزل النسبة. الإرسال اليدوي بقرارك لسا يشتغل.",
   },
 };
@@ -205,7 +205,7 @@ export function evaluateBounceGuard(input: { sent: number; bounced: number }): B
     maxRatePct: BOUNCE_GUARD.maxRatePct,
     blocked,
     reasonAr: blocked
-      ? `نسبة الارتداد آخر ٧ أيام ${rate}٪ (${bounced} من ${sent}) وتجاوزت حد ٥٪ — الإرسال التلقائي واقف مؤقتاً.`
+      ? `نسبة الارتداد آخر 7 أيام ${rate}% (${bounced} من ${sent}) وتجاوزت حد 5% — الإرسال التلقائي واقف مؤقتاً.`
       : null,
     nextStepAr: blocked ? GATE_REASON_AR.bounce_guard_stop.nextStep : null,
   };

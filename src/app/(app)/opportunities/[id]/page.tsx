@@ -151,7 +151,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         <OpportunityStatusBadge status={o.status} />
         <span className="text-muted-foreground">أولوية {priorityLabel[o.priority] ?? o.priority}</span>
         {o.estimatedValue ? <span className="money font-semibold">{formatMoney(o.estimatedValue, o.currency)}</span> : null}
-        <span className="text-muted-foreground tabular-nums">تأهيل {o.qualificationScore}٪ · ثقة {o.confidence}٪</span>
+        <span className="text-muted-foreground tabular-nums">تأهيل {o.qualificationScore}% · ثقة {o.confidence}%</span>
         {o.campaign ? (
           <Link href={`/campaigns/${o.campaignId}`} className="inline-flex min-h-11 items-center gap-1 font-medium text-muted-foreground hover:text-primary hover:underline">
             <Megaphone className="size-4" />{o.campaign.name}

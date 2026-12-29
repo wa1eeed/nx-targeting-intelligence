@@ -110,4 +110,35 @@ deleted/merged/hidden, the one primary action, five-second result.
 Screenshots: `~/workspace/isales-qa-shots/ux-page-by-page-2026-12-29/`
 (before/after, desktop 1440 + mobile 390, representative demo data).
 
-<!-- INVENTORY: filled by the page-by-page pass -->
+| Page | One job | Deleted / merged / hidden | Primary action |
+|---|---|---|---|
+| الرئيسية `/` | وش يحتاج قراري اليوم؟ | Repeated pipeline value ×3, revenue strip + 5 KPI cards, competing buttons; charts/funnel/dictionary folded | First «وش يحتاجك الحين» item |
+| الرسائل `/messages` | اعتماد/تعديل/رفض | Lane counters, duplicate campaign banner, delivery chips, per-card filler; health folded | اعتماد (only primary in card) |
+| ردود العملاء `/inbox` | أقرأ الرد وأقرر | Intent chip wall folded, classifier-source badges | Numbered action steps (unchanged) |
+| المتابعة `/followups` | وش حان ووش بيطلع | 6 stacked sections → priority line, tabs, then contact-needed; counters/KPI boxes removed; diagnostics folded | Priority-line action |
+| المهام `/tasks` | أطلب شغل وأتابع تنفيذه | Duplicate «مهام اليوم» list, 6-cell health strip → alert only when needed | اطلب شغل جديد |
+| فرص البيع `/opportunities` | اختيار فرصة العمل | Giant filter card → one toolbar; 4–5 badges → one stage badge; score ring, context stuffing | Open opportunity (whole card) |
+| Board `/opportunities/board` | تحريك الفرص بين المراحل | Forecast/bookings above board → folded below | Drag / «نقل إلى» |
+| صفحة الفرصة | وين وصلت ووش الخطوة الجاية | Badge strip, duplicated score/next-action, 4 stat cards, tab counters | «الخطوة الجاية» box |
+| الشركات `/targeting` | إيجاد شركة وفتحها | Duplicate latest-companies rail, bucket counters, channel icon soup, hover-only actions | Open company (whole card) |
+| صفحة الشركة | فهم الشركة وفرصها | Gradient hero, stats strip, stage funnel duplicating list, second timeline, empty channel tiles, 6 badges | Next-step box |
+| الحملات `/campaigns` | اختيار حملة | Filter counters, triple stat grid, priority badge | حملة جديدة / open campaign |
+| صفحة الحملة | حالة الحملة وأدائها | Gradient hero, KPI 6→4, tab/card counters, long explainer folded | تشغيل/إيقاف in header |
+| حملة جديدة/تعديل | إعداد بلا لبس | Duplicate save button, English `(companiesPerRun)` label | حفظ |
+| الأرقام `/insights` | وش صار ووش الخطوة الجاية | Tab counters, competing win rates/values folded, ARR duplication, mobile/desktop metric mismatch | Open campaign/stage list |
+| صفحات العرض | راجع، انشر، شوف العملاء | Description wall, creation form + subscribers folded, 8-item card → 3 meta | Open page leads (whole card) |
+| TikTok `/social` | راجع المنشور وانشره | Filter counters, platform+type badges, env-var wall folded | Publish/review post |
+| البحث `/search` | ألقى الكيان وأفتحه | Group counters, scope stated ×3 → once, 2-col grid → one column | Open result (whole card) |
+| الإعدادات `/settings` | ضبط المنصة قسماً قسماً | 19 overflow tabs → grouped rail (الأساس/الإرسال/التواصل/الربط/النظام), gradient hero, live-queue panel (another page's job), dead setup steps → real links, advanced folded | Section's own save/action |
+
+Expert-found beyond the owner's list (fixed in this pass): filter dropping
+stage/awaiting/followup params on search; «إجمالي الفرص» showing filtered
+total under the same name; hover-only opportunity link in campaign
+contacts (dead on touch/keyboard); mobile campaign card with different
+metrics than desktop; dead setup steps in settings; live-queue panel
+burying settings; duplicate «مهام اليوم» list on tasks; English relative
+time and Arabic-Indic digits mixed into an Arabic UI; agent-product name
+in owner copy; raw English statuses and full need sentence in search
+results; search links landing on generic lists instead of the entity.
+Decision noted: company delete removed from the companies list, kept on
+the company page (destructive action separated).

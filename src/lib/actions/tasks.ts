@@ -19,7 +19,7 @@ export async function createTaskAction(formData: FormData) {
     summary: `إنشاء مهمة (${type})`,
     taskId: task.id,
   });
-  setFlash("أُضيفت المهمة لطابور Claude");
+  setFlash("أُضيفت المهمة لطابور التنفيذ");
   revalidatePath("/tasks");
   revalidatePath("/");
 }
@@ -58,7 +58,7 @@ export async function retryTaskAction(formData: FormData) {
   if (!id) return;
   const r = await retryTask(id);
   await logOperation({ tool: "ui.retry_task", source: "ui", status: r.ok ? "ok" : "error", summary: `إعادة محاولة مهمة ${id}`, taskId: id });
-  setFlash(r.ok ? "أُعيدت المهمة للطابور — سيلتقطها Claude في جولته القادمة" : "لا يمكن إعادة هذه المهمة (ليست فاشلة)", r.ok ? "success" : "error");
+  setFlash(r.ok ? "أُعيدت المهمة للطابور — بينفذها الذكاء الاصطناعي في جولته القادمة" : "لا يمكن إعادة هذه المهمة (ليست فاشلة)", r.ok ? "success" : "error");
   revalidatePath("/tasks");
   revalidatePath(`/tasks/${id}`);
 }
