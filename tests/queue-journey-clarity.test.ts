@@ -146,9 +146,12 @@ test("scheduled-later card: preview only, not-due label, no decision buttons", (
   const page = read("src/app/(app)/messages/page.tsx");
   assert.match(page, /تنتظر موعدها/);
   assert.match(page, /ما عليك شيء الحين/);
-  assert.match(page, /\["Draft", "Approved"\]\.includes\(e\.status\) && classifyQueueLane\(e\) !== "scheduled_later"/);
+  // Editable gate (تعديل/تأجيل/رفض) excludes scheduled-later (2026-12-29 declutter).
+  assert.match(page, /const editable = !frozen && \["Draft", "Approved"\]\.includes\(e\.status\) && laneOf !== "scheduled_later"/);
   assert.match(page, /scheduledLater=\{classifyQueueLane\(e\) === "scheduled_later"\}/);
   const actions = read("src/app/(app)/messages/message-actions.tsx");
   assert.match(actions, /scheduledLater && \["Draft", "Approved"\]\.includes\(status\)/);
-  assert.match(actions, /لا إجراء منك الآن — ترسل آلياً في موعدها/);
+  // Blocked states render no competing explanation in the actions slot;
+  // the card's one state sentence («ما عليك شيء الحين» above) says it.
+  assert.match(actions, /if \(scheduledLater && \["Draft", "Approved"\]\.includes\(status\)\) return null;/);
 });

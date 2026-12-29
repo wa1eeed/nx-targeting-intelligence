@@ -7,9 +7,9 @@ import { NxLogo } from "@/components/nx-logo";
 
 const NAV_GROUPS = ["شغل اليوم", "البيع", "النمو والأدوات"] as const;
 
-/** Sidebar (design system v3): three clear groups, one-line items, the count
- *  badge sits right next to its label (never detached at the far edge), and
- *  icons keep a comfortable inset from the edge. */
+/** Sidebar: three clear groups, one-line items, icons all size-5 at one
+ *  weight, and the count is a readable badge right beside the label
+ *  (owner verdict 2026-12-29 — the old small circle was hard to read). */
 export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
   const pathname = usePathname();
   return (
@@ -32,17 +32,18 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
                 const count = badges[item.href];
                 return (
                   <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}
+                    aria-label={count ? `${item.label} — ${count} ينتظرك` : undefined}
                     title={"hint" in item && item.hint ? item.hint : undefined}
                     className={cn(
-                      "flex min-h-11 items-center gap-2.5 rounded-[10px] px-3 text-sm transition-colors",
+                      "flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm transition-colors",
                       active
                         ? "bg-accent font-extrabold text-accent-foreground"
                         : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}>
-                    <Icon aria-hidden className={cn("size-[18px] shrink-0", active ? "text-primary" : "text-muted-foreground/80")} />
+                    <Icon aria-hidden strokeWidth={2} className={cn("size-5 shrink-0", active ? "text-primary" : "text-muted-foreground")} />
                     <span className="truncate">{item.label}</span>
                     {count ? (
-                      <span className="num inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold leading-none text-primary-foreground" dir="ltr">
+                      <span aria-hidden className="num inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-2 text-[13px] font-extrabold leading-none text-primary-foreground" dir="ltr">
                         {count > 99 ? "99+" : count}
                       </span>
                     ) : null}
@@ -53,9 +54,6 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
           </div>
         ))}
       </nav>
-      <div className="border-t border-border px-5 py-3.5 text-xs text-muted-foreground">
-        NX Solutions · <span dir="ltr">iSales</span>
-      </div>
     </aside>
   );
 }

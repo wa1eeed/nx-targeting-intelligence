@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Mail, ShieldOff, Languages, Building2, Type, Lightbulb, MessagesSquare, Paperclip, Megaphone, Layers, ArrowRight, MailOpen, MousePointerClick, FileEdit, Activity, X } from "lucide-react";
+import { Mail, ShieldOff, Languages, Building2, Type, Lightbulb, Paperclip, Megaphone, Layers, ArrowRight, MailOpen, MousePointerClick, FileEdit, Activity, X, ChevronDown, Pencil } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader, EmptyState } from "@/components/page-header";
@@ -10,7 +10,7 @@ import { MessageJourneyPositionStrip } from "@/components/ui/message-journey-pos
 import { journeyPositionFor } from "@/lib/message-journey-position";
 import { parseJourney } from "@/lib/services/journey";
 import { EmailPipeline } from "@/components/ui/email-pipeline";
-import { CompanyCardHead } from "@/components/ui/company-card-head";
+import { messageDateRows } from "@/lib/message-card-dates";
 import { formatDateTime } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
 import { renderEmailHtml, effectiveEmailAssets, getSendingHealth } from "@/lib/services/emails";
@@ -21,6 +21,7 @@ import { getCampaignMessageGroups } from "@/lib/services/outreach-journey";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { MessageActions } from "./message-actions";
+import { MessageMoreMenu } from "./message-more-menu";
 import { MessagePreview } from "./message-preview";
 import { QueueFilters } from "./queue-filters";
 import { BulkSend } from "./bulk-send";
@@ -41,6 +42,9 @@ function Rationale({ icon, label, value }: { icon: React.ReactNode; label: strin
     </div>
   );
 }
+
+/** «المزيد» menu item: full-width 44px target, quiet until hover. */
+const MENU_ITEM = "flex min-h-11 w-full items-center rounded-lg px-3 text-start text-sm font-bold text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
 
 export const dynamic = "force-dynamic";
 
@@ -178,11 +182,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
 
   return (
     <div>
-      <PageHeader
-        icon={<Mail className="size-5" />}
-        title="الرسائل"
-        description="اعتمد الرسالة أو عدلها أو ارفضها."
-      />
+      <PageHeader icon={<Mail className="size-5" />} title="الرسائل" />
 
       {!providerReady ? (
         <p role="alert" className="mb-4 rounded-[10px] border border-amber-500/40 bg-amber-500/[0.08] px-3.5 py-2.5 text-sm leading-relaxed text-amber-900 dark:text-amber-200">
@@ -190,20 +190,13 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         </p>
       ) : null}
 
-      {/* One quiet view toggle (owner 2026-12-29): no tab strip repeating
-          the sidebar — «المتابعات» is a sidebar page with its own counter.
-          Only this page's own view switch stays, as a single link. */}
-      <div className="mb-4 flex">
-        {view === "campaigns" ? (
-          <Link scroll={false} href="/messages" className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3.5 text-sm font-bold text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground">
+      {view === "campaigns" ? (
+        <div className="mb-4 flex">
+          <Link scroll={false} href="/messages" className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3.5 text-sm font-bold text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
             <FileEdit className="size-4" />رجوع للطابور
           </Link>
-        ) : (
-          <Link scroll={false} href="/messages?view=campaigns" className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3.5 text-sm font-bold text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground">
-            <Megaphone className="size-4" />عرض حسب الحملة
-          </Link>
-        )}
-      </div>
+        </div>
+      ) : null}
 
       {view === "campaigns" ? (
         groups.length ? (
@@ -256,18 +249,15 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       ) : (
       <>
       <QueueFilters campaigns={campaignOptions} campaignId={campaignId} q={q} lane={lane} isDefaultCampaign={isDefaultCampaign} />
-      <details className="mb-4 rounded-[10px] border border-border bg-card px-3.5 py-1">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">وش يصير للرسالة؟<span aria-hidden className="text-muted-foreground">▾</span></summary>
-        <p className="pb-3 text-sm leading-relaxed text-muted-foreground">
-          1) تنتظر اعتمادك. 2) إذا اعتمدتها تطلع لحالها في وقت الإرسال. 3) طلعت.
-          كل رسالة تلقاها في قسم واحد بس، فلا تجمع أعداد الأقسام. «مجدولة لاحقاً» نوعين: رسالة أخيرة تنتظر موعدها وبتطلع لحالها إذا العميل ما رد،
-          ورسالة أنت أجلتها وبترجع تنتظر اعتمادك. وسبب كل رسالة واقفة أو ناقصها محتوى أو ما وصلت مكتوب في بطاقتها.
-        </p>
-      </details>
       {/* Mutually exclusive lanes — one lane per message, no overlap. Side
           lanes (held/ungenerated/failed) hide at zero: no tab for a scenario
-          that does not currently exist (owner 2026-12-26). */}
-      <nav aria-label="أقسام الرسائل حسب حالتها" className="mb-4 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
+          that does not currently exist (owner 2026-12-26). Count circles are
+          the owner's explicit ask (2026-12-29): these are work sections, so
+          each tab shows how many messages wait in it, under the current
+          campaign/search filters, from the one lane-count definition. Zero
+          shows as a muted 0 — never hidden, so empty reads as empty. */}
+      <p className="sr-only">كل رسالة تلقاها في قسم واحد بس، فلا تجمع أعداد الأقسام.</p>
+      <nav aria-label="أقسام الرسائل حسب حالتها" className="mb-4 flex gap-1.5 overflow-x-auto pb-1">
         {QUEUE_LANES.filter((l) => ["awaiting", "ready", "sent", "scheduled_later"].includes(l.key) || lane === l.key || (laneCounts[l.key] ?? 0) > 0).map((l) => {
           const params = new URLSearchParams();
           if (campaignId) params.set("campaignId", campaignId);
@@ -280,187 +270,236 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
               href={`/messages?${params.toString()}`}
               aria-current={on ? "page" : undefined}
               title={l.hint}
-              className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-[10px] border px-3 text-sm font-bold transition-colors sm:justify-start sm:px-3.5 ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[10px] border px-3.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
             >
-              <span className="min-w-0 leading-tight">{l.label}</span>
-              {/* Count circle (owner 2026-12-29): replaces meaningless
-                  ordinal numbers; count is this lane's messages under the
-                  current campaign/search filters, from the one lane-count
-                  definition. Zero shows as a muted 0 — never hidden, so
-                  an empty lane reads as empty, not missing. */}
-              <span aria-label={`${laneCounts[l.key] ?? 0} رسالة`} className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full px-1 text-xs font-extrabold tabular-nums ${(laneCounts[l.key] ?? 0) === 0 ? (on ? "bg-primary-foreground/20 text-primary-foreground/70" : "bg-muted text-muted-foreground/70") : on ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground"}`}>{laneCounts[l.key] ?? 0}</span>
+              <span className="leading-tight">{l.label}</span>
+              <span aria-label={`${laneCounts[l.key] ?? 0} رسالة`} className={`inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-1.5 text-[13px] font-extrabold tabular-nums ${(laneCounts[l.key] ?? 0) === 0 ? (on ? "bg-primary-foreground/20 text-primary-foreground/70" : "bg-muted text-muted-foreground/70") : on ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground"}`}>{laneCounts[l.key] ?? 0}</span>
             </Link>
           );
         })}
       </nav>
+      {(lane === "awaiting" && campaignId && bulkApproveCount) || (lane === "ready" && campaignId && campaignId !== NO_CAMPAIGN && campaignId !== ALL_CAMPAIGNS && laneCounts.ready) ? (
+        <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+          {lane === "awaiting" && campaignId && bulkApproveCount ? (
+            <BulkApprove campaignId={campaignId} count={bulkApproveCount} scopeLabel={campaignId === ALL_CAMPAIGNS ? "كل الحملات (عدا الموقوفة وبحث بس، بدون رسائل)" : `حملة «${activeCampaignName || "—"}»`} />
+          ) : null}
+          {/* Bulk-send preview lives in the ready lane only (owner
+              2026-12-27): in «يحتاج اعتمادك» it previewed 70 pending
+              with 0 eligible — a useless popup. Awaiting's door is
+              BulkApprove above; once approved, messages land here. */}
+          {lane === "ready" && campaignId && campaignId !== NO_CAMPAIGN && campaignId !== ALL_CAMPAIGNS && laneCounts.ready ? <BulkSend campaignId={campaignId} count={laneCounts.ready} /> : null}
+        </div>
+      ) : null}
       <div className="space-y-5">
-        <div className="space-y-5">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <CardTitle className="flex items-center gap-2"><FileEdit className="size-4 text-primary" />{QUEUE_LANES.find((l) => l.key === lane)?.label}</CardTitle>
-                <span className="flex flex-wrap items-start gap-2">
-                  {lane === "awaiting" && campaignId && bulkApproveCount ? (
-                    <BulkApprove campaignId={campaignId} count={bulkApproveCount} scopeLabel={campaignId === ALL_CAMPAIGNS ? "كل الحملات (عدا الموقوفة وبحث بس، بدون رسائل)" : `حملة «${activeCampaignName || "—"}»`} />
+        {outbound.length ? (
+          <div className="space-y-3">
+            {outbound.map((e) => {
+              const assets = effectiveEmailAssets(e);
+              const media = assets.media;
+              const attachments = assets.attachments;
+              const hasAnalysis = e.languageReason || e.companyAnalysis || e.formatRationale || e.targetingAdvice;
+              const ctx = mergeContextFromEmail(e, { brand: signature.brand, sender: signature.team });
+              const subject = applyMergeTags(e.subject, ctx);
+              const frozen = !!e.campaign && ((e.campaign as any).sendingPaused || (e.campaign as any).status !== "Active")
+                && ["Draft", "Approved"].includes(e.status);
+              const laneOf = classifyQueueLane(e);
+              const editable = !frozen && ["Draft", "Approved"].includes(e.status) && laneOf !== "scheduled_later";
+              const companyName = e.company ? e.company.nameAr || e.company.nameEn : e.toEmail;
+              const pos = positionById.get(e.id)!;
+              // One state sentence, only when the state is exceptional —
+              // the lane tab already names the normal state, so no badge
+              // repeats it (owner 2026-12-29: no competing badges).
+              const stateSentence = frozen
+                ? { text: "واقفة لأن الحملة موقوفة، وما لها موعد إرسال لين تشغّل الحملة", cls: "text-muted-foreground" }
+                : laneOf === "scheduled_later"
+                  ? { text: e.sendHoldReason === "deferred_by_owner"
+                      ? `مؤجلة بقرارك حتى ${e.holdUntil ? formatDateTime(e.holdUntil) : "موعدها"} · بعدها تعود لقسم يحتاج اعتمادك · لن ترسل وحدها`
+                      : `رسالة أخيرة تنتظر موعدها${e.holdUntil ? ` · تستحق ${formatDateTime(e.holdUntil)}` : " · تستحق بعد 7 أيام من إرسال المتابعة"} · بتطلع لحالها إذا العميل ما رد · ما عليك شيء الحين`, cls: "text-amber-800 dark:text-amber-300" }
+                  : isHeld(e) && ["Draft", "Approved"].includes(e.status)
+                    ? { text: `واقفة: ${holdReasonAr(e.sendHoldReason)}${e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · حتى ${formatDateTime(e.holdUntil)}` : ""}`, cls: "text-destructive" }
+                    : !e.contentGenerated && ["Draft", "Approved"].includes(e.status)
+                      ? { text: "بانتظار توليد المحتوى — لا اعتماد قبل ما يكتمل نصها أو صورتها", cls: "text-amber-800 dark:text-amber-300" }
+                      : null;
+              // One labeled date on the card face: the date that matters
+              // for this state. The full labeled set lives in «التفاصيل».
+              // When the state sentence already carries the date, no second
+              // date competes with it.
+              const sentenceHasDate = laneOf === "scheduled_later"
+                || (isHeld(e) && !!e.holdUntil && new Date(e.holdUntil) > new Date());
+              const primaryDate = sentenceHasDate
+                ? null
+                : messageDateRows(e).find((r) => r.primary) ?? messageDateRows(e)[0] ?? null;
+              const showMenu = editable || (!frozen && canReleaseHold(e) && laneOf !== "scheduled_later");
+              return (
+                <div key={e.id} className="group relative animate-in rounded-xl border border-border bg-card p-4 transition-colors focus-within:ring-2 focus-within:ring-primary/40 hover:border-primary/30 sm:p-5">
+                  {e.opportunityId ? (
+                    <Link href={`/opportunities/${e.opportunityId}`} aria-label={`فتح الفرصة: ${subject}`} className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50" />
                   ) : null}
-                  {/* Bulk-send preview lives in the ready lane only (owner
-                      2026-12-27): in «يحتاج اعتمادك» it previewed 70 pending
-                      with 0 eligible (43 unapproved + 27 held closings) — a
-                      useless popup. Awaiting's door is BulkApprove above;
-                      once approved, messages land here ready to dispatch. */}
-                  {lane === "ready" && campaignId && campaignId !== NO_CAMPAIGN && campaignId !== ALL_CAMPAIGNS && laneCounts.ready ? <BulkSend campaignId={campaignId} count={laneCounts.ready} /> : null}
-                </span>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {outbound.length ? (
-                <div className="space-y-2">
-                  {outbound.map((e) => {
-                    const assets = effectiveEmailAssets(e);
-                    const media = assets.media;
-                    const attachments = assets.attachments;
-                    const hasAnalysis = e.languageReason || e.companyAnalysis || e.formatRationale || e.targetingAdvice;
-                    const ctx = mergeContextFromEmail(e, { brand: signature.brand, sender: signature.team });
-                    const subject = applyMergeTags(e.subject, ctx);
-                    const frozen = !!e.campaign && ((e.campaign as any).sendingPaused || (e.campaign as any).status !== "Active")
-                      && ["Draft", "Approved"].includes(e.status);
-                    return (
-                      <div key={e.id} className="group relative animate-in min-h-11 rounded-xl border border-border bg-card p-4 focus-within:ring-2 focus-within:ring-primary/40 transition-colors hover:border-primary/30">
-                        {e.opportunityId ? (
-                          <Link href={`/opportunities/${e.opportunityId}`} aria-label={`فتح الفرصة: ${subject}`} className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none" />
-                        ) : null}
-                        <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
-                          <div className="relative min-w-0 flex-1">
-                            <div className="relative z-10"><CompanyCardHead
-                              companyId={e.companyId}
-                              name={e.company ? e.company.nameAr || e.company.nameEn : e.toEmail}
-                              subtitle={subject}
-                              opportunityId={e.opportunityId}
-                              campaignId={e.campaignId}
-                              campaignName={e.campaign?.name}
-                            /></div>
-                            <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground"><span dir="ltr" className="truncate">{e.toEmail}</span><span aria-hidden>·</span><span>{e.language === "en" ? "إنجليزي" : "عربي"}</span></div>
-                            <p className="pointer-events-none mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{bodySnippet(applyMergeTags(e.body, ctx)) || "لا محتوى بعد"}</p>
-                            {e.opportunityId ? <span className="pointer-events-none mt-1.5 flex items-center gap-1 text-xs font-semibold text-primary">فتح الفرصة<ArrowRight className="size-3.5 -scale-x-100" /></span> : null}
-                          </div>
-                          <div className="relative z-10 flex min-w-0 flex-col items-stretch gap-2 xl:w-[340px] xl:shrink-0 xl:items-end">
-                            <EmailStatusBadge status={e.status} />
-                            {/* Hold wins over every other badge: a held approved
-                                message must never read «جاهزة للإرسال». */}
-                            {frozen ? (
-                              <span className="w-full whitespace-normal break-words rounded-lg px-3 py-2 text-start text-[13px] font-bold leading-relaxed bg-muted text-muted-foreground">واقفة لأن الحملة موقوفة، وما لها موعد إرسال لين تشغّل الحملة</span>
-                            ) : classifyQueueLane(e) === "scheduled_later" ? (
-                              <span className="w-full whitespace-normal break-words rounded-lg px-3 py-2 text-start text-[13px] font-bold leading-relaxed bg-amber-500/12 text-amber-800 dark:text-amber-300">{e.sendHoldReason === "deferred_by_owner"
-                                ? `مؤجلة بقرارك حتى ${e.holdUntil ? formatDateTime(e.holdUntil) : "موعدها"} · بعدها تعود لتاب يحتاج اعتمادك · لن ترسل وحدها`
-                                : `رسالة أخيرة تنتظر موعدها${e.holdUntil ? ` · تستحق ${formatDateTime(e.holdUntil)}` : " · تستحق بعد 7 أيام من إرسال المتابعة"} · بتطلع لحالها إذا العميل ما رد · ما عليك شيء الحين`}</span>
-                            ) : isHeld(e) && ["Draft","Approved"].includes(e.status) ? (
-                              <span className="w-full whitespace-normal break-words rounded-lg px-3 py-2 text-start text-[13px] font-bold leading-relaxed bg-destructive/10 text-destructive">واقفة: {holdReasonAr(e.sendHoldReason)}{e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · حتى ${formatDateTime(e.holdUntil)}` : ""}</span>
-                            ) : !e.contentGenerated && ["Draft","Approved"].includes(e.status) ? (
-                              <span className="w-full whitespace-normal break-words rounded-lg px-3 py-2 text-start text-[13px] font-bold leading-relaxed bg-amber-500/12 text-amber-700 dark:text-amber-400">بانتظار توليد المحتوى</span>
-                            ) : e.status === "Approved" && e.contentGenerated ? (
-                              <span className="w-full whitespace-normal break-words rounded-lg px-3 py-2 text-start text-[13px] font-bold leading-relaxed bg-emerald-500/12 text-emerald-700 dark:text-emerald-400">جاهزة للإرسال</span>
-                            ) : null}
-                            {!frozen && canReleaseHold(e) && classifyQueueLane(e) !== "scheduled_later" ? (
-                              <ConfirmAction
-                                action={releaseHoldAction}
-                                fields={{ id: e.id }}
-                                title="فك إيقاف الرسالة؟"
-                                description={subject}
-                                consequence="ستعود الرسالة مسودة غير معتمدة في الطابور بانتظار قرارك (اعتماد/تعديل/رفض). التحرير لا يرسل شيئاً بنفسه."
-                                confirmLabel="حرّر الحجز"
-                                trigger={<button type="button" className="inline-flex min-h-11 items-center rounded-[10px] border border-destructive/30 px-3 text-[13px] font-bold text-destructive hover:bg-destructive/5">تحرير الحجز</button>}
-                              />
-                            ) : null}
-                            <div className="flex flex-wrap items-center justify-start gap-1.5 xl:justify-end">
-                              <MessagePreview subject={subject} html={renderEmailHtml(applyMergeTags(e.body, ctx), media, { language: e.language, signature, unsubscribeUrl: unsubscribeUrl(e.toEmail) })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={attachments} />
-                              {!frozen && ["Draft", "Approved"].includes(e.status) && classifyQueueLane(e) !== "scheduled_later" ? (
-                                <>
-                                  <DraftEditor mode="edit" email={{ id: e.id, subject: e.subject, body: e.body, language: e.language, media: e.media, attachments: e.attachments, campaignId: e.campaignId, inheritCampaignAssets: e.inheritCampaignAssets, languageReason: e.languageReason, companyAnalysis: e.companyAnalysis, formatRationale: e.formatRationale, targetingAdvice: e.targetingAdvice, targetingReason: e.targetingReason }} />
-                                  {!isHeld(e) ? (
-                                    <form action={deferDraftAction}>
-                                      <input type="hidden" name="id" value={e.id} />
-                                      <button type="submit" className="inline-flex min-h-11 items-center rounded-[10px] border border-input bg-card px-3 text-[13px] font-bold text-muted-foreground hover:bg-accent hover:text-foreground">تأجيل 3 أيام</button>
-                                    </form>
-                                  ) : null}
-                                  <ConfirmAction
-                                    action={rejectDraftAction}
-                                    fields={{ id: e.id }}
-                                    title="رفض المسودة"
-                                    description={subject}
-                                    consequence="ستُحذف المسودة من الطابور نهائياً ولن تُرسل. ما تقدر ترجعها — إن كنت متردداً أجّلها بدلاً من رفضها."
-                                    confirmLabel="ارفض واحذف"
-                                    variant="destructive"
-                                    trigger={<button type="button" className="inline-flex min-h-11 items-center rounded-[10px] border border-destructive/30 px-3 text-[13px] font-bold text-destructive hover:bg-destructive/5">رفض</button>}
-                                  />
-                                </>
-                              ) : null}
-                              {frozen ? null : <MessageActions id={e.id} status={e.status} contentGenerated={e.contentGenerated} held={classifyQueueLane(e) === "held"} scheduledLater={classifyQueueLane(e) === "scheduled_later"} holdReason={e.sendHoldReason} />}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="pointer-events-none relative mt-3 space-y-2"><MessageJourneyPositionStrip pos={positionById.get(e.id)!} /><MessageDates email={e} /></div>
-                        <div className="pointer-events-none relative mt-2.5"><EmailPipeline status={e.status} events={e.deliveryEvents} sentAt={e.sentAt} /></div>
-
-                        {media.length ? (
-                          <div className="relative z-10 flex flex-wrap gap-2 mt-2">
-                            {media.map((m, i) =>
-                              m.type === "image" ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img key={i} src={m.url} alt={m.caption ?? ""} className="h-16 w-16 object-cover rounded-md border border-border" />
-                              ) : (
-                                <a key={i} href={m.url} target="_blank" rel="noreferrer" className="h-16 px-3 flex items-center gap-1.5 rounded-md border border-border text-xs hover:bg-accent">
-                                  ▶ {m.caption || "فيديو"}
-                                </a>
-                              ),
-                            )}
-                          </div>
-                        ) : null}
-
-                        {attachments.length ? (
-                          <div className="relative z-10 flex flex-wrap gap-2 mt-2">
-                            {attachments.map((a, i) => (
-                              <a key={i} href={a.url} target="_blank" rel="noreferrer" dir="ltr" className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-accent">
-                                <Paperclip className="size-3.5 text-primary" />{a.filename}
-                              </a>
-                            ))}
-                          </div>
-                        ) : null}
-
-                        {hasAnalysis ? (
-                          <details className="relative z-10 mt-2 rounded-lg bg-muted/40 p-3">
-                            <summary className="text-xs font-medium cursor-pointer text-primary">ليش اخترنا هالرسالة؟</summary>
-                            <div className="space-y-2 mt-2.5">
-                              <Rationale icon={<Languages className="size-3.5" />} label="ليش هاللغة؟" value={e.languageReason} />
-                              <Rationale icon={<Building2 className="size-3.5" />} label="وضع الشركة" value={e.companyAnalysis} />
-                              <Rationale icon={<Type className="size-3.5" />} label="ليش هالصياغة؟" value={e.formatRationale} />
-                              <Rationale icon={<Lightbulb className="size-3.5" />} label="نصايح الاستهداف" value={e.targetingAdvice} />
-                            </div>
-                          </details>
+                  <div className="flex items-start gap-3">
+                    {e.companyId ? (
+                      <Link href={`/targeting/${e.companyId}`} aria-label={`بروفايل الشركة: ${companyName}`} className="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-accent text-[15px] font-extrabold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                        {(companyName || "؟").replace(/[^\p{L}\p{N}]/u, "").charAt(0) || "؟"}
+                      </Link>
+                    ) : (
+                      <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-accent text-[15px] font-extrabold text-primary">
+                        {(companyName || "؟").replace(/[^\p{L}\p{N}]/u, "").charAt(0) || "؟"}
+                      </span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-3">
+                        {e.companyId ? (
+                          <Link href={`/targeting/${e.companyId}`} className="relative z-10 min-w-0 truncate text-[15px] font-extrabold hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">{companyName}</Link>
+                        ) : (
+                          <span className="min-w-0 truncate text-[15px] font-extrabold">{companyName}</span>
+                        )}
+                        {/* Single badge, only where it adds information the
+                            tab does not already state: frozen campaigns,
+                            and sent/failed delivery outcomes. */}
+                        {frozen ? (
+                          <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-bold text-muted-foreground">واقفة — الحملة موقوفة</span>
+                        ) : lane === "sent" || lane === "failed" ? (
+                          <span className="shrink-0"><EmailStatusBadge status={e.status} /></span>
                         ) : null}
                       </div>
-                    );
-                  })}
+                      <p className="pointer-events-none mt-0.5 truncate text-sm font-semibold text-foreground/90">{subject}</p>
+                      <p className="pointer-events-none mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
+                        <span dir="ltr" className="max-w-full truncate">{e.toEmail}</span>
+                        <span aria-hidden>·</span>
+                        <span>{e.language === "en" ? "إنجليزي" : "عربي"}</span>
+                        {pos.total > 1 ? (<><span aria-hidden>·</span><span>الخطوة {pos.position} من {pos.total}</span></>) : null}
+                        {(!campaignId || campaignId === ALL_CAMPAIGNS || campaignId === ACTIVE_CAMPAIGNS) && e.campaign?.name ? (<><span aria-hidden>·</span><span className="truncate">{e.campaign.name}</span></>) : null}
+                      </p>
+                      <p className="pointer-events-none mt-1 line-clamp-1 text-[13px] leading-relaxed text-muted-foreground">{bodySnippet(applyMergeTags(e.body, ctx)) || "لا محتوى بعد"}</p>
+                    </div>
+                  </div>
+
+                  {stateSentence ? (
+                    <p className={`pointer-events-none relative mt-3 w-full whitespace-normal break-words text-[13px] font-bold leading-relaxed ${stateSentence.cls}`}>{stateSentence.text}</p>
+                  ) : null}
+
+                  <div className="relative z-10 mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+                    {primaryDate ? (
+                      <span className="me-auto text-[13px] text-muted-foreground">
+                        {primaryDate.label}:{" "}
+                        <time dateTime={primaryDate.at.toISOString()} title={formatDateTime(primaryDate.at)} className="font-semibold text-foreground/80">{primaryDate.relative}</time>
+                      </span>
+                    ) : (
+                      <span className="me-auto" />
+                    )}
+                    <div className="relative z-10 flex min-w-0 flex-wrap items-center gap-2">
+                      {!frozen && (e.status === "Draft" || e.status === "Failed") ? (
+                        <MessageActions id={e.id} status={e.status} contentGenerated={e.contentGenerated} held={classifyQueueLane(e) === "held"} scheduledLater={classifyQueueLane(e) === "scheduled_later"} />
+                      ) : null}
+                      <MessagePreview variant="outline" subject={subject} html={renderEmailHtml(applyMergeTags(e.body, ctx), media, { language: e.language, signature, unsubscribeUrl: unsubscribeUrl(e.toEmail) })} toEmail={e.toEmail} fromEmail={e.fromEmail} language={e.language} attachments={attachments} />
+                      {editable ? (
+                        <DraftEditor
+                          mode="edit"
+                          trigger={<Button variant="outline" className="min-h-11 px-4 text-sm"><Pencil className="size-4" />تعديل</Button>}
+                          email={{ id: e.id, subject: e.subject, body: e.body, language: e.language, media: e.media, attachments: e.attachments, campaignId: e.campaignId, inheritCampaignAssets: e.inheritCampaignAssets, languageReason: e.languageReason, companyAnalysis: e.companyAnalysis, formatRationale: e.formatRationale, targetingAdvice: e.targetingAdvice, targetingReason: e.targetingReason }}
+                        />
+                      ) : null}
+                      {showMenu ? (
+                        <MessageMoreMenu label={`إجراءات إضافية لرسالة ${companyName}`}>
+                          {editable && e.status === "Approved" && !isHeld(e) ? (
+                            <MessageActions id={e.id} status={e.status} contentGenerated={e.contentGenerated} held={classifyQueueLane(e) === "held"} scheduledLater={classifyQueueLane(e) === "scheduled_later"} placement="menu" />
+                          ) : null}
+                          {editable && !isHeld(e) ? (
+                            <form action={deferDraftAction}>
+                              <input type="hidden" name="id" value={e.id} />
+                              <button type="submit" className={MENU_ITEM}>تأجيل 3 أيام</button>
+                            </form>
+                          ) : null}
+                          {canReleaseHold(e) && classifyQueueLane(e) !== "scheduled_later" ? (
+                            <ConfirmAction
+                              action={releaseHoldAction}
+                              fields={{ id: e.id }}
+                              title="فك إيقاف الرسالة؟"
+                              description={subject}
+                              consequence="ستعود الرسالة مسودة غير معتمدة في الطابور بانتظار قرارك (اعتماد/تعديل/رفض). التحرير لا يرسل شيئاً بنفسه."
+                              confirmLabel="حرّر الحجز"
+                              trigger={<button type="button" className={MENU_ITEM}>تحرير الحجز</button>}
+                            />
+                          ) : null}
+                          {editable ? (
+                            <ConfirmAction
+                              action={rejectDraftAction}
+                              fields={{ id: e.id }}
+                              title="رفض المسودة"
+                              description={subject}
+                              consequence="ستُحذف المسودة من الطابور نهائياً ولن تُرسل. ما تقدر ترجعها — إن كنت متردداً أجّلها بدلاً من رفضها."
+                              confirmLabel="ارفض واحذف"
+                              variant="destructive"
+                              trigger={<button type="button" className={`${MENU_ITEM} text-destructive hover:bg-destructive/5`}>رفض</button>}
+                            />
+                          ) : null}
+                        </MessageMoreMenu>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <details className="relative z-10 mt-2 border-t border-border/70">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 [&::-webkit-details-marker]:hidden">
+                      التفاصيل
+                      <ChevronDown aria-hidden className="size-4 text-muted-foreground" />
+                    </summary>
+                    <div className="space-y-3 pb-1 pt-1">
+                      <MessageJourneyPositionStrip pos={pos} />
+                      <MessageDates email={e} />
+                      <EmailPipeline status={e.status} events={e.deliveryEvents} sentAt={e.sentAt} />
+                      {media.length ? (
+                        <div className="flex flex-wrap gap-2">
+                          {media.map((m, i) =>
+                            m.type === "image" ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img key={i} src={m.url} alt={m.caption ?? ""} className="h-16 w-16 rounded-md border border-border object-cover" />
+                            ) : (
+                              <a key={i} href={m.url} target="_blank" rel="noreferrer" className="flex h-16 items-center gap-1.5 rounded-md border border-border px-3 text-xs hover:bg-accent">
+                                ▶ {m.caption || "فيديو"}
+                              </a>
+                            ),
+                          )}
+                        </div>
+                      ) : null}
+                      {attachments.length ? (
+                        <div className="flex flex-wrap gap-2">
+                          {attachments.map((a, i) => (
+                            <a key={i} href={a.url} target="_blank" rel="noreferrer" dir="ltr" className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border px-3 text-xs hover:bg-accent">
+                              <Paperclip className="size-3.5 text-primary" />{a.filename}
+                            </a>
+                          ))}
+                        </div>
+                      ) : null}
+                      {hasAnalysis ? (
+                        <div className="space-y-2 rounded-lg bg-muted/40 p-3">
+                          <p className="text-xs font-bold text-primary">ليش اخترنا هالرسالة؟</p>
+                          <Rationale icon={<Languages className="size-3.5" />} label="ليش هاللغة؟" value={e.languageReason} />
+                          <Rationale icon={<Building2 className="size-3.5" />} label="وضع الشركة" value={e.companyAnalysis} />
+                          <Rationale icon={<Type className="size-3.5" />} label="ليش هالصياغة؟" value={e.formatRationale} />
+                          <Rationale icon={<Lightbulb className="size-3.5" />} label="نصايح الاستهداف" value={e.targetingAdvice} />
+                        </div>
+                      ) : null}
+                    </div>
+                  </details>
                 </div>
-              ) : (
-                <EmptyState
-                  icon={<Mail className="size-6" />}
-                  title={`لا شيء في «${QUEUE_LANES.find((l) => l.key === lane)?.label}»`}
-                  description={lane === "awaiting" ? "المسودات المخصصة تظهر هنا بعد تأهيل الفرص، للمراجعة والاعتماد." : "هذا القسم فارغ الحين — جرّب قسماً ثاني أو امسح البحث وفلتر الحملة."}
-                />
-              )}
-              <Pagination
-                total={outboundTotal}
-                page={page}
-                pageSize={QUEUE_PAGE_SIZE}
-                basePath="/messages"
-                params={{ view: searchParams.view, campaignId, q, lane }}
-              />
-            </CardContent>
-          </Card>
-
-        </div>
-
+              );
+            })}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-border bg-card p-2">
+            <EmptyState
+              icon={<Mail className="size-6" />}
+              title={`لا شيء في «${QUEUE_LANES.find((l) => l.key === lane)?.label}»`}
+              description={lane === "awaiting" ? "المسودات المخصصة تظهر هنا بعد تأهيل الفرص، للمراجعة والاعتماد." : "هذا القسم فارغ الحين — جرّب قسماً ثاني أو امسح البحث وفلتر الحملة."}
+            />
+          </div>
+        )}
+        <Pagination
+          total={outboundTotal}
+          page={page}
+          pageSize={QUEUE_PAGE_SIZE}
+          basePath="/messages"
+          params={{ view: searchParams.view, campaignId, q, lane }}
+        />
         <details className="rounded-xl border border-border bg-card px-4 py-1 shadow-xs">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">
             صحة الإرسال والممنوعين من المراسلة
