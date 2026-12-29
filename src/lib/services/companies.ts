@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { logActivity } from "./activity";
 import { assertCampaignNotStopped } from "./campaign-gates";
+import { detectTestCompany, ownerKnownEmails, NOT_TEST_COMPANY } from "./test-data";
 
 // Fields that count toward the data-completeness indicator.
 const COMPLETENESS_FIELDS = [
@@ -88,6 +89,8 @@ export type CompanyInput = Partial<{
   notes: string;
   campaignId: string;
   id: string;
+  /** Explicit test-data flag; absent = auto-detect (test name / owner email). */
+  isTest: boolean;
 }>;
 
 /**
@@ -159,6 +162,28 @@ export async function upsertCompany(input: CompanyInput) {
   if (input.qualification) (data as any).qualification = input.qualification;
   if (input.dataSources) (data as any).dataSources = input.dataSources;
   assign("notes", input.notes);
+
+  // Test-data auto-tag (2026-12-29): explicit flag wins; otherwise a test
+  // name or a known owner email tags the company. A manual clear by the
+  // owner is sticky and never re-tagged by enrichment.
+  if (typeof input.isTest === "boolean") {
+    (data as any).isTest = input.isTest;
+    (data as any).isTestReason = input.isTest ? "manual:upsert" : "manual_clear:upsert";
+    (data as any).isTestMarkedAt = new Date();
+  } else if (!existing || !(existing as any).isTest) {
+    const manuallyCleared = String((existing as any)?.isTestReason ?? "").startsWith("manual_clear");
+    if (!manuallyCleared) {
+      const detected = detectTestCompany(
+        { ...existing, ...input } as any,
+        await ownerKnownEmails().catch(() => [] as string[]),
+      );
+      if (detected.isTest) {
+        (data as any).isTest = true;
+        (data as any).isTestReason = detected.reason;
+        (data as any).isTestMarkedAt = new Date();
+      }
+    }
+  }
 
   let company;
   if (existing) {
@@ -255,6 +280,10 @@ function buildCompanyWhere(opts: {
   campaignId?: string;
   bucket?: CompanyBucket;
   discoveredToday?: boolean;
+  /** Test companies are excluded by default; includeTest shows them too,
+   *  onlyTest shows ONLY them (explicit filter for the UI toggle). */
+  includeTest?: boolean;
+  onlyTest?: boolean;
 }): Prisma.CompanyWhereInput {
   const and: Prisma.CompanyWhereInput[] = [];
   if (opts.query) {
@@ -277,6 +306,8 @@ function buildCompanyWhere(opts: {
     const start = new Date(); start.setHours(0, 0, 0, 0);
     and.push({ discoveredAt: { gte: start } });
   }
+  if (opts.onlyTest) and.push({ isTest: true } as any);
+  else if (!opts.includeTest) and.push(NOT_TEST_COMPANY as any);
   // Bucket: archived shows only archived; everything else is scoped to not-archived.
   and.push({ archived: opts.bucket === "archived" });
   if (opts.bucket === "qualified") and.push(qualifiedWhere());
@@ -293,6 +324,8 @@ export async function searchCompanies(opts: {
   campaignId?: string;
   bucket?: CompanyBucket;
   discoveredToday?: boolean;
+  includeTest?: boolean;
+  onlyTest?: boolean;
   take?: number;
   skip?: number;
   orderBy?: "recent" | "fit" | "completeness";
@@ -347,11 +380,11 @@ function dedupFacet(values: (string | null)[]): string[] {
 
 export async function getCompanyFacets() {
   const [rows, activeCount, qualifiedCount, archivedCount, missingCount] = await Promise.all([
-    prisma.company.findMany({ where: { archived: false }, select: { sector: true, city: true } }),
-    prisma.company.count({ where: { archived: false } }),
-    prisma.company.count({ where: { AND: [{ archived: false }, qualifiedWhere()] } }),
-    prisma.company.count({ where: { archived: true } }),
-    prisma.company.count({ where: { AND: [{ archived: false }, missingContactWhere()] } }),
+    prisma.company.findMany({ where: { archived: false, ...NOT_TEST_COMPANY } as any, select: { sector: true, city: true } }),
+    prisma.company.count({ where: { archived: false, ...NOT_TEST_COMPANY } as any }),
+    prisma.company.count({ where: { AND: [{ archived: false }, NOT_TEST_COMPANY, qualifiedWhere()] } as any }),
+    prisma.company.count({ where: { archived: true, ...NOT_TEST_COMPANY } as any }),
+    prisma.company.count({ where: { AND: [{ archived: false }, NOT_TEST_COMPANY, missingContactWhere()] } as any }),
   ]);
   return {
     sectors: dedupFacet(rows.map((r) => r.sector)),
@@ -374,10 +407,10 @@ export async function setCompanyArchived(id: string, archived: boolean, reason?:
   return c;
 }
 
-export async function getCompaniesWithMissingData(take = 25) {
+export async function getCompaniesWithMissingData(take = 25, opts: { includeTest?: boolean } = {}) {
   // Lowest completeness first — the enrichment work queue for Claude.
   return prisma.company.findMany({
-    where: { dataCompleteness: { lt: 100 } },
+    where: { dataCompleteness: { lt: 100 }, ...(opts.includeTest ? {} : NOT_TEST_COMPANY) } as any,
     orderBy: { dataCompleteness: "asc" },
     take: Math.min(take, 100),
   });

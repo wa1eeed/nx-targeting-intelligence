@@ -31,11 +31,12 @@ test("inbox: intent filter + correction, saved-reply CRUD, next task", () => {
   const page = read("src/app/(app)/inbox/page.tsx");
   assert.match(page, /REPLY_INTENT_LABEL/);
   assert.match(page, /SavedRepliesManager/);
-  assert.match(page, /ReplyNextStep/);
+  assert.match(page, /IntentCorrect/);
+  assert.doesNotMatch(page, /<OutreachTabs/);
   const mgr = read("src/components/outreach/saved-replies-manager.tsx");
   for (const a of ["createSavedReplyAction", "updateSavedReplyAction", "deleteSavedReplyAction"])
     assert.match(mgr, new RegExp(a));
-  const next = read("src/components/outreach/reply-next-step.tsx");
+  const next = read("src/app/(app)/inbox/action-panel.tsx");
   assert.match(next, /setReplyIntentAction/);
   assert.match(next, /linkReplyToNextTaskAction/);
   const saved = read("src/app/(app)/inbox/saved-replies.tsx");

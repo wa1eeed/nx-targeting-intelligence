@@ -504,8 +504,8 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         active={tab}
         tabs={[
           { key: "performance", label: "الأداء", icon: <BarChart3 className="size-4" />, count: c._count.opportunities },
-          { key: "messages", label: "الرسائل", icon: <Send className="size-4" />, count: c._count.emails },
-          { key: "settings", label: "الإعدادات", icon: <SlidersHorizontal className="size-4" />, count: steps.length },
+          { key: "messages", label: "رسائل الحملة", icon: <Send className="size-4" />, count: c._count.emails },
+          { key: "settings", label: "إعدادات الحملة", icon: <SlidersHorizontal className="size-4" />, count: steps.length },
         ]}
       />
       {tab === "performance" ? performanceTab : tab === "messages" ? messagesTab : settingsTab}

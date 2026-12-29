@@ -47,6 +47,9 @@ import { listConnectors } from "@/lib/services/connectors";
 import { listCallLogs } from "@/lib/services/phone";
 import { getWhatsAppSettings, listWhatsAppTemplates, listWhatsAppOptIns, listWhatsAppMessages } from "@/lib/services/whatsapp-provider";
 import { getBookingSettings, listBookings } from "@/lib/services/booking";
+import { WhatsAppActivationGuide } from "./whatsapp-activation-guide";
+import { BounceGuardPanel } from "./bounce-guard-panel";
+import { TestDataPanel } from "./test-data-panel";
 import { TemplatesEditor, LessonsEditor } from "./templates-editor";
 import { SoundSettings } from "./sound-settings";
 import { Volume2 } from "lucide-react";
@@ -397,6 +400,8 @@ export default async function SettingsPage() {
 
           {/* ── Deliverability center ─────────────────────────────── */}
           <Section id="deliverability" icon={<ShieldCheckIcon className="size-5" />} title="مركز سلامة الإرسال" desc="أرقام الارتداد والشكاوى والمنع بفترات 7 و30 و90 يوم، واتجاه يومي، وفحص SPF وDKIM وDMARC مع إصلاح خطوة بخطوة، ونطاقات Resend.">
+            <BounceGuardPanel />
+            <TestDataPanel />
             {deliverability ? (
               <DeliverabilityCenter
                 periods={plain(deliverability.periods)}
@@ -437,6 +442,7 @@ export default async function SettingsPage() {
 
           {/* ── WhatsApp ──────────────────────────────────────────── */}
           <Section id="whatsapp" icon={<MessageCircle className="size-5" />} title="واتساب" desc="يدوي افتراضياً بمهمة ونص جاهز ورابط wa.me يعمل الآن. المزود (Meta أساسي بحساب NX، و360dialog بديل) معطّل ولا يتفعل إلا بقرارك وبيانات حسابك.">
+            <WhatsAppActivationGuide enabled={!!(waSettings as any)?.enabled} mode={String((waSettings as any)?.mode ?? "manual")} appUrl={base} />
             {waSettings ? (
               <WhatsAppPanel
                 settings={plain(waSettings)}

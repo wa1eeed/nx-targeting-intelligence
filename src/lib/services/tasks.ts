@@ -31,19 +31,27 @@ export async function createTask(input: {
   });
 }
 
-export async function listTasks(opts: { status?: string; statuses?: string[]; take?: number; skip?: number } = {}) {
+export type TaskSort = "priority" | "oldest" | "newest" | "due";
+export async function listTasks(opts: { status?: string; statuses?: string[]; take?: number; skip?: number; sort?: TaskSort; includeArchived?: boolean } = {}) {
   const where: Prisma.TaskWhereInput = {};
   if (opts.statuses?.length) where.status = { in: opts.statuses as any };
   else if (opts.status) where.status = opts.status as any;
+  if (!opts.includeArchived) where.archivedAt = null;
   const take = Math.min(opts.take ?? 50, 100);
+  // Server-side sort across the whole lane (not just the fetched page):
+  // priority = Urgent first then earliest due then oldest; due = earliest
+  // dueAt first (nulls last) then priority; oldest/newest by creation.
+  const orderBy: Prisma.TaskOrderByWithRelationInput[] =
+    opts.sort === "oldest" ? [{ createdAt: "asc" }]
+    : opts.sort === "newest" ? [{ createdAt: "desc" }]
+    : opts.sort === "due" ? [{ dueAt: { sort: "asc", nulls: "last" } }, { priority: "desc" }, { createdAt: "asc" }]
+    : opts.statuses?.includes("Failed") || opts.statuses?.includes("Completed")
+      ? [{ completedAt: "desc" }, { createdAt: "desc" }]
+      : [{ priority: "desc" }, { dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }];
   const [items, total] = await Promise.all([
     prisma.task.findMany({
       where,
-      // Failed lane: newest failure first. Pending: priority, then oldest first
-      // (queue position is honest). Done: most recent first.
-      orderBy: opts.statuses?.includes("Failed") || opts.statuses?.includes("Completed")
-        ? [{ completedAt: "desc" }, { createdAt: "desc" }]
-        : [{ priority: "desc" }, { createdAt: "asc" }],
+      orderBy,
       take,
       skip: opts.skip ?? 0,
       include: { campaign: true },
@@ -192,4 +200,14 @@ export async function updateTask(
 
 export async function deleteTask(taskId: string) {
   return prisma.task.delete({ where: { id: taskId } });
+}
+
+/** Archive a task (reversible): hidden from lanes/counters, never deleted. */
+export async function archiveTask(taskId: string) {
+  const res = await prisma.task.updateMany({ where: { id: taskId, archivedAt: null }, data: { archivedAt: new Date() } });
+  return { ok: res.count > 0 };
+}
+export async function restoreTask(taskId: string) {
+  const res = await prisma.task.updateMany({ where: { id: taskId, archivedAt: { not: null } }, data: { archivedAt: null } });
+  return { ok: res.count > 0 };
 }

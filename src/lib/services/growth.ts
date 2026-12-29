@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { interestScore, abVerdict, deliverabilityHealth, type Interest } from "@/lib/growth";
+import { interestScore, abVerdict, deliverabilityHealth, resolveHotContact, type Interest, type HotContact } from "@/lib/growth";
+import { NOT_TEST_OPPORTUNITY, NOT_TEST_EMAIL } from "./test-data";
 import { createTask } from "./tasks";
 import { logOperation } from "./logger";
 import { logActivity } from "./activity";
@@ -26,14 +27,22 @@ function signalsFromEmails(emails: any[], inbound: any[]) {
 export type HotCompany = {
   opportunityId: string; companyId: string; companyName: string; status: string;
   interest: Interest; phone: string; whatsapp: string;
+  /** Resolved contact route: numbers completed from company + contacts,
+   *  missing channels named, needsNumberSearch when unreachable. */
+  contact: HotContact;
+  isTest: boolean;
 };
 
-/** Hottest active opportunities right now (score >= 25), best first. */
-export async function getHotCompanies(limit = 10): Promise<HotCompany[]> {
+/** Hottest active opportunities right now (score >= 25), best first.
+ *  Test companies excluded unless includeTest is explicit. */
+export async function getHotCompanies(limit = 10, opts: { includeTest?: boolean } = {}): Promise<HotCompany[]> {
   const opps = await prisma.opportunity.findMany({
-    where: { status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] as any } },
+    where: {
+      status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] as any },
+      ...(opts.includeTest ? {} : NOT_TEST_OPPORTUNITY),
+    } as any,
     include: {
-      company: true,
+      company: { include: { contacts: true } },
       emails: { select: { direction: true, status: true, openedAt: true, clickedAt: true, deliveryEvents: true, receivedAt: true, raw: true } },
     },
     orderBy: { updatedAt: "desc" }, take: 300,
@@ -44,12 +53,15 @@ export async function getHotCompanies(limit = 10): Promise<HotCompany[]> {
     const inbound = o.emails.filter((e: any) => e.direction === "Inbound");
     const interest = interestScore(signalsFromEmails(outbound, inbound));
     if (interest.score < 25) continue;
+    const contact = resolveHotContact(o.company, o.company?.contacts ?? []);
     out.push({
       opportunityId: o.id, companyId: o.companyId,
       companyName: o.company?.nameAr || o.company?.nameEn || "شركة",
       status: o.status, interest,
-      phone: o.company?.phone || o.company?.mobile || "",
-      whatsapp: o.company?.whatsapp || o.company?.mobile || "",
+      phone: contact.phone,
+      whatsapp: contact.whatsapp,
+      contact,
+      isTest: !!o.company?.isTest,
     });
   }
   return out.sort((a, b) => b.interest.score - a.interest.score).slice(0, limit);
@@ -62,10 +74,11 @@ export async function maybeCreateHotTask(opportunityId: string | null | undefine
   if (!opportunityId) return false;
   const opp = await prisma.opportunity.findUnique({
     where: { id: opportunityId },
-    include: { company: true, campaign: { select: { status: true } },
+    include: { company: { include: { contacts: true } }, campaign: { select: { status: true } },
       emails: { select: { direction: true, status: true, openedAt: true, clickedAt: true, deliveryEvents: true, receivedAt: true, raw: true } } },
   }).catch(() => null) as any;
   if (!opp || ["Won", "Lost"].includes(opp.status)) return false;
+  if (opp.company?.isTest) return false; // test data never escalates
   if (opp.campaign && opp.campaign.status !== "Active") return false;
   const interest = interestScore(signalsFromEmails(
     opp.emails.filter((e: any) => e.direction === "Outbound"),
@@ -78,20 +91,38 @@ export async function maybeCreateHotTask(opportunityId: string | null | undefine
   }).catch(() => null);
   if (existing) return false;
   const name = opp.company?.nameAr || opp.company?.nameEn || "شركة";
-  const phone = opp.company?.whatsapp || opp.company?.mobile || opp.company?.phone || "";
-  await createTask({
-    instructions: `عميل ساخن (${interest.score}/100): ${name} — ${interest.reasons.join("، ")}. تابعه اليوم${phone ? ` على ${phone}` : ""}: اتصال أو واتساب منك، واعرض مكالمة عرض قصيرة.`,
-    type: "Followup", priority: "Urgent", campaignId: opp.campaignId, opportunityId: opp.id, createdBy: "system",
-  }).catch(() => null);
+  // Complete the number from the company record AND its contacts first.
+  // No phone and no WhatsApp → a number-search task precedes any call
+  // task, and the notification does NOT escalate as "call now".
+  const contact = resolveHotContact(opp.company, opp.company?.contacts ?? []);
+  if (contact.needsNumberSearch) {
+    const { createChannelTask } = await import("./channel-tasks");
+    await createChannelTask({
+      channel: "number_search",
+      title: `ابحث عن رقم: ${name} (عميل ساخن ${interest.score}/100 بلا رقم)`,
+      instructions: `${interest.reasons.join("، ")}. ${contact.nextStepAr} الناقص: هاتف وواتساب. بعد ما تلقى الرقم حدّث بيانات الشركة وجهات اتصالها، وبتنشأ مهمة الاتصال.`,
+      companyId: opp.companyId, opportunityId: opp.id, campaignId: opp.campaignId,
+      dedupeKey: `hot-number-search:${opportunityId}:${day}`,
+      createdBy: "system",
+    }).catch(() => null);
+  } else {
+    const phone = contact.whatsapp || contact.phone;
+    await createTask({
+      instructions: `عميل ساخن (${interest.score}/100): ${name} — ${interest.reasons.join("، ")}. تابعه اليوم على ${phone}: اتصال أو واتساب منك، واعرض مكالمة عرض قصيرة.${contact.missing.length ? ` الناقص: ${contact.missing.includes("phone") ? "الهاتف" : "الواتساب"}.` : ""}`,
+      type: "Followup", priority: "Urgent", campaignId: opp.campaignId, opportunityId: opp.id, createdBy: "system",
+    }).catch(() => null);
+  }
   await logOperation({ tool: "interest.hot", source: "system", summary: marker,
-    detail: { opportunityId, score: interest.score, reasons: interest.reasons } }).catch(() => {});
-  await logActivity({ type: "followup", summary: `صار عميلاً ساخناً (${interest.score}/100): ${interest.reasons.join("، ")} — أُنشئت مهمة متابعة اليوم`,
+    detail: { opportunityId, score: interest.score, reasons: interest.reasons, contact } }).catch(() => {});
+  await logActivity({ type: "followup", summary: `صار عميلاً ساخناً (${interest.score}/100): ${interest.reasons.join("، ")} — ${contact.needsNumberSearch ? "أُنشئت مهمة بحث عن رقم قبل الاتصال" : "أُنشئت مهمة متابعة اليوم"}`,
     opportunityId: opp.id, companyId: opp.companyId, source: "system" }).catch(() => {});
   const { createNotification } = await import("./notifications-center");
   await createNotification({
     kind: "hot_company",
-    title: `عميل ساخن: ${name} (${interest.score}/100)`,
-    body: interest.reasons.join("، "),
+    title: contact.needsNumberSearch
+      ? `عميل ساخن بلا رقم: ${name} (${interest.score}/100) — ابحث عن رقمه أولاً`
+      : `عميل ساخن: ${name} (${interest.score}/100)`,
+    body: `${interest.reasons.join("، ")}. ${contact.nextStepAr}`,
     href: `/opportunities/${opp.id}`,
     companyId: opp.companyId, opportunityId: opp.id,
     dedupeKey: `hot-notif:${marker}`,
@@ -102,13 +133,13 @@ export async function maybeCreateHotTask(opportunityId: string | null | undefine
 /** A/B results for a campaign, judged on reply then click. */
 export async function getAbResults(campaignId: string) {
   const rows = await prisma.emailMessage.findMany({
-    where: { campaignId, direction: "Outbound", abVariant: { in: ["A", "B"] } } as any,
+    where: { campaignId, direction: "Outbound", abVariant: { in: ["A", "B"] }, AND: [NOT_TEST_EMAIL] } as any,
     select: { id: true, abVariant: true, status: true, clickedAt: true, sentAt: true, opportunityId: true } as any,
     take: 5000,
   }).catch(() => []) as any[];
   if (!rows.length) return null;
   const inbound = await prisma.emailMessage.findMany({
-    where: { campaignId, direction: "Inbound" }, select: { opportunityId: true }, take: 5000,
+    where: { campaignId, direction: "Inbound", AND: [NOT_TEST_EMAIL] } as any, select: { opportunityId: true }, take: 5000,
   }).catch(() => []);
   const repliedOpps = new Set(inbound.map((m: any) => m.opportunityId).filter(Boolean));
   const stats = (v: string) => {
@@ -126,7 +157,7 @@ export async function getAbResults(campaignId: string) {
 export async function getDeliverability(days = 30) {
   const since = new Date(Date.now() - days * 86400000);
   const rows = await prisma.emailMessage.findMany({
-    where: { direction: "Outbound", sentAt: { gte: since } },
+    where: { direction: "Outbound", sentAt: { gte: since }, AND: [NOT_TEST_EMAIL] } as any,
     select: { status: true }, take: 20000,
   }).catch(() => []);
   const suppressions = await prisma.suppression.count({ where: { createdAt: { gte: since } } }).catch(() => 0);
@@ -147,8 +178,9 @@ import { createNotification } from "./notifications-center";
 /** Hot/warm search with filters (query, level, min score, campaign). */
 export async function searchHotCompanies(opts: {
   q?: string; level?: "hot" | "warm"; minScore?: number; campaignId?: string; limit?: number;
+  includeTest?: boolean;
 } = {}): Promise<HotCompany[]> {
-  const all = await getHotCompanies(300);
+  const all = await getHotCompanies(300, { includeTest: opts.includeTest });
   const q = (opts.q ?? "").trim().toLowerCase();
   let rows = all;
   if (opts.campaignId) {
@@ -181,12 +213,12 @@ export async function getAbResultsByStep(campaignId: string) {
   }).catch(() => null);
   if (!campaign) return null;
   const rows = await prisma.emailMessage.findMany({
-    where: { campaignId, direction: "Outbound", abVariant: { in: ["A", "B"] } } as any,
+    where: { campaignId, direction: "Outbound", abVariant: { in: ["A", "B"] }, AND: [NOT_TEST_EMAIL] } as any,
     select: { abVariant: true, status: true, clickedAt: true, sentAt: true, opportunityId: true, journeyStepId: true } as any,
     take: 10000,
   }).catch(() => []) as any[];
   const inbound = await prisma.emailMessage.findMany({
-    where: { campaignId, direction: "Inbound" }, select: { opportunityId: true }, take: 10000,
+    where: { campaignId, direction: "Inbound", AND: [NOT_TEST_EMAIL] } as any, select: { opportunityId: true }, take: 10000,
   }).catch(() => []);
   const repliedOpps = new Set(inbound.map((m: any) => m.opportunityId).filter(Boolean));
   const journey = parseJourney(campaign.journey);
@@ -250,7 +282,9 @@ export async function applyAbWinner(campaignId: string, stepId: string, opts: {
 /** Company summary: interest, pipeline, mail engagement, stop state,
  *  pending channel work, bookings and calls — one contract for the UI. */
 export async function getCompanySummary(companyId: string) {
-  const company = await prisma.company.findUnique({ where: { id: companyId } }).catch(() => null);
+  const company: any = await prisma.company.findUnique({
+    where: { id: companyId }, include: { contacts: true },
+  }).catch(() => null);
   if (!company) return null;
   const [opps, emails, pendingTasks, bookings, calls] = await Promise.all([
     prisma.opportunity.findMany({ where: { companyId }, orderBy: { updatedAt: "desc" } }).catch(() => []),
@@ -277,7 +311,9 @@ export async function getCompanySummary(companyId: string) {
       sector: company.sector, activity: company.activity, city: company.city,
       email: company.email, phone: company.phone, mobile: company.mobile, whatsapp: company.whatsapp,
       website: company.website, fitScore: company.fitScore, archived: company.archived,
+      isTest: !!company.isTest, isTestReason: company.isTestReason ?? null,
     },
+    contact: resolveHotContact(company, company.contacts ?? []),
     outreach: {
       stopped: !!company.outreachStoppedAt,
       stoppedAt: company.outreachStoppedAt, stoppedReason: company.outreachStoppedReason, stoppedBy: company.outreachStoppedBy,

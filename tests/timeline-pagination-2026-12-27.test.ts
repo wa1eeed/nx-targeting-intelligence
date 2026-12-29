@@ -73,9 +73,9 @@ test("sidebar order is decision flow and type scale is readable", () => {
   assert.doesNotMatch(read("src/app/globals.css"), /letter-spacing: -/);
 });
 
-test("inbox triage counts match their open-state destinations", () => {
+test("inbox counters live in the sidebar only, not duplicated in-page", () => {
   assert.match(read("src/lib/services/emails.ts"), /open_\$\{c\}/);
-  assert.match(read("src/app/(app)/inbox/page.tsx"), /open_interested/);
+  assert.doesNotMatch(read("src/app/(app)/inbox/page.tsx"), /open_interested/);
 });
 
 test("inbox requested-stop / needs-review scenarios tell the truth", () => {
@@ -84,7 +84,7 @@ test("inbox requested-stop / needs-review scenarios tell the truth", () => {
   assert.doesNotMatch(perm, /العنوان في قائمة المنع والمسار متوقف/);
   assert.match(perm, /مو واضح وش يقصد العميل/);
   const inbox = read("src/app/(app)/inbox/page.tsx");
-  assert.match(inbox, /إضافة للممنوعين/);
+  assert.match(inbox, /إيقاف التواصل نهائياً/);
   assert.match(inbox, /تغيير التصنيف لحاله ما يمنع العميل ولا يرسل له شيء/);
 });
 

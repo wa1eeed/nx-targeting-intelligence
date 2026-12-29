@@ -320,6 +320,15 @@ model Company {
   archived        Boolean  @default(false)
   archivedReason  String?
 
+  // Test-data flag (2026-12-29): a test company (owner's own inbox, a
+  // «اختبار/test» record) is excluded by default from stats, counters, hot
+  // lists, reports, follow-ups and queues; services expose an explicit
+  // includeTest filter to show it. Opportunities/messages inherit the flag
+  // through their company — no duplicated flag to drift. Never deleted.
+  isTest          Boolean  @default(false)
+  isTestReason    String?  // auto:name_test | auto:owner_email | manual:<by> | manual_clear:<by>
+  isTestMarkedAt  DateTime?
+
   // Saudi-trigger facts (2026-12-29 complete growth): stored facts only,
   // evaluated by TriggerRule; live registry feeds plug in via source adapter.
   commercialRegExpiresAt DateTime?
@@ -346,6 +355,7 @@ model Company {
   @@index([country])
   @@index([sector])
   @@index([archived])
+  @@index([isTest])
 }
 
 // =========================================================================
@@ -528,6 +538,18 @@ model EmailMessage {
   approvedBy     String?
   sentAt         DateTime?
   deliveryEvents Json      @default("[]")
+  // Provider-failure classification (2026-12-29): structural failures
+  // (unverified sending domain, bad API key, provider account) are NOT the
+  // recipient's fault and never consumed a real send — they are requeueable
+  // once the cause is fixed, without counting against the daily cap,
+  // cooldown, or a journey step. originalFailure keeps the FIRST provider
+  // error verbatim across requeues; deliveryEvents keeps every attempt.
+  failureKind    String?   // structural | transient | recipient | unknown
+  failureCode    String?   // domain_not_verified | invalid_api_key | …
+  failureAt      DateTime?
+  originalFailure String?
+  requeueCount   Int       @default(0)
+  requeuedAt     DateTime?
 
   // inbound / threading
   inReplyToId    String?
@@ -544,6 +566,7 @@ model EmailMessage {
   @@index([companyId])
   @@index([toEmail])
   @@index([opportunityId, journeyStepId])
+  @@index([status, failureKind])
 }
 
 // =========================================================================
@@ -553,8 +576,13 @@ model EmailMessage {
 model Suppression {
   id        String   @id @default(cuid())
   email     String   @unique
+  // Whole-domain suppression (2026-12-29): when set, every address at this
+  // domain is blocked (email then holds the pattern "*@domain").
+  domain    String?
   reason    String?
   createdAt DateTime @default(now())
+
+  @@index([domain])
 }
 
 // =========================================================================
@@ -572,6 +600,9 @@ model Task {
   campaign        Campaign?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   opportunityId   String?
   opportunity     Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+
+  dueAt           DateTime?
+  archivedAt      DateTime?
 
   claimToken      String?
   claimedAt       DateTime?

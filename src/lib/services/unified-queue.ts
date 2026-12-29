@@ -3,6 +3,9 @@ import { getSchedulingConfig } from "./settings";
 import { countSentToday, countSentSince } from "./emails";
 import { getJourneyDue, parseJourney } from "./journey";
 import { holdReasonAr, isSendingBlocked } from "./campaign-gates";
+import { NOT_TEST_EMAIL } from "./test-data";
+import { classifyProviderError } from "./email-gate";
+import { recordedFailureError } from "./requeue";
 import {
   resolveEffectiveScheduling, plannedSendAt, capReadyAt, sortUnifiedQueue,
   type UnifiedQueueKind,
@@ -58,7 +61,7 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
     OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
   };
 
-  const [actions, approved, retries, timeDue, sentTodayGlobal, sentTodayCampaign, sentHourGlobal, sentHourCampaign, lastSent] =
+  const [actions, approved, retries, structural, timeDue, sentTodayGlobal, sentTodayCampaign, sentHourGlobal, sentHourCampaign, lastSent] =
     await Promise.all([
       prisma.journeyAction.findMany({
         where: {
@@ -70,13 +73,21 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
         orderBy: { dueAt: "asc" }, take: 200,
       }).catch(() => []),
       prisma.emailMessage.findMany({
-        where: { direction: "Outbound", status: "Approved", contentGenerated: true, sendHoldReason: null, OR: [{ holdUntil: null }, { holdUntil: { lte: now } }], AND: [executableEmail], ...scopeWhere } as any,
+        where: { direction: "Outbound", status: "Approved", contentGenerated: true, sendHoldReason: null, OR: [{ holdUntil: null }, { holdUntil: { lte: now } }], AND: [executableEmail, NOT_TEST_EMAIL], ...scopeWhere } as any,
         orderBy: { approvedAt: "asc" }, take: 100,
         include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true, status: true, sendingPaused: true } } },
       }).catch(() => []),
       prisma.emailMessage.findMany({
-        where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", AND: [executableEmail], ...scopeWhere } as any,
+        where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", AND: [executableEmail, NOT_TEST_EMAIL], ...scopeWhere } as any,
         orderBy: { holdUntil: "asc" }, take: 100,
+        include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true, status: true, sendingPaused: true } } },
+      }).catch(() => []),
+      // Structural failures (unverified domain/key/account): never left,
+      // waiting on an explicit requeue after the cause is fixed. Includes
+      // pre-classification rows via their recorded provider error.
+      prisma.emailMessage.findMany({
+        where: { direction: "Outbound", status: "Failed", sentAt: null, AND: [executableEmail, NOT_TEST_EMAIL], ...scopeWhere } as any,
+        orderBy: { updatedAt: "asc" }, take: 200,
         include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true, status: true, sendingPaused: true } } },
       }).catch(() => []),
       getJourneyDue().catch(() => []),
@@ -104,7 +115,7 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
     ? await prisma.opportunity.findMany({
         where: { id: { in: oppIds } },
         include: {
-          company: { select: { nameAr: true, nameEn: true } },
+          company: { select: { nameAr: true, nameEn: true, isTest: true } },
           campaign: { select: { name: true, journey: true, status: true, sendingPaused: true } },
         },
       }).catch(() => [])
@@ -120,6 +131,7 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
     // excluded entirely (no planned date exists until resume reschedules).
     if (a.campaignId && !activeCampaignIds.has(a.campaignId)) continue;
     if (opp?.campaign && isSendingBlocked(opp.campaign)) continue;
+    if (opp?.company?.isTest) continue; // test data never enters the queue
     const held = a.status === "held";
     const planned = plannedSendAt({ dueAt: a.dueAt, capReadyAt: cap?.at, spacingReadyAt, eff, now });
     items.push({
@@ -193,6 +205,22 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
     });
   }
 
+  for (const m of structural as any[]) {
+    if (m.campaign && isSendingBlocked(m.campaign)) continue;
+    const failure = classifyProviderError(recordedFailureError(m) ?? "");
+    if (failure.kind !== "structural") continue;
+    items.push({
+      kind: "structural_failure", id: m.id, title: m.subject,
+      company: m.company?.nameAr || m.company?.nameEn || m.toEmail,
+      campaignId: m.campaignId, campaignName: m.campaign?.name ?? null,
+      opportunityId: m.opportunityId, stepId: m.journeyStepId ?? null, emailId: m.id,
+      dueAt: null, plannedAt: now,
+      deferReason: `${failure.labelAr} — الرسالة ما طلعت أصلاً. ${failure.nextStepAr}`,
+      actionLabel: "أعد الإدراج بعد إصلاح السبب",
+      paused: false,
+    });
+  }
+
   return sortUnifiedQueue(items);
 }
 
@@ -205,7 +233,7 @@ export async function countUnifiedQueue(): Promise<number> {
       { campaign: { is: { status: "Active", sendingPaused: false } } },
     ],
   };
-  const [actions, approved, retries, timeDue] = await Promise.all([
+  const [actions, approved, retries, structuralCount, timeDue] = await Promise.all([
     // JourneyAction has no campaign relation (scalar campaignId only), so
     // resolve executable campaign ids and count in memory.
     (async () => {
@@ -238,8 +266,15 @@ export async function countUnifiedQueue(): Promise<number> {
         pendingKeys: new Set(kept.filter((r: any) => r.status === "pending").map((r: any) => `${r.opportunityId}:${r.stepId}`)),
       };
     })(),
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Approved", contentGenerated: true, sendHoldReason: null, OR: [{ holdUntil: null }, { holdUntil: { lte: new Date() } }], AND: [executableCampaign] } as any }).catch(() => 0),
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", AND: [executableCampaign] } as any }).catch(() => 0),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Approved", contentGenerated: true, sendHoldReason: null, OR: [{ holdUntil: null }, { holdUntil: { lte: new Date() } }], AND: [executableCampaign, NOT_TEST_EMAIL] } as any }).catch(() => 0),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", AND: [executableCampaign, NOT_TEST_EMAIL] } as any }).catch(() => 0),
+    (async () => {
+      const rows = await prisma.emailMessage.findMany({
+        where: { direction: "Outbound", status: "Failed", sentAt: null, AND: [executableCampaign, NOT_TEST_EMAIL] } as any,
+        select: { deliveryEvents: true, originalFailure: true, failureKind: true }, take: 500,
+      }).catch(() => [] as any[]);
+      return rows.filter((r: any) => classifyProviderError(recordedFailureError(r) ?? "").kind === "structural").length;
+    })(),
     getJourneyDue().catch(() => []),
   ]);
   // Time-due steps are list rows too; dedupe against pending actions exactly
@@ -247,7 +282,7 @@ export async function countUnifiedQueue(): Promise<number> {
   const timeDueCount = timeDue.filter(
     (d: any) => !actions.pendingKeys.has(`${d.opportunityId}:${d.step.id}`),
   ).length;
-  return actions.count + approved + retries + timeDueCount;
+  return actions.count + approved + retries + structuralCount + timeDueCount;
 }
 
 /** Frozen work in paused/stopped campaigns, for the «مجمّدة» counter that
@@ -271,19 +306,19 @@ export async function getFrozenQueue(campaignId?: string): Promise<FrozenQueueIt
       orderBy: { dueAt: "asc" }, take: 200,
     }).catch(() => []),
     prisma.emailMessage.findMany({
-      where: { direction: "Outbound", status: "Approved", contentGenerated: true, OR: [{ sendHoldReason: null }, { sendHoldReason: "campaign_paused" }], ...(campaignId ? { campaignId } : {}) } as any,
+      where: { direction: "Outbound", status: "Approved", contentGenerated: true, OR: [{ sendHoldReason: null }, { sendHoldReason: "campaign_paused" }], AND: [NOT_TEST_EMAIL], ...(campaignId ? { campaignId } : {}) } as any,
       orderBy: { approvedAt: "asc" }, take: 100,
       include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true, status: true, sendingPaused: true } } },
     }).catch(() => []),
     prisma.emailMessage.findMany({
-      where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", ...(campaignId ? { campaignId } : {}) },
+      where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", AND: [NOT_TEST_EMAIL], ...(campaignId ? { campaignId } : {}) } as any,
       orderBy: { holdUntil: "asc" }, take: 100,
       include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true, status: true, sendingPaused: true } } },
     }).catch(() => []),
     // Frozen drafts too (awaiting approval / held / scheduled-later closing):
     // the counter must cover ALL frozen work, not only queue-shaped rows.
     prisma.emailMessage.findMany({
-      where: { direction: "Outbound", status: "Draft", ...(campaignId ? { campaignId } : {}) },
+      where: { direction: "Outbound", status: "Draft", AND: [NOT_TEST_EMAIL], ...(campaignId ? { campaignId } : {}) } as any,
       orderBy: { createdAt: "asc" }, take: 200,
       include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { id: true, name: true, status: true, sendingPaused: true } } },
     }).catch(() => []),
@@ -295,7 +330,7 @@ export async function getFrozenQueue(campaignId?: string): Promise<FrozenQueueIt
     ? await prisma.opportunity.findMany({
         where: { id: { in: oppIds } },
         include: {
-          company: { select: { nameAr: true, nameEn: true } },
+          company: { select: { nameAr: true, nameEn: true, isTest: true } },
           campaign: { select: { name: true, journey: true, status: true, sendingPaused: true } },
         },
       }).catch(() => [])
@@ -307,6 +342,7 @@ export async function getFrozenQueue(campaignId?: string): Promise<FrozenQueueIt
     const opp: any = oppById.get(a.opportunityId);
     const campaign = (a.campaignId ? campaignById.get(a.campaignId) : null) ?? opp?.campaign;
     if (!campaign || !isSendingBlocked(campaign)) continue;
+    if (opp?.company?.isTest) continue;
     const step = parseJourney(campaign.journey ?? opp?.campaign?.journey).steps?.find((s) => s.id === a.stepId);
     items.push({
       id: a.id,

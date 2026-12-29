@@ -4,6 +4,119 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-29 — Queue triage, safe A/B setup, WhatsApp activation guide
+
+### Added
+- Tasks: «مهام اليوم» ranked queue (failed → stuck → running → priority →
+  oldest waiting, rule printed on the page) with per-row reason and
+  due/waiting state; explicit lane sort (`?sort=priority|oldest|newest`,
+  preserved across lanes/pagination, first-100 coverage labelled when a
+  lane exceeds it); cleanup panel with visible rules (pending ≥7d →
+  reversible cancel, failed ≥14d → retry/delete, finished ≥30d →
+  irreversible delete labelled as such; nothing auto-deleted); reconciling
+  counters line from the same health source as the cards/lanes; per-lane
+  empty states that state the next step. No task due-date/archive field
+  exists yet — waiting age/claim expiry and cancel→retry are the honest
+  stand-ins, stated on the page.
+- Followups: «وش أولويتك اليوم؟» summary strip reusing the exact tab
+  counts (schedule + queue + retarget = total), ordered by owner action,
+  with an all-zero empty state that says what happens next.
+- Journey A/B safe-activation setup (not activated): enabling A/B on one
+  follow-up step auto-disables it on every other step; variant B is
+  subject/intro only within formula v5 (fixed marketing text, link and
+  closing never change), long B intros warn in-editor; printed sample
+  warning — judge replies first, then clicks, no winner before adequate
+  sample and 95% significance.
+- Settings WhatsApp: 8-step Meta Cloud API owner activation guide inside
+  the WhatsApp section (Business account/verification, WABA + dedicated
+  number, app + system-user permanent token, IDs, marketing/utility
+  templates, documented opt-in, webhook, staged safe test) with a clear
+  disabled/manual status banner. No subscription, number activation, or
+  send performed.
+- `docs/COMPLETION-2026-12-29.md`: completion record covering the five
+  corrections, replies page, dispatcher/activity images, queues, A/B,
+  WhatsApp and external limits (coordinator fills verified results).
+
+- Backend UI integration: structural-failure requeue section on
+  `/followups` (count + Arabic reason/next step per message, two-step
+  confirmation, exact result with skips); bounce-guard state panel in the
+  settings deliverability center (Arabic reason + next step when blocked,
+  rule + numbers when clear); test-data tagging in settings (dry-run
+  preview then confirmed apply, no deletion) with a «عرض بيانات الاختبار»
+  toggle on the followups hot-contact section, which surfaces
+  `contact.missing`/`needsNumberSearch`/`nextStepAr` (number_search task
+  linked under channel-tasks «أخرى»).
+
+### Removed
+- Duplicate in-page navigation (owner rule 2026-12-29, documented in
+  `docs/DESIGN-SYSTEM.md`): outreach tabs strip on `/followups` (duplicated
+  the sidebar), count badges on followups tabs and tasks lane pills,
+  counters line on `/tasks`, numeric badges/totals in the followups
+  priority summary. Counters live in the sidebar only; in-page status
+  filters/sort/section switchers that change the page's own content stay,
+  simplified. Settings had no duplicate nav to remove.
+
+## 2026-12-29 — Corrections backend: recipient gate, structural requeue, test data, hot-without-number, dispatcher
+
+### Added
+- Pre-send recipient gate inside the real send path (`checkEligibility`,
+  every manual/bulk/journey/dispatcher/retry send): strict syntax,
+  suppression by address AND whole domain, the address's own
+  bounce/complaint history, repeated-bounce domain block (≥3 bounces in
+  90d and ≥50% of dispatched to the domain), and MX verification where
+  only a confirmed NXDOMAIN blocks — DNS failure/unverifiable never blocks
+  alone. Blocks record the exact hold reason with Arabic label + next
+  step; owner limits (100/day, 20+20/hour, 07:00–15:00 Riyadh), approval
+  modes and formula v5 are unchanged.
+- Bounce guard: 7-day bounce rate >5% on a sample of ≥50 dispatched
+  pauses AUTOMATED dispatch (manual owner sends still work), raises one
+  notification per day with the Arabic reason + next step, and is exposed
+  in eligibility results, the deliverability center and MCP
+  (`get_bounce_guard`).
+- Provider-failure classification (structural / transient / recipient /
+  unknown) at send time with `failureKind/failureCode/failureAt/
+  originalFailure/requeueCount/requeuedAt` audit columns. Structural
+  failures (unverified domain, invalid key, provider account/quota, bad
+  From) park as `structural_failure` instead of burning retries;
+  transient keep bounded auto-retry; recipient-invalid suppresses the
+  address. `listStructuralFailures` / `requeueStructuralFailures`
+  (service + MCP, dry-run supported) requeue them after the cause is
+  fixed — same row/content/journey step, no deletion, duplicate-step and
+  exact-duplicate guards, no daily-cap/cooldown charge for the original
+  failure, caps/window still apply to the resend. Pre-classification
+  rows (the 2026-12-29 unverified-domain batch) classify from their
+  recorded delivery events; the migration pre-labels the clear cases.
+- Test-data flag on Company (`isTest/isTestReason/isTestMarkedAt`;
+  opportunities/messages inherit via company): excluded by default from
+  stats, counters, hot lists, reports, follow-ups, queues, dispatcher,
+  triggers and deliverability; explicit `includeTest`/`onlyTest` filters
+  in listing services + MCP. Auto-tag on upsert (اختبار/test name or
+  known owner email), owner-reply auto-tag at inbound, conservative
+  migration name backfill + `tagKnownTestData` service/MCP backfill
+  (dry-run, manual clear is sticky, nothing deleted).
+- Hot-without-number: phone/WhatsApp completed from the company record
+  AND its contacts (verified first, ineligible channels skipped, wa.me
+  link parsed); `contact` on every hot row names missing channels and
+  `needsNumberSearch`. With no number, a `number_search` channel task
+  precedes any call task and the notification does not escalate as
+  «call now»; completing the search creates the call task when a number
+  now exists.
+- Dispatcher MCP control (`get_dispatcher_status`, `set_dispatcher`,
+  `run_dispatcher_tick`): root cause was no dispatcher tool at all —
+  only raw `operationLimits` writes, permission-guarded off and bypassing
+  the scheduling save path. Stop is always allowed (fail-safe); start
+  requires the owner's scheduling permission, re-stamps the
+  auto-dispatch since-gate against backlog bursts (explicit structural
+  requeues still dispatch), preserves every limit/window, and returns
+  the read-back state.
+- Activity images via MCP fixed: root cause was the approved registry
+  alone reading as zero while used-in-mail images lived only as Settings
+  candidates. `list_activity_images` now returns approved images plus
+  clearly-labelled candidates with both totals; candidates are never
+  silently promoted.
+- Migration `20261229160000_email_gate_requeue_test_data` (additive only)
+  and `tests/corrections-backend-2026-12-29.test.ts` (18 tests).
+
 ## 2026-12-29 — Settings/integrations/landing/public UI complete
 
 ### Added

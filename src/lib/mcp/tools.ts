@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ReplyClass } from "@/lib/reply-classify";
 import { logOperation } from "@/lib/services/logger";
-import { getSettings, appendLearning, getOperationLimits, updateSettings, getWritingGuidelines, getActivityImageRegistry } from "@/lib/services/settings";
+import { getSettings, appendLearning, getOperationLimits, updateSettings, getWritingGuidelines, getActivityImagesCatalog, getDispatcherStatus, setDispatcherEnabled } from "@/lib/services/settings";
 import { recordGuideRead, checkGuideRead } from "@/lib/services/message-guide";
 import { getLandingGuidelines, recordLandingGuideRead, checkLandingGuideRead } from "@/lib/services/landing-guide";
 import { createLandingPage, updateLandingPage, setLandingStatus, listLandingPages } from "@/lib/services/landing-pages";
@@ -99,6 +99,7 @@ const companyShape = {
     .optional(),
   notes: z.string().optional(),
   campaignId: z.string().optional(),
+  isTest: z.boolean().optional(),
 };
 
 export const tools: McpTool[] = [
@@ -169,12 +170,17 @@ export const tools: McpTool[] = [
   },
   {
     name: "list_activity_images",
-    description: "صور الأنشطة اللي اعتمدتها من المالك فقط، كل صورة موسومة بنشاطها. اختر صورة تناسب نشاط الشركة تحديداً؛ إن لم توجد صورة معتمدة لنشاطها فلا تفرض صورة نشاط آخر — ولّد صورة بهوية الحملة واعرضها على المالك قبل أول استعمال.",
+    description: "صور الأنشطة: approved هي المعتمدة من المالك فقط (كل صورة موسومة بنشاطها) وهي وحدها القابلة للاختيار الحر؛ candidates صور استُخدمت فعلاً في رسائل مرسلة وتنتظر اعتماد المالك لنشاطها. اختر صورة تناسب نشاط الشركة تحديداً؛ إن لم توجد صورة معتمدة لنشاطها فلا تفرض صورة نشاط آخر — ولّد صورة بهوية الحملة واعرضها على المالك قبل أول استعمال.",
     schema: z.object({ activity: z.string().optional() }),
     handler: async (a) => {
-      const all = await getActivityImageRegistry();
-      const images = a.activity ? all.filter((i) => i.activity.includes(a.activity) || a.activity.includes(i.activity)) : all;
-      return { images, totalApproved: all.length, rule: "approved-only; new activity needs owner-approved image first" };
+      const catalog = await getActivityImagesCatalog(a.activity);
+      return {
+        images: catalog.approved,
+        candidates: catalog.candidates,
+        totalApproved: catalog.totalApproved,
+        totalCandidates: catalog.totalCandidates,
+        rule: catalog.rule,
+      };
     },
   },
   {
@@ -189,6 +195,8 @@ export const tools: McpTool[] = [
       take: z.number().int().min(1).max(100).optional(),
       skip: z.number().int().min(0).optional(),
       orderBy: z.enum(["recent", "fit", "completeness"]).optional(),
+      includeTest: z.boolean().optional(),
+      onlyTest: z.boolean().optional(),
     }),
     handler: async (a) => searchCompanies(a),
   },
@@ -283,6 +291,8 @@ export const tools: McpTool[] = [
       campaignId: z.string().optional(),
       companyId: z.string().optional(),
       minScore: z.number().int().optional(),
+      includeTest: z.boolean().optional(),
+      onlyTest: z.boolean().optional(),
       take: z.number().int().min(1).max(100).optional(),
       skip: z.number().int().min(0).optional(),
     }),
@@ -568,8 +578,8 @@ export const tools: McpTool[] = [
   {
     name: "get_pending_followups",
     description: "الفرص التي حان موعد متابعتها.",
-    schema: z.object({ take: z.number().int().min(1).max(100).optional() }),
-    handler: async (a) => getPendingFollowups(a.take ?? 50),
+    schema: z.object({ take: z.number().int().min(1).max(100).optional(), includeTest: z.boolean().optional() }),
+    handler: async (a) => getPendingFollowups(a.take ?? 50, { includeTest: a.includeTest }),
   },
   {
     name: "publish_briefing",
@@ -597,9 +607,9 @@ export const tools: McpTool[] = [
   },
   {
     name: "get_hot_companies",
-    description: "العملاء السخنين الآن بدرجة الاهتمام وأسبابها (نقر/رد/فتح وحداثة). قراءة فقط — المتابعة مهمة للمالك، لا إرسال تلقائي.",
-    schema: z.object({ limit: z.number().int().min(1).max(50).optional() }),
-    handler: async (a) => getHotCompanies(a.limit ?? 10),
+    description: "العملاء السخنين الآن بدرجة الاهتمام وأسبابها، مع رقم الهاتف/واتساب مكتملاً من الشركة وجهات اتصالها (contact) والناقص صراحة: needsNumberSearch=true يعني لا رقم أصلاً ومهمة بحث الرقم تسبق أي اتصال. بيانات الاختبار مستبعدة افتراضياً. قراءة فقط — المتابعة مهمة للمالك، لا إرسال تلقائي.",
+    schema: z.object({ limit: z.number().int().min(1).max(50).optional(), includeTest: z.boolean().optional() }),
+    handler: async (a) => getHotCompanies(a.limit ?? 10, { includeTest: a.includeTest }),
   },
   {
     name: "get_ab_results",
@@ -770,7 +780,7 @@ export const tools: McpTool[] = [
   {
     name: "search_hot_companies",
     description: "بحث/فلترة الشركات الساخنة والمهتمة مع عوامل الدرجة المفسرة بالعربي.",
-    schema: z.object({ q: z.string().optional(), level: z.enum(["hot", "warm"]).optional(), minScore: z.number().optional(), campaignId: z.string().optional(), limit: z.number().int().min(1).max(100).optional() }),
+    schema: z.object({ q: z.string().optional(), level: z.enum(["hot", "warm"]).optional(), minScore: z.number().optional(), campaignId: z.string().optional(), limit: z.number().int().min(1).max(100).optional(), includeTest: z.boolean().optional() }),
     handler: async (a) => (await import("@/lib/services/growth")).searchHotCompanies(a),
   },
   {
@@ -931,6 +941,110 @@ export const tools: McpTool[] = [
     description: "تسجيل مكالمة على الخط الزمني مع نتيجة ومتابعة وتفريغ/ملخص اختياري. يحتاج إذن كتابة النمو.",
     schema: z.object({ phone: z.string(), companyId: z.string().optional(), opportunityId: z.string().optional(), outcome: z.string().optional(), status: z.string().optional(), durationSec: z.number().optional(), summary: z.string().optional(), transcript: z.string().optional(), nextAction: z.string().optional() }),
     handler: async (a) => (await import("@/lib/services/phone")).logCall(a),
+  },
+
+  // ── Corrections backend (2026-12-29): recipient gate, structural
+  // requeue, test-data flag, dispatcher control. Reads are free; writes
+  // that can cause sending or change data classification require the
+  // owner's growth-write permission; stopping the dispatcher is always
+  // allowed (fail-safe), starting it requires the scheduling permission.
+  {
+    name: "verify_recipient_email",
+    description: "بوابة تحقق البريد قبل الإرسال لعنوان واحد: صيغة، قائمة ممنوعين (عنوان/نطاق)، ارتداد/شكوى سابقة للعنوان، حظر نطاق مرتد متكرر، وMX (NXDOMAIN المؤكد فقط يمنع؛ تعذر DNS لا يمنع). ترجع الأسباب والشرح العربي والخطوة التالية. قراءة فقط.",
+    schema: z.object({ email: z.string() }),
+    handler: async (a) => (await import("@/lib/services/email-gate")).verifyRecipientBeforeSend(a.email),
+  },
+  {
+    name: "get_bounce_guard",
+    description: "حالة حارس الارتداد: نسبة ارتداد آخر ٧ أيام والعينة والحد (٥٪ بعينة ٥٠+) وهل الإرسال التلقائي واقف بسببها، مع السبب العربي والخطوة التالية.",
+    schema: z.object({}),
+    handler: async () => (await import("@/lib/services/email-gate")).getBounceGuardState(),
+  },
+  {
+    name: "list_structural_failures",
+    description: "الرسائل الفاشلة بنيوياً عند مزود البريد (نطاق غير موثق/مفتاح/حساب) — ما طلعت أصلاً وقابلة لإعادة الإدراج بعد إصلاح السبب، مع الخطأ الأصلي وسبب المنع إن وجد لكل رسالة.",
+    schema: z.object({ campaignId: z.string().optional(), limit: z.number().int().min(1).max(500).optional() }),
+    handler: async (a) => (await import("@/lib/services/requeue")).listStructuralFailures(a),
+  },
+  {
+    name: "requeue_structural_failures",
+    description: "إعادة إدراج الرسائل الفاشلة بنيوياً إلى معتمدة ليرسلها الديسباتشر ضمن حدود المالك ونافذته — بلا حذف، بلا تكرار خطوة/شركة، وبلا احتساب الفشل الأصلي ضمن حد اليوم أو التهدئة. dryRun=true للمعاينة. يحتاج إذن كتابة النمو.",
+    schema: z.object({
+      emailIds: z.array(z.string()).max(500).optional(),
+      campaignId: z.string().optional(),
+      limit: z.number().int().min(1).max(500).optional(),
+      dryRun: z.boolean().optional(),
+    }),
+    handler: async (a) => {
+      if (!a.dryRun) {
+        const perms = await getMcpPermissions();
+        if (!perms.allowGrowthWrites) {
+          throw new Error("ممنوع عبر MCP افتراضياً: إعادة إدراج رسائل فاشلة. فعّل إذن «كتابة أدوات النمو» من الإعدادات ← ربط Claude، أو نفّذها من الواجهة. لم يُحفظ أي تغيير.");
+        }
+      }
+      return (await import("@/lib/services/requeue")).requeueStructuralFailures({ ...a, by: "mcp" });
+    },
+  },
+  {
+    name: "set_company_test_flag",
+    description: "وسم شركة كبيانات اختبار أو إزالة الوسم يدوياً. الموسومة تخرج من الإحصائيات والعدّادات والساخنين والتقارير والمتابعات والطوابير افتراضياً (فرصها ورسائلها ترث الوسم عبرها) بلا حذف. يحتاج إذن كتابة النمو.",
+    schema: z.object({ companyId: z.string(), isTest: z.boolean(), reason: z.string().optional() }),
+    handler: async (a) => {
+      const perms = await getMcpPermissions();
+      if (!perms.allowGrowthWrites) {
+        throw new Error("ممنوع عبر MCP افتراضياً: تغيير وسم بيانات الاختبار. فعّل إذن «كتابة أدوات النمو» من الإعدادات ← ربط Claude، أو نفّذه من الواجهة.");
+      }
+      const c = await (await import("@/lib/services/test-data")).setCompanyTestFlag(a.companyId, a.isTest, "mcp", a.reason);
+      return { id: c.id, isTest: (c as any).isTest, isTestReason: (c as any).isTestReason };
+    },
+  },
+  {
+    name: "tag_known_test_data",
+    description: "وسم محافظ للبيانات القائمة المعروفة كاختبار: اسم فيه اختبار/test، أو بريد مالك معروف في بيانات الشركة أو ردودها. بلا حذف، ولا يعيد وسم ما أزال المالك وسمه يدوياً. dryRun=true للمعاينة. الكتابة تحتاج إذن كتابة النمو.",
+    schema: z.object({ dryRun: z.boolean().optional() }),
+    handler: async (a) => {
+      if (!a.dryRun) {
+        const perms = await getMcpPermissions();
+        if (!perms.allowGrowthWrites) {
+          throw new Error("ممنوع عبر MCP افتراضياً: وسم بيانات الاختبار. استخدم dryRun=true للمعاينة، أو فعّل إذن «كتابة أدوات النمو» من الإعدادات.");
+        }
+      }
+      return (await import("@/lib/services/test-data")).tagKnownTestData({ dryRun: a.dryRun, by: "mcp" });
+    },
+  },
+  {
+    name: "get_dispatcher_status",
+    description: "حالة الديسباتشر الحقيقية: المفتاح الرئيسي للإرسال التلقائي، إرسال المعتمدة تلقائياً ومنذ متى، أيام/نافذة/حدود الإرسال، وآخر نبضة مجدول — مع شرح عربي للحالة.",
+    schema: z.object({}),
+    handler: async () => getDispatcherStatus(),
+  },
+  {
+    name: "set_dispatcher",
+    description: "تشغيل/إيقاف الديسباتشر (الإرسال التلقائي) بشكل موثوق: يقلب المفتاح الرئيسي فقط عبر مسار حفظ الجدولة ويرجع الحالة المقروءة بعد الحفظ؛ الحدود والنافذة والأيام ما تتغير. الإيقاف مسموح دائماً (أمان)؛ التشغيل يحتاج إذن تغيير حدود الجدولة من المالك.",
+    schema: z.object({ enabled: z.boolean() }),
+    handler: async (a) => {
+      if (a.enabled) {
+        const perms = await getMcpPermissions();
+        if (!perms.allowSchedulingLimits) {
+          throw new Error("ممنوع عبر MCP افتراضياً: تشغيل الإرسال التلقائي. فعّل إذن «تغيير وقت الإرسال وحدوده» من الإعدادات ← ربط Claude، أو شغّله بنفسك من الواجهة. الإيقاف مسموح دائماً.");
+        }
+      }
+      return setDispatcherEnabled(a.enabled, "mcp");
+    },
+  },
+  {
+    name: "run_dispatcher_tick",
+    description: "تشغيل دورة ديسباتشر واحدة الآن (نفس دورة المجدول الداخلي): خطوات مستحقة + ختاميات + معتمدة + إعادة محاولات، كلها ضمن النافذة والحدود والبوابات. إن كان المفتاح الرئيسي واقفاً ترجع الحالة بلا إرسال.",
+    schema: z.object({}),
+    handler: async () => {
+      const status = await getDispatcherStatus();
+      if (!status.masterAutoSend) {
+        return { ran: false, reason: "dispatcher_stopped", stateAr: status.stateAr, status };
+      }
+      const { runDueJourney } = await import("@/lib/services/journey");
+      const result = await runDueJourney();
+      return { ran: true, result, status: await getDispatcherStatus() };
+    },
   },
 
 ];

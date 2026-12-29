@@ -303,3 +303,86 @@ export function whatsappLink(phone?: string | null, text?: string): string | nul
   if (digits.length < 11) return null;
   return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
+
+// ------------------------------------------------- hot-company contact route
+/** A hot company with no reachable number must NOT escalate as a call
+ *  alert (2026-12-29): resolve phone/WhatsApp from the company record AND
+ *  its contacts (verified first), and say exactly what is missing. */
+export type HotContact = {
+  phone: string;
+  whatsapp: string;
+  whatsappLink: string | null;
+  callLink: string | null;
+  /** Where the number came from: company | contact:<name> | whatsapp_link | none */
+  source: string;
+  missing: Array<"phone" | "whatsapp">;
+  /** True when neither phone nor WhatsApp exists: a number-search task
+   *  must precede any call task/alert. */
+  needsNumberSearch: boolean;
+  nextStepAr: string;
+};
+
+type HotCompanyLike = {
+  phone?: string | null; mobile?: string | null;
+  whatsapp?: string | null; whatsappLink?: string | null;
+  contactPhones?: unknown;
+};
+type HotContactLike = {
+  name?: string | null; phone?: string | null; mobile?: string | null;
+  whatsapp?: string | null; verifiedAt?: Date | string | null;
+  phoneEligibility?: string | null; whatsappEligibility?: string | null;
+};
+
+const usableNumber = (v: unknown): string => {
+  const s = String(v ?? "").trim();
+  return s.replace(/\D/g, "").length >= 9 ? s : "";
+};
+
+export function resolveHotContact(company: HotCompanyLike | null | undefined, contacts: HotContactLike[] = []): HotContact {
+  const c = company ?? {};
+  // Verified contacts first, then the rest; ineligible channels skipped.
+  const sorted = [...contacts].sort((a, b) =>
+    Number(!!b.verifiedAt) - Number(!!a.verifiedAt));
+  const contactPhone = sorted
+    .filter((x) => x.phoneEligibility !== "Ineligible" && x.phoneEligibility !== "Unsubscribed")
+    .map((x) => ({ value: usableNumber(x.mobile) || usableNumber(x.phone), name: x.name ?? "" }))
+    .find((x) => x.value);
+  const contactWhatsapp = sorted
+    .filter((x) => x.whatsappEligibility !== "Ineligible" && x.whatsappEligibility !== "Unsubscribed")
+    .map((x) => ({ value: usableNumber(x.whatsapp) || usableNumber(x.mobile), name: x.name ?? "" }))
+    .find((x) => x.value);
+  const extraPhones = Array.isArray(c.contactPhones)
+    ? (c.contactPhones as any[]).map((x) => usableNumber(typeof x === "string" ? x : x?.value)).filter(Boolean)
+    : [];
+  const waLinkNumber = (() => {
+    const m = /wa\.me\/(\d{9,15})/.exec(String(c.whatsappLink ?? ""));
+    return m ? m[1] : "";
+  })();
+
+  const phone = usableNumber(c.mobile) || usableNumber(c.phone) || contactPhone?.value || extraPhones[0] || "";
+  const whatsapp = usableNumber(c.whatsapp) || usableNumber(c.mobile) || contactWhatsapp?.value || waLinkNumber || "";
+  const source = usableNumber(c.mobile) || usableNumber(c.phone) || usableNumber(c.whatsapp)
+    ? "company"
+    : contactPhone?.value || contactWhatsapp?.value
+      ? `contact:${contactPhone?.name || contactWhatsapp?.name || ""}`
+      : waLinkNumber
+        ? "whatsapp_link"
+        : extraPhones[0]
+          ? "company_contact_phones"
+          : "none";
+  const missing: Array<"phone" | "whatsapp"> = [];
+  if (!phone) missing.push("phone");
+  if (!whatsapp) missing.push("whatsapp");
+  const needsNumberSearch = !phone && !whatsapp;
+  return {
+    phone, whatsapp,
+    whatsappLink: whatsappLink(whatsapp || phone),
+    callLink: callLink(phone || whatsapp),
+    source, missing, needsNumberSearch,
+    nextStepAr: needsNumberSearch
+      ? "ما عندنا رقم هاتف ولا واتساب موثق لهذي الشركة — أول خطوة: ابحث عن رقمها من مصدر رسمي وحدّث بياناتها، وبعدها مهمة الاتصال."
+      : missing.length
+        ? `عندنا ${phone ? "هاتف" : "واتساب"} بس — تواصل عليه اليوم، وكمّل الناقص (${missing.includes("phone") ? "الهاتف" : "الواتساب"}) من مصدر موثق.`
+        : "اتصل أو راسل واتساب اليوم واعرض مكالمة عرض قصيرة.",
+  };
+}

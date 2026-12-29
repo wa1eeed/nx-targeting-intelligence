@@ -358,11 +358,17 @@ export function retryDelayMinutes(attempt: number, baseMinutes: number): number 
 /** Is an approved message eligible for automatic dispatch? The since-gate
  *  prevents a pre-existing approved backlog from bursting out on enable. */
 export function isAutoDispatchEligible(
-  msg: { status: string; approvedAt?: Date | string | null; contentGenerated?: boolean },
+  msg: {
+    status: string; approvedAt?: Date | string | null; contentGenerated?: boolean;
+    requeueCount?: number | null; failureKind?: string | null; sentAt?: Date | string | null;
+  },
   cfg: Pick<SchedulingConfig, "masterAutoSend" | "autoSendApproved" | "autoSendApprovedSince">,
 ): boolean {
   if (!cfg.masterAutoSend || !cfg.autoSendApproved) return false;
   if (msg.status !== "Approved" || msg.contentGenerated === false) return false;
+  // Explicit structural-failure requeue (owner decision, message never
+  // left) bypasses the since-gate only — caps/window/spacing still apply.
+  if ((msg.requeueCount ?? 0) > 0 && msg.failureKind === "structural" && !msg.sentAt) return true;
   if (!cfg.autoSendApprovedSince || !msg.approvedAt) return false;
   return new Date(msg.approvedAt).getTime() >= new Date(cfg.autoSendApprovedSince).getTime();
 }
@@ -472,7 +478,7 @@ export { riyadhMinutesOfDay };
 
 // ── Unified queue ordering (Wave 3) ────────────────────────────────────────
 
-export type UnifiedQueueKind = "held_step" | "scheduled_step" | "time_step" | "approved" | "retry";
+export type UnifiedQueueKind = "held_step" | "scheduled_step" | "time_step" | "approved" | "retry" | "structural_failure";
 
 export const UNIFIED_KIND_LABEL: Record<UnifiedQueueKind, string> = {
   held_step: "واقفة — تحتاج قرارك",
@@ -480,6 +486,7 @@ export const UNIFIED_KIND_LABEL: Record<UnifiedQueueKind, string> = {
   time_step: "خطوة مستحقة",
   approved: "معتمدة",
   retry: "إعادة محاولة",
+  structural_failure: "فشل بنيوي — يحتاج إعادة إدراج",
 };
 
 /** One queue, one order: items needing an owner decision first (held steps),
@@ -488,8 +495,8 @@ export function sortUnifiedQueue<T extends { kind: UnifiedQueueKind; plannedAt: 
   return items
     .map((item, idx) => ({ item, idx }))
     .sort((a, b) => {
-      const da = a.item.kind === "held_step" ? 0 : 1;
-      const db = b.item.kind === "held_step" ? 0 : 1;
+      const da = a.item.kind === "held_step" || a.item.kind === "structural_failure" ? 0 : 1;
+      const db = b.item.kind === "held_step" || b.item.kind === "structural_failure" ? 0 : 1;
       if (da !== db) return da - db;
       const t = new Date(a.item.plannedAt).getTime() - new Date(b.item.plannedAt).getTime();
       return t !== 0 ? t : a.idx - b.idx;

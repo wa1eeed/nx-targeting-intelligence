@@ -99,6 +99,47 @@ AA contrast (muted text ≥4.5:1 on its surfaces), 44px targets, visible
 properties (`ps/pe`, `ms/me`, `start/end`), reduced-motion kills
 animation/transition, scroll padding clears sticky chrome.
 
+## No duplicate in-page navigation (owner rule, 2026-12-29)
+
+Binding, platform-wide: **no in-page tabs/pills that repeat the sidebar**
+or link to pages that already have their own sidebar menu entry — they
+clutter and distract. **Counters live in the sidebar only**; in-page
+filter/tab strips carry no count badges. In-page controls remain only
+when they change **that page's own content** (status filter, search,
+sort, section switcher for sections with no menu entry), simplified to
+the minimum. Page-content numbers that are the subject of the page
+(queue-health strip, «يعرض X من Y» pagination info, KPI cards) are not
+navigation counters and stay.
+
+Applied platform-wide (2026-12-29 audit; screenshots
+`~/workspace/isales-qa-shots/no-dup-tabs-2026-12-29/` and
+`~/workspace/isales-qa-shots/queues-2026-12-29/`; old links keep working):
+
+**Removed**
+- The shared `outreach-tabs` strip (الرسائل/المتابعة والمواعيد/ردود
+  العملاء) from messages, inbox and followups — the shared component now
+  renders `null`.
+- Messages page: a second strip «المتابعات/الطابور/حسب الحملة» and a
+  duplicate inbound-replies card. One «عرض حسب الحملة» toggle remains.
+- Count badges on in-page tabs/filters (followups queue/retarget/schedule
+  tabs, tasks lane pills, lane count in list title, counters line on
+  `/tasks`, numeric badges/totals in the followups priority summary —
+  counts there are internal only: empty state + first-lane highlight).
+- Campaign entity tabs renamed to «رسائل الحملة» / «إعدادات الحملة»
+  (they switch that campaign's own content, not platform navigation).
+
+**Kept — in-page content controls only**
+- Message status sections; campaigns status filter; companies buckets;
+  opportunities cards + view toggle; landing-pages search/status;
+  numbers/results sections; campaign/opportunity/company entity section
+  tabs; TikTok toggle + its status filter.
+- Followups queue/retarget/schedule tabs (switch this page's content)
+  and the priority summary cards (next-step content, no numbers).
+- Tasks lane pills (status filter, simplified) + sort control; queue
+  health strip (the page's subject).
+- Settings section pill nav (sections have no sidebar entry; no
+  counters on it — nothing duplicate found there).
+
 ## Copy rules
 
 Plain Saudi Arabic, no filler, no executor jargon to the owner
