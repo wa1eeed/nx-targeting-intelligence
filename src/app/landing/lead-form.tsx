@@ -27,7 +27,7 @@ export function LandingLeadForm({ slug }: { slug: string }) {
     );
   }
   return (
-    <section dir="rtl" className="mx-auto max-w-xl px-5 py-14"><div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8"> style={{ fontFamily: "'Tajawal', system-ui, sans-serif" }}>
+    <section dir="rtl" className="mx-auto max-w-xl px-5 py-14" style={{ fontFamily: "'Tajawal', system-ui, sans-serif" }}><div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
       <h2 className="text-center text-2xl font-extrabold text-[#1d4470]">اطلب التواصل</h2>
       <p className="mt-2 text-center text-neutral-600">اترك بياناتك وبنتواصل معك. بياناتك عند NX Solutions فقط.</p>
       <form action={action} className="mt-6 space-y-3">
