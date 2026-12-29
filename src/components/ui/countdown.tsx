@@ -33,7 +33,7 @@ export function Countdown({ dueAt, className, precise }: { dueAt: Date | string;
         "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ring-1 ring-inset",
         overdue
           ? "bg-amber-500/12 text-amber-800 dark:text-amber-300 ring-amber-500/20"
-          : "bg-primary/10 text-primary ring-primary/15",
+          : "bg-accent text-primary ring-primary/15",
         className,
       )}
       dir="ltr"

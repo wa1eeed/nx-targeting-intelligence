@@ -24,7 +24,7 @@ export function DialogContent({
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute left-2 top-2 grid size-11 place-items-center rounded-md opacity-70 hover:opacity-100 focus:outline-none">
+        <DialogPrimitive.Close className="absolute left-2 top-2 grid size-11 place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
           <X className="size-4" />
           <span className="sr-only">إغلاق</span>
         </DialogPrimitive.Close>
@@ -37,7 +37,7 @@ export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLD
   return <div className={cn("flex flex-col gap-1.5 text-right", className)} {...props} />;
 }
 export function DialogTitle({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title className={cn("text-lg font-semibold", className)} {...props} />;
+  return <DialogPrimitive.Title className={cn("text-[17px] font-extrabold leading-snug", className)} {...props} />;
 }
 export function DialogDescription({
   className,

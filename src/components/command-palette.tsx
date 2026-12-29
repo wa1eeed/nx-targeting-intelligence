@@ -108,10 +108,10 @@ export function CommandPalette() {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <Dialog.Content
           onKeyDown={onKeyDown}
-          className="fixed left-1/2 top-[12vh] z-50 w-[92vw] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-pop focus:outline-none"
+          className="fixed left-1/2 top-[12vh] z-50 w-[92vw] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-card shadow-pop focus:outline-none"
         >
           <Dialog.Title className="sr-only">بحث سريع</Dialog.Title>
-          <div className="flex items-center gap-2.5 border-b border-border/70 px-4">
+          <div className="flex items-center gap-2.5 border-b border-border px-4">
             {loading ? <Loader2 className="size-4 text-muted-foreground animate-spin shrink-0" /> : <Search className="size-4 text-muted-foreground shrink-0" />}
             <input
               ref={inputRef}
@@ -154,7 +154,7 @@ export function CommandPalette() {
                           onClick={() => go(it)}
                           className={cn(
                             "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-right transition-colors",
-                            isActive ? "bg-primary/10 text-primary" : "hover:bg-accent",
+                            isActive ? "bg-accent text-primary" : "hover:bg-accent",
                           )}
                         >
                           <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", isActive ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>
@@ -174,7 +174,7 @@ export function CommandPalette() {
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-2 border-t border-border/70 bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
+          <div className="flex items-center justify-between gap-2 border-t border-border bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
             <span className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1"><kbd className="rounded border border-border bg-card px-1 font-mono">↑↓</kbd> تنقّل</span>
               <span className="inline-flex items-center gap-1"><kbd className="rounded border border-border bg-card px-1 font-mono">↵</kbd> فتح</span>

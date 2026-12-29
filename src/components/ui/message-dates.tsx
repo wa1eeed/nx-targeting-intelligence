@@ -23,7 +23,7 @@ export function MessageDates({
     <dl
       aria-label="تواريخ الرسالة"
       className={cn(
-        "grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-[10px] border border-border/70 bg-[hsl(var(--surface-2))] px-3.5 py-3 sm:grid-cols-3",
+        "grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-[10px] border border-border bg-[hsl(var(--surface-2))] px-3.5 py-3 sm:grid-cols-3",
         compact ? "xl:grid-cols-3" : "lg:grid-cols-5",
         className,
       )}
