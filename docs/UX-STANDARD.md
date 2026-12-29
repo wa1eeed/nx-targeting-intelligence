@@ -65,7 +65,12 @@ messages, hot board, landing pages (`src/components/ui/entity-card.tsx`):
   statuses). Primary action in one fixed place; destructive actions
   separated and confirmed.
 - Semantic colour = same meaning everywhere (success/warning/danger/info
-  tokens only, never decoration). One badge/count shape.
+  tokens only, never decoration). One badge/count shape. Tabs carry a
+  count circle with the real number inside that tab (same counter
+  definition, follows current filters); ordinal numbers (1/2/3) on tabs
+  are banned — they mean nothing. Zero shows as a muted 0 circle, never
+  hidden, so empty reads as empty. Numbered steps stay only where order
+  is the meaning (reply action boxes).
 - One date language: plain Arabic relative time with Latin digits
   («قبل 5 دقائق»), labeled absolute dates, Asia/Riyadh. Never English
   relative time inside an Arabic surface.

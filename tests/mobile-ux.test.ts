@@ -17,7 +17,7 @@ test("queue lanes are mutually exclusive tabs, no composite decision lane", () =
   assert.doesNotMatch(page, /key: "decision"/);
   assert.match(page, /كل رسالة تلقاها في قسم واحد بس/);
   const gates = read("src/lib/services/campaign-gates.ts");
-  for (const label of ["1 · يحتاج اعتمادك", "2 · معتمدة، بتطلع لحالها", "3 · طلعت", "مجدولة لاحقاً", "ناقصها محتوى", "ما وصلت"]) {
+  for (const label of ["يحتاج اعتمادك", "معتمدة، بتطلع لحالها", "طلعت", "مجدولة لاحقاً", "ناقصها محتوى", "ما وصلت"]) {
     assert.match(gates, new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
 });
@@ -47,4 +47,26 @@ test("global mobile safeguards: wrap anywhere, 16px inputs, card min-w-0", () =>
   assert.match(read("src/app/globals.css"), /overflow-wrap: anywhere/);
   assert.match(read("src/app/globals.css"), /input, select, textarea \{ font-size: 16px; \}/);
   assert.match(read("src/components/ui/card.tsx"), /min-w-0 rounded-xl/);
+});
+
+// Owner 2026-12-29: ordinal numbers on message tabs mean nothing — each
+// tab carries a count circle with its real message count instead; zero
+// shows muted, never hidden.
+test("message tabs have count circles, no ordinal numbers", () => {
+  const gates = read("src/lib/services/campaign-gates.ts");
+  assert.doesNotMatch(gates, /label: "[123] ·/);
+  const page = read("src/app/(app)/messages/page.tsx");
+  assert.match(page, /laneCounts\[l\.key\]/);
+  assert.match(page, /rounded-full/);
+  assert.match(page, /رسالة`}/);
+});
+
+test("activity-image approval via MCP is growth-write guarded", () => {
+  const tools = read("src/lib/mcp/tools.ts");
+  assert.match(tools, /name: "approve_activity_images"/);
+  const perms = read("src/lib/mcp-permissions.ts");
+  assert.match(perms, /"approve_activity_images"/);
+  const settings = read("src/lib/services/settings.ts");
+  assert.match(settings, /approveActivityImagesAction/);
+  assert.match(settings, /ما لها نشاط موثق/);
 });

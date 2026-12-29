@@ -283,6 +283,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
               className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-[10px] border px-3 text-sm font-bold transition-colors sm:justify-start sm:px-3.5 ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
             >
               <span className="min-w-0 leading-tight">{l.label}</span>
+              {/* Count circle (owner 2026-12-29): replaces meaningless
+                  ordinal numbers; count is this lane's messages under the
+                  current campaign/search filters, from the one lane-count
+                  definition. Zero shows as a muted 0 — never hidden, so
+                  an empty lane reads as empty, not missing. */}
+              <span aria-label={`${laneCounts[l.key] ?? 0} رسالة`} className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full px-1 text-xs font-extrabold tabular-nums ${(laneCounts[l.key] ?? 0) === 0 ? (on ? "bg-primary-foreground/20 text-primary-foreground/70" : "bg-muted text-muted-foreground/70") : on ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground"}`}>{laneCounts[l.key] ?? 0}</span>
             </Link>
           );
         })}

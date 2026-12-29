@@ -545,9 +545,9 @@ export function queueLaneWhere(lane: QueueLane, now = new Date()): Record<string
 // (sends automatically in the window) -> sent. Held/ungenerated/failed are
 // off-flow states with their own reason on each card.
 export const QUEUE_LANES: Array<{ key: QueueLane; label: string; hint: string }> = [
-  { key: "awaiting", label: "1 · يحتاج اعتمادك", hint: "رسائل جاهزة تنتظرك: اعتمدها أو عدّلها أو ارفضها" },
-  { key: "ready", label: "2 · معتمدة، بتطلع لحالها", hint: "اعتمدتها، وبتطلع لحالها في وقت الإرسال وضمن حد اليوم. ما عليك شيء" },
-  { key: "sent", label: "3 · طلعت", hint: "طلعت خلاص. هنا تشوف: وصلت؟ انفتحت؟ جاء رد؟" },
+  { key: "awaiting", label: "يحتاج اعتمادك", hint: "رسائل جاهزة تنتظرك: اعتمدها أو عدّلها أو ارفضها" },
+  { key: "ready", label: "معتمدة، بتطلع لحالها", hint: "اعتمدتها، وبتطلع لحالها في وقت الإرسال وضمن حد اليوم. ما عليك شيء" },
+  { key: "sent", label: "طلعت", hint: "طلعت خلاص. هنا تشوف: وصلت؟ انفتحت؟ جاء رد؟" },
   { key: "scheduled_later", label: "مجدولة لاحقاً", hint: "رسالة أخيرة أو رسالة أجلتها، ولسا ما جاء وقتها. ما عليك شيء؛ الأخيرة بتطلع لحالها في وقتها إذا العميل ما رد وما ارتدت رسالته وما ألغى الاشتراك" },
   { key: "held", label: "واقفة — تحتاج قرارك", hint: "جاء وقتها أو وقفت متابعتها. شوف سببها في بطاقتها، وحررها أو اعتمدها أو ارفضها" },
   { key: "ungenerated", label: "ناقصها محتوى", hint: "ما تنعتمد ولا تطلع لين يكتمل نصها أو صورتها" },

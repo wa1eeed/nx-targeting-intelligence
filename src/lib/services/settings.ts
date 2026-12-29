@@ -287,6 +287,30 @@ export async function approveActivityImageAction(input: { url: string; caption?:
   return next;
 }
 
+/** Bulk owner approval (2026-12-29): approve several candidate images in
+ *  one write, each with its own documented activity. Images without an
+ *  activity or a non-https URL are skipped and reported, never approved. */
+export async function approveActivityImagesAction(
+  inputs: Array<{ url: string; caption?: string; activity: string }>,
+  approvedBy: string,
+) {
+  let registry = await getActivityImageRegistry();
+  const approved: string[] = [];
+  const skipped: Array<{ url: string; reason: string }> = [];
+  for (const input of inputs) {
+    const url = (input.url ?? "").trim();
+    const activity = (input.activity ?? "").trim();
+    if (!url.startsWith("https://")) { skipped.push({ url, reason: "الرابط مو https" }); continue; }
+    if (!activity) { skipped.push({ url, reason: "ما لها نشاط موثق" }); continue; }
+    registry = approveActivityImage(registry, { url, caption: input.caption, activity, approvedBy });
+    approved.push(url);
+  }
+  if (approved.length) {
+    await updateSettings({ mcpSettings: { activityImageRegistry: registry } as any });
+  }
+  return { approvedCount: approved.length, approved, skipped, registryCount: registry.length, registry };
+}
+
 export async function removeActivityImageAction(url: string) {
   const next = removeActivityImage(await getActivityImageRegistry(), url);
   await updateSettings({ mcpSettings: { activityImageRegistry: next } as any });
