@@ -17,7 +17,7 @@ test("queue lanes are mutually exclusive tabs, no composite decision lane", () =
   assert.doesNotMatch(page, /key: "decision"/);
   assert.match(page, /كل رسالة تلقاها في قسم واحد بس/);
   const gates = read("src/lib/services/campaign-gates.ts");
-  for (const label of ["١ · يحتاج اعتمادك", "٢ · معتمدة، بتطلع لحالها", "٣ · طلعت", "مجدولة لاحقاً", "ناقصها محتوى", "ما وصلت"]) {
+  for (const label of ["1 · يحتاج اعتمادك", "2 · معتمدة، بتطلع لحالها", "3 · طلعت", "مجدولة لاحقاً", "ناقصها محتوى", "ما وصلت"]) {
     assert.match(gates, new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
 });
