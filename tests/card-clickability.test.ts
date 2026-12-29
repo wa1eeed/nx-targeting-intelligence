@@ -7,32 +7,38 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "u
 // Owner tapped an opportunity card on mobile and nothing opened: only small
 // inner links navigated. Cards now use a stretched primary link with inner
 // interactive elements raised above it (relative z-10) — no nested anchors.
-test("opportunity list card: whole card opens detail via stretched link", () => {
+test("opportunity list card: whole card opens detail via EntityCard", () => {
   const s = read("src/app/(app)/opportunities/page.tsx");
-  assert.match(s, /aria-label=\{`فتح الفرصة: \$\{o\.need\}`\} className="absolute inset-0 z-0/);
-  assert.match(s, /فتح الفرصة/);
-  // company link + delete stay clickable above the overlay
-  assert.match(s, /pointer-events-auto relative z-10[^"]*font-bold/);
-  assert.match(s, /relative z-10 shrink-0"><DeleteOpportunity/);
-  // press state + 44px
-  assert.match(s, /min-h-11[^"]*press/);
+  assert.match(s, /<OpportunityCard/);
+  const card = read("src/app/(app)/opportunities/opportunity-card.tsx");
+  // card = opportunity: short display name title, stretched link to detail
+  assert.match(card, /opportunityDisplayName\(o\)/);
+  assert.match(card, /href=\{`\/opportunities\/\$\{o\.id\}`\}/);
+  assert.match(card, /ariaLabel=\{`فتح الفرصة: \$\{name\}`\}/);
+  // company is context, its link raised above the stretched link
+  assert.match(card, /pointer-events-auto relative z-10[^"]*hover:underline/);
+  assert.match(card, /href=\{`\/targeting\/\$\{o\.companyId\}`\}/);
+  // one stage badge only
+  assert.match(card, /badge=\{<OpportunityStatusBadge/);
+  assert.doesNotMatch(card, /PriorityBadge|OutreachBadge/);
 });
 
 test("opportunity board card: stretched link, company + move select raised", () => {
   const s = read("src/app/(app)/opportunities/board/board-client.tsx");
-  assert.match(s, /aria-label=\{`فتح الفرصة: \$\{c\.need\}`\} className="absolute inset-0 z-0/);
-  assert.match(s, /relative z-10 flex min-h-11 items-center text-xs/); // company link
+  assert.match(s, /aria-label=\{`فتح الفرصة: \$\{opportunityDisplayName\(c\)\}`\} className="absolute inset-0 z-0/);
+  assert.match(s, /relative z-10 flex min-h-11 items-center truncate text-\[13px\]/); // company link
   assert.match(s, /<label className="relative z-10 mt-2 block">/); // move select
-  assert.match(s, /فتح الفرصة<ChevronLeft/);
+  assert.doesNotMatch(s, /\{c\.need\}/); // long need never on the board
 });
 
-test("company + campaign cards: full-card navigation with hint", () => {
+test("company + campaign cards: full-card navigation via EntityCard", () => {
   const co = read("src/app/(app)/targeting/targeting-list.tsx");
-  assert.match(co, /aria-label=\{`فتح الشركة: \$\{name\}`\} className="absolute inset-0 z-0/);
-  assert.match(co, /فتح الشركة/);
+  assert.match(co, /<EntityCard/);
+  assert.match(co, /href=\{`\/targeting\/\$\{c\.id\}`\}/);
+  assert.match(co, /ariaLabel=\{`فتح الشركة: \$\{name\}`\}/);
   const ca = read("src/app/(app)/campaigns/page.tsx");
-  assert.match(ca, /aria-label=\{`فتح الحملة: \$\{c\.name\}`\}/);
-  assert.match(ca, /فتح الحملة/);
+  assert.match(ca, /<EntityCard/);
+  assert.match(ca, /ariaLabel=\{`فتح الحملة: \$\{c\.name\}`\}/);
 });
 
 test("message card: stretched link to opportunity, actions raised", () => {

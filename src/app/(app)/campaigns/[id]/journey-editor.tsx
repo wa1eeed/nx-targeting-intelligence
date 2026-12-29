@@ -199,7 +199,7 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
       <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border bg-muted/20 px-3 py-2.5 text-sm">
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="size-5 accent-[hsl(var(--primary))]" />
         <span className="font-medium">تشغيل المتابعات التلقائية لهالحملة</span>
-        <span className={cn("ms-auto rounded-full px-2 py-0.5 text-[11px] font-extrabold", enabled ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200" : "bg-muted text-muted-foreground")}>
+        <span className={cn("ms-auto rounded-full px-2 py-0.5 text-xs font-extrabold", enabled ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200" : "bg-muted text-muted-foreground")}>
           {enabled ? "مفعّل" : "موقوف"}
         </span>
       </label>
@@ -217,21 +217,21 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
             {steps.map((s, i) => (
               <li key={s.id} className="flex items-center gap-2">
                 <div className={cn("w-44 rounded-xl border bg-card p-2.5", errorsByStep.has(s.id) ? "border-destructive/50" : "border-border")}>
-                  <div className="text-[11px] font-bold text-primary">
+                  <div className="text-xs font-bold text-primary">
                     خطوة {i + 1} · {CHANNEL_LABEL[s.channel ?? "email"]}{s.abTest?.enabled ? " · A/B شغال" : ""}
                   </div>
                   <div className="mt-0.5 truncate text-xs font-bold">{s.name || s.subject || "خطوة بدون اسم"}</div>
-                  <div className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                  <div className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                     {TRIGGERS.find((t) => t.v === s.trigger.on)?.label}{isTimed(s.trigger.on) ? ` (${s.trigger.afterDays ?? 3} يوم)` : ""}
                     {!isTimed(s.trigger.on) && (s._delayUnit ?? "immediate") !== "immediate" ? ` · انتظار ${s._delayValue} ${{ minutes: "دقيقة", hours: "ساعة", days: "يوم" }[s._delayUnit as string]}` : ""}
                   </div>
-                  {errorsByStep.has(s.id) ? <div className="mt-1 text-[11px] font-bold text-destructive">فيها خطأ يمنع الحفظ</div> : null}
+                  {errorsByStep.has(s.id) ? <div className="mt-1 text-xs font-bold text-destructive">فيها خطأ يمنع الحفظ</div> : null}
                 </div>
                 {i < steps.length - 1 ? <span aria-hidden className="text-muted-foreground">←</span> : null}
               </li>
             ))}
             <li className="flex items-center">
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-800 dark:text-emerald-200">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-200">
                 <LogOut className="size-3.5" aria-hidden />خروج فوري عند الرد أو الارتداد أو الحجز
               </span>
             </li>
@@ -268,7 +268,7 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
                 dragIdx === i && "opacity-40", overIdx === i && dragIdx !== i && "ring-4 ring-primary/15 border-primary/50")}>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="cursor-grab text-muted-foreground" title="اسحب لإعادة الترتيب" aria-hidden><GripVertical className="size-5" /></span>
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full grad-bg text-xs font-bold text-white">{i + 1}</span>
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{i + 1}</span>
                 <Input value={s.name ?? ""} onChange={(e) => upd(i, { name: e.target.value })} placeholder="اسم الخطوة" aria-label={`اسم الخطوة ${i + 1}`} className="min-h-11 min-w-40 flex-1 text-sm" />
                 <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-bold ${channel !== "email" ? "bg-muted text-muted-foreground" : s.action === "auto_send" ? "bg-primary/15 text-primary" : "bg-amber-500/15 text-amber-800 dark:text-amber-300"}`}>
                   {channel !== "email" ? <FileEdit className="size-3.5" aria-hidden /> : s.action === "auto_send" ? <Zap className="size-3.5" aria-hidden /> : <FileEdit className="size-3.5" aria-hidden />}
@@ -536,8 +536,8 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
                     : "border-border/60 bg-card opacity-80")}>
                   <span className="font-extrabold tabular-nums">{i + 1}.</span>
                   <span className="font-bold">{st.name}</span>
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold">{CHANNEL_LABEL[st.channel as Channel] ?? st.channel}</span>
-                  <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-extrabold",
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">{CHANNEL_LABEL[st.channel as Channel] ?? st.channel}</span>
+                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-extrabold",
                     st.outcome === "fires" ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
                       : st.outcome === "exits" ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground")}>
                     {st.outcome === "fires" ? "بتشتغل" : st.outcome === "exits" ? "خروج — ما تشتغل" : "بتتخطى"}

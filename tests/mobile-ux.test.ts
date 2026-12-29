@@ -37,10 +37,10 @@ test("queue lane filters are a 2-column grid on mobile, never cut chips", () => 
   assert.match(s, /w-full whitespace-normal break-words rounded-lg/); // held badge wraps
 });
 
-test("sales path shows stage, bar and count in fixed columns", () => {
+test("company page: opportunities are unified cards, no duplicate mini funnel", () => {
   const s = read("src/app/(app)/targeting/[id]/page.tsx");
-  assert.match(s, /grid-cols-\[5\.5rem_1fr_2rem\]/);
-  assert.match(s, /كل مرحلة بعدد الفرص فيها الآن/);
+  assert.match(s, /<OpportunityCard/);
+  assert.doesNotMatch(s, /فرصها حسب المرحلة/);
 });
 
 test("global mobile safeguards: wrap anywhere, 16px inputs, card min-w-0", () => {

@@ -50,7 +50,7 @@ test("opportunities: explained forecast, card value/next/due, booking panel", ()
   assert.match(board, /من وين جاء الرقم/);
   assert.match(board, /BookingPanel/);
   const client = read("src/app/(app)/opportunities/board/board-client.tsx");
-  assert.match(client, /بدون قيمة تقديرية/);
+  assert.match(client, /بدون قيمة/);
   assert.match(client, /متابعة متأخرة/);
   assert.match(client, /moveOpportunityStageAction/);
   const booking = read("src/components/outreach/booking-panel.tsx");

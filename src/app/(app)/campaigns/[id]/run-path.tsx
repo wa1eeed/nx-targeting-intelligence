@@ -104,7 +104,7 @@ export function CampaignRunPath({
                       </span>
                       <button
                         onClick={copy}
-                        className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors shrink-0 press"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-primary px-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors shrink-0 press"
                       >
                         {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
                         {copied ? "نُسخ" : "نسخ"}
