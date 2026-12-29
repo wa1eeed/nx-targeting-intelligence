@@ -38,7 +38,7 @@ export function WhatsAppActivationGuide({ enabled, mode, appUrl }: {
     },
     {
       icon: Webhook, title: "7) Webhook لاستقبال الردود وحالات التسليم",
-      body: <>في إعدادات WhatsApp بالتطبيق حط رابط الـ Callback: <code dir="ltr" className="break-all rounded bg-muted px-1.5 py-0.5 font-mono text-[13px]">{appUrl}/api/webhooks/whatsapp</code> وVerify Token نفسه اللي تحطه في اللوحة تحت، واشترك في حقلي <span dir="ltr" className="font-mono">messages</span> و<span dir="ltr" className="font-mono">message_template_status_update</span>. بدون الـ Webhook ما توصل الردود ولا حالات التسليم/القراءة للمنصة.</>,
+      body: <>في إعدادات WhatsApp بالتطبيق حط رابط الـ Callback: <code dir="ltr" className="break-all rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{appUrl}/api/webhooks/whatsapp</code> وVerify Token نفسه اللي تحطه في اللوحة تحت، واشترك في حقلي <span dir="ltr" className="font-mono">messages</span> و<span dir="ltr" className="font-mono">message_template_status_update</span>. بدون الـ Webhook ما توصل الردود ولا حالات التسليم/القراءة للمنصة.</>,
     },
     {
       icon: TestTube2, title: "8) اختبار آمن ثم تفعيل بقرارك",
@@ -53,11 +53,14 @@ export function WhatsAppActivationGuide({ enabled, mode, appUrl }: {
           {live
             ? "المزود مفعّل حياً بقرارك — الإرسال محروس بالموافقة والقالب المعتمد"
             : "المزود معطّل الآن — واتساب يدوي فقط (مهمة + نص جاهز + رابط wa.me)"}
-          <span className={`rounded-full px-2 py-0.5 text-[13px] font-extrabold ${live ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200" : "bg-muted text-muted-foreground"}`}>
+          <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${live ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200" : "bg-muted text-muted-foreground"}`}>
             {live ? "حي" : mode === "demo" ? "تجريبي — محاكاة بلا إرسال" : "يدوي / معطّل"}
           </span>
         </p>
-        <p className="mt-1 text-muted-foreground">التفعيل خطوة أخيرة من اللوحة تحت، ببيانات حسابك وبقرارك. الدليل وحده ما يفعّل ولا يرسل شي.</p>
+        <p className="mt-1 text-muted-foreground">
+          الخطوات تحت دليل تفعيل لك وحدك داخل قسم الإعدادات هذا. قراءتها وتنفيذها عند Meta ما يشتركك بشي ولا يفعّل رقماً ولا يرسل رسالة —
+          التفعيل الفعلي خطوة أخيرة منفصلة في اللوحة تحت، ببيانات حساب NX وبقرارك.
+        </p>
       </div>
       <details className="rounded-2xl border border-border bg-card px-4 py-1">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-extrabold text-primary [&::-webkit-details-marker]:hidden">

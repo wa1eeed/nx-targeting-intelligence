@@ -174,7 +174,7 @@ export function WhatsAppPanel({ settings, templates, optIns, messages, companies
                   configured={settings.verifyToken.configured} masked={settings.verifyToken.masked}
                   hint="كلمة من اختيارك تحطها نفسها في إعداد Webhook عند Meta." />
               </div>
-              <p className="break-all text-[13px] leading-relaxed text-muted-foreground">
+              <p className="break-all text-xs leading-relaxed text-muted-foreground">
                 رابط Webhook الوارد تحطه عند Meta: <code className="font-mono" dir="ltr">{appUrl}/api/webhooks/whatsapp</code> —
                 حالات التسليم تحدّث السجل تحت، والوارد يفتح نافذة 24 ساعة، وكلمات الإلغاء توقف الموافقة فوراً.
               </p>
@@ -203,7 +203,7 @@ export function WhatsAppPanel({ settings, templates, optIns, messages, companies
               <FlaskConical className="size-4" />اختبار الاتصال
             </Button>
           </div>
-          <p className="text-[13px] leading-relaxed text-muted-foreground">{settings.note}</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">{settings.note}</p>
         </CardContent>
       </Card>
 
@@ -233,7 +233,7 @@ export function WhatsAppPanel({ settings, templates, optIns, messages, companies
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-[13px] font-bold" dir="ltr">{t.name}</span>
                       <Badge variant={st.variant}>{st.label}</Badge>
-                      <span className="ms-auto text-[13px] text-muted-foreground">{t.language} · {t.category} · {t.provider === "manual" ? "سجل محلي" : t.provider}</span>
+                      <span className="ms-auto text-xs text-muted-foreground">{t.language} · {t.category} · {t.provider === "manual" ? "سجل محلي" : t.provider}</span>
                     </div>
                     {t.body ? <p className="mt-1.5 whitespace-pre-wrap text-[13px] leading-relaxed text-muted-foreground">{t.body}</p> : null}
                   </li>
@@ -323,7 +323,7 @@ export function WhatsAppPanel({ settings, templates, optIns, messages, companies
                   <Badge variant={o.status === "opted_in" ? "success" : "danger"}>
                     {o.status === "opted_in" ? "موافق" : "ملغي — موقوف فوراً"}
                   </Badge>
-                  <span className="text-[13px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     المصدر: {o.source} · {o.status === "opted_in" ? `من ${fmtDateTime(o.optedInAt)}` : `أُلغيت ${fmtDateTime(o.optedOutAt)}`}
                   </span>
                   <span className="ms-auto flex gap-1.5">
@@ -369,10 +369,10 @@ export function WhatsAppPanel({ settings, templates, optIns, messages, companies
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold">
                         {m.direction === "inbound" ? "واردة من" : "صادرة إلى"} <span dir="ltr">+{m.phone}</span>
-                        {m.templateName ? <span className="font-normal text-muted-foreground"> · قالب <span dir="ltr" className="font-mono text-[13px]">{m.templateName}</span></span> : null}
+                        {m.templateName ? <span className="font-normal text-muted-foreground"> · قالب <span dir="ltr" className="font-mono text-xs">{m.templateName}</span></span> : null}
                       </p>
                       {m.body ? <p className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{m.body}</p> : null}
-                      <p className="text-[13px] text-muted-foreground tabular-nums">
+                      <p className="text-xs text-muted-foreground tabular-nums">
                         {fmtDateTime(m.createdAt)} · {m.provider}
                         {m.error ? <span className="font-semibold text-destructive"> · {m.error}</span> : null}
                       </p>
