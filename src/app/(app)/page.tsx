@@ -136,9 +136,9 @@ export default async function DashboardPage() {
             { label: "ردود مهتمة", value: weekly.interestedReplies, href: "/inbox", strong: true },
             { label: "اجتماعات جديدة", value: weekly.meetings, href: "/opportunities?stage=meeting", strong: true },
             { label: "صفقات رابحة", value: weekly.won, href: "/insights?tab=revenue", strong: true },
-            { label: "أُرسلت", value: weekly.sent, href: "/messages?campaignId=__all__&lane=sent", strong: false },
-            { label: "فُتحت", value: weekly.opened, href: "/messages?campaignId=__all__&lane=sent", strong: false },
-            { label: "نُقرت", value: weekly.clicked, href: "/messages?campaignId=__all__&lane=sent", strong: false },
+            { label: "أُرسلت", value: weekly.sent, href: "/messages?campaignId=__all__&tab=sent", strong: false },
+            { label: "فُتحت", value: weekly.opened, href: "/messages?campaignId=__all__&tab=sent&filter=opened", strong: false },
+            { label: "نُقرت", value: weekly.clicked, href: "/messages?campaignId=__all__&tab=sent&filter=clicked", strong: false },
           ].map((m) => (
             <Link key={m.label} href={m.href} className="min-h-11 bg-card p-4 transition-colors hover:bg-accent/50">
               <div

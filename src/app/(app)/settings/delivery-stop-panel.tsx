@@ -5,6 +5,7 @@ import { Input, Field, Select } from "@/components/ui/input";
 import { getBounceGuardState } from "@/lib/services/email-gate";
 import { SCHEDULING_DEFAULTS, type SchedulingConfig } from "@/lib/services/scheduling";
 import { saveDeliveryStopSettingsAction } from "@/lib/actions/settings";
+import { bounceGauge } from "@/lib/countdown";
 
 function Toggle({
   name, label, hint, defaultChecked,
@@ -82,6 +83,17 @@ export async function DeliveryStopPanel({ cfg }: { cfg: SchedulingConfig }) {
                   : " النسبة الحالية تحت الحد اللي اخترته."}
               </p>
             )}
+            {(() => { const gauge = bounceGauge({ ratePct: g.bounceRatePct, thresholdPct: g.maxRatePct, sent: g.sent, minSample: g.minSample }); return (
+              <div className="mt-3" role="status" aria-label={`نسبة الارتداد ${g.bounceRatePct}% من حد الإيقاف ${g.maxRatePct}%`}>
+                <div className="flex items-center justify-between text-[13px] font-bold">
+                  <span>الارتداد الحين {g.bounceRatePct}%</span>
+                  <span className="text-muted-foreground">{gauge.level === "warming" ? `القاعدة تبدأ بعد ${g.minSample} رسالة` : gauge.level === "stopped" ? "تجاوزنا حد الإيقاف" : `باقي ${gauge.distancePct}% عن حد الإيقاف ${g.maxRatePct}%`}</span>
+                </div>
+                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                  <div className={`h-full rounded-full motion-safe:transition-[width] motion-safe:duration-700 ${gauge.level === "stopped" ? "bg-destructive" : gauge.level === "near" ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${gauge.pctOfThreshold}%` }} />
+                </div>
+              </div>
+            ); })()}
           </div>
         ) : (
           <div role="alert" className="rounded-2xl border border-amber-500/40 bg-amber-500/[0.06] px-5 py-4 text-sm">

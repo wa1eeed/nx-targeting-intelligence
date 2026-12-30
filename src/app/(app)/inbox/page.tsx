@@ -16,6 +16,7 @@ import { getBriefingBounds, roundForDate } from "@/lib/services/briefings";
 import { OpportunityContext } from "@/components/opportunity-context";
 import { Pagination, parsePage, clampPage } from "@/components/ui/pagination";
 import { REPLY_CLASS_LABEL, stripQuotedReply } from "@/lib/reply-classify";
+import { replyWait } from "@/lib/countdown";
 import { toSafeEmailHtml } from "@/lib/sanitize-html";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
 import { SavedReplies } from "./saved-replies";
@@ -278,6 +279,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           </span>
                           <span className="flex flex-wrap justify-end gap-1">
                             <Badge variant={badge.variant}>{badge.label}</Badge>
+                            {!done ? (() => { const w = replyWait(m.receivedAt ?? m.createdAt); return <Badge variant={w.level === "red" ? "danger" : w.level === "amber" ? "warning" : "muted"}>{w.label}</Badge>; })() : null}
                             {done ? <Badge variant="success"><CheckCircle2 className="size-3" aria-hidden />منجز</Badge> : null}
                             {(m as any).archivedAt && box === "archive" ? <Badge variant="muted"><Archive className="size-3" aria-hidden />مؤرشف</Badge> : null}
                             {(m as any).trashedAt && box === "trash" ? <Badge variant="danger"><Trash2 className="size-3" aria-hidden />في السلة</Badge> : null}

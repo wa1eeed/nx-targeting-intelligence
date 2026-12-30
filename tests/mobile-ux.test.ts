@@ -10,15 +10,15 @@ test("needs-decision button deep-links to the lane holding the decisions", () =>
   const s = read("src/lib/services/live-status.ts");
   assert.match(s, /fixLabel: "افتح ما يحتاج قرارك"/);
   // Owner-decision awaiting only: AI approve+send drafts are not a decision.
-  assert.match(s, /lane=\$\{awaitingOwnerCount > 0 \? "awaiting" : "held"\}/);
+  assert.match(s, /tab=decision/);
 });
 
-test("queue lanes are mutually exclusive tabs, no composite decision lane", () => {
+test("four mutually exclusive message tabs (owner 2026-12-31)", () => {
   const page = read("src/app/(app)/messages/page.tsx");
-  assert.doesNotMatch(page, /key: "decision"/);
+  assert.match(page, /MESSAGE_TABS\.map/);
   assert.match(page, /كل رسالة تلقاها في قسم واحد بس/);
   const gates = read("src/lib/services/campaign-gates.ts");
-  for (const label of ["يحتاج اعتمادك", "معتمدة، بتطلع لحالها", "طلعت", "مجدولة لاحقاً", "ناقصها محتوى", "ما وصلت"]) {
+  for (const label of ["بتطلع لحالها", "تحتاج قرارك", "ما انكتبت للحين", "طلعت", "ما وصلت"]) {
     assert.match(gates, new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
 });
@@ -35,7 +35,7 @@ test("queue lane tabs are one scrollable row on mobile, never cut chips", () => 
   const s = read("src/app/(app)/messages/page.tsx");
   // Owner declutter 2026-12-29: tabs are one horizontal scroll row with
   // count circles (was a 2-column grid eating half the mobile screen).
-  assert.match(s, /aria-label="أقسام الرسائل حسب حالتها" className="mb-4 flex gap-1\.5 overflow-x-auto/);
+  assert.match(s, /aria-label="أقسام الرسائل" className="mb-4 flex gap-1\.5 overflow-x-auto/);
   assert.match(s, /shrink-0 items-center gap-2 rounded-\[10px\] border px-3\.5/); // tab never cut
   assert.match(s, /relative z-10 flex min-w-0 flex-wrap items-center gap-2/); // card actions wrap on mobile
   assert.match(s, /w-full whitespace-normal break-words text-\[13px\] font-bold/); // state sentence wraps
@@ -60,7 +60,7 @@ test("message tabs have count circles, no ordinal numbers", () => {
   const gates = read("src/lib/services/campaign-gates.ts");
   assert.doesNotMatch(gates, /label: "[123] ·/);
   const page = read("src/app/(app)/messages/page.tsx");
-  assert.match(page, /laneCounts\[l\.key\]/);
+  assert.match(page, /tabCounts\[t\.key\]/);
   assert.match(page, /rounded-full/);
   assert.match(page, /رسالة`}/);
 });

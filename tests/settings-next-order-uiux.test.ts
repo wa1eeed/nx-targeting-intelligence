@@ -5,7 +5,7 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "u
 
 test("settings next-in-order matches scheduled_later lane definition", () => {
   const live = read("src/lib/services/live-status.ts");
-  // Same lane definition as /messages?lane=scheduled_later
+  // Same lane definition as /messages?tab=outgoing
   assert.match(live, /queueLaneWhere\("scheduled_later", now\)/);
   assert.match(live, /kind: "scheduled_later"/);
   assert.match(live, /scheduledLater: scheduledLaterCount/);
@@ -13,7 +13,7 @@ test("settings next-in-order matches scheduled_later lane definition", () => {
   assert.match(live, /Ready lane only/);
   assert.match(live, /if \(paused\) continue/);
   const panel = read("src/components/outreach/live-status-panel.tsx");
-  assert.match(panel, /lane=scheduled_later/);
+  assert.match(panel, /tab=outgoing/);
   assert.match(panel, /أقرب 5 مواعيد إرسال فعلية/);
 });
 

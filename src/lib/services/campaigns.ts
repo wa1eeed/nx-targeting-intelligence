@@ -36,7 +36,7 @@ export async function getCampaignDetails(id: string) {
 
 /** Performance metrics + run history (tasks) for one campaign. */
 export async function getCampaignMetrics(id: string) {
-  const [opps, emailsByStatus, tasks] = await Promise.all([
+  const [opps, emailsByStatus, inboundCount, tasks] = await Promise.all([
     prisma.opportunity.findMany({
       where: { campaignId: id },
       select: {
@@ -56,6 +56,7 @@ export async function getCampaignMetrics(id: string) {
       where: { campaignId: id, direction: "Outbound" },
       _count: { _all: true },
     }),
+    prisma.emailMessage.count({ where: { campaignId: id, direction: "Inbound" } }),
     prisma.task.findMany({
       where: { campaignId: id },
       orderBy: { createdAt: "desc" },
@@ -87,9 +88,21 @@ export async function getCampaignMetrics(id: string) {
     .slice(0, 8)
     .map((o) => ({ company: o.company?.nameAr ?? "—", need: o.need, valueSar: dealSar(o), contract: o.dealContractType, at: o.dealClosedAt }));
 
-  const sent = emailsByStatus
-    .filter((e) => ["Sent", "Delivered", "Opened", "Clicked"].includes(e.status))
+  const byStatus = (arr: string[]) => emailsByStatus
+    .filter((e) => arr.includes(e.status))
     .reduce((s, e) => s + e._count._all, 0);
+  const sent = byStatus(["Sent", "Delivered", "Opened", "Clicked"]);
+  // Message funnel (owner touch 2026-12-31), one definition from the same
+  // status counts: targeted opportunities → sent → delivered-or-better →
+  // opened-or-better → clicked → inbound replies.
+  const funnel = [
+    { key: "targeted", label: "مستهدفة", count: opps.length },
+    { key: "sent", label: "طلعت", count: sent },
+    { key: "delivered", label: "وصلت", count: byStatus(["Delivered", "Opened", "Clicked"]) },
+    { key: "opened", label: "انفتحت", count: byStatus(["Opened", "Clicked"]) },
+    { key: "clicked", label: "انضغطت", count: byStatus(["Clicked"]) },
+    { key: "replied", label: "ردت", count: inboundCount },
+  ];
   // Reply rate is measured within the funnel (of contacted, how many replied) so
   // it stays in one unit and can never exceed 100%.
   // Same cumulative definition as oppStages above (Meeting/Quote included),
@@ -99,6 +112,7 @@ export async function getCampaignMetrics(id: string) {
 
   return {
     oppStages,
+    funnel,
     emailsByStatus: emailsByStatus.map((e) => ({ status: e.status, count: e._count._all })),
     pipelineValue: sum(open),
     wonValue: opps.filter((o) => o.status === "Won").reduce((s, o) => s + dealSar(o), 0),

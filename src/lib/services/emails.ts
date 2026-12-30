@@ -1401,7 +1401,10 @@ export async function getInboxPage(opts: { take: number; skip: number; classific
   const [rows, total] = await Promise.all([
     prisma.emailMessage.findMany({
       where,
-      orderBy: { receivedAt: "desc" },
+      // Open replies oldest first (owner touch 2026-12-31): the one
+      // waiting longest is the one to answer first. Archive/done stay
+      // newest first as history.
+      orderBy: { receivedAt: opts.state === "open" ? "asc" : "desc" },
       take: opts.take,
       skip: opts.skip,
       include: {

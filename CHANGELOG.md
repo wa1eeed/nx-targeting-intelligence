@@ -4,6 +4,41 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Messages page: four tabs the owner can read at a glance
+
+### Changed
+- Seven queue tabs («يحتاج اعتمادك/جاهزة للاعتماد»، «معتمدة بتطلع
+  لحالها»، «طلعت»، «مجدولة لاحقاً»، «واقفة تحتاج قرارك»، «ناقصها
+  محتوى»، «ما وصلت») confused the owner — he could not tell held from
+  ready-to-approve, nor what the last two were. The page now has four
+  tabs: «بتطلع لحالها» (approved + overflow + scheduled closings +
+  AI-mode drafts, each card tagged with reason/date, اليوم/لاحقاً split
+  line), «تحتاج قرارك» (genuine owner decisions only: held/releasable
+  and owner-approval-mode drafts; AI-mode drafts never appear here),
+  «ما انكتبت للحين» (follow-up templates the system rewrites per company
+  before their date, no approve button, «ما عليك شيء»), and «طلعت» with
+  filter chips الكل/وصلت/انفتحت/انضغطت/ما وصلت (bounced/failed/
+  complained with the reason on the card). Backend lane definitions are
+  unchanged and map into tabs mutually exclusively, so counts reconcile
+  and totals are preserved; old ?lane= links land on the new tab+filter,
+  and nav/live-status/home links use the new names. Live data untouched;
+  needs the usual owner deploy.
+- «بتطلع لحالها» carries the owner's elegant segmented countdown
+  (أيام/ساعات/دقائق/ثواني, «سيتم إرسالها خلال»): a hero timer to the next
+  window opening (or tomorrow's overflow dispatch when the daily cap is
+  full) plus the «هدف اليوم» progress bar, and a per-card timer to its
+  scheduled slot — real for closings/cooldown dates, labelled
+  «موعد تقديري» when estimated from queue position, spacing and
+  hourly/daily caps. Tabular numerals, fixed segments (no layout shift),
+  RTL/dark/mobile, reduced-motion respected.
+- One restrained touch per page: bounce-rate gauge vs the stop threshold
+  with distance-to-stop in Settings; reply waiting badge («ينتظر من
+  ساعتين», amber at 4h, red at 24h, open replies oldest first); stage
+  progress dots on opportunity cards (مستهدفة/بانتظار الرد/مهتمة/اجتماع/
+  مغلقة, honest status mapping); campaign message funnel strip
+  (مستهدفة→طلعت→وصلت→انفتحت→انضغطت→ردت) with conversion % per step
+  from the same status counts.
+
 ## 2026-12-31 — Approved overflow stays approved, tagged, auto-rescheduled
 
 ### Fixed

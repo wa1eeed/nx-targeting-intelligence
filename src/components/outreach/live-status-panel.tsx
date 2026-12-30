@@ -133,7 +133,7 @@ export async function LiveStatusPanel({ campaignId }: { campaignId?: string }) {
                 </li>
               ))}
             </ol>
-            <Link href={`/messages?lane=scheduled_later&campaignId=${campaignId ?? "__active__"}`} className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+            <Link href={`/messages?tab=outgoing&campaignId=${campaignId ?? "__active__"}`} className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
               كل «مجدولة لاحقاً» ({s.counts.scheduledLater}) في صفحة الرسائل
               <ArrowLeft className="size-4" />
             </Link>

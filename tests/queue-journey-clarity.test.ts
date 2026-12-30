@@ -75,7 +75,7 @@ test("bulk approve action approves via approveEmail and never sends", () => {
   assert.match(ui, /هذا الزر يعتمد بس، ما يرسل الحين/);
   assert.match(ui, /اللي تنتظر موعدها|الواقفة/);
   const page = read("src/app/(app)/messages/page.tsx");
-  assert.match(page, /lane === "awaiting" && campaignId && bulkApproveCount/);
+  assert.match(page, /tab === "decision" \|\| tab === "outgoing"\) && campaignId && bulkApproveCount/);
 });
 
 // (3) Journey next step: what + due + condition.
@@ -145,8 +145,8 @@ test("campaign settings distinguish daily send limit from companies per run", ()
 // only, explicit not-due badge, no edit/reject/approve buttons.
 test("scheduled-later card: preview only, not-due label, no decision buttons", () => {
   const page = read("src/app/(app)/messages/page.tsx");
-  assert.match(page, /تنتظر موعدها/);
-  assert.match(page, /ما عليك شيء الحين/);
+  assert.match(page, /ختامية مجدولة/);
+  assert.match(page, /ما عليك شيء/);
   // Editable gate (تعديل/تأجيل/رفض) excludes scheduled-later (2026-12-29 declutter).
   assert.match(page, /const editable = !frozen && \["Draft", "Approved"\]\.includes\(e\.status\) && laneOf !== "scheduled_later"/);
   assert.match(page, /scheduledLater=\{classifyQueueLane\(e\) === "scheduled_later"\}/);

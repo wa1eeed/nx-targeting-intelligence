@@ -25,7 +25,7 @@ test("timeline counts scheduled-later from the single lane definition, panel sco
   const section = read("src/app/(app)/followups/schedule-section.tsx");
   assert.match(section, /متابعاتك الجاية/);
   assert.match(section, /رسائل بتطلع لحالها/);
-  assert.match(section, /lane=scheduled_later&campaignId=__active__/);
+  assert.match(section, /tab=outgoing&campaignId=__active__/);
   assert.doesNotMatch(section, /قادمة \(الكل\)/);
 });
 
@@ -124,9 +124,9 @@ test("card spacing standard: 20px mobile / 24px desktop inset everywhere", () =>
 
 test("page contradictions audit P0 fixes", () => {
   const messages = read("src/app/(app)/messages/page.tsx");
-  assert.match(messages, /مؤجلة بقرارك حتى/);
-  assert.match(messages, /لن ترسل وحدها/);
-  assert.match(messages, /Frozen campaigns never sit in decision lanes/);
+  assert.match(messages, /مؤجلة بقرارك لين/);
+  assert.match(messages, /ما بتطلع لحالها/);
+  assert.match(messages, /Frozen campaigns never sit in pending/);
   assert.match(read("src/lib/services/opportunities.ts"), /counter must reproduce its number/);
   assert.match(read("src/lib/services/emails.ts"), /Unclassified replies display/);
 });

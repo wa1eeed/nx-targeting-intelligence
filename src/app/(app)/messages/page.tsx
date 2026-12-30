@@ -16,7 +16,9 @@ import { formatDateTime } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
 import { renderEmailHtml, effectiveEmailAssets, getSendingHealth, countSentToday } from "@/lib/services/emails";
 import { getSchedulingConfig } from "@/lib/services/settings";
-import { resolveEffectiveScheduling } from "@/lib/services/scheduling";
+import { resolveEffectiveScheduling, nextScheduleOpen, isWithinSendSchedule } from "@/lib/services/scheduling";
+import { CountdownTimer } from "@/components/ui/countdown-timer";
+import { estimateQueueSlot, dailyGoal } from "@/lib/countdown";
 import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import { unsubscribeUrl } from "@/lib/unsubscribe";
 import { getEmailSignature } from "@/lib/services/settings";
@@ -32,7 +34,7 @@ import { BulkApprove } from "./bulk-approve";
 import { ALL_CAMPAIGNS, ACTIVE_CAMPAIGNS, NO_CAMPAIGN, resolveQueueCampaignFilter } from "@/lib/queue-default";
 import { removeSuppressionAction, releaseHoldAction, rejectDraftAction, deferDraftAction } from "@/lib/actions/emails";
 import { DraftEditor } from "./draft-editor";
-import { holdReasonAr, canReleaseHold, isHeld, classifyQueueLane, QUEUE_LANES, queueLaneWhere, queueLaneLabel, approvedOverflowState, draftNeedsOwnerApproval, type QueueLane } from "@/lib/services/campaign-gates";
+import { holdReasonAr, canReleaseHold, isHeld, classifyQueueLane, QUEUE_LANES, queueLaneWhere, approvedOverflowState, draftNeedsOwnerApproval, MESSAGE_TABS, SENT_FILTERS, messageTabWhere, resolveMessageTabParam, type QueueLane, type MessageTab, type SentFilter } from "@/lib/services/campaign-gates";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Pagination, parsePage, clampPage } from "@/components/ui/pagination";
 
@@ -51,18 +53,20 @@ const MENU_ITEM = "flex min-h-11 w-full items-center rounded-lg px-3 text-start 
 
 export const dynamic = "force-dynamic";
 
-const LANE_KEYS = QUEUE_LANES.map((l) => l.key) as string[];
-type PageLane = QueueLane;
-
-/** Lane where — single source of truth in campaign-gates.queueLaneWhere,
- *  shared with Settings live-status so counts and rows always agree. */
-function laneWhere(lane: PageLane, now: Date): Prisma.EmailMessageWhereInput {
-  // Frozen campaigns never sit in decision lanes promising action/auto-send
-  // (audit 2026-12-27): paused/archived/draft-campaign pending mail is
-  // excluded from awaiting/ready/scheduled-later/held/ungenerated and
-  // surfaced via the frozen counter. Sent/failed are history, kept.
+/** Tab where — single source of truth in campaign-gates.messageTabWhere
+ *  (built from the lane definitions), shared with Settings live-status so
+ *  counts and rows always agree. Frozen campaigns never sit in pending
+ *  tabs promising action/auto-send (audit 2026-12-27); sent is history. */
+function laneWhere(lane: QueueLane, now: Date): Prisma.EmailMessageWhereInput {
   const base = queueLaneWhere(lane, now) as Prisma.EmailMessageWhereInput;
   if (lane === "sent" || lane === "failed") return base;
+  return {
+    AND: [base, { OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }] }],
+  } as Prisma.EmailMessageWhereInput;
+}
+function tabWhere(tab: MessageTab, now: Date, filter: SentFilter): Prisma.EmailMessageWhereInput {
+  const base = messageTabWhere(tab, now, filter) as Prisma.EmailMessageWhereInput;
+  if (tab === "sent") return base;
   return {
     AND: [base, { OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }] }],
   } as Prisma.EmailMessageWhereInput;
@@ -81,7 +85,7 @@ function bodySnippet(body: string): string {
   return text.length > 160 ? `${text.slice(0, 160)}…` : text;
 }
 
-export default async function MessagesPage({ searchParams }: { searchParams: { view?: string; campaignId?: string; q?: string; status?: string; lane?: string; page?: string; suppressionPage?: string } }) {
+export default async function MessagesPage({ searchParams }: { searchParams: { view?: string; campaignId?: string; q?: string; status?: string; lane?: string; tab?: string; filter?: string; page?: string; suppressionPage?: string } }) {
   const explicitCampaignId = searchParams.campaignId?.trim() || undefined;
   // Default filter (owner 2026-12-26): no ?campaignId= lands on the ACTIVE
   // contractors campaign, not «كل الحملات». «كل الحملات» is the explicit
@@ -98,13 +102,11 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
   const isDefaultCampaign = !!campaignId && resolvedFilter.isDefault;
   const q = searchParams.q?.trim() || undefined;
   const page = parsePage(searchParams.page);
-  // Decision lane (Wave 1). Legacy ?status=pending/sent links still land
-  // somewhere truthful: pending → awaiting, sent → sent.
-  // Legacy ?lane=decision links land on awaiting — the only lane where the
-  // owner must act now (held messages wait for their date, see lane hints).
-  const lane: PageLane = LANE_KEYS.includes(searchParams.lane ?? "")
-    ? (searchParams.lane as PageLane)
-    : searchParams.status === "sent" ? "sent" : "awaiting";
+  // Four tabs (owner 2026-12-31). Legacy ?lane=/?status= links map to the
+  // new tab (+ sent filter): failed → طلعت/ما وصلت, ungenerated → ما
+  // انكتبت للحين, ready/scheduled_later → بتطلع لحالها, awaiting/held →
+  // تحتاج قرارك.
+  const { tab, filter: sentFilter } = resolveMessageTabParam(searchParams);
   // One home for scheduled work (Wave 3): the unified queue in Followups.
   // The old duplicate scheduled list here is gone; deep links redirect there.
   if (searchParams.view === "scheduled") redirect("/followups?tab=queue");
@@ -119,16 +121,22 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     ];
   }
   const baseWhere: Prisma.EmailMessageWhereInput = { ...where };
-  where.AND = [laneWhere(lane, new Date())]; // AND so lane OR never clobbers search OR
+  where.AND = [tabWhere(tab, new Date(), sentFilter)]; // AND so tab OR never clobbers search OR
 
   const QUEUE_PAGE_SIZE = 40;
   const laneCountsPromise = Promise.all(
     QUEUE_LANES.map(async (l) => [l.key, await prisma.emailMessage.count({ where: { ...baseWhere, AND: [laneWhere(l.key, new Date())] } })] as const),
   ).then((rows) => Object.fromEntries(rows) as Record<QueueLane, number>);
-  const [outbound, outboundTotal, suppressions, suppressionReasons, laneCounts, bulkApproveCount] = await Promise.all([
+  const tabCountsPromise = Promise.all(
+    MESSAGE_TABS.map(async (t) => [t.key, await prisma.emailMessage.count({ where: { ...baseWhere, AND: [tabWhere(t.key, new Date(), "all")] } })] as const),
+  ).then((rows) => Object.fromEntries(rows) as Record<MessageTab, number>);
+  const sentFilterCountsPromise = Promise.all(
+    SENT_FILTERS.map(async (f) => [f.key, await prisma.emailMessage.count({ where: { ...baseWhere, AND: [tabWhere("sent", new Date(), f.key)] } })] as const),
+  ).then((rows) => Object.fromEntries(rows) as Record<SentFilter, number>);
+  const [outbound, outboundTotal, suppressions, suppressionReasons, laneCounts, tabCounts, sentFilterCounts, bulkApproveCount] = await Promise.all([
     prisma.emailMessage.findMany({
       where,
-      orderBy: lane === "scheduled_later" ? [{ holdUntil: "asc" }, { createdAt: "asc" }] : { createdAt: "desc" },
+      orderBy: tab === "outgoing" ? [{ holdUntil: { sort: "asc", nulls: "last" } }, { approvedAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }] : { createdAt: "desc" },
       take: QUEUE_PAGE_SIZE,
       skip: (page - 1) * QUEUE_PAGE_SIZE,
       include: { company: true, campaign: true, opportunity: true, contact: true },
@@ -137,6 +145,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     prisma.suppression.findMany({ orderBy: { createdAt: "desc" }, take: 25, skip: (parsePage(searchParams.suppressionPage) - 1) * 25 }),
     prisma.suppression.findMany({ select: { reason: true }, take: 50000 }),
     laneCountsPromise,
+    tabCountsPromise,
+    sentFilterCountsPromise,
     // Bulk-approve scope count: generated + non-held drafts in the current
     // campaign filter (search text does not narrow it — scope is labelled).
     prisma.emailMessage.count({
@@ -193,8 +203,11 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     ? campaignOptions.find((c: any) => c.id === campaignId)
     : null;
   const overflowById = new Map<string, { label: string; scheduledLabel: string }>();
+  const slotById = new Map<string, { at: string; estimated: boolean }>();
   let readySplit: { today: number; tomorrow: number } | null = null;
-  if (lane === "ready") {
+  let heroCountdown: { target: string; label: string } | null = null;
+  let goal: ReturnType<typeof dailyGoal> | null = null;
+  if (tab === "outgoing") {
     const [schedCfg, sentTodayGlobal, readyQueue] = await Promise.all([
       getSchedulingConfig(),
       countSentToday().catch(() => 0),
@@ -229,8 +242,31 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       });
       if (state?.due === "tomorrow") tomorrow++; else today++;
       if (state) overflowById.set(r.id, { label: state.label, scheduledLabel: state.scheduledLabel });
+      // Per-card countdown slot: queue position + spacing/hourly/daily
+      // caps from the next window opening — labelled estimated on card.
+      const remainingToday = Math.min(
+        schedCfg.globalDailyLimit - sentTodayGlobal,
+        r.campaignId ? eff.campaignDailyLimit - (sentByCampaign.get(r.campaignId) ?? 0) : Number.POSITIVE_INFINITY,
+      );
+      const slot = estimateQueueSlot({
+        position: pos,
+        spacingMinutes: eff.spacingMinutes,
+        hourlyLimit: Math.min(schedCfg.hourlyLimit || Number.POSITIVE_INFINITY, eff.campaignHourlyLimit || Number.POSITIVE_INFINITY) === Number.POSITIVE_INFINITY ? 0 : Math.min(schedCfg.hourlyLimit || Number.POSITIVE_INFINITY, eff.campaignHourlyLimit || Number.POSITIVE_INFINITY),
+        remainingToday,
+        windowOpenAt: nextScheduleOpen(eff, new Date()),
+      });
+      slotById.set(r.id, { at: slot.at.toISOString(), estimated: true });
     }
     readySplit = { today, tomorrow };
+    goal = dailyGoal(sentTodayGlobal, schedCfg.globalDailyLimit);
+    const heroEff = resolveEffectiveScheduling(schedCfg, selectedCampaign?.schedulingOverrides ?? null);
+    const nowDate = new Date();
+    if (!isWithinSendSchedule(heroEff, nowDate)) {
+      heroCountdown = { target: nextScheduleOpen(heroEff, nowDate).toISOString(), label: "تفتح نافذة الإرسال خلال" };
+    } else if (goal.done && tomorrow > 0) {
+      const tomorrowOpen = nextScheduleOpen(heroEff, new Date(nowDate.getTime() + 86400000));
+      heroCountdown = { target: tomorrowOpen.toISOString(), label: "اكتمل هدف اليوم، والفائض بيطلع خلال" };
+    }
   }
 
   return (
@@ -301,53 +337,87 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         )
       ) : (
       <>
-      <QueueFilters campaigns={campaignOptions} campaignId={campaignId} q={q} lane={lane} isDefaultCampaign={isDefaultCampaign} />
-      {/* Mutually exclusive lanes — one lane per message, no overlap. Side
-          lanes (held/ungenerated/failed) hide at zero: no tab for a scenario
-          that does not currently exist (owner 2026-12-26). Count circles are
-          the owner's explicit ask (2026-12-29): these are work sections, so
-          each tab shows how many messages wait in it, under the current
-          campaign/search filters, from the one lane-count definition. Zero
-          shows as a muted 0 — never hidden, so empty reads as empty. */}
+      <QueueFilters campaigns={campaignOptions} campaignId={campaignId} q={q} tab={tab} filter={sentFilter} isDefaultCampaign={isDefaultCampaign} />
+      {/* Four tabs only (owner 2026-12-31): بتطلع لحالها / تحتاج قرارك /
+          ما انكتبت للحين / طلعت. Every message is in exactly one tab;
+          ما وصلت is a filter inside طلعت, not a tab. Count circles show
+          each tab's messages under the current campaign/search filters,
+          from the one tab-count definition; zero shows muted. */}
       <p className="sr-only">كل رسالة تلقاها في قسم واحد بس، فلا تجمع أعداد الأقسام.</p>
-      <nav aria-label="أقسام الرسائل حسب حالتها" className="mb-4 flex gap-1.5 overflow-x-auto pb-1">
-        {QUEUE_LANES.filter((l) => ["awaiting", "ready", "sent", "scheduled_later"].includes(l.key) || lane === l.key || (laneCounts[l.key] ?? 0) > 0).map((l) => {
+      <nav aria-label="أقسام الرسائل" className="mb-4 flex gap-1.5 overflow-x-auto pb-1">
+        {MESSAGE_TABS.map((t) => {
           const params = new URLSearchParams();
           if (campaignId) params.set("campaignId", campaignId);
           if (q) params.set("q", q);
-          params.set("lane", l.key);
-          const on = lane === l.key;
-          const laneCopy = queueLaneLabel(l.key, selectedCampaign?.mode);
+          params.set("tab", t.key);
+          const on = tab === t.key;
           return (
             <Link scroll={false}
-              key={l.key}
+              key={t.key}
               href={`/messages?${params.toString()}`}
               aria-current={on ? "page" : undefined}
-              title={laneCopy.hint}
+              title={t.hint}
               className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[10px] border px-3.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
             >
-              <span className="leading-tight">{laneCopy.label}</span>
-              <span aria-label={`${laneCounts[l.key] ?? 0} رسالة`} className={`inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-1.5 text-[13px] font-extrabold tabular-nums ${(laneCounts[l.key] ?? 0) === 0 ? (on ? "bg-primary-foreground/20 text-primary-foreground/70" : "bg-muted text-muted-foreground/70") : on ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground"}`}>{laneCounts[l.key] ?? 0}</span>
+              <span className="leading-tight">{t.label}</span>
+              <span aria-label={`${tabCounts[t.key] ?? 0} رسالة`} className={`inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-1.5 text-[13px] font-extrabold tabular-nums ${(tabCounts[t.key] ?? 0) === 0 ? (on ? "bg-primary-foreground/20 text-primary-foreground/70" : "bg-muted text-muted-foreground/70") : on ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground"}`}>{tabCounts[t.key] ?? 0}</span>
             </Link>
           );
         })}
       </nav>
-      {lane === "ready" && readySplit && (readySplit.today + readySplit.tomorrow) > 0 ? (
+      {tab === "sent" ? (
+        <nav aria-label="تصفية الرسائل اللي طلعت" className="mb-4 flex flex-wrap gap-1.5">
+          {SENT_FILTERS.map((f) => {
+            const params = new URLSearchParams();
+            if (campaignId) params.set("campaignId", campaignId);
+            if (q) params.set("q", q);
+            params.set("tab", "sent");
+            if (f.key !== "all") params.set("filter", f.key);
+            const on = sentFilter === f.key;
+            return (
+              <Link scroll={false} key={f.key} href={`/messages?${params.toString()}`} aria-current={on ? "page" : undefined}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${on ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}>
+                {f.label}
+                <span className="tabular-nums text-xs font-extrabold">{sentFilterCounts[f.key] ?? 0}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      ) : null}
+      {tab === "outgoing" && (tabCounts.outgoing ?? 0) > 0 ? (
         <p className="mb-3 text-[13px] font-bold text-muted-foreground">
-          <span className="tabular-nums text-foreground">{readySplit.today}</span> بتطلع اليوم
-          {readySplit.tomorrow > 0 ? <> · <span className="tabular-nums text-amber-800 dark:text-amber-300">{readySplit.tomorrow}</span> فائض لبكرة، مجدولة لحالها والأقدم أولاً</> : null}
+          <span className="tabular-nums text-foreground">{Math.max(0, (tabCounts.outgoing ?? 0) - (laneCounts.scheduled_later ?? 0) - (readySplit?.tomorrow ?? 0))}</span> بتطلع اليوم
+          {((laneCounts.scheduled_later ?? 0) + (readySplit?.tomorrow ?? 0)) > 0 ? <> · <span className="tabular-nums text-amber-800 dark:text-amber-300">{(laneCounts.scheduled_later ?? 0) + (readySplit?.tomorrow ?? 0)}</span> لاحقاً بموعدها، مجدولة لحالها والأقدم أولاً</> : null}
+          {" "}· ما عليك شيء
         </p>
       ) : null}
-      {(lane === "awaiting" && campaignId && bulkApproveCount) || (lane === "ready" && campaignId && campaignId !== NO_CAMPAIGN && campaignId !== ALL_CAMPAIGNS && laneCounts.ready) ? (
+      {tab === "outgoing" && (heroCountdown || goal) ? (
+        <div className="mb-4 flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+          {heroCountdown ? <CountdownTimer target={heroCountdown.target} label={heroCountdown.label} size="lg" /> : (
+            <p className="text-sm font-bold text-muted-foreground">نافذة الإرسال مفتوحة، والرسائل تطلع لحالها بالتباعد والحدود.</p>
+          )}
+          {goal ? (
+            <div className="min-w-52 flex-1 sm:max-w-xs" role="status" aria-label={`هدف اليوم ${goal.goal}: طلع ${goal.sent} وباقي ${goal.remaining}`}>
+              <div className="flex items-center justify-between text-[13px] font-bold">
+                <span>هدف اليوم {goal.goal}</span>
+                <span className="tabular-nums text-muted-foreground">طلع {goal.sent} · باقي {goal.remaining}</span>
+              </div>
+              <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                <div className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-700" style={{ width: `${goal.pct}%` }} />
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {tab === "unwritten" && (tabCounts.unwritten ?? 0) > 0 ? (
+        <p className="mb-3 text-[13px] font-bold text-muted-foreground">قوالب متابعة، النظام يعيد كتابتها لكل شركة قبل موعدها. ما عليك شيء.</p>
+      ) : null}
+      {((tab === "decision" || tab === "outgoing") && campaignId && bulkApproveCount) || (tab === "outgoing" && campaignId && campaignId !== NO_CAMPAIGN && campaignId !== ALL_CAMPAIGNS && laneCounts.ready) ? (
         <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
-          {lane === "awaiting" && campaignId && bulkApproveCount ? (
+          {(tab === "decision" || tab === "outgoing") && campaignId && bulkApproveCount ? (
             <BulkApprove campaignId={campaignId} count={bulkApproveCount} scopeLabel={campaignId === ALL_CAMPAIGNS ? "كل الحملات (عدا الموقوفة وبحث بس، بدون رسائل)" : `حملة «${activeCampaignName || "—"}»`} />
           ) : null}
-          {/* Bulk-send preview lives in the ready lane only (owner
-              2026-12-27): in «يحتاج اعتمادك» it previewed 70 pending
-              with 0 eligible — a useless popup. Awaiting's door is
-              BulkApprove above; once approved, messages land here. */}
-          {lane === "ready" && campaignId && campaignId !== NO_CAMPAIGN && campaignId !== ALL_CAMPAIGNS && laneCounts.ready ? <BulkSend campaignId={campaignId} count={laneCounts.ready} /> : null}
+          {tab === "outgoing" && campaignId && campaignId !== NO_CAMPAIGN && campaignId !== ALL_CAMPAIGNS && laneCounts.ready ? <BulkSend campaignId={campaignId} count={laneCounts.ready} /> : null}
         </div>
       ) : null}
       <div className="space-y-5">
@@ -373,16 +443,18 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                 ? { text: "واقفة لأن الحملة موقوفة، وما لها موعد إرسال لين تشغّل الحملة", cls: "text-muted-foreground" }
                 : laneOf === "scheduled_later"
                   ? { text: e.sendHoldReason === "deferred_by_owner"
-                      ? `مؤجلة بقرارك حتى ${e.holdUntil ? formatDateTime(e.holdUntil) : "موعدها"} · بعدها تعود لقسم يحتاج اعتمادك · لن ترسل وحدها`
-                      : `رسالة أخيرة تنتظر موعدها${e.holdUntil ? ` · تستحق ${formatDateTime(e.holdUntil)}` : " · تستحق بعد 7 أيام من إرسال المتابعة"} · بتطلع لحالها إذا العميل ما رد · ما عليك شيء الحين`, cls: "text-amber-800 dark:text-amber-300" }
+                      ? `مؤجلة بقرارك لين ${e.holdUntil ? formatDateTime(e.holdUntil) : "موعدها"} · بعدها ترجع «تحتاج قرارك» · ما بتطلع لحالها`
+                      : `ختامية مجدولة${e.holdUntil ? ` ${formatDateTime(e.holdUntil)}` : ""} · بتطلع لحالها إذا العميل ما رد · ما عليك شيء`, cls: "text-amber-800 dark:text-amber-300" }
                   : isHeld(e) && ["Draft", "Approved"].includes(e.status)
-                    ? { text: `واقفة: ${holdReasonAr(e.sendHoldReason)}${e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · حتى ${formatDateTime(e.holdUntil)}` : ""}`, cls: "text-destructive" }
+                    ? { text: `تحتاج قرارك: ${holdReasonAr(e.sendHoldReason)}${e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · لين ${formatDateTime(e.holdUntil)}` : ""} · حررها أو اعتمدها أو ارفضها من «المزيد»`, cls: "text-destructive" }
                     : !e.contentGenerated && ["Draft", "Approved"].includes(e.status)
-                      ? { text: "بانتظار توليد المحتوى — لا اعتماد قبل ما يكتمل نصها أو صورتها", cls: "text-amber-800 dark:text-amber-300" }
-                      : overflowById.has(e.id)
+                      ? { text: "قالب متابعة، النظام يعيد كتابتها لكل شركة قبل موعدها · ما عليك شيء", cls: "text-amber-800 dark:text-amber-300" }
+                      : ["Failed", "Bounced", "Complained"].includes(e.status)
+                        ? { text: e.status === "Bounced" ? "ما وصلت: ارتدت، والعنوان انمنع من المراسلة الجاية" : e.status === "Complained" ? "ما وصلت: العميل اشتكى، والعنوان انمنع من المراسلة الجاية" : "ما وصلت: فشل الإرسال قبل ما تطلع", cls: "text-destructive" }
+                        : overflowById.has(e.id)
                         ? { text: `${overflowById.get(e.id)!.label} · ${overflowById.get(e.id)!.scheduledLabel} — معتمدة وتبقى معتمدة، تطلع لحالها بلا اعتماد جديد`, cls: "text-amber-800 dark:text-amber-300" }
                         : laneOf === "awaiting" && !draftNeedsOwnerApproval(e.campaign?.mode)
-                          ? { text: "جاهزة للاعتماد الآلي — حملتها «الذكاء الاصطناعي يعتمد ويرسل»، ما تحتاج اعتمادك", cls: "text-muted-foreground" }
+                          ? { text: "جاهزة للاعتماد الآلي، بتطلع لحالها ضمن حد اليوم · ما تحتاج اعتمادك", cls: "text-muted-foreground" }
                           : null;
               // One labeled date on the card face: the date that matters
               // for this state. The full labeled set lives in «التفاصيل».
@@ -421,7 +493,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                             and sent/failed delivery outcomes. */}
                         {frozen ? (
                           <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-bold text-muted-foreground">واقفة — الحملة موقوفة</span>
-                        ) : lane === "sent" || lane === "failed" ? (
+                        ) : tab === "sent" ? (
                           <span className="shrink-0"><EmailStatusBadge status={e.status} /></span>
                         ) : null}
                       </div>
@@ -440,6 +512,11 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                   {stateSentence ? (
                     <p className={`pointer-events-none relative mt-3 w-full whitespace-normal break-words text-[13px] font-bold leading-relaxed ${stateSentence.cls}`}>{stateSentence.text}</p>
                   ) : null}
+                  {tab === "outgoing" && (laneOf === "scheduled_later" && e.holdUntil ? (
+                    <div className="pointer-events-none relative mt-2"><CountdownTimer target={new Date(e.holdUntil).toISOString()} size="sm" /></div>
+                  ) : slotById.has(e.id) ? (
+                    <div className="pointer-events-none relative mt-2"><CountdownTimer target={slotById.get(e.id)!.at} size="sm" estimated={slotById.get(e.id)!.estimated} /></div>
+                  ) : null)}
 
                   <div className="relative z-10 mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
                     {primaryDate ? (
@@ -552,8 +629,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           <div className="rounded-xl border border-border bg-card p-2">
             <EmptyState
               icon={<Mail className="size-6" />}
-              title={`لا شيء في «${queueLaneLabel(lane, selectedCampaign?.mode).label}»`}
-              description={lane === "awaiting" ? queueLaneLabel(lane, selectedCampaign?.mode).hint : "هذا القسم فارغ الحين — جرّب قسماً ثاني أو امسح البحث وفلتر الحملة."}
+              title={`لا شيء في «${MESSAGE_TABS.find((t) => t.key === tab)!.label}»`}
+              description={MESSAGE_TABS.find((t) => t.key === tab)!.hint}
             />
           </div>
         )}
@@ -562,7 +639,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           page={page}
           pageSize={QUEUE_PAGE_SIZE}
           basePath="/messages"
-          params={{ view: searchParams.view, campaignId, q, lane }}
+          params={{ view: searchParams.view, campaignId, q, tab, filter: sentFilter !== "all" ? sentFilter : undefined }}
         />
         <details className="rounded-xl border border-border bg-card px-4 py-1 shadow-xs">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">
@@ -645,7 +722,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                   لا عناوين ممنوعة. تُضاف العناوين تلقائياً عند الارتداد أو الشكوى، وتُستثنى من أي إرسال.
                 </p>
               )}
-              <Pagination total={health.suppressions} page={clampPage(parsePage(searchParams.suppressionPage), health.suppressions, 25)} pageSize={25} basePath="/messages" params={{ view: searchParams.view, campaignId: searchParams.campaignId, q: searchParams.q, status: searchParams.status, lane: searchParams.lane, page: searchParams.page }} paramName="suppressionPage" />
+              <Pagination total={health.suppressions} page={clampPage(parsePage(searchParams.suppressionPage), health.suppressions, 25)} pageSize={25} basePath="/messages" params={{ view: searchParams.view, campaignId: searchParams.campaignId, q: searchParams.q, tab, filter: sentFilter !== "all" ? sentFilter : undefined, page: searchParams.page }} paramName="suppressionPage" />
             </CardContent>
           </Card>
         </div>
