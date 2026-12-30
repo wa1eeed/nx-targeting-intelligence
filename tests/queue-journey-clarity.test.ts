@@ -133,10 +133,11 @@ test("campaign settings distinguish daily send limit from companies per run", ()
   assert.match(form, /شركات البحث في كل جولة تشغيل/);
   assert.match(form, /ليست حد إرسال/);
   const sched = read("src/app/(app)/campaigns/campaign-scheduling-fields.tsx");
-  assert.match(sched, /الحد اليومي للإرسال لهالحملة \(رسالة\/يوم\)/);
-  assert.match(sched, /غير «شركات البحث في كل جولة»/);
+  assert.match(sched, /الحد اليومي لهالحملة بس \(رسالة\/يوم\)/);
+  assert.match(sched, /لا تخلطها مع/);
+  assert.match(sched, /شركات البحث في كل جولة تشغيل/);
   const detail = read("src/app/(app)/campaigns/[id]/page.tsx");
-  assert.match(detail, /"الحد اليومي"/);
+  assert.match(detail, /"الحد اليومي لهالحملة"/);
   assert.match(detail, /"شركات البحث في كل جولة"/);
 });
 

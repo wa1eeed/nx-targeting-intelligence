@@ -2,7 +2,6 @@
 import { revalidatePath } from "next/cache";
 import { updateSettings } from "@/lib/services/settings";
 import { logOperation } from "@/lib/services/logger";
-import { parseDailyLimit } from "@/lib/services/campaign-gates";
 
 function parseJson(v: FormDataEntryValue | null, fallback: unknown) {
   if (!v) return fallback;
@@ -44,14 +43,14 @@ export async function saveSettingsAction(formData: FormData) {
   if (formData.get("limit_maxCompaniesPerRun") !== null) {
     const { getSettings } = await import("@/lib/services/settings");
     const prev = ((await getSettings()).operationLimits ?? {}) as Record<string, unknown>;
-    const daily = parseDailyLimit(formData.get("limit_maxEmailsPerDay"), 20);
     data.operationLimits = {
+      // Spread prev FIRST and never write the daily-limit keys here: the one
+      // place for sending limits is Settings → وقت الإرسال وحدوده
+      // (saveSchedulingAction). Saving this tab must preserve
+      // globalDailyLimit/maxEmailsPerDay exactly — an absent field used to
+      // parse to 20 and silently reset the owner's cap (2026-12-30).
       ...prev,
       maxCompaniesPerRun: Number(formData.get("limit_maxCompaniesPerRun")) || 15,
-      // Explicit 0 stays 0 (= sending off); never silently reset to 20.
-      // Same value as the scheduling section's global daily cap — keep in sync.
-      maxEmailsPerDay: daily,
-      globalDailyLimit: daily,
       researchDepth: String(formData.get("limit_researchDepth") ?? "standard"),
     };
   }

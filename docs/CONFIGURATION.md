@@ -61,11 +61,26 @@ openssl rand -hex 32      # MCP_TOKEN / CRON_SECRET
 Business knowledge and operational policy are **not** env vars — they live in the
 `Setting` singleton and are edited in the UI (or via `update_settings` over MCP):
 company profile, offerings/pricing notes, Claude instructions and policies, operation
-limits (`maxCompaniesPerRun`, `maxEmailsPerDay`), email signature and templates,
+limits (`maxCompaniesPerRun`; sending limits below), email signature and templates,
 `resendSettings` (from/replyTo override), and `tiktokSettings` (connection tokens).
 Env values take precedence where both exist (e.g. `RESEND_FROM` over
 `resendSettings.from`).
 
+
+### Sending limits (one place only)
+
+Settings → **وقت الإرسال وحدوده** is the single place for daily sending
+limits (the duplicate field in the limits tab was removed 2026-12-30, and
+saving that tab preserves these keys exactly):
+
+| Setting | UI label | Meaning |
+|---|---|---|
+| `globalDailyLimit` | أقصى رسائل استهداف باليوم من كل الحملات | All-campaigns daily total. Set it below the shared Resend daily allowance to reserve the rest for platform notifications/signals. `0` stops outreach sending entirely. Legacy `maxEmailsPerDay` mirrors it for old readers. |
+| `campaignDailyLimit` | الحد اليومي الافتراضي لأي حملة | Default each campaign inherits unless it customizes its own daily limit. |
+
+A campaign's effective daily cap is the smaller of its own limit and the
+all-campaigns total (`effectiveCaps` in `src/lib/services/scheduling.ts`);
+the campaign form and page show that effective number.
 
 ### Delivery stop settings (owner-editable, no code values)
 

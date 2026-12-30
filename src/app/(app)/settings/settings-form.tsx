@@ -87,15 +87,17 @@ export function SettingsForm({ settings }: { settings: any }) {
           {/* Limits — operational guardrails */}
           <div className={cn(tab === "limits" ? "space-y-4" : "hidden")}>
             <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground ring-1 ring-primary/10">
-              <b className="text-foreground">حدود تشغيلية.</b> الحد اليومي للرسائل مفروض فعلياً في المحرك (وهو نفسه «الحد اليومي العام» في قسم الجدولة). أما عدد الشركات بالجولة وكم ندقق في البحث فهي <b className="text-foreground">تعليمات لـ Claude يقرأها ويلتزم بها، مو حدود برمجية مفروضة</b>.
+              <b className="text-foreground">حدود تشغيلية.</b> عدد الشركات بالجولة وكم ندقق في البحث <b className="text-foreground">تعليمات لـ Claude يقرأها ويلتزم بها، مو حدود برمجية مفروضة</b>.
             </p>
             <div className="grid sm:grid-cols-2 gap-4">
               <Field label="كم شركة في كل جولة" hint="تعليمات لـ Claude (مو مفروض برمجياً). قلّله لتوفير استهلاك اشتراك Max.">
                 <Input name="limit_maxCompaniesPerRun" type="number" min={1} max={100} defaultValue={lim.maxCompaniesPerRun ?? 15} />
               </Field>
-              <Field label="الحد اليومي للرسائل" hint="سقف الإرسال في اليوم — حماية لسمعة النطاق. صفر يعني إيقاف الإرسال كلياً ويبقى صفراً.">
-                <Input name="limit_maxEmailsPerDay" type="number" min={0} max={500} defaultValue={lim.maxEmailsPerDay ?? 20} />
-              </Field>
+              <div className="rounded-xl border border-border/70 bg-background px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground">
+                <b className="text-foreground">حد الإرسال اليومي ما ينضبط من هنا.</b> مكانه الواحد:{" "}
+                <a href="#scheduling" className="font-bold text-primary hover:underline">الإعدادات ← وقت الإرسال وحدوده</a>
+                {" "}— هناك «أقصى رسائل استهداف باليوم من كل الحملات» و«الحد اليومي الافتراضي لأي حملة».
+              </div>
             </div>
             <Field label="كم ندقق في البحث" hint="تعليمات لـ Claude (مو مفروض برمجياً). كلما زاد العمق زادت الدقّة والاستهلاك.">
               <Select name="limit_researchDepth" defaultValue={lim.researchDepth ?? "standard"}>
