@@ -4,6 +4,18 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-30 — Outreach advice applied + suppression summary
+
+### Changed
+- Writing guide now carries the owner-approved 2026-12-30 outreach rules:
+  short first message with one activity-specific pain and one easy reply
+  question (no full feature dump), a three-message maximum journey
+  (clicked follow-up next business morning, one day 3-4 angle change,
+  closing day 10-14), and quality-before-quantity targeting with
+  suppression checks before approval.
+- Suppression list shows a clear summary above it: bounced, complained,
+  and unsubscribed counts separately.
+
 ## 2026-12-30 — Unsubscribe counter tells the truth
 
 ### Fixed

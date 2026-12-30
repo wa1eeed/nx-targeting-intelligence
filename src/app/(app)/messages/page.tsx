@@ -123,7 +123,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
   const laneCountsPromise = Promise.all(
     QUEUE_LANES.map(async (l) => [l.key, await prisma.emailMessage.count({ where: { ...baseWhere, AND: [laneWhere(l.key, new Date())] } })] as const),
   ).then((rows) => Object.fromEntries(rows) as Record<QueueLane, number>);
-  const [outbound, outboundTotal, suppressions, laneCounts, bulkApproveCount] = await Promise.all([
+  const [outbound, outboundTotal, suppressions, suppressionReasons, laneCounts, bulkApproveCount] = await Promise.all([
     prisma.emailMessage.findMany({
       where,
       orderBy: lane === "scheduled_later" ? [{ holdUntil: "asc" }, { createdAt: "asc" }] : { createdAt: "desc" },
@@ -133,6 +133,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     }),
     prisma.emailMessage.count({ where }),
     prisma.suppression.findMany({ orderBy: { createdAt: "desc" }, take: 25, skip: (parsePage(searchParams.suppressionPage) - 1) * 25 }),
+    prisma.suppression.findMany({ select: { reason: true }, take: 50000 }),
     laneCountsPromise,
     // Bulk-approve scope count: generated + non-held drafts in the current
     // campaign filter (search text does not narrow it — scope is labelled).
@@ -147,6 +148,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     }),
   ]);
   const [signature, health] = await Promise.all([getEmailSignature(), getSendingHealth()]);
+  const suppressionCounts = { bounced: 0, complained: 0, unsubscribed: 0, manual: 0, other: 0 };
+  for (const r of suppressionReasons) suppressionCounts[suppressionKind(r.reason)]++;
   const groups = view === "campaigns" ? await getCampaignMessageGroups() : [];
   const activeCampaignName = campaignId === NO_CAMPAIGN ? "بدون حملة"
     : campaignId === ACTIVE_CAMPAIGNS ? "الحملات النشطة فقط"
@@ -545,6 +548,14 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
               <CardTitle className="flex items-center gap-2"><ShieldOff className="size-4 text-primary" />الممنوعين من المراسلة <span className="text-xs font-medium text-muted-foreground">({health.suppressions})</span></CardTitle>
             </CardHeader>
             <CardContent>
+              <div className="mb-3 grid grid-cols-3 gap-px overflow-hidden rounded-[10px] border border-border bg-border text-center" aria-label="ملخص أسباب المنع">
+                <div className="bg-card px-2 py-2.5"><div className="text-lg font-extrabold tabular-nums">{suppressionCounts.bounced}</div><div className="text-xs text-muted-foreground">ارتدت رسائلهم</div></div>
+                <div className="bg-card px-2 py-2.5"><div className="text-lg font-extrabold tabular-nums">{suppressionCounts.complained}</div><div className="text-xs text-muted-foreground">اشتكوا</div></div>
+                <div className="bg-card px-2 py-2.5"><div className="text-lg font-extrabold tabular-nums">{suppressionCounts.unsubscribed}</div><div className="text-xs text-muted-foreground">ألغوا اشتراكهم</div></div>
+              </div>
+              {(suppressionCounts.manual + suppressionCounts.other) > 0 ? (
+                <p className="mb-3 text-xs text-muted-foreground">منع يدوي أو سبب آخر: {suppressionCounts.manual + suppressionCounts.other}</p>
+              ) : null}
               {suppressions.length ? (
                 <ul className="space-y-1.5">
                   {suppressions.map((s) => (
