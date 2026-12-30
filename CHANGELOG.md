@@ -4,6 +4,25 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Approved overflow stays approved, tagged, auto-rescheduled
+
+### Fixed
+- 36 AI-approved contractors messages reverted to Draft on 2026-12-30 to
+  enforce the 80/day cap read as «يحتاج اعتمادك» although the campaign is
+  AI approve+send and no owner approval was needed. Approved daily-cap
+  overflow now stays Approved in «معتمدة، بتطلع لحالها» with a due-state
+  tag («فائض أمس، مجدولة اليوم» / «فائض حد اليوم، بتطلع بكرة») plus the
+  scheduled window on the card, a today/tomorrow split line under the
+  ready tab, automatic rescheduling at the next window/cap reset with
+  the original approvedAt kept, and oldest-approved-first dispatch so
+  overflow sends before new messages. No manual hold, no re-approval.
+- In a RestrictedAutoSend campaign the awaiting tab is labelled
+  «جاهزة للاعتماد الآلي», its cards state they need no owner approval,
+  and nav/live-status «يحتاج قرارك» counts exclude those drafts.
+  ManualApproval campaigns keep «يحتاج اعتمادك». Lane membership and
+  counts are unchanged and mutually exclusive. Live messages untouched;
+  needs the usual owner deploy.
+
 ## 2026-12-30 — Proofreading rule lives in the platform, with a gate
 
 ### Added

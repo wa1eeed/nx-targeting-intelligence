@@ -86,7 +86,7 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
   const [
     sentTodayGlobal, sentTodayCampaign, sentThisHourGlobal, sentThisHourCampaign,
     scheduledCount, heldActions, approvedCount, draftCount,
-    pendingActions, approvedMsgs, retryMsgs, scheduledLaterMsgs, scheduledLaterCount, heldLaneCount, scheduledLaterUnstampedCount, awaitingCount, heartbeatAt, lastSent,
+    pendingActions, approvedMsgs, retryMsgs, scheduledLaterMsgs, scheduledLaterCount, heldLaneCount, scheduledLaterUnstampedCount, awaitingCount, awaitingOwnerCount, heartbeatAt, lastSent,
   ] = await Promise.all([
     countSentToday().catch(() => 0),
     campaignId ? countSentToday(campaignId).catch(() => null) : Promise.resolve(null),
@@ -132,6 +132,12 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
     prisma.emailMessage.count({
       where: { direction: "Outbound", ...scopeWhere, AND: [NOT_TEST_EMAIL, queueLaneWhere("awaiting", now)] } as any,
     }).catch(() => 0),
+    // Awaiting that genuinely needs the owner: AI approve+send drafts are
+    // not a decision (owner 2026-12-31), so needsDecision excludes them.
+    prisma.emailMessage.count({
+      where: { direction: "Outbound", ...scopeWhere, AND: [NOT_TEST_EMAIL, queueLaneWhere("awaiting", now),
+        { OR: [{ campaignId: null }, { campaign: { is: { mode: { not: "RestrictedAutoSend" } } } }] }] } as any,
+    }).catch(() => 0),
     getSchedulerHeartbeat().catch(() => null),
     prisma.emailMessage.findFirst({
       where: { direction: "Outbound", sentAt: { not: null }, status: { in: [...ENGAGED_STATUSES] }, AND: [NOT_TEST_EMAIL] } as any,
@@ -146,7 +152,7 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
     // but they have no honest planned time, so they never enter nextFive.
     scheduledLaterUnstamped: scheduledLaterUnstampedCount,
     held: heldActions + heldLaneCount,
-    needsDecision: awaitingCount + heldLaneCount + heldActions,
+    needsDecision: awaitingOwnerCount + heldLaneCount + heldActions,
     approved: approvedCount,
     draft: draftCount,
   };
@@ -264,7 +270,7 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
   } else if (heartbeatStale) {
     blocker = { label: "المجدول الداخلي ما أعطى نبضة من أكثر من 10 دقائق", fixLabel: "راجِع حالة المجدول", fixHref: "/settings#scheduling" };
   } else if (counts.needsDecision > 0) {
-    blocker = { label: `${counts.needsDecision} رسالة تحتاج قرارك`, fixLabel: "افتح ما يحتاج قرارك", fixHref: `/messages?lane=${awaitingCount > 0 ? "awaiting" : "held"}&campaignId=${campaignId ?? "__active__"}` };
+    blocker = { label: `${counts.needsDecision} رسالة تحتاج قرارك`, fixLabel: "افتح ما يحتاج قرارك", fixHref: `/messages?lane=${awaitingOwnerCount > 0 ? "awaiting" : "held"}&campaignId=${campaignId ?? "__active__"}` };
   }
 
   return {

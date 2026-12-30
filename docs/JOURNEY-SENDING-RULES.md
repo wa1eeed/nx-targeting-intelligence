@@ -109,11 +109,31 @@ creation and editable any time — not a code constant. The form asks
 - **ResearchOnly (بحث بس، بدون رسائل):** discovery/qualification only, no drafts/sends.
 
 Queue tabs are seven mutually exclusive lanes (`QUEUE_LANES`): awaiting
-(يحتاج اعتمادك) → ready (معتمدة، ترسل آلياً) → sent (مُرسلة), plus
-scheduled_later (مجدولة لاحقاً), held (محجوبة — تحتاج قراراً),
-ungenerated (ناقصها محتوى) and failed (مرتدة/فاشلة).
+(يحتاج اعتمادك) → ready (معتمدة، بتطلع لحالها) → sent (طلعت), plus
+scheduled_later (مجدولة لاحقاً), held (واقفة — تحتاج قرارك),
+ungenerated (ناقصها محتوى) and failed (ما وصلت).
 No composite/overlapping lane; counts must never be summed across tabs
 expecting a pending total.
+
+Approved daily-cap overflow (owner design 2026-12-31): an approved,
+generated, unheld message that cannot leave today only because the daily
+cap is full — or the ready queue ahead of it fills today's remaining
+capacity — stays **Approved in the ready lane**, never reverted to Draft
+into «يحتاج اعتمادك» (that is how 36 AI-approved messages misread as
+needing the owner on 2026-12-30). Card tag by due state
+(`approvedOverflowState` in campaign-gates): carried over from a previous
+Riyadh day and inside today's capacity → «فائض أمس، مجدولة اليوم»;
+cap full / beyond remaining capacity → «فائض حد اليوم، بتطلع بكرة»,
+each with the scheduled window (e.g. مجدولة بكرة 07:00–15:00).
+Rescheduling is automatic: original `approvedAt` is kept, the dispatcher
+sends oldest approved first (`dispatchApprovedQueue`, approvedAt asc —
+overflow before new messages), and the date-based daily-cap guard resets
+with the Riyadh day. No owner action, no re-approval, no manual hold.
+The ready lane shows one split line (بتطلع اليوم / فائض لبكرة) under the
+tab count — not a second counter. In a RestrictedAutoSend campaign the
+awaiting tab is labelled «جاهزة للاعتماد الآلي» and its drafts are
+excluded from nav/live-status «يحتاج قرارك» counts; ManualApproval keeps
+«يحتاج اعتمادك».
 
 ## Queue default, bulk approve, journey next step (2026-12-26)
 

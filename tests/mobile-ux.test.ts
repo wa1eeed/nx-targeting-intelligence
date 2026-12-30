@@ -9,7 +9,8 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "u
 test("needs-decision button deep-links to the lane holding the decisions", () => {
   const s = read("src/lib/services/live-status.ts");
   assert.match(s, /fixLabel: "افتح ما يحتاج قرارك"/);
-  assert.match(s, /lane=\$\{awaitingCount > 0 \? "awaiting" : "held"\}/);
+  // Owner-decision awaiting only: AI approve+send drafts are not a decision.
+  assert.match(s, /lane=\$\{awaitingOwnerCount > 0 \? "awaiting" : "held"\}/);
 });
 
 test("queue lanes are mutually exclusive tabs, no composite decision lane", () => {

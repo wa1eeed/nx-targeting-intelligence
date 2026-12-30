@@ -29,11 +29,14 @@ function startOfToday() {
  *  follow-ups that are due now. */
 export async function getNavBadges() {
   const [drafts, dueFollowups, inbound] = await Promise.all([
-    // Badge = decision needed NOW (awaiting + held lanes, single-source
-    // definitions). Ready/scheduled-later never inflate it — the previous
-    // query counted every Approved message, held closings included.
+    // Badge = decision needed NOW (owner-approval awaiting + held lanes,
+    // single-source definitions). Drafts in an AI approve+send campaign
+    // (RestrictedAutoSend) need no owner decision and never inflate it
+    // (owner 2026-12-31: 36 such drafts read as «يحتاج اعتمادك»).
+    // Ready/scheduled-later never inflate it either.
     prisma.emailMessage.count({ where: { direction: "Outbound", AND: [EXECUTABLE_CAMPAIGN, NT_E], OR: [
-      { AND: [queueLaneWhere("awaiting")] }, { AND: [queueLaneWhere("held")] },
+      { AND: [queueLaneWhere("awaiting"), { OR: [{ campaignId: null }, { campaign: { is: { mode: { not: "RestrictedAutoSend" } } } }] }] },
+      { AND: [queueLaneWhere("held")] },
     ] } as any }),
     prisma.opportunity.count({
       where: { ...NT_O, status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] }, followupAt: { not: null, lte: new Date() }, AND: [EXECUTABLE_CAMPAIGN] } as any,
