@@ -16,6 +16,7 @@ import { Prisma, type OperationSource } from "@prisma/client";
 import { assertCampaignNotStopped, evaluateSendGate, resolveContentGenerated, evaluateCooldown, isHeld, canReleaseHold, holdReasonAr, riyadhDayStartUtc, shouldApplyDeliveryStatus, isJourneyStoppedHold, journeyStopHoldReason } from "./campaign-gates";
 import { logOperation } from "./logger";
 import { evaluateClaimEvidence } from "@/lib/claim-evidence";
+import { assertProofreading } from "@/lib/proofreading";
 import {
   resolveEffectiveScheduling,
   closedReason,
@@ -272,6 +273,12 @@ export async function createEmailDraft(input: DraftInput, source: OperationSourc
       throw new Error("campaign_research_only: هذي الحملة بحث بس، بدون رسائل — ما نكتب ولا نرسل.");
     }
   }
+  // Proofreading gate (owner 2026-12-30): no tanween, no duplicated words or
+  // stacked opening verbs («شفنا أعجبنا») in a human/MCP-written draft.
+  // System journey drafts are still created so the step does not refire
+  // forever; approveEmail below blocks them from ever being approved/sent
+  // until the text is fixed.
+  if (source !== "system") assertProofreading({ subject: input.subject, body: input.body });
   return prisma.emailMessage.create({
     data: {
       direction: "Outbound",
@@ -310,6 +317,12 @@ export async function updateEmailDraft(id: string, input: Partial<DraftInput>) {
   assertCampaignNotStopped(email.campaign?.status);
   if (!["Draft", "Approved"].includes(email.status)) {
     throw new Error("only draft or approved emails can be edited");
+  }
+  // Proofreading gate on the resulting text whenever subject/body change:
+  // an edit that leaves tanween or a duplicated word in place is refused
+  // with the offending word named. Media-only edits are not blocked.
+  if (input.subject !== undefined || input.body !== undefined) {
+    assertProofreading({ subject: input.subject ?? email.subject, body: input.body ?? email.body });
   }
   const data: Record<string, unknown> = {};
   const set = (k: string, v: unknown) => {
@@ -481,6 +494,10 @@ export async function approveEmail(id: string, by: string, source: OperationSour
   // Claim-evidence gate (2026-12-27): no approval for a factual claim about
   // the company (above all "no website") without dated evidence, and never
   // when the record itself contradicts the claim. Bulk approve inherits this.
+  // Proofreading gate at approval too (owner 2026-12-30): covers drafts
+  // created before the gate existed and system journey drafts. Bulk approve
+  // and journey auto-send inherit it via approveEmail.
+  assertProofreading({ subject: email.subject, body: email.body });
   const claimGate = evaluateClaimEvidence({
     subject: email.subject, body: email.body,
     targetingReason: email.targetingReason, companyAnalysis: email.companyAnalysis,

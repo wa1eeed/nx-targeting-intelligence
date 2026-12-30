@@ -4,6 +4,29 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-30 — Proofreading rule lives in the platform, with a gate
+
+### Added
+- Owner caught a queued message reading «شفنا أعجبنا أن شركتكم» (stacked
+  opening verbs) and «250 مشروعاً» (tanween) and ordered the proofreading
+  rule into the platform itself. The writing guide now carries a canonical
+  mandatory section «التدقيق اللغوي قبل الاعتماد — معتمد 2026-12-30»
+  (full Arabic+English proofread before approval, no duplicated
+  verbs/words, zero tanween, unified Saudi colloquial, RTL number/bidi
+  preview; pattern scan alone is not enough). Stored guides receive the
+  section in-memory on read, so `get_writing_guidelines` serves it after
+  deploy without reseeding.
+- Automated gate (`src/lib/proofreading.ts`): draft create (UI/MCP),
+  draft edit, and approval (every source, incl. bulk approve and journey
+  auto-send via `approveEmail`) reject Arabic text containing tanween,
+  an exact consecutive duplicated word, or stacked opening verbs, naming
+  the offending word in Arabic. URLs, emails, placeholders, punctuation
+  and line breaks never false-positive. System journey drafts are still
+  created (so the step does not refire forever) but cannot be approved
+  until fixed. Existing approved queue text is untouched by this change;
+  fixing it is separate owner-ordered work, and this gate needs the usual
+  owner deploy to go live.
+
 ## 2026-12-30 — Daily sending limit lives in one place
 
 ### Fixed
