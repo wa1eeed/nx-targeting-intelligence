@@ -152,7 +152,7 @@ export const HOLD_REASON_AR: Record<string, string> = {
   human_review_overdue: "تأخرت أكثر من 7 أيام وتحتاج تراجعها بنفسك",
   daily_limit: "وصلنا حد الإرسال اليوم",
   campaign_daily_limit_reached: "اكتمل الحد اليومي للحملة",
-  global_daily_limit_reached: "اكتمل الحد اليومي العام",
+  global_daily_limit_reached: "اكتمل مجموع رسائل الاستهداف اليوم من كل الحملات",
   batch_cap: "ما دخلت دفعة الإرسال هذي، وحدها 20 رسالة",
   one_per_company_per_batch: "رسالة أخرى لنفس الشركة في نفس الدفعة",
   prior_step_unsent: "رسالة المتابعة اللي قبلها لسا ما طلعت",

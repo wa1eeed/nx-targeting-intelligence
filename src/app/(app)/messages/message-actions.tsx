@@ -14,7 +14,7 @@ const reasonLabels: Record<string, string> = {
   campaign_paused: "إرسال الحملة متوقف.",
   campaign_research_only: "الحملة في وضع بحث بس، بدون رسائل.",
   campaign_daily_limit_reached: "تم بلوغ الحد اليومي للحملة.",
-  global_daily_limit_reached: "تم بلوغ الحد اليومي العام.",
+  global_daily_limit_reached: "اكتمل مجموع رسائل الاستهداف اليوم من كل الحملات.",
   duplicate_message: "رسالة مطابقة أُرسلت لهذا المستلم من قبل — مُنع التكرار.",
 };
 

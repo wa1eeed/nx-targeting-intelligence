@@ -4,6 +4,26 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-30 — Daily sending limit lives in one place
+
+### Fixed
+- The daily sending limit appeared twice (Settings limits tab and
+  Settings → وقت الإرسال وحدوده), so the owner could not tell where to set
+  outreach to 80/day while reserving 20 of the shared Resend allowance for
+  platform notifications/signals. The duplicate input is removed from the
+  limits tab and replaced with a pointer to the one place.
+- Saving the limits tab can no longer reset the cap: it previously parsed
+  an absent daily-limit field to 20 and overwrote `globalDailyLimit` /
+  `maxEmailsPerDay`. It now preserves both keys exactly.
+- Labels say plainly which limit is which: «أقصى رسائل استهداف باليوم من
+  كل الحملات» (the all-campaigns daily total, where the Resend reserve is
+  protected), «الحد اليومي الافتراضي لأي حملة» (inherited unless a campaign
+  customizes), and «الحد اليومي لهالحملة بس» on the campaign form, which
+  now also shows the effective cap after the all-campaigns total — the
+  smaller of the two is what actually sends. The campaign page shows the
+  same effective number. No live values were changed by this fix; the
+  owner sets 80 himself after deploy.
+
 ## 2026-12-30 — Outreach advice applied + suppression summary
 
 ### Changed

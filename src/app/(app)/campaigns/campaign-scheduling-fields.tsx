@@ -16,7 +16,7 @@ type RowDef = {
 };
 
 const ROWS: RowDef[] = [
-  { key: "campaignDailyLimit", label: "الحد اليومي للإرسال لهالحملة (رسالة/يوم)", hint: "سقف رسائل مفروض فعلياً بالمحرك كل يوم — غير «شركات البحث في كل جولة» فوق، ذاك بحث لا إرسال. صفر يعني لا إرسال لهالحملة.", type: "number", min: 0, max: 5000 },
+  { key: "campaignDailyLimit", label: "الحد اليومي لهالحملة بس (رسالة/يوم)", hint: "يخص هالحملة وحدها. اللي يمشي فعلياً هو الأصغر بينه وبين «أقصى رسائل استهداف باليوم من كل الحملات» في الإعدادات. صفر يعني لا إرسال لهالحملة.", type: "number", min: 0, max: 5000 },
   { key: "campaignHourlyLimit", label: "الحد الساعي لهالحملة", hint: "صفر = بدون حد ساعي.", type: "number", min: 0, max: 1000 },
   { key: "windowStart", label: "نبدأ الإرسال من", hint: "بتوقيت الرياض.", type: "time" },
   { key: "windowEnd", label: "نوقف الإرسال عند", hint: "بعدها تنتظر الرسائل لبكرة.", type: "time" },
@@ -88,6 +88,12 @@ export function CampaignSchedulingFields({
               <p className="text-xs text-muted-foreground">
                 الفعلي الحين: <b className="text-foreground tabular-nums">{effectiveValue}</b>
                 {isCustom ? " (مخصص لهالحملة)" : " (من العام)"}
+                {r.key === "campaignDailyLimit" ? (
+                  <> — وبعد مجموع كل الحملات ({scheduling.globalDailyLimit}/يوم) أقصى ما تطلعه هالحملة فعلياً:{" "}
+                    <b className="text-foreground tabular-nums">{Math.min(eff.campaignDailyLimit, scheduling.globalDailyLimit)}</b> رسالة/يوم
+                    {scheduling.globalDailyLimit < eff.campaignDailyLimit ? " (المجموع العام هو الأصغر)" : eff.campaignDailyLimit < scheduling.globalDailyLimit ? " (حد هالحملة هو الأصغر)" : " (الحدين متساويين)"}
+                  </>
+                ) : null}
               </p>
             </div>
           );

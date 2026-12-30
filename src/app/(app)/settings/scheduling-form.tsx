@@ -78,10 +78,10 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
             <Field label="نوقف الإرسال عند" hint={`بعدها تنتظر الرسائل لبكرة. الافتراضي ${D.windowEnd}.`} htmlFor="sched-windowEnd">
               <Input id="sched-windowEnd" name="windowEnd" type="time" defaultValue={cfg.windowEnd} />
             </Field>
-            <Num name="globalDailyLimit" label="الحد اليومي العام" value={cfg.globalDailyLimit} max={5000}
-              hint="أقصى رسائل تطلع باليوم من كل الحملات. صفر = إيقاف الإرسال كلياً ويبقى صفراً. الافتراضي 20." />
-            <Num name="campaignDailyLimit" label="الحد اليومي الافتراضي للحملة" value={cfg.campaignDailyLimit} max={5000}
-              hint="كل حملة ترثه إلا إذا خصصته. الافتراضي 20." />
+            <Num name="globalDailyLimit" label="أقصى رسائل استهداف باليوم من كل الحملات" value={cfg.globalDailyLimit} max={5000}
+              hint="المجموع اليومي لكل الحملات مع بعض، مو لكل حملة. خلّه أقل من حصة الإرسال اليومية إذا تبغى تحجز الباقي لإشارات وتنبيهات المنصة على نفس الحساب. صفر = إيقاف إرسال الاستهداف كلياً ويبقى صفراً. الافتراضي 20." />
+            <Num name="campaignDailyLimit" label="الحد اليومي الافتراضي لأي حملة" value={cfg.campaignDailyLimit} max={5000}
+              hint="كل حملة ترثه إلا إذا خصصت حدها من صفحة الحملة. اللي يمشي فعلياً هو الأصغر بين حد الحملة ومجموع كل الحملات فوق. الافتراضي 20." />
             <Num name="hourlyLimit" label="الحد الساعي العام" value={cfg.hourlyLimit} max={1000}
               hint="أقصى رسائل بآخر ساعة من كل الحملات. صفر = بدون حد ساعي. الافتراضي 5." />
             <Num name="campaignHourlyLimit" label="الحد الساعي الافتراضي للحملة" value={cfg.campaignHourlyLimit} max={1000}
