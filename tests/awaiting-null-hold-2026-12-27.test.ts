@@ -17,9 +17,9 @@ test("unheld draft (NULL hold columns) is awaiting and its where is NULL-safe", 
   assert.doesNotMatch(where, /"NOT"/);
 });
 
-test("bulk-send preview lives in ready lane; awaiting door is bulk approve", () => {
+test("bulk-send preview lives in outgoing tab; bulk approve beside it", () => {
   const page = read("src/app/(app)/messages/page.tsx");
-  assert.match(page, /lane === "ready"[^<]*<BulkSend campaignId=\{campaignId\} count=\{laneCounts\.ready\}/);
+  assert.match(page, /tab === "outgoing"[^<]*<BulkSend campaignId=\{campaignId\} count=\{laneCounts\.ready\}/);
   assert.doesNotMatch(page, /<BulkSend campaignId=\{campaignId\} count=\{pendingCount\}/);
   const bulk = read("src/app/(app)/messages/bulk-send.tsx");
   assert.match(bulk, /معتمدة جاهزة/);

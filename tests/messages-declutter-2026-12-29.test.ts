@@ -19,7 +19,7 @@ test("header: title, one toolbar, tabs with count circles — nothing else", () 
   assert.doesNotMatch(page, /view=campaigns" className="inline-flex min-h-11 items-center gap-1\.5 rounded-\[10px\] border/);
   // Count circles: clear, sized for 3 digits, zero never hidden.
   assert.match(page, /h-7 min-w-7 shrink-0 items-center justify-center rounded-full/);
-  assert.match(page, /laneCounts\[l\.key\] \?\? 0/);
+  assert.match(page, /tabCounts\[t\.key\] \?\? 0/);
 });
 
 test("card: one state sentence, one date, details folded", () => {

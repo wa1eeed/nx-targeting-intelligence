@@ -336,7 +336,7 @@ export async function createDraftAction(formData: FormData) {
     "ui",
   );
   await logOperation({ tool: "ui.create_draft", source: "ui", summary: `مسودة إلى ${toEmail}` });
-  setFlash("تم احفظ كمسودة — بانتظار مراجعتك، لم تُرسل", "success", { href: `/messages?lane=awaiting&q=${encodeURIComponent(toEmail)}`, label: "فتح المسودة" });
+  setFlash("تم احفظ كمسودة — بانتظار مراجعتك، لم تُرسل", "success", { href: `/messages?tab=decision&q=${encodeURIComponent(toEmail)}`, label: "فتح المسودة" });
   revalidatePath("/messages");
 }
 

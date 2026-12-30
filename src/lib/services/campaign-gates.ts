@@ -677,6 +677,112 @@ export function draftNeedsOwnerApproval(campaignMode?: string | null): boolean {
   return campaignMode !== "RestrictedAutoSend";
 }
 
+// ── Four message tabs (owner 2026-12-31) ────────────────────────────────────
+// Seven lanes confused the owner: he could not tell «واقفة تحتاج قرارك»
+// from «جاهزة للاعتماد», nor what «ناقصها محتوى» / «ما وصلت» were. The
+// page now shows FOUR tabs; backend lanes stay the single definition and
+// map into tabs mutually exclusively, so totals are preserved:
+//   outgoing  «بتطلع لحالها»   ready + scheduled-later + AI-mode drafts
+//   decision  «تحتاج قرارك»    held + owner-approval-mode drafts ONLY
+//   unwritten «ما انكتبت للحين» ungenerated templates (system work)
+//   sent      «طلعت»          sent + failed, ما وصلت is a filter chip
+export type MessageTab = "outgoing" | "decision" | "unwritten" | "sent";
+export type SentFilter = "all" | "delivered" | "opened" | "clicked" | "not_delivered";
+
+export const MESSAGE_TABS: Array<{ key: MessageTab; label: string; hint: string }> = [
+  { key: "outgoing", label: "بتطلع لحالها", hint: "معتمدة أو مجدولة أو جاهزة للاعتماد الآلي، وبتطلع لحالها في وقتها. ما عليك شيء" },
+  { key: "decision", label: "تحتاج قرارك", hint: "بس اللي يحتاج قرارك فعلاً: واقفة تنتظر فك أو اعتماد أو رفض. غيرها ما يظهر هنا" },
+  { key: "unwritten", label: "ما انكتبت للحين", hint: "قوالب متابعة، النظام يعيد كتابتها لكل شركة قبل موعدها. ما عليك شيء" },
+  { key: "sent", label: "طلعت", hint: "طلعت خلاص. صفّها: وصلت، انفتحت، انضغطت، أو ما وصلت" },
+];
+
+export const SENT_FILTERS: Array<{ key: SentFilter; label: string; statuses: string[] }> = [
+  { key: "all", label: "الكل", statuses: [...SENT_LANE_STATUSES, ...FAILED_LANE_STATUSES] },
+  { key: "delivered", label: "وصلت", statuses: ["Delivered", "Opened", "Clicked"] },
+  { key: "opened", label: "انفتحت", statuses: ["Opened", "Clicked"] },
+  { key: "clicked", label: "انضغطت", statuses: ["Clicked"] },
+  { key: "not_delivered", label: "ما وصلت", statuses: [...FAILED_LANE_STATUSES] },
+];
+
+export function sentFilterWhere(filter: SentFilter): Record<string, unknown> {
+  const f = SENT_FILTERS.find((x) => x.key === filter) ?? SENT_FILTERS[0];
+  return { status: { in: f.statuses } };
+}
+
+/** Which of the four tabs a message lives in. AI-mode generated drafts are
+ *  system work («بتطلع لحالها»), never an owner decision. */
+export function classifyMessageTab(
+  m: { status: string; contentGenerated: boolean; sendHoldReason?: string | null; holdUntil?: Date | string | null },
+  campaignMode?: string | null,
+  now = new Date(),
+): MessageTab {
+  const lane = classifyQueueLane(m, now);
+  switch (lane) {
+    case "ready":
+    case "scheduled_later":
+      return "outgoing";
+    case "awaiting":
+      return draftNeedsOwnerApproval(campaignMode) ? "decision" : "outgoing";
+    case "held":
+      return "decision";
+    case "ungenerated":
+      return "unwritten";
+    case "sent":
+    case "failed":
+      return "sent";
+  }
+}
+
+/** Prisma-shaped where for a tab — built only from queueLaneWhere so tab
+ *  counts, lane counts and rows can never disagree. */
+export function messageTabWhere(tab: MessageTab, now = new Date(), sentFilter: SentFilter = "all"): Record<string, unknown> {
+  const aiDrafts = { AND: [queueLaneWhere("awaiting", now), { campaign: { is: { mode: "RestrictedAutoSend" } } }] };
+  const ownerDrafts = { AND: [queueLaneWhere("awaiting", now), { OR: [{ campaignId: null }, { campaign: { is: { mode: { not: "RestrictedAutoSend" } } } }] }] };
+  switch (tab) {
+    case "outgoing":
+      return { OR: [queueLaneWhere("ready", now), queueLaneWhere("scheduled_later", now), aiDrafts] };
+    case "decision":
+      return { OR: [queueLaneWhere("held", now), ownerDrafts] };
+    case "unwritten":
+      return queueLaneWhere("ungenerated", now);
+    case "sent":
+      return sentFilterWhere(sentFilter);
+  }
+}
+
+/** Old ?lane= / ?status= links land on the new tab (+ sent filter). */
+export function resolveMessageTabParam(params: {
+  tab?: string | null;
+  lane?: string | null;
+  status?: string | null;
+  filter?: string | null;
+}): { tab: MessageTab; filter: SentFilter } {
+  const filter: SentFilter = SENT_FILTERS.some((f) => f.key === params.filter)
+    ? (params.filter as SentFilter)
+    : "all";
+  if (MESSAGE_TABS.some((t) => t.key === params.tab)) {
+    return { tab: params.tab as MessageTab, filter };
+  }
+  switch (params.lane) {
+    case "ready":
+    case "scheduled_later":
+      return { tab: "outgoing", filter };
+    case "awaiting":
+    case "held":
+    case "decision":
+      return { tab: "decision", filter };
+    case "ungenerated":
+      return { tab: "unwritten", filter };
+    case "failed":
+      return { tab: "sent", filter: "not_delivered" };
+    case "sent":
+      return { tab: "sent", filter };
+  }
+  if (params.status === "sent") return { tab: "sent", filter };
+  if (params.status === "pending") return { tab: "decision", filter };
+  return { tab: "outgoing", filter };
+}
+
 export type BulkApproveCandidate = BulkCandidate & {
   campaignStatus?: string | null;
   campaignMode?: string | null;

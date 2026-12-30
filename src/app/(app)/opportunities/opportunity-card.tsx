@@ -36,6 +36,25 @@ export type OpportunityCardData = {
   } | null;
 };
 
+/** Stage progress dots (owner touch 2026-12-31): honest current stage
+ *  from the opportunity status — مستهدفة قبل أي إرسال، بانتظار الرد بعد
+ *  التواصل، مهتمة من أول رد، اجتماع، مغلقة. */
+const STAGE_DOTS = ["مستهدفة", "بانتظار الرد", "مهتمة", "اجتماع", "مغلقة"];
+const STAGE_INDEX: Record<string, number> = {
+  New: 0, Qualified: 0, Contacted: 1, Replied: 2, Meeting: 3, Quote: 3, Won: 4, Lost: 4, OnHold: 1,
+};
+function StageDots({ status }: { status: string }) {
+  const current = STAGE_INDEX[status] ?? 0;
+  return (
+    <span className="inline-flex items-center gap-1.5" role="img" aria-label={`المرحلة: ${STAGE_DOTS[current]}`}>
+      {STAGE_DOTS.map((label, i) => (
+        <span key={label} title={label} aria-hidden className={`size-2 rounded-full ${i < current ? "bg-primary/50" : i === current ? "bg-primary ring-2 ring-primary/30" : "bg-muted-foreground/25"}`} />
+      ))}
+      <span className="ms-1 text-xs font-bold text-muted-foreground">{STAGE_DOTS[current]}</span>
+    </span>
+  );
+}
+
 const priorityAccent: Record<string, string> = {
   Urgent: "bg-destructive",
   High: "bg-amber-500",
@@ -88,7 +107,7 @@ export function OpportunityCard({
           "—"
         )
       }
-      meta={meta}
+      meta={[...(meta ?? []), <StageDots key="stage-dots" status={o.status} />]}
       stats={[
         {
           label: "القيمة التقديرية",

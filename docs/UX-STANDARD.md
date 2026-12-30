@@ -175,3 +175,10 @@ the company page (destructive action separated).
 - Sidebar icons: clear-meaning Lucide set, one size/weight; counters are
   readable badges beside the label, not dots on the icon. Topbar: search,
   notifications, one account menu (email/theme/sign-out).
+
+
+## تبويبات صفحة الرسائل (مالك 2026-12-31)
+أربعة تابات بس: «بتطلع لحالها» / «تحتاج قرارك» / «ما انكتبت للحين» /
+«طلعت» (و«ما وصلت» فلتر داخل طلعت، مو تاب). تاب القرار للي يحتاج قرار
+المالك فعلاً بس؛ شغل النظام الآلي ما يظهر فيه ولا يسمى باسمه. كل بطاقة
+تقول سبب وجودها وموعدها، وكل تاب له عدّاد من تعريف واحد.

@@ -15,6 +15,7 @@ import {
 } from "@/lib/labels";
 import { timeAgo, formatDate } from "@/lib/utils";
 import { getCampaignDetails, getCampaignMetrics } from "@/lib/services/campaigns";
+import { funnelSteps } from "@/lib/countdown";
 import { CampaignToggle, DeleteCampaign } from "../campaign-actions";
 import { ResumePreviewButton } from "../resume-preview";
 import { CampaignRunPath } from "./run-path";
@@ -114,6 +115,22 @@ export default async function CampaignDetail({ params, searchParams }: { params:
   // ── الأداء: funnel, journey-step analytics, won deals, opportunities, companies, run history
   const performanceTab = (
     <div className="space-y-5">
+      {/* Message funnel strip (owner touch 2026-12-31): one definition,
+          conversion % between consecutive steps. */}
+      <Card>
+        <CardHeader><CardTitle>قمع الرسائل</CardTitle></CardHeader>
+        <CardContent>
+          <ol className="flex flex-wrap items-stretch gap-1.5" aria-label="قمع رسائل الحملة">
+            {funnelSteps(metrics.funnel.map((f) => f.count)).map((step, i) => (
+              <li key={metrics.funnel[i].key} className="flex min-w-24 flex-1 flex-col items-center rounded-[10px] border border-border bg-[hsl(var(--surface-2))] px-2 py-2.5 text-center">
+                <span className="text-lg font-extrabold tabular-nums">{step.count}</span>
+                <span className="text-xs font-bold text-muted-foreground">{metrics.funnel[i].label}</span>
+                {step.conversionPct != null ? <span className="mt-0.5 text-[11px] font-bold tabular-nums text-primary">{step.conversionPct}% من اللي قبلها</span> : null}
+              </li>
+            ))}
+          </ol>
+        </CardContent>
+      </Card>
       {/* Executive briefing + this campaign's rounds breakdown */}
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-4 text-primary" />ملخص اليوم وجولات هذه الحملة</CardTitle></CardHeader>

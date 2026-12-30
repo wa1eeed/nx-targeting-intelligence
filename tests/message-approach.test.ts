@@ -16,7 +16,8 @@ test("campaign form names the wording approach field for agents", () => {
   assert.ok(form.includes("نهج صياغة رسائل هذه الحملة"));
 });
 
-test("side queue lanes hide at zero", () => {
+test("four message tabs only, zero counts shown muted", () => {
   const page = readFileSync("src/app/(app)/messages/page.tsx", "utf8");
-  assert.ok(page.includes('["awaiting", "ready", "sent", "scheduled_later"]'));
+  assert.ok(page.includes("MESSAGE_TABS.map"));
+  assert.ok(page.includes("tabCounts[t.key]"));
 });

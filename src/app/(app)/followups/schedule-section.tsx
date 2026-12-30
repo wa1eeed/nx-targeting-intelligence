@@ -128,7 +128,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
               <CardTitle className="flex items-center gap-2"><Bot className="size-4 text-violet-500" />رسائل بتطلع لحالها</CardTitle>
               <p className="text-xs text-muted-foreground">
                 رسالة أخيرة {s.closingTotal} · مؤجلة بقرارك {s.deferredTotal} — لا إجراء منك الآن؛ الرسالة أخيرة ترسل آلياً عند الاستحقاق إن لم يرد العميل أو يرتد أو يلغِ الاشتراك.{" "}
-                <Link href="/messages?lane=scheduled_later&campaignId=__active__" className="font-semibold text-primary hover:underline">كلها في صفحة الرسائل</Link>
+                <Link href="/messages?tab=outgoing&campaignId=__active__" className="font-semibold text-primary hover:underline">كلها في صفحة الرسائل</Link>
               </p>
             </CardHeader>
             <CardContent className="pt-0">

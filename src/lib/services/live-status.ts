@@ -270,7 +270,7 @@ export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
   } else if (heartbeatStale) {
     blocker = { label: "المجدول الداخلي ما أعطى نبضة من أكثر من 10 دقائق", fixLabel: "راجِع حالة المجدول", fixHref: "/settings#scheduling" };
   } else if (counts.needsDecision > 0) {
-    blocker = { label: `${counts.needsDecision} رسالة تحتاج قرارك`, fixLabel: "افتح ما يحتاج قرارك", fixHref: `/messages?lane=${awaitingOwnerCount > 0 ? "awaiting" : "held"}&campaignId=${campaignId ?? "__active__"}` };
+    blocker = { label: `${counts.needsDecision} رسالة تحتاج قرارك`, fixLabel: "افتح ما يحتاج قرارك", fixHref: `/messages?tab=decision&campaignId=${campaignId ?? "__active__"}` };
   }
 
   return {

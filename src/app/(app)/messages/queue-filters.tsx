@@ -13,13 +13,15 @@ export function QueueFilters({
   campaigns,
   campaignId,
   q,
-  lane,
+  tab,
+  filter,
   isDefaultCampaign,
 }: {
   campaigns: { id: string; name: string; status?: string | null }[];
   campaignId?: string;
   q?: string;
-  lane?: string;
+  tab?: string;
+  filter?: string;
   /** No filter was given: campaignId is the active contractors campaign. */
   isDefaultCampaign?: boolean;
 }) {
@@ -32,7 +34,8 @@ export function QueueFilters({
     const qq = next.q === undefined ? q : next.q;
     if (cid) params.set("campaignId", cid);
     if (qq) params.set("q", qq);
-    if (lane) params.set("lane", lane);
+    if (tab) params.set("tab", tab);
+    if (filter && filter !== "all") params.set("filter", filter);
     const qs = params.toString();
     router.push(`/messages${qs ? `?${qs}` : ""}`, { scroll: false });
   }
