@@ -1,18 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { CalendarClock, AlertTriangle, PauseCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTimeFull } from "@/lib/utils";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-const riyadhFull = new Intl.DateTimeFormat("ar-u-ca-gregory", {
-  timeZone: "Asia/Riyadh",
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  hour: "numeric",
-  minute: "2-digit",
-});
+const riyadhFull = { format: (d: Date) => formatDateTimeFull(d) };
 
 function Unit({ value, label, dim }: { value: string; label: string; dim?: boolean }) {
   return (

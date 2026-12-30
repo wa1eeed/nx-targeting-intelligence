@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { stopOutreachAction, resumeOutreachAction, stopCompanyOutreachAction, resumeCompanyOutreachAction } from "@/lib/actions/opportunities";
+import { formatDateTime } from "@/lib/utils";
 
 type Scope = "opportunity" | "company";
 const REASONS: { v: string; label: string }[] = [
@@ -32,7 +33,7 @@ export type OutreachStop = {
 function fmt(d?: Date | string | null): string {
   if (!d) return "";
   try {
-    return new Intl.DateTimeFormat("ar", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }).format(new Date(d));
+    return formatDateTime(d);
   } catch {
     return "";
   }

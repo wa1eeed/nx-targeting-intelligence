@@ -5,16 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { previewResumeAction } from "@/lib/actions/queue";
 import { toggleCampaignAction, setSendingPausedAction } from "@/lib/actions/campaigns";
+import { formatDateTime } from "@/lib/utils";
 
 type Preview = Awaited<ReturnType<typeof previewResumeAction>>;
 
-const fmt = (iso: string | null) =>
-  iso
-    ? new Intl.DateTimeFormat("ar-SA-u-nu-latn", {
-        timeZone: "Asia/Riyadh", weekday: "short", day: "numeric", month: "short",
-        hour: "2-digit", minute: "2-digit", hour12: false,
-      }).format(new Date(iso))
-    : "—";
+const fmt = (iso: string | null) => formatDateTime(iso);
 
 /**
  * Resume preview (Wave 3): before confirming a resume, show exactly what

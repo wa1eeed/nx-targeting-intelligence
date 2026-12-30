@@ -476,7 +476,12 @@ export async function dispatchDueClosings(now = new Date()): Promise<{ closings:
   const due = await prisma.emailMessage.findMany({
     where: {
       direction: "Outbound", status: "Draft", contentGenerated: true,
-      sendHoldReason: "closing_held", holdUntil: { lte: now },
+      // Legacy closings (mq-final, flag never stamped) are due closings too.
+      OR: [
+        { sendHoldReason: "closing_held" },
+        { sendHoldReason: null, journeyStepId: { endsWith: "-final" } },
+      ],
+      holdUntil: { lte: now },
       AND: [NOT_TEST_EMAIL],
       campaign: { status: "Active", sendingPaused: false, mode: "RestrictedAutoSend", followupEnabled: true },
     },
@@ -493,7 +498,7 @@ export async function dispatchDueClosings(now = new Date()): Promise<{ closings:
     ]);
     const eligible = isClosingAutoDispatchEligible({
       status: m.status, contentGenerated: m.contentGenerated,
-      sendHoldReason: m.sendHoldReason, holdUntil: m.holdUntil,
+      sendHoldReason: m.sendHoldReason, holdUntil: m.holdUntil, journeyStepId: m.journeyStepId,
       campaignStatus: m.campaign?.status, campaignSendingPaused: m.campaign?.sendingPaused,
       campaignMode: m.campaign?.mode, journeyStatus: m.opportunity?.journeyStatus,
       hasInbound: inbound > 0, hasBounceOrComplaint: bounced > 0, suppressed: !!suppressed,

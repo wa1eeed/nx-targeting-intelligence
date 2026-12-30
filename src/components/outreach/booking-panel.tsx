@@ -6,7 +6,7 @@ import { CalendarClock, Copy, Check, XCircle, Building2, Target } from "lucide-r
 import { updateBookingSettingsAction, cancelBookingAction } from "@/lib/actions/growth-complete";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
 /** Meeting booking: settings + public link + bookings list.
  *  Booking creates a reminder task + notification; no confirmation email
@@ -25,11 +25,7 @@ export type BookingItem = {
 
 const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 
-function fmt(iso: string): string {
-  return new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
-    timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit",
-  }).format(new Date(iso));
-}
+function fmt(iso: string): string { return formatDateTime(iso); }
 
 export function BookingPanel({ settings, bookings, publicPath }: {
   settings: BookingSettingsItem; bookings: BookingItem[]; publicPath: string;

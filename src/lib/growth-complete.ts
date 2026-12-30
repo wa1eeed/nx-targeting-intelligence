@@ -184,9 +184,9 @@ export function computeSlots(
         if (busyMs.some((b) => starts.getTime() < b.end && ends.getTime() > b.start)) continue;
         out.push({
           startsAt: starts.toISOString(), endsAt: ends.toISOString(),
-          localLabel: new Intl.DateTimeFormat("ar-SA", {
-            timeZone: settings.timezone, weekday: "long", day: "numeric", month: "long",
-            hour: "numeric", minute: "2-digit",
+          localLabel: new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", {
+            timeZone: settings.timezone, weekday: "long", day: "numeric", month: "long", year: "numeric",
+            hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true,
           }).format(starts),
         });
       }

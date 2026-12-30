@@ -1,5 +1,5 @@
 import { Send, MailCheck, Eye, MousePointerClick, AlertTriangle, FileEdit, CheckCheck } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime, formatDateTimeFull } from "@/lib/utils";
 
 /**
  * Tracking tracker for one outbound email: four stages
@@ -16,16 +16,8 @@ const STAGES = [
 ];
 const RANK: Record<string, number> = { Sent: 0, Delivered: 1, Opened: 2, Clicked: 3 };
 
-function compact(at: string | Date): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Riyadh",
-  }).format(new Date(at));
-}
-function full(at: string | Date): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    weekday: "short", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true, timeZone: "Asia/Riyadh",
-  }).format(new Date(at)) + " (KSA)";
-}
+const compact = (at: string | Date) => formatDateTime(at);
+const full = (at: string | Date) => formatDateTimeFull(at);
 
 export function EmailPipeline({
   status,

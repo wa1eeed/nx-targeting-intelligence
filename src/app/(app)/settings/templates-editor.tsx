@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field, Select } from "@/components/ui/input";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { saveEmailTemplatesAction, saveLearningsAction } from "@/lib/actions/settings";
+import { formatDate } from "@/lib/utils";
 
 type Template = { id: string; name: string; subject: string; body: string; language: string };
 type Lesson = { note: string; context?: string | null; at?: string };
@@ -68,7 +69,7 @@ export function LessonsEditor({ initial }: { initial: Lesson[] }) {
       </div>
       {shown.length ? shown.map(({ l, i }) => (
         <div key={i} className="space-y-2 rounded-2xl border border-border/70 p-4">
-          <Field label={`الدرس${l.at ? ` — ${new Date(l.at).toLocaleDateString("ar-SA")}` : ""}`} htmlFor={`lesson-${i}`}>
+          <Field label={`الدرس${l.at ? ` — ${formatDate(l.at)}` : ""}`} htmlFor={`lesson-${i}`}>
             <Textarea id={`lesson-${i}`} value={l.note} rows={2} dir="auto"
               onChange={(e) => setList((x) => x.map((y, j) => (j === i ? { ...y, note: e.target.value } : y)))} />
           </Field>

@@ -12,10 +12,10 @@ function dayKey(iso: string, tz: string) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(iso));
 }
 function dayLabel(iso: string, tz: string) {
-  return new Intl.DateTimeFormat("ar-SA", { timeZone: tz, weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
+  return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: tz, weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
 }
 function timeLabel(iso: string, tz: string) {
-  return new Intl.DateTimeFormat("ar-SA", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+  return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 }
 
 export function BookingForm({ slug, title, durationMinutes, timezone, initialSlots }: {

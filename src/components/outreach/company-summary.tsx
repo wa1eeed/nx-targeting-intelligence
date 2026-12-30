@@ -6,6 +6,7 @@ import { logCallAction } from "@/lib/actions/growth-complete";
 import { INTEREST_LABEL } from "@/lib/growth";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Select, Field } from "@/components/ui/input";
+import { formatDate } from "@/lib/utils";
 
 /** Company summary strip: interest score with explained factors, mail
  *  engagement, open channel work, bookings, calls — plus log-a-call.
@@ -89,7 +90,7 @@ export function CompanySummary({ companyId, phone, whatsappHref, data }: {
       <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
         مكالمات مسجلة: <b className="text-foreground tabular-nums">{data.callLogs}</b>
         {data.email.bounced ? <> · رسائل ارتدت: <b className="text-destructive tabular-nums">{data.email.bounced}</b></> : null}
-        {data.nextFollowupAt ? <> · أقرب متابعة: <b className="text-foreground">{new Intl.DateTimeFormat("ar-SA-u-ca-gregory", { timeZone: "Asia/Riyadh", day: "numeric", month: "long" }).format(new Date(data.nextFollowupAt))}</b></> : null}
+        {data.nextFollowupAt ? <> · أقرب متابعة: <b className="text-foreground">{formatDate(data.nextFollowupAt)}</b></> : null}
       </p>
 
       <div className="mt-3 flex flex-wrap gap-2">
