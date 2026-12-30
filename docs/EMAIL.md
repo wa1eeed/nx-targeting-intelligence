@@ -96,6 +96,15 @@ so a draft reads e.g. "مرحباً مؤسسة نماء للنقل في الري
   `update_email_draft` refuse with `read_guidelines_first` until the **current** version has
   been read within the configured validity window (default 24h). This guarantees every
   Claude-written draft is produced against the latest rules.
+- **Proofreading gate (owner 2026-12-30):** the guide's canonical section
+  «التدقيق اللغوي قبل الاعتماد — معتمد 2026-12-30» requires a full
+  Arabic+English proofread before approval (no duplicated verbs/words such
+  as «شفنا أعجبنا», zero tanween such as «مشروعاً», unified Saudi
+  colloquial, RTL bidi preview). `src/lib/proofreading.ts` enforces the
+  mechanically checkable classes at draft create (UI/MCP), draft edit and
+  approval (all sources, incl. bulk/journey via `approveEmail`), rejecting
+  with the offending word named in Arabic. System journey drafts are
+  created but cannot be approved until fixed.
 
 ## Signature & templates
 
