@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { interestScore, abVerdict, deliverabilityHealth, resolveHotContact, type Interest, type HotContact } from "@/lib/growth";
+import { interestScore, abVerdict, deliverabilityHealth, suppressionKind, resolveHotContact, type Interest, type HotContact } from "@/lib/growth";
 import { NOT_TEST_OPPORTUNITY, NOT_TEST_EMAIL } from "./test-data";
 import { createTask } from "./tasks";
 import { logOperation } from "./logger";
@@ -160,13 +160,18 @@ export async function getDeliverability(days = 30) {
     where: { direction: "Outbound", sentAt: { gte: since }, AND: [NOT_TEST_EMAIL] } as any,
     select: { status: true }, take: 20000,
   }).catch(() => []);
-  const suppressions = await prisma.suppression.count({ where: { createdAt: { gte: since } } }).catch(() => 0);
+  const suppressionRows = await prisma.suppression.findMany({
+    where: { createdAt: { gte: since } }, select: { reason: true }, take: 50000,
+  }).catch(() => [] as Array<{ reason: string | null }>);
+  const suppressedTotal = suppressionRows.length;
+  const unsubscribed = suppressionRows.filter((r) => suppressionKind(r.reason) === "unsubscribed").length;
   const input = {
     sent: rows.length,
     delivered: rows.filter((r: any) => ["Delivered", "Opened", "Clicked"].includes(r.status)).length,
     bounced: rows.filter((r: any) => r.status === "Bounced").length,
     complained: rows.filter((r: any) => r.status === "Complained").length,
-    unsubscribed: suppressions,
+    unsubscribed,
+    suppressedTotal,
   };
   return { days, input, health: deliverabilityHealth(input) };
 }
