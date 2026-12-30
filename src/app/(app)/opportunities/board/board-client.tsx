@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { GripVertical } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { priorityLabel, type OutreachState } from "@/lib/labels";
 import { opportunityDisplayName } from "@/lib/opportunity-display";
 import { moveOpportunityStatusAction } from "@/lib/actions/opportunities";
@@ -175,7 +175,7 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
                         return (
                           <p className={cn("pointer-events-none mt-0.5 text-[13px] font-semibold", overdue ? "text-destructive" : "text-muted-foreground")}>
                             {overdue ? "متابعة متأخرة — كان موعدها " : "موعد المتابعة: "}
-                            <span className="tabular-nums">{due.toLocaleDateString("ar-SA-u-ca-gregory", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" })}</span>
+                            <span className="tabular-nums">{formatDate(due)}</span>
                           </p>
                         );
                       })() : <p className="pointer-events-none mt-0.5 text-[13px] font-semibold text-amber-800 dark:text-amber-300">ما فيه موعد متابعة</p>}

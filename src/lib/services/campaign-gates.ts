@@ -445,6 +445,18 @@ export function planResumeReschedule(
   return { assignments, review };
 }
 
+/** Closing-step signal available on the row itself: contractors/real-estate
+ *  journeys name their closing step *-final (mq-final, re-final). Legacy
+ *  pre-written closings were stamped with holdUntil but never got
+ *  sendHoldReason='closing_held' (26 live mq-final drafts, 2026-12-31), so
+ *  every closing check must accept this signal when the flag is missing. */
+export function isClosingStepId(journeyStepId?: string | null): boolean {
+  return !!journeyStepId && journeyStepId.endsWith("-final");
+}
+export function isLegacyClosing(m: { sendHoldReason?: string | null; journeyStepId?: string | null; isClosing?: boolean }): boolean {
+  return !m.sendHoldReason && (m.isClosing === true || isClosingStepId(m.journeyStepId));
+}
+
 /** Closing auto-dispatch gate (owner 2026-12-26, full automation): a due
  *  closing sends itself — no owner approval — only in a RestrictedAutoSend
  *  campaign that is Active and unpaused, with generated content, an active
@@ -453,13 +465,14 @@ export function planResumeReschedule(
 export function isClosingAutoDispatchEligible(input: {
   status: string; contentGenerated: boolean;
   sendHoldReason?: string | null; holdUntil?: Date | string | null;
+  journeyStepId?: string | null; isClosing?: boolean;
   campaignStatus?: string | null; campaignSendingPaused?: boolean; campaignMode?: string | null;
   journeyStatus?: string | null; hasInbound?: boolean; hasBounceOrComplaint?: boolean; suppressed?: boolean;
   masterAutoSend?: boolean; now?: Date;
 }): boolean {
   const now = input.now ?? new Date();
   return input.status === "Draft" && input.contentGenerated &&
-    input.sendHoldReason === "closing_held" &&
+    (input.sendHoldReason === "closing_held" || isLegacyClosing(input)) &&
     !!input.holdUntil && new Date(input.holdUntil).getTime() <= now.getTime() &&
     input.campaignStatus === "Active" && !input.campaignSendingPaused &&
     input.campaignMode === "RestrictedAutoSend" &&
@@ -509,6 +522,9 @@ export function queueLaneWhere(lane: QueueLane, now = new Date()): Record<string
   const scheduledLaterOr = [
     { sendHoldReason: "closing_held", OR: [{ holdUntil: null }, { holdUntil: { gt: now } }] },
     { sendHoldReason: "deferred_by_owner", holdUntil: { gt: now } },
+    // Legacy closing (2026-12-31): mq-final draft, future holdUntil, flag
+    // never stamped — scheduled closing, not an owner decision.
+    { sendHoldReason: null, holdUntil: { gt: now }, journeyStepId: { endsWith: "-final" } },
   ];
   // NULL-safe negation (owner 2026-12-27: the 43 contractor drafts vanished
   // from «يحتاج اعتمادك»): SQL three-valued logic makes
@@ -521,12 +537,28 @@ export function queueLaneWhere(lane: QueueLane, now = new Date()): Record<string
       { OR: [{ holdUntil: null }, { holdUntil: { lte: now } }] },
     ],
   };
+  // Negation of scheduledLaterOr, NULL-safe per column: a legacy closing
+  // (reason NULL, *-final step, future holdUntil) IS scheduled, so plain
+  // "reason IS NULL" no longer proves not-scheduled.
   const notScheduledLater = {
-    OR: [
-      { sendHoldReason: null },
-      { sendHoldReason: { notIn: ["closing_held", "deferred_by_owner"] } },
-      { AND: [{ sendHoldReason: "closing_held" }, { holdUntil: { lte: now } }] },
-      { AND: [{ sendHoldReason: "deferred_by_owner" }, { OR: [{ holdUntil: null }, { holdUntil: { lte: now } }] }] },
+    AND: [
+      { OR: [
+        { AND: [{ sendHoldReason: { not: null } }, { sendHoldReason: { not: "closing_held" } }] },
+        { sendHoldReason: null },
+        { AND: [{ sendHoldReason: "closing_held" }, { holdUntil: { lte: now } }] },
+      ] },
+      { OR: [
+        { AND: [{ sendHoldReason: { not: null } }, { sendHoldReason: { not: "deferred_by_owner" } }] },
+        { sendHoldReason: null },
+        { AND: [{ sendHoldReason: "deferred_by_owner" }, { OR: [{ holdUntil: null }, { holdUntil: { lte: now } }] }] },
+      ] },
+      { OR: [
+        { sendHoldReason: { not: null } },
+        { holdUntil: null },
+        { holdUntil: { lte: now } },
+        { journeyStepId: null },
+        { NOT: { journeyStepId: { endsWith: "-final" } } },
+      ] },
     ],
   };
   switch (lane) {
@@ -558,7 +590,7 @@ export const QUEUE_LANES: Array<{ key: QueueLane; label: string; hint: string }>
  *  «ready» even when approved, and a releasable expired closing stays in the
  *  held decision lane until the owner releases/approves/rejects it. */
 export function classifyQueueLane(
-  m: { status: string; contentGenerated: boolean; sendHoldReason?: string | null; holdUntil?: Date | string | null },
+  m: { status: string; contentGenerated: boolean; sendHoldReason?: string | null; holdUntil?: Date | string | null; journeyStepId?: string | null; isClosing?: boolean },
   now = new Date(),
 ): QueueLane {
   if ((FAILED_LANE_STATUSES as readonly string[]).includes(m.status)) return "failed";
@@ -570,7 +602,8 @@ export function classifyQueueLane(
   // until that dispatch lands it may briefly show in the held lane.
   const futureHold = m.holdUntil ? new Date(m.holdUntil).getTime() > now.getTime() : null;
   if ((m.sendHoldReason === "closing_held" && futureHold !== false) ||
-      (m.sendHoldReason === "deferred_by_owner" && futureHold === true)) return "scheduled_later";
+      (m.sendHoldReason === "deferred_by_owner" && futureHold === true) ||
+      (isLegacyClosing(m) && futureHold === true)) return "scheduled_later";
   if (isHeld(m, now) || canReleaseHold(m)) return "held";
   if (!m.contentGenerated) return "ungenerated";
   return m.status === "Approved" ? "ready" : "awaiting";
@@ -712,7 +745,7 @@ export function sentFilterWhere(filter: SentFilter): Record<string, unknown> {
 /** Which of the four tabs a message lives in. AI-mode generated drafts are
  *  system work («بتطلع لحالها»), never an owner decision. */
 export function classifyMessageTab(
-  m: { status: string; contentGenerated: boolean; sendHoldReason?: string | null; holdUntil?: Date | string | null },
+  m: { status: string; contentGenerated: boolean; sendHoldReason?: string | null; holdUntil?: Date | string | null; journeyStepId?: string | null; isClosing?: boolean },
   campaignMode?: string | null,
   now = new Date(),
 ): MessageTab {

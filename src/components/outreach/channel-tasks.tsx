@@ -9,7 +9,7 @@ import {
 import { completeChannelTaskAction, snoozeChannelTaskAction, cancelChannelTaskAction } from "@/lib/actions/growth-complete";
 import { Button } from "@/components/ui/button";
 import { Input, Field } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
 /** Today's channel tasks (call / manual WhatsApp / LinkedIn + the rest):
  *  ready text to copy, manual action link, complete / snooze / cancel with
@@ -30,11 +30,10 @@ const ICON: Record<string, any> = {
 function dueLabel(t: ChannelTaskItem): { text: string; tone: string } {
   const due = new Date(t.dueAt);
   const now = new Date();
-  const fmt = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", { timeZone: "Asia/Riyadh", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   const dayKey = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(d);
   const today = dayKey(now);
   const tomorrow = dayKey(new Date(now.getTime() + 86400000));
-  const when = `${fmt.format(due)} (الرياض)`;
+  const when = formatDateTime(due);
   if (t.status === "done") return { text: "منجزة", tone: "text-emerald-700 dark:text-emerald-300" };
   if (t.status === "cancelled") return { text: "ملغاة", tone: "text-muted-foreground" };
   if (t.status === "snoozed") return { text: `مؤجلة إلى ${when}`, tone: "text-amber-800 dark:text-amber-300" };

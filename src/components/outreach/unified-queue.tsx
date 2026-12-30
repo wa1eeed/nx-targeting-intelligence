@@ -10,14 +10,9 @@ import { releaseHeldStepAction, cancelStepAction, deferStepAction } from "@/lib/
 import { startJourneyStepAction } from "@/lib/actions/opportunities";
 import { sendEmailFormAction } from "@/lib/actions/emails";
 import { Pagination, parsePage, paginate } from "@/components/ui/pagination";
+import { formatDateTime } from "@/lib/utils";
 
-const fmt = (d: Date) =>
-  Number.isFinite(new Date(d).getTime())
-    ? new Intl.DateTimeFormat("ar-SA-u-nu-latn", {
-        timeZone: "Asia/Riyadh", weekday: "short", day: "numeric", month: "short",
-        hour: "2-digit", minute: "2-digit", hour12: false,
-      }).format(d)
-    : "—";
+const fmt = (d: Date) => formatDateTime(d);
 
 function RowActions({ it }: { it: UnifiedQueueItem }) {
   if (it.kind === "held_step") {

@@ -5,6 +5,7 @@ import { INTEREST_LABEL, callLink, whatsappLink } from "@/lib/growth";
 import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
 import { Input, Field, Select } from "@/components/ui/input";
+import { formatDateTime } from "@/lib/utils";
 
 
 /** Hot board (followups): ranked hot/warm companies with every score factor
@@ -39,7 +40,7 @@ async function lastEvents(opportunityIds: string[]): Promise<Map<string, LastEve
 }
 
 function fmtEvent(d: Date): string {
-  const when = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", { timeZone: "Asia/Riyadh", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(d);
+  const when = formatDateTime(d);
   const days = Math.floor((Date.now() - d.getTime()) / 86400000);
   const rel = days <= 0 ? "اليوم" : days === 1 ? "أمس" : days === 2 ? "قبل يومين" : `قبل ${days} أيام`;
   return `${when} (${rel})`;

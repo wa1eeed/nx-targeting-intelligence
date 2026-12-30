@@ -46,7 +46,8 @@ function evalWhere(where: any, row: any): boolean | null {
         if ("notIn" in v) r = cell == null ? null : !v.notIn.includes(cell);
         if ("gt" in v) r = cell == null ? null : new Date(cell) > v.gt;
         if ("lte" in v) r = cell == null ? null : new Date(cell) <= v.lte;
-        if ("not" in v) r = cell == null ? null : cell !== v.not;
+        if ("endsWith" in v) r = cell == null ? null : String(cell).endsWith(v.endsWith);
+        if ("not" in v) r = cell == null ? null : (v.not && typeof v.not === "object" ? evalWhere({ [k]: v.not }, row) !== true : cell !== v.not);
       } else r = cell == null ? null : cell === v;
     }
     if (r === false) return false;
@@ -60,7 +61,8 @@ for (const status of ["Draft", "Approved", "Queued", "Sent", "Delivered", "Opene
   for (const contentGenerated of [true, false])
     for (const sendHoldReason of [null, "closing_held", "deferred_by_owner", "journey_stopped", "journey_stopped_replied", "journey_stopped_bounced", "journey_stopped_complained", "journey_stopped_unsubscribed", "journey_stopped_suppressed", "human_review_overdue"])
       for (const holdUntil of [null, future, past])
-        ROWS.push({ status, contentGenerated, sendHoldReason, holdUntil });
+        for (const journeyStepId of [null, "mq-final", "mq-no-open"])
+          ROWS.push({ status, contentGenerated, sendHoldReason, holdUntil, journeyStepId });
 
 test("queueLaneWhere and classifyQueueLane agree on every row shape", () => {
   const lanes: QueueLane[] = ["ready", "awaiting", "ungenerated", "scheduled_later", "held", "failed", "sent"];

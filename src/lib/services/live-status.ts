@@ -5,6 +5,7 @@ import { NOT_TEST_EMAIL } from "./test-data";
 import { getSchedulerHeartbeat, parseJourney } from "./journey";
 import { getEmailProvider } from "@/lib/email/provider";
 import { holdReasonAr, queueLaneWhere, ENGAGED_STATUSES } from "./campaign-gates";
+import { formatDateTime } from "@/lib/utils";
 import {
   buildStatusSentence,
   resolveEffectiveScheduling,
@@ -55,13 +56,7 @@ export type LiveStatus = {
   blocker: { label: string; fixLabel: string; fixHref: string } | null;
 };
 
-const fmtWhen = (d: Date) =>
-  Number.isFinite(new Date(d).getTime())
-    ? new Intl.DateTimeFormat("ar-SA-u-nu-latn", {
-        timeZone: "Asia/Riyadh", weekday: "short", day: "numeric", month: "short",
-        hour: "2-digit", minute: "2-digit", hour12: false,
-      }).format(d)
-    : "—";
+const fmtWhen = (d: Date) => formatDateTime(d);
 
 export async function getLiveStatus(campaignId?: string): Promise<LiveStatus> {
   const now = new Date();

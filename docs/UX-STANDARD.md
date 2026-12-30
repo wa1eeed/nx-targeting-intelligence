@@ -77,8 +77,12 @@ No dead empty half in RTL; balance comes from columns, not filler.
   are banned — they mean nothing. Zero shows as a muted 0 circle, never
   hidden, so empty reads as empty. Numbered steps stay only where order
   is the meaning (reply action boxes).
-- One date language: plain Arabic relative time with Latin digits
-  («قبل 5 دقائق»), labeled absolute dates, Asia/Riyadh. Never English
+- One date language: full numeric timestamp everywhere (DD/MM/YYYY,
+  hh:mm:ss AM/PM — 12-hour with seconds, no weekday/month names, Latin
+  digits, Asia/Riyadh, bidi-isolated LTR) via shared formatFullTimestamp
+  (ar DD/MM/YYYY, en MM/DD/YYYY); pure date fields show DD/MM/YYYY.
+  Relative time («قبل 5 دقائق») may accompany, never replace, the
+  timestamp. Never English
   relative time inside an Arabic surface.
 - Every number has one definition; no competing numbers for the same
   thing on one page; source shown when it matters.

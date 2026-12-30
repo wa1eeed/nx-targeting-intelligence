@@ -117,7 +117,7 @@ export async function publishToTiktokAction(formData: FormData) {
     if (!Number.isNaN(when.getTime()) && when.getTime() > Date.now()) {
       await scheduleSocialPublish(id, when, opts as any);
       await logOperation({ tool: "ui.tiktok_schedule", source: "ui", summary: `جدولة نشر ${id} في ${when.toISOString()}` });
-      setFlash(`جُدول النشر على تيك توك (${when.toLocaleString("ar-SA")})`);
+      setFlash(`جُدول النشر على تيك توك (${when.toLocaleString("ar-SA-u-ca-gregory-nu-latn")})`);
       revalidatePath("/social");
       return;
     }

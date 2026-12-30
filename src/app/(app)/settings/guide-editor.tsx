@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea, Select } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import { TabsLite } from "@/components/ui/tabs-lite";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
 // Generic rules-guide editor — shared by the Message Writing Guide and the Landing
 // Design Guide (same function & design). Channels are optional: when `channels` is
@@ -244,7 +244,7 @@ export function GuideEditor({
               <li key={h.version} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <div className="flex items-center gap-2">
                   <span className="inline-flex size-6 items-center justify-center rounded-md bg-muted font-bold tabular-nums">{h.version}</span>
-                  <span className="text-muted-foreground">{new Date(h.savedAt).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" })}</span>
+                  <span className="text-muted-foreground">{formatDateTime(h.savedAt)}</span>
                   {h.savedBy ? <span className="text-muted-foreground" dir="ltr">· {h.savedBy}</span> : null}
                 </div>
                 <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setConfirm({ title: `استرجاع الإصدار ${h.version}`, consequence: "يصبح محتوى هذا الإصدار هو الدليل المعتمد كإصدار جديد فوراً، ويقرؤه Claude من الآن. الإصدار الحالي يبقى في السجل.", run: () => start(() => restore(h.version)) })} className="min-h-11 text-primary"><RotateCcw className="size-3.5" />استرجاع</Button>

@@ -175,7 +175,7 @@ export async function createBooking(slug: string, input: {
   }
   await createNotification({
     kind: "booking", title: `حجز اجتماع جديد: ${booking.name}`,
-    body: `${booking.companyName ?? email} — ${startsAt.toLocaleString("ar-SA", { timeZone: settings.timezone })}`,
+    body: `${booking.companyName ?? email} — ${startsAt.toLocaleString("ar-SA-u-ca-gregory-nu-latn", { timeZone: settings.timezone })}`,
     href: companyId ? `/companies/${companyId}` : "/followups",
     companyId, opportunityId: input.opportunityId ?? null, dedupeKey: `booking:${booking.id}`,
   }).catch(() => {});

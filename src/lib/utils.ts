@@ -31,52 +31,66 @@ export function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-// Timestamps are shown in clear English (Latin digits), Gregorian calendar, and
-// pinned to Saudi time (Asia/Riyadh, UTC+3) regardless of the server's timezone
-// or the UI language — so times are always accurate for the manager.
+// One timestamp language platform-wide (owner 2026-12-31): numeric only,
+// no Arabic/English weekday or month names — DD/MM/YYYY, hh:mm:ss AM/PM,
+// 12-hour with seconds, Latin digits, Asia/Riyadh, bidi-isolated LTR so
+// date and time never swap inside RTL text. Locale-ready: ar (default)
+// DD/MM/YYYY, en MM/DD/YYYY. Every surface uses these shared formatters.
 const TZ = "Asia/Riyadh";
+const LRI = "\u2066", PDI = "\u2069";
 
-export function formatDate(d: Date | string | null | undefined): string {
+function zonedParts(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone, day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "numeric", minute: "2-digit", second: "2-digit", hour12: false,
+  }).formatToParts(date);
+  const get = (t: string) => parts.find((x) => x.type === t)?.value ?? "";
+  return {
+    day: get("day"), month: get("month"), year: get("year"),
+    hour24: Number(get("hour")) % 24, minute: get("minute"), second: get("second"),
+  };
+}
+function time12(hour24: number, minute: string, second: string): string {
+  const period = hour24 < 12 ? "AM" : "PM";
+  const h = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return `${String(h).padStart(2, "0")}:${minute}:${second} ${period}`;
+}
+
+/** Full timestamp: ar DD/MM/YYYY, en MM/DD/YYYY, both hh:mm:ss AM/PM. */
+export function formatFullTimestamp(
+  d: Date | string | null | undefined,
+  locale: "ar" | "en" = "ar",
+  timeZone: string = TZ,
+): string {
   if (!d) return "—";
   const date = typeof d === "string" ? new Date(d) : d;
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: TZ,
-  }).format(date);
+  if (!Number.isFinite(date.getTime())) return "—";
+  const p = zonedParts(date, timeZone);
+  const datePart = locale === "en" ? `${p.month}/${p.day}/${p.year}` : `${p.day}/${p.month}/${p.year}`;
+  return `${LRI}${datePart}, ${time12(p.hour24, p.minute, p.second)}${PDI}`;
+}
+
+/** Pure date field (no time exists): DD/MM/YYYY (ar) / MM/DD/YYYY (en). */
+export function formatDate(
+  d: Date | string | null | undefined,
+  locale: "ar" | "en" = "ar",
+  timeZone: string = TZ,
+): string {
+  if (!d) return "—";
+  const date = typeof d === "string" ? new Date(d) : d;
+  if (!Number.isFinite(date.getTime())) return "—";
+  const p = zonedParts(date, timeZone);
+  const datePart = locale === "en" ? `${p.month}/${p.day}/${p.year}` : `${p.day}/${p.month}/${p.year}`;
+  return `${LRI}${datePart}${PDI}`;
 }
 
 export function formatDateTime(d: Date | string | null | undefined): string {
-  if (!d) return "—";
-  const date = typeof d === "string" ? new Date(d) : d;
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-    timeZone: TZ,
-  }).format(date);
+  return formatFullTimestamp(d);
 }
 
-/** Full, detailed timestamp (weekday + date + seconds), Saudi time — for hover
- *  tooltips and audit views where exact time matters. */
+/** Full timestamp for tooltips/audit views — same format, no second language. */
 export function formatDateTimeFull(d: Date | string | null | undefined): string {
-  if (!d) return "—";
-  const date = typeof d === "string" ? new Date(d) : d;
-  return new Intl.DateTimeFormat("en-GB", {
-    weekday: "short",
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: true,
-    timeZone: TZ,
-  }).format(date) + " (KSA)";
+  return formatFullTimestamp(d);
 }
 
 /** Relative time in plain Arabic with Latin digits (UX standard

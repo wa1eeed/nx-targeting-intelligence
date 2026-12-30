@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatDate, formatDateTime } from "@/lib/utils";
 
 export type Msg = { kind: "ok" | "error" | "info"; text: string } | null;
 
@@ -62,21 +62,8 @@ export function usePanelAction() {
   return { msg, setMsg, pending, run };
 }
 
-export function fmtDateTime(v: string | Date | null | undefined): string {
-  if (!v) return "—";
-  const d = new Date(v);
-  if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("ar-SA", {
-    timeZone: "Asia/Riyadh", day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
-  }).format(d);
-}
-
-export function fmtDate(v: string | Date | null | undefined): string {
-  if (!v) return "—";
-  const d = new Date(v);
-  if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("ar-SA", { timeZone: "Asia/Riyadh", day: "numeric", month: "short", year: "numeric" }).format(d);
-}
+export const fmtDateTime = formatDateTime;
+export const fmtDate = formatDate;
 
 export const num = (n: number) => n.toLocaleString("ar-SA");
 

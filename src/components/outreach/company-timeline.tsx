@@ -4,7 +4,7 @@ import {
   Mail, CornerUpLeft, Phone, MessageCircle, Target, RefreshCw, StickyNote,
   Sparkles, CalendarClock, ListTodo, Activity,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
 /** Unified company timeline with type filters + counts. Items are merged
  *  server-side (activities, emails, call logs, WhatsApp messages, channel
@@ -28,11 +28,7 @@ const KINDS: { key: string; label: string; icon: any }[] = [
 const ICON: Record<string, any> = Object.fromEntries(KINDS.map((k) => [k.key, k.icon]));
 ICON.note = StickyNote; ICON.created = Sparkles; ICON.update = RefreshCw; ICON.followup = Target;
 
-function fmt(iso: string): string {
-  return new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
-    timeZone: "Asia/Riyadh", day: "numeric", month: "long", hour: "numeric", minute: "2-digit",
-  }).format(new Date(iso));
-}
+function fmt(iso: string): string { return formatDateTime(iso); }
 
 export function CompanyTimeline({ items }: { items: TimelineItem[] }) {
   const [kind, setKind] = useState("all");

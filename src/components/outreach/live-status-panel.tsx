@@ -4,15 +4,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getLiveStatus } from "@/lib/services/live-status";
 import { sendDaysLabel } from "@/lib/services/scheduling";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
-const fmt = (d: Date) =>
-  Number.isFinite(new Date(d).getTime())
-    ? new Intl.DateTimeFormat("ar-SA-u-nu-latn", {
-        timeZone: "Asia/Riyadh", weekday: "short", day: "numeric", month: "short",
-        hour: "2-digit", minute: "2-digit", hour12: false,
-      }).format(d)
-    : "—";
+const fmt = (d: Date) => formatDateTime(d);
 
 const KIND_LABEL: Record<string, string> = {
   scheduled_step: "خطوة مجدولة",
