@@ -545,8 +545,8 @@ export function queueLaneWhere(lane: QueueLane, now = new Date()): Record<string
 // (sends automatically in the window) -> sent. Held/ungenerated/failed are
 // off-flow states with their own reason on each card.
 export const QUEUE_LANES: Array<{ key: QueueLane; label: string; hint: string }> = [
-  { key: "awaiting", label: "يحتاج اعتمادك", hint: "رسائل جاهزة تنتظرك: اعتمدها أو عدّلها أو ارفضها" },
-  { key: "ready", label: "معتمدة، بتطلع لحالها", hint: "اعتمدتها، وبتطلع لحالها في وقت الإرسال وضمن حد اليوم. ما عليك شيء" },
+  { key: "awaiting", label: "يحتاج اعتمادك", hint: "مسودات جاهزة: في حملة اعتمادك أنت تنتظرك، وفي حملة «الذكاء الاصطناعي يعتمد ويرسل» تنعتمد آلياً وما تحتاجك" },
+  { key: "ready", label: "معتمدة، بتطلع لحالها", hint: "معتمدة وبتطلع لحالها في وقت الإرسال وضمن حد اليوم، وفائض حد اليوم يبقى معتمداً ويطلع بكرة لحاله. ما عليك شيء" },
   { key: "sent", label: "طلعت", hint: "طلعت خلاص. هنا تشوف: وصلت؟ انفتحت؟ جاء رد؟" },
   { key: "scheduled_later", label: "مجدولة لاحقاً", hint: "رسالة أخيرة أو رسالة أجلتها، ولسا ما جاء وقتها. ما عليك شيء؛ الأخيرة بتطلع لحالها في وقتها إذا العميل ما رد وما ارتدت رسالته وما ألغى الاشتراك" },
   { key: "held", label: "واقفة — تحتاج قرارك", hint: "جاء وقتها أو وقفت متابعتها. شوف سببها في بطاقتها، وحررها أو اعتمدها أو ارفضها" },
@@ -574,6 +574,107 @@ export function classifyQueueLane(
   if (isHeld(m, now) || canReleaseHold(m)) return "held";
   if (!m.contentGenerated) return "ungenerated";
   return m.status === "Approved" ? "ready" : "awaiting";
+}
+
+/**
+ * Approved daily-cap overflow (owner 2026-12-30/31): an approved, generated,
+ * unheld message that cannot leave today only because the daily cap is
+ * full — or because the ready queue ahead of it already fills today's
+ * remaining capacity — is NOT a decision item and must never be reverted
+ * to Draft (that dumped 36 AI-approved messages into «يحتاج اعتمادك»).
+ * It stays Approved in the ready lane; the dispatcher's daily-cap guard
+ * (emails.ts) holds it today and sends it next window/day on its own.
+ * No manual hold, no owner release.
+ */
+export const DAILY_CAP_OVERFLOW_LABEL = "فائض حد اليوم، بتطلع بكرة";
+export const CARRIED_OVER_LABEL = "فائض أمس، مجدولة اليوم";
+
+export type DailyCapState = {
+  sentTodayGlobal: number;
+  globalDailyLimit: number;
+  sentTodayCampaign?: number;
+  campaignDailyLimit?: number;
+  /** 0-based position in today's ready queue (oldest approved first). */
+  queuePosition?: number;
+  windowStart?: string;
+  windowEnd?: string;
+};
+
+export type ApprovedOverflowState = {
+  key: "daily_cap_overflow" | "carried_over";
+  label: string;
+  due: "today" | "tomorrow";
+  /** e.g. «مجدولة اليوم 07:00–15:00» / «مجدولة بكرة 07:00–15:00». */
+  scheduledLabel: string;
+};
+
+/**
+ * Tag by due state (owner design 2026-12-31): carried over from a previous
+ * Riyadh day and inside today's remaining capacity → «فائض أمس، مجدولة
+ * اليوم»; today's cap full or queue ahead fills remaining capacity →
+ * «فائض حد اليوم، بتطلع بكرة». Rescheduling is automatic: the message
+ * stays Approved with its original approvedAt, the dispatcher sends
+ * oldest approved first (journey.ts dispatchApprovedQueue), and the
+ * daily-cap guard resets with the Riyadh day — no owner action, no
+ * re-approval.
+ */
+export function approvedOverflowState(
+  m: { status: string; contentGenerated: boolean; sendHoldReason?: string | null; holdUntil?: Date | string | null; approvedAt?: Date | string | null },
+  cap: DailyCapState,
+  now = new Date(),
+): ApprovedOverflowState | null {
+  if (classifyQueueLane(m, now) !== "ready") return null;
+  const globalRemaining = cap.globalDailyLimit - cap.sentTodayGlobal;
+  const campaignRemaining =
+    cap.campaignDailyLimit !== undefined && cap.sentTodayCampaign !== undefined
+      ? cap.campaignDailyLimit - cap.sentTodayCampaign
+      : Number.POSITIVE_INFINITY;
+  const remaining = Math.min(globalRemaining, campaignRemaining);
+  const window = cap.windowStart && cap.windowEnd ? ` ${cap.windowStart}–${cap.windowEnd}` : "";
+  const overflowTomorrow = remaining <= 0 || (cap.queuePosition !== undefined && cap.queuePosition >= remaining);
+  if (overflowTomorrow) {
+    return { key: "daily_cap_overflow", label: DAILY_CAP_OVERFLOW_LABEL, due: "tomorrow", scheduledLabel: `مجدولة بكرة${window}` };
+  }
+  const carriedOver = !!m.approvedAt && new Date(m.approvedAt).getTime() < riyadhDayStartUtc(now).getTime();
+  if (carriedOver) {
+    return { key: "carried_over", label: CARRIED_OVER_LABEL, due: "today", scheduledLabel: `مجدولة اليوم${window}` };
+  }
+  return null;
+}
+
+export function approvedOverflowReason(
+  m: Parameters<typeof approvedOverflowState>[0],
+  cap: DailyCapState,
+  now = new Date(),
+): { key: string; label: string } | null {
+  const s = approvedOverflowState(m, cap, now);
+  return s ? { key: s.key, label: s.label } : null;
+}
+
+/**
+ * Honest awaiting-lane naming by campaign mode (owner 2026-12-31): in an
+ * AI approve+send campaign (RestrictedAutoSend) a generated draft does not
+ * need the owner's approval, so the tab must not claim it does. Counts and
+ * lane membership are unchanged — only the label/hint tell the truth.
+ */
+export function queueLaneLabel(
+  lane: QueueLane,
+  campaignMode?: string | null,
+): { label: string; hint: string } {
+  const base = QUEUE_LANES.find((l) => l.key === lane)!;
+  if (lane !== "awaiting") return { label: base.label, hint: base.hint };
+  if (campaignMode === "RestrictedAutoSend") {
+    return {
+      label: "جاهزة للاعتماد الآلي",
+      hint: "مسودات جاهزة في حملة «الذكاء الاصطناعي يعتمد ويرسل» — ما تحتاج اعتمادك، تنعتمد وتطلع لحالها ضمن حد اليوم",
+    };
+  }
+  return { label: base.label, hint: base.hint };
+}
+
+/** Does a generated draft genuinely need the owner's approval decision? */
+export function draftNeedsOwnerApproval(campaignMode?: string | null): boolean {
+  return campaignMode !== "RestrictedAutoSend";
 }
 
 export type BulkApproveCandidate = BulkCandidate & {

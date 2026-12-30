@@ -14,7 +14,9 @@ import { EmailPipeline } from "@/components/ui/email-pipeline";
 import { messageDateRows } from "@/lib/message-card-dates";
 import { formatDateTime } from "@/lib/utils";
 import { getEmailProvider } from "@/lib/email/provider";
-import { renderEmailHtml, effectiveEmailAssets, getSendingHealth } from "@/lib/services/emails";
+import { renderEmailHtml, effectiveEmailAssets, getSendingHealth, countSentToday } from "@/lib/services/emails";
+import { getSchedulingConfig } from "@/lib/services/settings";
+import { resolveEffectiveScheduling } from "@/lib/services/scheduling";
 import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import { unsubscribeUrl } from "@/lib/unsubscribe";
 import { getEmailSignature } from "@/lib/services/settings";
@@ -30,7 +32,7 @@ import { BulkApprove } from "./bulk-approve";
 import { ALL_CAMPAIGNS, ACTIVE_CAMPAIGNS, NO_CAMPAIGN, resolveQueueCampaignFilter } from "@/lib/queue-default";
 import { removeSuppressionAction, releaseHoldAction, rejectDraftAction, deferDraftAction } from "@/lib/actions/emails";
 import { DraftEditor } from "./draft-editor";
-import { holdReasonAr, canReleaseHold, isHeld, classifyQueueLane, QUEUE_LANES, queueLaneWhere, type QueueLane } from "@/lib/services/campaign-gates";
+import { holdReasonAr, canReleaseHold, isHeld, classifyQueueLane, QUEUE_LANES, queueLaneWhere, queueLaneLabel, approvedOverflowState, draftNeedsOwnerApproval, type QueueLane } from "@/lib/services/campaign-gates";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Pagination, parsePage, clampPage } from "@/components/ui/pagination";
 
@@ -86,7 +88,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
   // __all__ choice in the picker; the campaigns overview stays unfiltered.
   const campaignOptions = await prisma.campaign.findMany({
     where: { status: { not: "Archived" } },
-    select: { id: true, name: true, status: true, createdAt: true, updatedAt: true },
+    select: { id: true, name: true, status: true, mode: true, schedulingOverrides: true, createdAt: true, updatedAt: true },
     orderBy: { createdAt: "desc" },
   });
   const resolvedFilter = resolveQueueCampaignFilter(explicitCampaignId, campaignOptions);
@@ -183,6 +185,53 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
     })] as const;
   }));
   const providerReady = getEmailProvider().configured;
+  // Approved daily-cap overflow (owner 2026-12-31): ready-lane cards that
+  // cannot leave today only because the daily cap / remaining capacity is
+  // full carry an honest badge and stay Approved — never reverted to Draft
+  // into «يحتاج اعتمادك». Position = oldest approved first, per campaign.
+  const selectedCampaign = campaignId && campaignId !== ALL_CAMPAIGNS && campaignId !== ACTIVE_CAMPAIGNS && campaignId !== NO_CAMPAIGN
+    ? campaignOptions.find((c: any) => c.id === campaignId)
+    : null;
+  const overflowById = new Map<string, { label: string; scheduledLabel: string }>();
+  let readySplit: { today: number; tomorrow: number } | null = null;
+  if (lane === "ready") {
+    const [schedCfg, sentTodayGlobal, readyQueue] = await Promise.all([
+      getSchedulingConfig(),
+      countSentToday().catch(() => 0),
+      prisma.emailMessage.findMany({
+        where: { direction: "Outbound", ...campaignScopeWhere(campaignId), AND: [laneWhere("ready", new Date())] },
+        select: { id: true, campaignId: true, status: true, contentGenerated: true, sendHoldReason: true, holdUntil: true, approvedAt: true },
+        orderBy: [{ approvedAt: "asc" }, { createdAt: "asc" }],
+        take: 5000,
+      }).catch(() => [] as any[]),
+    ]);
+    const overridesByCampaign = new Map(campaignOptions.map((c: any) => [c.id, c.schedulingOverrides]));
+    const queueCampaignIds = [...new Set((readyQueue as any[]).map((r) => r.campaignId).filter(Boolean))] as string[];
+    const sentByCampaign = new Map<string, number>();
+    await Promise.all(queueCampaignIds.map(async (id) => {
+      sentByCampaign.set(id, await countSentToday(id).catch(() => 0));
+    }));
+    const positionByCampaign = new Map<string, number>();
+    let today = 0, tomorrow = 0;
+    for (const r of readyQueue as any[]) {
+      const key = r.campaignId ?? "__none__";
+      const pos = positionByCampaign.get(key) ?? 0;
+      positionByCampaign.set(key, pos + 1);
+      const eff = resolveEffectiveScheduling(schedCfg, r.campaignId ? overridesByCampaign.get(r.campaignId) : null);
+      const state = approvedOverflowState(r, {
+        sentTodayGlobal,
+        globalDailyLimit: schedCfg.globalDailyLimit,
+        sentTodayCampaign: r.campaignId ? sentByCampaign.get(r.campaignId) : undefined,
+        campaignDailyLimit: r.campaignId ? eff.campaignDailyLimit : undefined,
+        queuePosition: pos,
+        windowStart: eff.windowStart,
+        windowEnd: eff.windowEnd,
+      });
+      if (state?.due === "tomorrow") tomorrow++; else today++;
+      if (state) overflowById.set(r.id, { label: state.label, scheduledLabel: state.scheduledLabel });
+    }
+    readySplit = { today, tomorrow };
+  }
 
   return (
     <div>
@@ -268,20 +317,27 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           if (q) params.set("q", q);
           params.set("lane", l.key);
           const on = lane === l.key;
+          const laneCopy = queueLaneLabel(l.key, selectedCampaign?.mode);
           return (
             <Link scroll={false}
               key={l.key}
               href={`/messages?${params.toString()}`}
               aria-current={on ? "page" : undefined}
-              title={l.hint}
+              title={laneCopy.hint}
               className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[10px] border px-3.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
             >
-              <span className="leading-tight">{l.label}</span>
+              <span className="leading-tight">{laneCopy.label}</span>
               <span aria-label={`${laneCounts[l.key] ?? 0} رسالة`} className={`inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-1.5 text-[13px] font-extrabold tabular-nums ${(laneCounts[l.key] ?? 0) === 0 ? (on ? "bg-primary-foreground/20 text-primary-foreground/70" : "bg-muted text-muted-foreground/70") : on ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground"}`}>{laneCounts[l.key] ?? 0}</span>
             </Link>
           );
         })}
       </nav>
+      {lane === "ready" && readySplit && (readySplit.today + readySplit.tomorrow) > 0 ? (
+        <p className="mb-3 text-[13px] font-bold text-muted-foreground">
+          <span className="tabular-nums text-foreground">{readySplit.today}</span> بتطلع اليوم
+          {readySplit.tomorrow > 0 ? <> · <span className="tabular-nums text-amber-800 dark:text-amber-300">{readySplit.tomorrow}</span> فائض لبكرة، مجدولة لحالها والأقدم أولاً</> : null}
+        </p>
+      ) : null}
       {(lane === "awaiting" && campaignId && bulkApproveCount) || (lane === "ready" && campaignId && campaignId !== NO_CAMPAIGN && campaignId !== ALL_CAMPAIGNS && laneCounts.ready) ? (
         <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
           {lane === "awaiting" && campaignId && bulkApproveCount ? (
@@ -323,7 +379,11 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                     ? { text: `واقفة: ${holdReasonAr(e.sendHoldReason)}${e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · حتى ${formatDateTime(e.holdUntil)}` : ""}`, cls: "text-destructive" }
                     : !e.contentGenerated && ["Draft", "Approved"].includes(e.status)
                       ? { text: "بانتظار توليد المحتوى — لا اعتماد قبل ما يكتمل نصها أو صورتها", cls: "text-amber-800 dark:text-amber-300" }
-                      : null;
+                      : overflowById.has(e.id)
+                        ? { text: `${overflowById.get(e.id)!.label} · ${overflowById.get(e.id)!.scheduledLabel} — معتمدة وتبقى معتمدة، تطلع لحالها بلا اعتماد جديد`, cls: "text-amber-800 dark:text-amber-300" }
+                        : laneOf === "awaiting" && !draftNeedsOwnerApproval(e.campaign?.mode)
+                          ? { text: "جاهزة للاعتماد الآلي — حملتها «الذكاء الاصطناعي يعتمد ويرسل»، ما تحتاج اعتمادك", cls: "text-muted-foreground" }
+                          : null;
               // One labeled date on the card face: the date that matters
               // for this state. The full labeled set lives in «التفاصيل».
               // When the state sentence already carries the date, no second
@@ -492,8 +552,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           <div className="rounded-xl border border-border bg-card p-2">
             <EmptyState
               icon={<Mail className="size-6" />}
-              title={`لا شيء في «${QUEUE_LANES.find((l) => l.key === lane)?.label}»`}
-              description={lane === "awaiting" ? "المسودات المخصصة تظهر هنا بعد تأهيل الفرص، للمراجعة والاعتماد." : "هذا القسم فارغ الحين — جرّب قسماً ثاني أو امسح البحث وفلتر الحملة."}
+              title={`لا شيء في «${queueLaneLabel(lane, selectedCampaign?.mode).label}»`}
+              description={lane === "awaiting" ? queueLaneLabel(lane, selectedCampaign?.mode).hint : "هذا القسم فارغ الحين — جرّب قسماً ثاني أو امسح البحث وفلتر الحملة."}
             />
           </div>
         )}
