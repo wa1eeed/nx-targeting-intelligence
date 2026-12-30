@@ -4,6 +4,17 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-30 — Unsubscribe counter tells the truth
+
+### Fixed
+- Deliverability counters no longer call every suppressed address an
+  unsubscribe. Live list at the fix: 41 suppressed = 39 bounced, 1
+  complained, and exactly 1 real unsubscribe. `unsubscribed` now counts
+  only the unsubscribe reason; `suppressedTotal` carries the wider
+  do-not-contact total, and both are labelled plainly in Settings.
+- Suppression list reasons now read in human Arabic («ارتدت رسالته»,
+  «ألغى اشتراكه», «اشتكى كرسائل مزعجة») instead of raw provider codes.
+
 ## 2026-12-30 — Clear, editable delivery stop settings
 
 ### Changed

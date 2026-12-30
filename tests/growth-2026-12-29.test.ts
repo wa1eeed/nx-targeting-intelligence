@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abAssign, abVerdict, interestScore, deliverabilityHealth, classifyReplyIntent, weightedForecast, evaluateSaudiTriggers, SAVED_REPLIES, verifyWebhookSignature, callLink, whatsappLink } from "../src/lib/growth";
+import { abAssign, abVerdict, interestScore, deliverabilityHealth, suppressionKind, SUPPRESSION_REASON_AR, classifyReplyIntent, weightedForecast, evaluateSaudiTriggers, SAVED_REPLIES, verifyWebhookSignature, callLink, whatsappLink } from "../src/lib/growth";
 import { createHmac } from "crypto";
 
 test("A/B assignment is deterministic and respects split edges", () => {
@@ -69,4 +69,17 @@ test("webhook signature + call/whatsapp links", () => {
   assert.equal(callLink("0555 123 4567"), "tel:05551234567");
   assert.equal(callLink("123"), null);
   assert.match(whatsappLink("05551234567")!, /wa\.me\/9665551234567/);
+});
+
+
+test("suppression reasons: only a real unsubscribe counts as unsubscribed", () => {
+  // Live 2026-12-30 list: 39 bounced + 1 complained + 1 unsubscribe = 41
+  // suppressed, but exactly one person unsubscribed.
+  const reasons = [...Array(39).fill("email.bounced"), "email.complained", "unsubscribe"];
+  assert.equal(reasons.filter((r) => suppressionKind(r) === "unsubscribed").length, 1);
+  assert.equal(suppressionKind("email.bounced"), "bounced");
+  assert.equal(suppressionKind("email.complained"), "complained");
+  assert.equal(suppressionKind("manual"), "manual");
+  assert.equal(SUPPRESSION_REASON_AR.unsubscribed, "ألغى اشتراكه");
+  assert.equal(SUPPRESSION_REASON_AR.bounced, "ارتدت رسالته");
 });

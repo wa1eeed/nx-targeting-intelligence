@@ -14,7 +14,7 @@ import { Notice, num, type Msg } from "./shared";
 
 type Period = {
   days: number;
-  input: { sent: number; delivered: number; bounced: number; complained: number; unsubscribed: number };
+  input: { sent: number; delivered: number; bounced: number; complained: number; unsubscribed: number; suppressedTotal?: number };
   health: { bounceRate: number; complaintRate: number; unsubscribeRate: number; level: string; notes: string[] };
 };
 type TrendDay = { date: string; sent: number; delivered: number; bounced: number; complained: number; opened: number; clicked: number };
@@ -263,7 +263,7 @@ export function DeliverabilityCenter({
               </button>
             ))}
             <span className="ms-auto inline-flex min-h-11 items-center text-[13px] text-muted-foreground tabular-nums">
-              خرجت للمزود بالفترة شاملة المرتدة {num(p.input.sent)} · وصلت {num(p.input.delivered)} · منع/إلغاء {num(p.input.unsubscribed)} ({p.health.unsubscribeRate}%)
+              خرجت للمزود بالفترة شاملة المرتدة {num(p.input.sent)} · وصلت {num(p.input.delivered)} · ألغوا اشتراكهم {num(p.input.unsubscribed)} ({p.health.unsubscribeRate}%) · دخلوا قائمة المنع {num(p.input.suppressedTotal ?? p.input.unsubscribed)}
             </span>
           </div>
 
@@ -281,7 +281,7 @@ export function DeliverabilityCenter({
             </>
           )}
           <p className="border-t border-border/60 pt-3 text-[13px] leading-relaxed text-muted-foreground">
-            «منع/إلغاء» = عناوين دخلت قائمة المنع في الفترة (إلغاء اشتراك أو منع يدوي) — ما نرسل لها مرة ثانية أبداً.
+            «ألغوا اشتراكهم» تعني فقط من ضغط إلغاء الاشتراك فعلاً. «دخلوا قائمة المنع» أوسع: تشمل من ارتدت رسالته أو اشتكى أو مُنع يدوياً. كلهم ما نرسل لهم مرة ثانية.
             هذي الأرقام للمتابعة والتنبيه. قرار إيقاف الإرسال التلقائي وحدوده موجود في أول هذا القسم: «إيقاف الإرسال التلقائي إذا ارتفعت الرسائل المرتدة أو الشكاوى».
           </p>
         </CardContent>

@@ -140,7 +140,33 @@ export const INTEREST_LABEL: Record<Interest["level"], string> = {
 };
 
 // ------------------------------------------------------------- deliverability
-export type DeliverabilityInput = { sent: number; delivered: number; bounced: number; complained: number; unsubscribed: number };
+export type DeliverabilityInput = {
+  sent: number; delivered: number; bounced: number; complained: number;
+  /** Only people who actually unsubscribed — never every suppressed address. */
+  unsubscribed: number;
+  /** Every address added to the do-not-contact list in the period. */
+  suppressedTotal?: number;
+};
+
+/** Classify a suppression reason. Bounced/complained/manual addresses are
+ *  suppressed, but they did NOT unsubscribe; counting them as unsubscribes
+ *  was the live 2026-12-30 counter error (41 suppressions, 1 unsubscribe). */
+export function suppressionKind(reason: string | null | undefined): "unsubscribed" | "bounced" | "complained" | "manual" | "other" {
+  const r = String(reason ?? "").trim().toLowerCase();
+  if (r === "unsubscribe" || /إلغاء اشتراك|unsubscribed/.test(r)) return "unsubscribed";
+  if (r === "email.bounced" || r === "ارتداد" || /bounced/.test(r)) return "bounced";
+  if (r === "email.complained" || r === "شكوى" || /complained/.test(r)) return "complained";
+  if (!r || r === "manual" || r === "يدوي") return "manual";
+  return "other";
+}
+
+export const SUPPRESSION_REASON_AR: Record<ReturnType<typeof suppressionKind>, string> = {
+  unsubscribed: "ألغى اشتراكه",
+  bounced: "ارتدت رسالته",
+  complained: "اشتكى كرسائل مزعجة",
+  manual: "منع يدوي",
+  other: "سبب آخر",
+};
 export type Deliverability = {
   bounceRate: number; complaintRate: number; unsubscribeRate: number;
   level: "good" | "watch" | "danger" | "no_data";

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { EmailStatusBadge } from "@/lib/labels";
+import { suppressionKind, SUPPRESSION_REASON_AR } from "@/lib/growth";
 import { MessageDates } from "@/components/ui/message-dates";
 import { MessageJourneyPositionStrip } from "@/components/ui/message-journey-position";
 import { journeyPositionFor } from "@/lib/message-journey-position";
@@ -550,7 +551,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                     <li key={s.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-2.5 py-1.5 text-sm">
                       <span dir="ltr" className="truncate font-medium">{s.email}</span>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-xs font-semibold">{s.reason || "يدوي"}</span>
+                        <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-xs font-semibold">{SUPPRESSION_REASON_AR[suppressionKind(s.reason)]}</span>
                         <ConfirmAction
                           action={removeSuppressionAction}
                           fields={{ email: s.email }}
