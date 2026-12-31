@@ -71,6 +71,7 @@ import { companyNextStep } from "@/lib/company-next-step";
 import { opportunityJourneyNextStep, mostUrgentJourneyStep } from "@/lib/journey-next-step";
 import { NextStepCard } from "@/components/outreach/next-step-card";
 import { MessageStatusStrip } from "@/components/outreach/message-status-strip";
+import { ContactChannelIcons } from "@/components/outreach/contact-channel-icons";
 import { LeadAnalysisCard } from "@/components/outreach/lead-analysis-card";
 import { leadTabCounts } from "@/lib/lead-page";
 
@@ -220,6 +221,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
               {c.archived ? <Badge variant="muted"><Archive className="size-3 ml-1" />مؤرشفة</Badge> : null}
             </div>
             {c.nameAr && c.nameEn ? <p className="mt-0.5 truncate text-sm text-muted-foreground" dir="ltr">{c.nameEn}</p> : null}
+            <div className="mt-2"><ContactChannelIcons company={c} /></div>
             <p className="mt-1 text-sm text-muted-foreground">
               {[c.sector, [c.city, c.country].filter(Boolean).join("، "), c.companySize].filter(Boolean).join(" · ") || "—"}
               {c.campaigns?.length ? (

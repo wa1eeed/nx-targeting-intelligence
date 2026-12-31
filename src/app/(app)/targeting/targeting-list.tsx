@@ -6,18 +6,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { EntityCard } from "@/components/ui/entity-card";
 import { FitBadge } from "@/lib/labels";
 import { EditCompany } from "./[id]/edit-company";
+import { ContactChannelIcons } from "@/components/outreach/contact-channel-icons";
 import { archiveCompanyAction, bulkArchiveCompaniesAction, bulkAddCompaniesToCampaignAction } from "@/lib/actions/companies";
 
-/** Reachable channels as plain words — readable, not tiny icon chips. */
-function channelWords(c: any): string {
-  const on = [
-    c.email || c.salesEmail ? "بريد" : null,
-    c.whatsapp ? "واتساب" : null,
-    c.phone || c.mobile ? "هاتف" : null,
-    c.website ? "موقع" : null,
-  ].filter(Boolean);
-  return on.length ? on.join(" · ") : "لا قناة تواصل";
-}
 
 export function TargetingList({
   companies,
@@ -96,7 +87,7 @@ export function TargetingList({
                 badge={<FitBadge rating={c.fitRating} />}
                 context={[c.sector, c.city, c.country].filter(Boolean).join(" · ") || "—"}
                 stats={[
-                  { label: "قنوات التواصل", size: "xl", span: true, value: channelWords(c) },
+                  { label: "قنوات التواصل", size: "xl", span: true, value: <ContactChannelIcons company={c} /> },
                   { label: "الفرص", size: "sm", value: c._count.opportunities },
                   {
                     label: "المصدر",

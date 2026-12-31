@@ -3,6 +3,7 @@ import Link from "next/link";
 import { EntityCard } from "@/components/ui/entity-card";
 import { OpportunityStatusBadge, priorityLabel } from "@/lib/labels";
 import { opportunityDisplayName } from "@/lib/opportunity-display";
+import { ContactChannelIcons } from "@/components/outreach/contact-channel-icons";
 import { formatMoney } from "@/lib/utils";
 
 /**
@@ -33,6 +34,8 @@ export type OpportunityCardData = {
     nameEn?: string | null;
     city?: string | null;
     sector?: string | null;
+    email?: string | null; salesEmail?: string | null; procurementEmail?: string | null; adminEmail?: string | null;
+    whatsapp?: string | null; phone?: string | null; mobile?: string | null; website?: string | null;
   } | null;
 };
 
@@ -102,6 +105,7 @@ export function OpportunityCard({
               companyName
             )}
             {companyExtra ? ` · ${companyExtra}` : null}
+            {o.company ? <span className="ms-2 inline-flex align-middle"><ContactChannelIcons company={o.company} /></span> : null}
           </>
         ) : (
           "—"
