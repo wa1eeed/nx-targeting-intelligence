@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import { Input, Textarea, Field } from "@/components/ui/input";
-import { setLandingStatusFormAction, deleteLandingPageFormAction, duplicateLandingPageAction, saveLandingSeoAction } from "@/lib/actions/landing-pages";
+import { setLandingStatusFormAction, deleteLandingPageFormAction, duplicateLandingPageAction, saveLandingSeoAction, saveLandingSectionsAction } from "@/lib/actions/landing-pages";
 
 function CopyBtn({ text, label, icon }: { text: string; label: string; icon: React.ReactNode }) {
   const [done, setDone] = useState(false);
@@ -21,8 +21,8 @@ function CopyBtn({ text, label, icon }: { text: string; label: string; icon: Rea
 
 /** Wave 6: copy public link, copy AI request (with id), duplicate,
  *  SEO editor, publish (gate-enforced server-side)/unpublish/delete. */
-export function LandingRowActions({ id, status, title, slug, publicUrl, claudeRequest, seoTitle, seoDescription, ogImage, blockers }: {
-  id: string; status: string; title: string; slug: string; publicUrl: string;
+export function LandingRowActions({ id, status, title, slug, publicUrl, claudeRequest, seoTitle, seoDescription, ogImage, blockers, sections }: {
+  id: string; status: string; title: string; slug: string; publicUrl: string; sections?: any;
   claudeRequest: string; seoTitle?: string | null; seoDescription?: string | null;
   ogImage?: string | null; blockers: string[];
 }) {
@@ -30,7 +30,34 @@ export function LandingRowActions({ id, status, title, slug, publicUrl, claudeRe
   const [seoOpen, setSeoOpen] = useState(false);
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <CopyBtn text={publicUrl} label="نسخ الرابط" icon={<Link2 className="size-4" />} />
+      <CopyBtn text={publicUrl} label="نسخ رابط التتبع" icon={<Link2 className="size-4" />} />
+
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button type="button" size="sm" variant="outline" className="min-h-11">حرّر الأقسام</Button>
+        </DialogTrigger>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>أقسام الصفحة — {title}</DialogTitle>
+            <DialogDescription>العنوان الرئيسي، المميزات، زر الإجراء، والنموذج. الحفظ يعيد بناء الصفحة من الأقسام.</DialogDescription>
+          </DialogHeader>
+          <form action={saveLandingSectionsAction} className="space-y-3">
+            <input type="hidden" name="id" value={id} />
+            <Field label="العنوان الرئيسي" htmlFor={`lp-hero-${id}`}><Input id={`lp-hero-${id}`} name="heroTitle" defaultValue={sections?.heroTitle ?? title} required /></Field>
+            <Field label="شرح قصير تحت العنوان" htmlFor={`lp-sub-${id}`}><Textarea id={`lp-sub-${id}`} name="heroSub" defaultValue={sections?.heroSub ?? ""} rows={2} /></Field>
+            <Field label="المميزات (كل ميزة بسطر)" htmlFor={`lp-feat-${id}`}><Textarea id={`lp-feat-${id}`} name="features" defaultValue={(sections?.features ?? []).join("\n")} rows={4} /></Field>
+            <div className="flex flex-wrap gap-3">
+              <Field label="نص زر الإجراء" htmlFor={`lp-cta-${id}`}><Input id={`lp-cta-${id}`} name="ctaText" defaultValue={sections?.ctaText ?? "ابدأ الآن"} /></Field>
+              <Field label="رابط الزر (فارغ = النموذج)" htmlFor={`lp-ctaurl-${id}`}><Input id={`lp-ctaurl-${id}`} name="ctaUrl" dir="ltr" defaultValue={sections?.ctaUrl ?? ""} placeholder="https://…" /></Field>
+            </div>
+            <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" name="showForm" defaultChecked={sections?.showForm !== false} className="size-5" />
+              إظهار نموذج طلب التواصل
+            </label>
+            <Button type="submit">احفظ الأقسام</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
       <CopyBtn text={claudeRequest} label="انسخ طلب التصميم" icon={<Bot className="size-4" />} />
       <Dialog open={seoOpen} onOpenChange={setSeoOpen}>
         <DialogTrigger asChild>

@@ -43,7 +43,7 @@ export function UrlTabs({
             {t.icon ? <span className={cn(on && "text-primary")}>{t.icon}</span> : null}
             {t.label}
             {typeof t.count === "number" ? (
-              <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold tabular-nums", on ? "bg-primary/15 text-primary" : "bg-muted-foreground/15")}>
+              <span aria-label={`${t.count} عنصر`} className={cn("inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[13px] font-extrabold tabular-nums", t.count === 0 ? "bg-muted text-muted-foreground/70" : on ? "bg-primary text-primary-foreground" : "bg-primary/15 text-primary")}>
                 {t.count}
               </span>
             ) : null}

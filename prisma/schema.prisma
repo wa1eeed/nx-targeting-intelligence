@@ -232,6 +232,8 @@ model LandingPage {
   ogImage        String?
   guideVersion   Int?
   views          Int       @default(0)
+  clicks         Int       @default(0)
+  sections       Json?
   campaignId     String?
   campaign       Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   publishedAt    DateTime?

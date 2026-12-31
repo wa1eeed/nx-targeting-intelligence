@@ -78,9 +78,9 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
         basePath="/followups"
         active={tab}
         tabs={[
-          { key: "queue", label: "كل اللي بيطلع", icon: <Layers className="size-4" /> },
-          { key: "retarget", label: "إعادة الاستهداف", icon: <RotateCcw className="size-4" /> },
-          { key: "schedule", label: "المواعيد", icon: <CalendarClock className="size-4" /> },
+          { key: "queue", label: "كل اللي بيطلع", count: queueCount, icon: <Layers className="size-4" /> },
+          { key: "retarget", label: "إعادة الاستهداف", count: retargetCount, icon: <RotateCcw className="size-4" /> },
+          { key: "schedule", label: "المواعيد", count: scheduleDue, icon: <CalendarClock className="size-4" /> },
         ]}
       />
       {tabSection}

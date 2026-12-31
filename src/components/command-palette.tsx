@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   Search, LayoutDashboard, Crosshair, Target, Megaphone, Mail, CalendarClock,
-  BarChart3, ListChecks, Settings, Building2, CornerDownLeft, Loader2, Share2, Inbox, FileText, AlertTriangle,
+  BarChart3, ListChecks, Settings, Building2, CornerDownLeft, Loader2, Inbox, FileText, AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "@/components/nav-items";
@@ -13,7 +13,7 @@ type Item = { id: string; title: string; subtitle?: string; href: string; group:
 
 const NAV: Item[] = NAV_ITEMS.map((i) => ({ id: `n-${i.href}`, title: i.label, href: i.href, group: "التنقّل", icon: i.icon }));
 
-const GROUP_ICON: Record<string, any> = { "العملاء المحتملون": Building2, الفرص: Target, الحملات: Megaphone, الرسائل: Mail, "صفحات العرض": FileText, السوشيال: Share2, المهام: ListChecks, الإعدادات: Settings };
+const GROUP_ICON: Record<string, any> = { "العملاء المحتملون": Building2, الفرص: Target, الحملات: Megaphone, الرسائل: Mail, "صفحات العرض": FileText, المهام: ListChecks, الإعدادات: Settings };
 
 export function CommandPalette() {
   const router = useRouter();
@@ -69,7 +69,6 @@ export function CommandPalette() {
           ...(d.campaigns || []).map((x: any) => ({ ...x, group: "الحملات", icon: Megaphone })),
           ...(d.messages || []).map((x: any) => ({ ...x, group: "الرسائل", icon: Mail })),
           ...(d.landingPages || []).map((x: any) => ({ ...x, group: "صفحات العرض", icon: FileText })),
-          ...(d.socialPosts || []).map((x: any) => ({ ...x, group: "السوشيال", icon: Share2 })),
           ...(d.tasks || []).map((x: any) => ({ ...x, group: "المهام", icon: ListChecks })),
           ...(d.settings || []).map((x: any) => ({ ...x, group: "الإعدادات", icon: Settings })),
         ];

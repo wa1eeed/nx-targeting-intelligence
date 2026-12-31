@@ -140,23 +140,23 @@ export type MetricDef = {
   href: string;
 };
 export const METRIC_DICTIONARY: MetricDef[] = [
-  { key: "companies", label: "العملاء المحتملون المكتشفون", definition: "كل العملاء المحتملين المسجلين في المنصة.", scope: "كل الوقت", href: "/targeting" },
-  { key: "qualifiedActive", label: "الفرص المؤهلة النشطة", definition: "فرص بحالة مؤهلة/تم التواصل/ردّ وارد/اجتماع/عرض سعر — مؤهلة وما زالت تُتابَع.", scope: "الحالة الحالية", href: "/opportunities?stage=qualifiedActive" },
-  { key: "qualifiedPlus", label: "وصلت للتأهيل أو بعدها", definition: "كل فرصة وصلت لمرحلة التأهيل أو تعدتها، ومنها اللي كسبناها.", scope: "كل الوقت، تراكمي", href: "/opportunities?stage=qualified" },
-  { key: "pipeline", label: "قيمة الـ pipeline المفتوح", definition: "مجموع القيم التقديرية للفرص غير المحسومة (ليست رابحة ولا خاسرة). تقديرية، ليست إيراداً.", scope: "الحالة الحالية", href: "/opportunities?stage=open" },
-  { key: "weighted", label: "القيمة المرجّحة بالتأهيل", definition: "مجموع (القيمة التقديرية × درجة التأهيل%) للفرص المفتوحة. للترتيب بس، مو توقع فلوس.", scope: "الحالة الحالية", href: "/opportunities?stage=open" },
-  { key: "winAll", label: "نسبة الفوز من كل الفرص", definition: "الرابحة ÷ كل الفرص المسجلة (شاملة المفتوحة).", scope: "كل الوقت", href: "/opportunities?status=Won" },
-  { key: "winDecided", label: "نسبة الفوز من اللي انتهت", definition: "الرابحة ÷ (الرابحة + الخاسرة) فقط.", scope: "كل الوقت", href: "/opportunities?stage=decided" },
-  { key: "replyRate", label: "نسبة الرد", definition: "من بلغوا «ردّ وارد فأعلى» ÷ من بلغوا «تم التواصلنا معهم» (تراكمي، بنفس الوحدة).", scope: "كل الوقت، تراكمي", href: "/opportunities?stage=replied" },
-  { key: "awaitingReply", label: "بانتظار الرد", definition: "فرص أُرسل لها بريد (في الطابور/مُرسل/وصل/فُتح/نُقر) ولم يصلها أي رد وارد بعد.", scope: "الحالة الحالية", href: "/opportunities?awaiting=1" },
-  { key: "followupDue", label: "متابعات مستحقة", definition: "فرص نشطة (غير محسومة وغير معلقة) موعد متابعتها اليوم أو فات.", scope: "حتى الآن", href: "/opportunities?followupDue=1" },
-  { key: "drafts", label: "مسودات ومعتمدة", definition: "رسائل لسا ما طلعت: تنتظر اعتمادك، أو معتمدة، أو واقفة، أو لسا ما انكتبت.", scope: "الحالة الحالية", href: "/messages" },
-  { key: "sent", label: "رسائل مُرسلة", definition: "رسائل صادرة خرجت من الطابور (في الطابور/مُرسلة/وصلت/فُتحت/نُقر عليها) — لا تشمل المرتدة أو الشكاوى أو الفاشلة.", scope: "كل الوقت", href: "/messages?campaignId=__all__&tab=sent" },
-  { key: "replies", label: "ردود واردة", definition: "كل الرسائل الواردة المسجلة. ليست «بانتظار المعالجة» — الردود اللي تحتاج شغل تلقاها في ردود العملاء.", scope: "كل الوقت", href: "/inbox" },
-  { key: "annualRevenue", label: "الإيراد السنوي (قيمة العقود)", definition: "قيم الصفقات الرابحة موحّدة سنوياً: الشهري×12 + السنوي + مرة واحدة. قيمة عقود، ليست محصّلاً نقدياً.", scope: "كل الصفقات الرابحة", href: "/insights?tab=revenue" },
-  { key: "arr", label: "المتكرّر السنوي (ARR)", definition: "الاشتراكات الشهرية الرابحة ×12 فقط.", scope: "كل الصفقات الرابحة", href: "/insights?tab=revenue" },
-  { key: "tasksPending", label: "مهام معلقة", definition: "مهام Claude بحالة معلقة لم تُلتقط بعد.", scope: "الحالة الحالية", href: "/tasks?lane=pending" },
-  { key: "tasksFailed", label: "مهام فاشلة", definition: "مهام انتهت بفشل وتحتاج إعادة محاولة أو قراراً.", scope: "الحالة الحالية", href: "/tasks?lane=failed" },
+  { key: "companies", label: "عملاء محتملون سجلناهم", definition: "عدد كل العملاء المحتملين الموجودين في المنصة. مثال: الرقم 120 يعني عندك 120 عميل محتمل مسجل.", scope: "من أول ما بديت", href: "/targeting" },
+  { key: "qualifiedActive", label: "فرص جاهزة ولسا نشتغل عليها", definition: "فرص تأهلت ولسا ما انتهت: مؤهلة، أو تواصلنا معها، أو ردت، أو عندها اجتماع، أو وصلها عرض سعر. مثال: 10 يعني 10 فرص حية تستاهل متابعتك.", scope: "وضع الفرص الحين", href: "/opportunities?stage=qualifiedActive" },
+  { key: "qualifiedPlus", label: "فرص تأهلت أو تقدمت أكثر", definition: "كل فرصة وصلت التأهيل أو تعدته، حتى اللي كسبناها. مثال: 30 يعني 30 فرصة مرت بالتأهيل من أول ما بديت.", scope: "من أول ما بديت، وكل مرحلة تشمل اللي بعدها", href: "/opportunities?stage=qualified" },
+  { key: "pipeline", label: "قيمة الفرص اللي لسا ما انتهت", definition: "مجموع القيم التقديرية للفرص اللي ما كسبناها ولا خسرناها بعد. مثال: 100 ألف يعني فرص مفتوحة قيمتها التقديرية 100 ألف، مو فلوس دخلت.", scope: "وضع الفرص الحين", href: "/opportunities?stage=open" },
+  { key: "weighted", label: "قيمة الفرص بعد خصم احتمالها", definition: "قيمة كل فرصة مفتوحة مضروبة في درجة تأهيلها. مثال: فرصة بـ10 آلاف وتأهيلها 50% تنحسب 5 آلاف. للترتيب بس، مو توقع دخل.", scope: "وضع الفرص الحين", href: "/opportunities?stage=open" },
+  { key: "winAll", label: "نسبة الكسب من كل الفرص", definition: "الفرص الرابحة مقسومة على كل الفرص المسجلة، حتى اللي لسا مفتوحة. مثال: 5 رابحة من 100 فرصة = 5%.", scope: "من أول ما بديت", href: "/opportunities?status=Won" },
+  { key: "winDecided", label: "نسبة الكسب من الفرص المنتهية", definition: "الفرص الرابحة مقسومة على المنتهية بس: الرابحة والخاسرة. مثال: 5 رابحة و5 خاسرة = 50%.", scope: "من أول ما بديت", href: "/opportunities?stage=decided" },
+  { key: "replyRate", label: "نسبة اللي ردوا", definition: "اللي ردوا أو تقدموا أكثر، مقسومين على اللي تواصلنا معهم أو تقدموا أكثر. مثال: رد 10 من 100 تواصلنا معهم = 10%.", scope: "من أول ما بديت، وكل مرحلة تشمل اللي بعدها", href: "/opportunities?stage=replied" },
+  { key: "awaitingReply", label: "ننتظر ردهم", definition: "فرص طلعت لها رسالة ولسا ما وصلنا منها أي رد. مثال: 20 يعني 20 فرصة رسالتها طلعت وتنتظر الرد.", scope: "وضع الفرص الحين", href: "/opportunities?awaiting=1" },
+  { key: "followupDue", label: "متابعات جاء وقتها", definition: "فرص شغالة موعد متابعتها اليوم أو فات. مثال: 3 يعني 3 متابعات مستحقة الحين.", scope: "لين اليوم", href: "/opportunities?followupDue=1" },
+  { key: "drafts", label: "رسائل لسا ما طلعت", definition: "رسائل تنتظر اعتمادك، أو معتمدة وتنتظر موعدها، أو واقفة، أو لسا ما انكتبت. مثال: 15 يعني 15 رسالة داخل المنصة ما طلعت بعد.", scope: "الوضع الحين", href: "/messages" },
+  { key: "sent", label: "رسائل طلعت", definition: "رسائل خرجت فعلاً: في الطريق، أو وصلت، أو انفتحت، أو انضغط رابطها. ما تشمل المرتدة والشكاوى والفاشلة. مثال: 200 يعني 200 رسالة طلعت من أول ما بديت.", scope: "من أول ما بديت", href: "/messages?campaignId=__all__&tab=sent" },
+  { key: "replies", label: "ردود وصلتنا", definition: "كل الردود المسجلة عندنا. مثال: 12 يعني وصلنا 12 رد من أول ما بديت، مو معناها كلها تنتظر ردك.", scope: "من أول ما بديت", href: "/inbox" },
+  { key: "annualRevenue", label: "قيمة العقود الرابحة بالسنة", definition: "قيم الصفقات الرابحة محسوبة على سنة: الشهري في 12، زائد السنوي، زائد اللي مرة وحدة. مثال: اشتراك 1000 بالشهر ينحسب 12 ألف. هذي قيمة عقود، مو نقد استلمته.", scope: "من أول ما بديت", href: "/insights?tab=revenue" },
+  { key: "arr", label: "دخل الاشتراكات السنوي", definition: "الاشتراكات الشهرية الرابحة مضروبة في 12 بس. مثال: اشتراكات بـ2000 بالشهر = 24 ألف بالسنة.", scope: "من أول ما بديت", href: "/insights?tab=revenue" },
+  { key: "tasksPending", label: "مهام معلقة", definition: "مهام تنتظر الذكاء الاصطناعي يلتقطها وينفذها. مثال: 4 يعني 4 مهام بالطابور.", scope: "الوضع الحين", href: "/tasks?lane=pending" },
+  { key: "tasksFailed", label: "مهام فشلت", definition: "مهام انتهت بفشل وتحتاج إعادة محاولة أو قرارك. مثال: 1 يعني مهمة وحدة تحتاج نظرك.", scope: "الوضع الحين", href: "/tasks?lane=failed" },
 ];
 export const metricDef = (key: string) => METRIC_DICTIONARY.find((m) => m.key === key) ?? null;
 
@@ -201,7 +201,7 @@ export function taskQueueHealth(tasks: TaskLike[], now = new Date()) {
 
 // ── Unified search scope (⌘K and /search share this + services/search) ─────
 export const SEARCH_SCOPE_LABEL =
-  "يبحث في: العملاء المحتملين، الفرص، الحملات، الرسائل، صفحات العرض، منشورات التواصل، المهام، وأقسام الإعدادات. لا يبحث داخل نصوص الرسائل الكاملة ولا المرفقات.";
+  "يبحث في: العملاء المحتملين، الفرص، الحملات، الرسائل، صفحات العرض، المهام، وأقسام الإعدادات. لا يبحث داخل نصوص الرسائل الكاملة ولا المرفقات.";
 
 export type SettingsSearchEntry = { title: string; href: string; keywords: string };
 export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [

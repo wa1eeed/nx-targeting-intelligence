@@ -89,7 +89,6 @@ export function EditCompany({ company, trigger }: { company: any; trigger?: Reac
           <Field label="إنستغرام"><Input name="social_instagram" defaultValue={social.instagram ?? ""} dir="ltr" /></Field>
           <Field label="فيسبوك"><Input name="social_facebook" defaultValue={social.facebook ?? ""} dir="ltr" /></Field>
           <Field label="سناب شات"><Input name="social_snapchat" defaultValue={social.snapchat ?? ""} dir="ltr" /></Field>
-          <Field label="تيك توك"><Input name="social_tiktok" defaultValue={social.tiktok ?? ""} dir="ltr" /></Field>
           <Field label="يوتيوب"><Input name="social_youtube" defaultValue={social.youtube ?? ""} dir="ltr" /></Field>
 
           <SectionTitle>أخرى</SectionTitle>

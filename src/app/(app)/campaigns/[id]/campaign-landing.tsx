@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { setLandingCampaignAction } from "@/lib/actions/landing-pages";
+import { trackedLandingUrl } from "@/lib/landing-sections";
 
 type Linked = { id: string; title: string; slug: string; status: string; views: number };
 type Linkable = { id: string; title: string; slug: string; status: string };
@@ -37,7 +38,11 @@ export function CampaignLandingPages({ campaignId, linked, linkable }: { campaig
                 <Link href={`/landing/${p.slug}`} target="_blank" dir="ltr" className="inline-flex items-center gap-1 font-mono text-primary hover:underline">
                   /landing/{p.slug}<ExternalLink className="size-3" />
                 </Link>
-                <span className="inline-flex items-center gap-1"><Eye className="size-3.5" />{p.views.toLocaleString("ar-SA")}</span>
+                <span className="inline-flex items-center gap-1"><Eye className="size-3.5" />{p.views.toLocaleString("en")} زيارة</span>
+                <button type="button" className="inline-flex min-h-11 items-center font-bold text-primary hover:underline"
+                  onClick={() => navigator.clipboard.writeText(trackedLandingUrl(window.location.origin, p.slug, campaignId))}>
+                  نسخ رابط التتبع لرسائل الحملة
+                </button>
               </div>
             </div>
             <Button size="sm" variant="ghost" disabled={pending} onClick={() => detach(p.id)} className="text-muted-foreground">

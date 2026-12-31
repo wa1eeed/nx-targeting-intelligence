@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
 import { runDueJourney } from "@/lib/services/journey";
-import { runDueTiktokPublishes } from "@/lib/services/tiktok";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,7 +20,6 @@ async function handle(req: Request) {
   }
   try {
     const result = await runDueJourney();
-    const social = await runDueTiktokPublishes().catch(() => ({ published: 0, failed: 0 }));
     // Complete-growth housekeeping: due Saudi triggers (stored/manual/webhook
     // facts only), webhook retries, nurture step tasks, snoozed channel
     // tasks, deliverability threshold alert. None of these auto-send.
@@ -37,7 +35,7 @@ async function handle(req: Request) {
       channelTasksWoken: await wakeSnoozedChannelTasks().catch(() => 0),
       deliverabilityAlert: await maybeAlertDeliverability().catch(() => false),
     };
-    return NextResponse.json({ ok: true, ...result, social, growth });
+    return NextResponse.json({ ok: true, ...result, growth });
   } catch (e) {
     const message = e instanceof Error ? e.message : "error";
     return NextResponse.json({ ok: false, error: message }, { status: 500 });

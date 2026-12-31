@@ -33,7 +33,7 @@ test("every app segment has loading + error states", () => {
   const segments = [
     "campaigns", "campaigns/[id]", "targeting", "targeting/[id]",
     "opportunities", "opportunities/[id]", "opportunities/board",
-    "messages", "inbox", "social", "landing-pages", "followups",
+    "messages", "inbox", "landing-pages", "followups",
     "insights", "tasks", "tasks/[id]", "settings", "search",
   ];
   for (const seg of segments) {

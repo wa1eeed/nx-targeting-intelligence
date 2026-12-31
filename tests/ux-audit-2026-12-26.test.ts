@@ -30,7 +30,7 @@ test("activity image library dedupes and counts uses", () => {
 test("daily nav is six doors; occasional surfaces behind more", () => {
   const nav = read("src/components/nav-items.ts");
   assert.equal((nav.match(/primary: true/g) ?? []).length, 8); // 7 daily (followups promoted 2026-12-27) + settings
-  assert.match(nav, /"\/social".*primary: false/);
+  assert.doesNotMatch(nav, /\/social|TikTok/); // deleted 2026-12-31
   assert.match(nav, /"\/landing-pages".*primary: false/);
 });
 

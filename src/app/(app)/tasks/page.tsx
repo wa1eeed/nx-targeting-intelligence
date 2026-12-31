@@ -12,6 +12,7 @@ import { getRecentOperations } from "@/lib/services/stats";
 import { getActiveCampaigns } from "@/lib/services/campaigns";
 import { EditTask, DeleteTask, CancelTask, RetryTask, RecoverStuckTask } from "./task-actions";
 import { CleanupPanel, cleanupCandidates, triageReason, SORTS, type SortKey } from "./queue-triage";
+import { TASK_LANES, taskLaneCounts } from "@/lib/task-lanes";
 
 export const dynamic = "force-dynamic";
 
@@ -31,13 +32,7 @@ const statusAccent: Record<string, string> = {
   Cancelled: "bg-muted-foreground/40",
 };
 
-const LANES = [
-  { key: "pending", label: "معلقة", statuses: ["Pending"] },
-  { key: "running", label: "قيد التنفيذ", statuses: ["Running"] },
-  { key: "failed", label: "فشلت — تحتاجك", statuses: ["Failed"] },
-  { key: "done", label: "خلصت", statuses: ["Completed", "Cancelled"] },
-  { key: "all", label: "الكل", statuses: ["Pending", "Running", "Failed", "Completed", "Cancelled"] },
-] as const;
+const LANES = TASK_LANES;
 
 const LANE_EMPTY: Record<string, { title: string; description: string }> = {
   pending: { title: "ما فيه مهام معلقة", description: "الخطوة التالية: أضف تكليفاً من «اطلب شغل جديد» تحت، ويقرأه الذكاء الاصطناعي في تشغيله الجاي." },
@@ -61,7 +56,8 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
     getActiveCampaigns(),
     getTaskQueueHealth(),
   ]);
-  const laneCount = (l: (typeof LANES)[number]) => l.statuses.reduce((s, st) => s + (health.counts[st] ?? 0), 0);
+  const laneCounts = taskLaneCounts(health.counts);
+  const laneCount = (l: (typeof LANES)[number]) => laneCounts[l.key];
   const page = clampPage(pageReq, laneTasks.total, 25);
   const tasks = [...laneTasks];
   const cleanup = cleanupCandidates([...openTasks, ...doneTasks]);
@@ -70,7 +66,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
     <div className="animate-in">
       <PageHeader
         icon={<ListChecks className="size-5" />}
-        title="المهام ووش تنفذ"
+        title="قائمة المهام"
         description="اطلب شغل، وتابع وش تنفذ."
       />
 
@@ -98,6 +94,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
             <Link scroll={false} key={l.key} href={`/tasks?lane=${l.key}${sort !== "priority" ? `&sort=${sort}` : ""}`} aria-current={lane.key === l.key ? "page" : undefined}
               className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-sm font-bold transition-colors ${lane.key === l.key ? "bg-card text-primary shadow-xs ring-1 ring-border" : "text-muted-foreground hover:text-foreground"} ${l.key === "failed" && laneCount(l) > 0 && lane.key !== l.key ? "text-destructive" : ""}`}>
               {l.label}
+              <span aria-label={`${laneCount(l)} مهمة`} className={`inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-1.5 text-[13px] font-extrabold tabular-nums ${laneCount(l) === 0 ? "bg-muted text-muted-foreground/70" : l.key === "failed" ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground"}`}>{laneCount(l)}</span>
             </Link>
           ))}
         </nav>

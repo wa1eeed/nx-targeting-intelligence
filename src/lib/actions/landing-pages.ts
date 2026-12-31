@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { createLandingPage, setLandingStatus, deleteLandingPage, updateLandingPage, duplicateLandingPage, captureLandingLead } from "@/lib/services/landing-pages";
+import { createLandingPage, setLandingStatus, deleteLandingPage, updateLandingPage, duplicateLandingPage, captureLandingLead, saveLandingSections } from "@/lib/services/landing-pages";
 import { setFlash } from "@/lib/flash";
 import { logOperation } from "@/lib/services/logger";
 
@@ -87,7 +87,23 @@ export async function submitLandingLeadAction(_prev: unknown, formData: FormData
     phone: String(formData.get("phone") ?? ""),
     message: String(formData.get("message") ?? ""),
     honeypot: String(formData.get("website") ?? ""),
+    utm: Object.fromEntries(["utm_source","utm_medium","utm_campaign","utm_content"].map((k) => [k, String(formData.get(k) ?? "")]).filter(([, v]) => v)),
   });
   if (!res.ok) return { error: res.error === "spam" ? "تعذّر الإرسال." : res.error };
   return { ok: true, duplicate: res.duplicate };
+}
+
+export async function saveLandingSectionsAction(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  await saveLandingSections(id, {
+    heroTitle: String(formData.get("heroTitle") ?? "").trim(),
+    heroSub: String(formData.get("heroSub") ?? "").trim(),
+    features: String(formData.get("features") ?? "").split("\n").map((s) => s.trim()).filter(Boolean),
+    ctaText: String(formData.get("ctaText") ?? "").trim() || "ابدأ الآن",
+    ctaUrl: String(formData.get("ctaUrl") ?? "").trim(),
+    showForm: formData.get("showForm") === "on",
+  });
+  setFlash("حُفظت أقسام الصفحة");
+  revalidatePath("/landing-pages");
 }

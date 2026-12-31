@@ -13,6 +13,7 @@ import { landingPublishGate, claudeLandingRequest, landingThumbnail } from "@/li
 import { formatDate } from "@/lib/utils";
 import { env } from "@/lib/env";
 import { LandingRowActions } from "./landing-row-actions";
+import { trackedLandingUrl } from "@/lib/landing-sections";
 import { EntityCard } from "@/components/ui/entity-card";
 import { Pagination, parsePage, paginate, clampPage } from "@/components/ui/pagination";
 import { LandingGrowth } from "@/components/settings-growth/landing-growth";
@@ -147,7 +148,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
                   badge={<Badge variant={published ? "success" : "muted"}>{published ? "منشورة" : "مسودة"}</Badge>}
                   context={<span dir="ltr" className="font-mono">/landing/{p.slug}</span>}
                   meta={[
-                    <span key="v" className="inline-flex items-center gap-1"><Eye className="size-3.5" />{p.views.toLocaleString("en")} مشاهدة</span>,
+                    <span key="v" className="inline-flex items-center gap-1"><Eye className="size-3.5" />{p.views.toLocaleString("en")} زيارة · {(p.clicks ?? 0).toLocaleString("en")} نقرة زر · {p._count.leads} إرسال نموذج</span>,
                     <span key="l" className="inline-flex items-center gap-1"><Users className="size-3.5" />{p._count.leads} عميل ملتقط{published && p.views > 0 ? ` · تحويل ${conv}%` : ""}</span>,
                     p.campaign ? <span key="c">الحملة: {p.campaign.name}</span> : <span key="u">آخر تحديث {formatDate(p.updatedAt)}</span>,
                   ]}
@@ -155,11 +156,11 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
                 />
                 <div className="flex flex-wrap items-center gap-1.5 ps-1">
                   <Link href={`/landing/${p.slug}`} target="_blank" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-input bg-card px-3 text-sm font-semibold transition-colors hover:bg-accent/60">
-                    <Eye className="size-4" />معاينة<ExternalLink className="size-3.5" />
+                    <Eye className="size-4" />افتح في نافذة جديدة<ExternalLink className="size-3.5" />
                   </Link>
                   <LandingRowActions
                     id={p.id} status={p.status} title={p.title} slug={p.slug}
-                    publicUrl={`${base}/landing/${p.slug}`}
+                    publicUrl={trackedLandingUrl(base, p.slug, p.campaignId)} sections={p.sections}
                     claudeRequest={claudeLandingRequest(p)}
                     seoTitle={p.seoTitle} seoDescription={p.seoDescription} ogImage={p.ogImage}
                     blockers={gate.blockers}
