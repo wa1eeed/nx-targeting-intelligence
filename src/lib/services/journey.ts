@@ -539,7 +539,7 @@ export async function dispatchDueClosings(now = new Date()): Promise<{ closings:
   return { closings };
 }
 
-export async function runDueJourney(): Promise<{ scheduled: number; timeDue: number; executed: number; dispatched: number; retried: number; closings: number }> {
+export async function runDueJourney(): Promise<{ scheduled: number; timeDue: number; executed: number; dispatched: number; retried: number; closings: number; templateGen: { generated: number; tasksCreated: number; waiting: number } }> {
   await recordSchedulerHeartbeat();
   let executed = 0;
 
@@ -566,9 +566,11 @@ export async function runDueJourney(): Promise<{ scheduled: number; timeDue: num
     if (res.ok) executed++;
   }
 
+  const { runDueTemplateGeneration } = await import("./template-generation");
+  const templateGen = await runDueTemplateGeneration().catch(() => ({ generated: 0, tasksCreated: 0, waiting: 0 }));
   const { closings } = await dispatchDueClosings().catch(() => ({ closings: 0 }));
   const { dispatched, retried } = await dispatchApprovedQueue().catch(() => ({ dispatched: 0, retried: 0 }));
-  return { scheduled: dueActions.length, timeDue: due.length, executed, dispatched, retried, closings };
+  return { scheduled: dueActions.length, timeDue: due.length, executed, dispatched, retried, closings, templateGen };
 }
 
 export type JourneyDueItem = {

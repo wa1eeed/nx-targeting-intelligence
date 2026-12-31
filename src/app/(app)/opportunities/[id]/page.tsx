@@ -91,7 +91,6 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
     campaignFrozen: !!o.campaign && ((o.campaign as any).sendingPaused || (o.campaign as any).status !== "Active"),
     scheduled: scheduledSends,
   });
-  const offerings = (Array.isArray(settings.offerings) ? (settings.offerings as any[]) : []).map((x) => x?.name).filter(Boolean) as string[];
 
   const evidence = Array.isArray(o.evidence) ? (o.evidence as any[]) : [];
   const addedRound = roundForDate(o.createdAt, briefingBounds);
@@ -140,7 +139,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         description={o.company ? `فرصة عند ${companyContextLine(o.company as any)}` : undefined}
         action={
           <div className="flex items-center gap-1">
-            <EditOpportunity opp={o} campaigns={campaigns.map((c) => ({ id: c.id, name: c.name }))} offerings={offerings} />
+            <EditOpportunity opp={o} campaigns={campaigns.map((c) => ({ id: c.id, name: c.name }))} />
             <DeleteOpportunity id={o.id} />
           </div>
         }

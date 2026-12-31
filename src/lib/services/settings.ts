@@ -22,8 +22,9 @@ export async function getSettings() {
 export async function updateSettings(data: Record<string, unknown>) {
   const allowed = [
     "companyProfile",
-    "offerings",
-    // products/pricing/idealCustomers: dead legacy fields, read nowhere
+    // offerings/products/pricing/idealCustomers: catalog deleted from UI
+    // (owner 2026-12-31); columns dormant, writes closed, no data loss.
+    // Dead legacy fields, read nowhere
     // (settings audit 2026-12-31). Columns kept, writes closed, no data loss.
     "claudeGeneralInstructions",
     "researchPolicy",

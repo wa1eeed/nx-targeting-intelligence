@@ -94,3 +94,23 @@ export function funnelSteps(counts: number[]): Array<{ count: number; conversion
     conversionPct: i === 0 || counts[i - 1] === 0 ? null : Math.round((count / counts[i - 1]) * 100),
   }));
 }
+
+/** Template generation lead time (owner 2026-12-31): personalized content
+ *  is generated this many hours before the step due date, so the card
+ *  countdown targets a real generation moment, not the send date. */
+export const GENERATION_LEAD_HOURS = 12;
+export function generationAtFor(dueAt: Date | string): Date {
+  return new Date(new Date(dueAt).getTime() - GENERATION_LEAD_HOURS * 3600000);
+}
+export function isGenerationDue(dueAt: Date | string, now = new Date()): boolean {
+  return generationAtFor(dueAt).getTime() <= now.getTime();
+}
+export function generationCountdownLabel(parts: CountdownParts): string {
+  if (parts.done) return "حان موعد توليد المحتوى";
+  const bits: string[] = [];
+  if (parts.days) bits.push(`${parts.days} يوم`);
+  if (parts.hours) bits.push(`${parts.hours} ساعة`);
+  if (parts.minutes) bits.push(`${parts.minutes} دقيقة`);
+  if (!bits.length) bits.push(`${parts.seconds} ثانية`);
+  return `سيتم توليد المحتوى خلال ${bits.join(" و")}`;
+}

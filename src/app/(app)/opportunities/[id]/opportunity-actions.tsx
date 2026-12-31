@@ -219,7 +219,7 @@ function dateVal(d: any) {
   }
 }
 
-export function EditOpportunity({ opp, campaigns, offerings = [] }: { opp: any; campaigns: { id: string; name: string }[]; offerings?: string[] }) {
+export function EditOpportunity({ opp, campaigns }: { opp: any; campaigns: { id: string; name: string }[] }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -261,11 +261,8 @@ export function EditOpportunity({ opp, campaigns, offerings = [] }: { opp: any; 
           <Field label="الثقة (0-100)"><Input name="confidence" type="number" min={0} max={100} defaultValue={opp.confidence} /></Field>
           <Field label="القيمة التقديرية"><Input name="estimatedValue" type="number" defaultValue={opp.estimatedValue ?? ""} dir="ltr" /></Field>
           <Field label="العملة"><Input name="currency" defaultValue={opp.currency ?? "SAR"} dir="ltr" /></Field>
-          <Field label="المنتج/الخدمة" hint="اختر من خدماتنا ومنتجاتنا أو اكتب بنفسك.">
-            <Input name="product" defaultValue={opp.product ?? ""} list="nx-offerings" />
-            <datalist id="nx-offerings">
-              {offerings.map((o) => <option key={o} value={o} />)}
-            </datalist>
+          <Field label="المنتج/الخدمة" hint="وش تبيع لهذا العميل المحتمل، مثل ما حددته الحملة.">
+            <Input name="product" defaultValue={opp.product ?? ""} />
           </Field>
           <Field label="موعد المتابعة"><Input name="followupAt" type="date" defaultValue={dateVal(opp.followupAt)} dir="ltr" /></Field>
           <Field label="قيمة الصفقة (ر.س)" hint="لازمة إذا صارت «رابحة».">

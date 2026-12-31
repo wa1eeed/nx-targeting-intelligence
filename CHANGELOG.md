@@ -4,6 +4,36 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Offer catalog deleted, ordered instructions, launch clarity
+
+### Changed
+- «خدماتنا ومنتجاتنا» catalog DELETED from settings UI entirely (owner
+  decision, not optional/collapsed): no catalog editor, no completeness
+  or checklist dependence, no MCP workspace-context dependence, no
+  opportunity datalist. Underlying columns stay dormant, writes closed,
+  no data destruction.
+- Campaign wizard step 1 asks «وش تبيع في هذي الحملة؟» as free text; the
+  campaign offer is the source in the briefing the platform/AI reads.
+  Wizard copy is tenant-generic, identity from settings, no NX
+  assumptions (white-label ready).
+- «كيف نشتغل» restructured into ordered structured fields — 1. تعليمات
+  عامة، 2. كيف نختار العميل المحتمل، 3. وش الممنوع، 4. نبرة الكلام —
+  each with one-line purpose and example; duplicate instruction boxes
+  removed (writing guide and send limits stay in their own sections).
+- Unwritten templates («ما انكتبت للحين») carry an elegant segmented
+  countdown per card plus a tab hero to the earliest generation, labelled
+  «سيتم توليد المحتوى خلال» (days/hours/minutes/seconds), with generation
+  and step-due full timestamps on the card. Generation moment is real:
+  due date minus 12h; the dispatcher generates personalized content then
+  via the configured AI provider through the proofreading gate (then
+  approval/outgoing), or creates a visible MCP-executor task when no
+  provider is connected.
+- Campaign launch clarity: prominent «أطلق حملة جديدة» primary button,
+  wizard first screen explains the end-to-end flow in three lines, every
+  step header shows «الخطوة X من 5» with its outcome, review opens with
+  one plain summary sentence, and «جرّب بلا إرسال (مسودة)» dry-run
+  creates a stopped draft only.
+
 ## 2026-12-31 — Wizard journey choice + ease gaps (AI writing, domain, import, help)
 
 ### Added

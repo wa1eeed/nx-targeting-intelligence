@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field, Select } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { saveSettingsAction } from "@/lib/actions/settings";
-import { OfferingsEditor } from "./offerings-editor";
 
 function Save() {
   const { pending } = useFormStatus();
@@ -16,7 +15,6 @@ export function SettingsForm({ settings }: { settings: any }) {
   const [saved, setSaved] = useState(false);
   const cp = (settings.companyProfile ?? {}) as Record<string, string>;
   const lim = (settings.operationLimits ?? {}) as Record<string, any>;
-  const offerings = Array.isArray(settings.offerings) ? settings.offerings : [];
 
   return (
     <form
@@ -38,25 +36,26 @@ export function SettingsForm({ settings }: { settings: any }) {
             </div>
           </div>
 
-          {/* Offerings — what we sell */}
-          <div className="space-y-3 border-t border-border pt-5">
-            <h3 className="text-sm font-bold">خدماتنا ومنتجاتنا</h3>
-            <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground ring-1 ring-primary/10">
-              <b className="text-foreground">خدماتنا ومنتجاتنا اللي نبيعها.</b> الذكاء الاصطناعي يستخدمها في اختيار العميل المحتمل وكتابة الرسالة: يطابق احتياج العميل المحتمل مع الخدمة المناسبة ويذكرها بالسعر إذا كتبته. مثال: «موقع ولوحة تحكم لمن عنده أكثر من فرع — 4,900 ريال قبل الضريبة». أبقها محدثة ومختصرة، وكل خدمة بسطرين.
-            </p>
-            <OfferingsEditor initial={offerings} />
-          </div>
-
-          {/* Policies — how the AI should act */}
+          {/* Policies — how the AI should act, ordered structured fields */}
           <div className="space-y-4 border-t border-border pt-5">
-            <h3 className="text-sm font-bold">كيف نشتغل</h3>
-            <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground ring-1 ring-primary/10">
-              <b className="text-foreground">تعليمات الشغل اللي يلتزم بها الذكاء الاصطناعي</b> في كل جولة — توجيه نوعي عام. (قواعد صياغة الرسائل مكانها «دليل الرسائل» في القائمة، وحدود الإرسال في «وقت الإرسال وحدوده».)
-            </p>
-            <Field label="تعليمات عامة" hint="تمشي على كل شغله."><Textarea name="claudeGeneralInstructions" defaultValue={settings.claudeGeneralInstructions} rows={3} dir="auto" /></Field>
-            <Field label="كيف نختار العملاء المحتملين" hint="كيف يدور على العملاء المحتملين ويقرر مين يناسبنا."><Textarea name="researchPolicy" defaultValue={settings.researchPolicy} rows={3} dir="auto" /></Field>
-            <Field label="كيف نتواصل" hint="متى نرسل وكيف، ووش نتجنب."><Textarea name="marketingPolicy" defaultValue={settings.marketingPolicy} rows={3} dir="auto" /></Field>
-            <Field label="المتابعة وقراءة النتائج" hint="كل كم نتابع، وكيف نحكم على النتائج."><Textarea name="followupPolicy" defaultValue={settings.followupPolicy} rows={3} dir="auto" /></Field>
+            <div>
+              <h3 className="text-sm font-bold">كيف نشتغل</h3>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
+                تعليمات مرتبة يلتزم بها الذكاء الاصطناعي في كل جولة. قواعد صياغة الرسائل مكانها «دليل الرسائل»، وحدود الإرسال في «وقت الإرسال وحدوده» — ما تنكتب هنا مرة ثانية.
+              </p>
+            </div>
+            <Field label="1. تعليمات عامة" hint="قواعد تمشي على كل شغله. مثال: ركز على العملاء المحتملين اللي عندهم أكثر من فرع.">
+              <Textarea name="claudeGeneralInstructions" defaultValue={settings.claudeGeneralInstructions} rows={2} dir="auto" placeholder="مثال: ركز على العملاء المحتملين اللي عندهم أكثر من فرع" />
+            </Field>
+            <Field label="2. كيف نختار العميل المحتمل" hint="العلامات اللي تدل إنه يحتاجك. مثال: نشاط واضح وبريد رسمي منشور.">
+              <Textarea name="researchPolicy" defaultValue={settings.researchPolicy} rows={2} dir="auto" placeholder="مثال: نشاط واضح وبريد رسمي منشور، ونتجنب المنشآت الصغيرة بلا نشاط" />
+            </Field>
+            <Field label="3. وش الممنوع" hint="أشياء ما يسويها أبداً. مثال: لا يذكر سعر إلا إذا كتبناه، ولا يراسل منافسينا.">
+              <Textarea name="marketingPolicy" defaultValue={settings.marketingPolicy} rows={2} dir="auto" placeholder="مثال: لا يذكر سعر إلا إذا كتبناه في الخدمة، ولا يدعي معلومة ما ثبتت" />
+            </Field>
+            <Field label="4. نبرة الكلام" hint="كيف يتكلم مع العميل المحتمل. مثال: سعودي بسيط ومباشر، بدون رسمية زايدة.">
+              <Textarea name="followupPolicy" defaultValue={settings.followupPolicy} rows={2} dir="auto" placeholder="مثال: سعودي بسيط ومباشر، ومتابعة خفيفة بدون إلحاح" />
+            </Field>
           </div>
 
           {/* Limits — operational guardrails */}

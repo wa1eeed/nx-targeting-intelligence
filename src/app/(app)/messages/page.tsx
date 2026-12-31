@@ -18,7 +18,8 @@ import { renderEmailHtml, effectiveEmailAssets, getSendingHealth, countSentToday
 import { getSchedulingConfig } from "@/lib/services/settings";
 import { resolveEffectiveScheduling, nextScheduleOpen, isWithinSendSchedule } from "@/lib/services/scheduling";
 import { CountdownTimer } from "@/components/ui/countdown-timer";
-import { estimateQueueSlot, dailyGoal } from "@/lib/countdown";
+import { estimateQueueSlot, dailyGoal, generationAtFor } from "@/lib/countdown";
+import { templateDueAt } from "@/lib/services/template-generation";
 import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import { unsubscribeUrl } from "@/lib/unsubscribe";
 import { getEmailSignature } from "@/lib/services/settings";
@@ -179,7 +180,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         }),
         prisma.journeyAction.findMany({
           where: { opportunityId: { in: cardOppIds }, status: "pending" },
-          select: { opportunityId: true, stepId: true },
+          select: { opportunityId: true, stepId: true, dueAt: true },
         }),
       ])
     : [[], []];
@@ -194,6 +195,17 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       journeyStopped: e.opportunity?.journeyStatus === "stopped" || e.opportunity?.journeyStatus === "done",
     })] as const;
   }));
+  // Unwritten templates: generation moment = step due − 12h (real, the
+  // dispatcher generates then or creates an executor task). Per-card
+  // countdown + tab hero to the earliest generation.
+  const generationById = new Map<string, { dueAt: Date; generationAt: Date }>();
+  for (const e of outbound as any[]) {
+    if (e.contentGenerated || !["Draft", "Approved"].includes(e.status)) continue;
+    const action = (pendingActions as any[]).find((a) => a.opportunityId === e.opportunityId && a.stepId === e.journeyStepId);
+    const dueAt = templateDueAt({ holdUntil: e.holdUntil, journeyActionDueAt: action?.dueAt });
+    generationById.set(e.id, { dueAt, generationAt: generationAtFor(dueAt) });
+  }
+  const earliestGeneration = [...generationById.values()].sort((a, b) => a.generationAt.getTime() - b.generationAt.getTime())[0] ?? null;
   const providerReady = getEmailProvider().configured;
   // Approved daily-cap overflow (owner 2026-12-31): ready-lane cards that
   // cannot leave today only because the daily cap / remaining capacity is
@@ -410,7 +422,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         </div>
       ) : null}
       {tab === "unwritten" && (tabCounts.unwritten ?? 0) > 0 ? (
-        <p className="mb-3 text-[13px] font-bold text-muted-foreground">قوالب متابعة، النظام يعيد كتابتها لكل عميل محتمل قبل موعدها. ما عليك شيء.</p>
+        <div className="mb-4 rounded-xl border border-border bg-card p-4 shadow-xs">
+          <p className="mb-2 text-[13px] font-bold text-muted-foreground">قوالب متابعة، النظام يولد محتواها لكل عميل محتمل قبل موعدها بـ12 ساعة، وبعدها تنتقل للاعتماد أو الإرسال. ما عليك شيء.</p>
+          {earliestGeneration ? (
+            <CountdownTimer target={earliestGeneration.generationAt.toISOString()} label="سيتم توليد المحتوى خلال" kind="generation" size="lg" />
+          ) : null}
+        </div>
       ) : null}
       {((tab === "decision" || tab === "outgoing") && campaignId && bulkApproveCount) || (tab === "outgoing" && campaignId && campaignId !== NO_CAMPAIGN && campaignId !== ALL_CAMPAIGNS && laneCounts.ready) ? (
         <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
@@ -511,6 +528,15 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
 
                   {stateSentence ? (
                     <p className={`pointer-events-none relative mt-3 w-full whitespace-normal break-words text-[13px] font-bold leading-relaxed ${stateSentence.cls}`}>{stateSentence.text}</p>
+                  ) : null}
+                  {tab === "unwritten" && generationById.has(e.id) ? (
+                    <div className="pointer-events-none relative mt-2 space-y-1.5">
+                      <CountdownTimer target={generationById.get(e.id)!.generationAt.toISOString()} label="سيتم توليد المحتوى خلال" kind="generation" size="sm" />
+                      <p className="text-[13px] text-muted-foreground">
+                        موعد التوليد: <time dateTime={generationById.get(e.id)!.generationAt.toISOString()} className="font-semibold text-foreground/80" dir="ltr">{formatDateTime(generationById.get(e.id)!.generationAt)}</time>
+                        {" · "}موعد الخطوة: <time dateTime={generationById.get(e.id)!.dueAt.toISOString()} className="font-semibold text-foreground/80" dir="ltr">{formatDateTime(generationById.get(e.id)!.dueAt)}</time>
+                      </p>
+                    </div>
                   ) : null}
                   {tab === "outgoing" && (laneOf === "scheduled_later" && e.holdUntil ? (
                     <div className="pointer-events-none relative mt-2"><CountdownTimer target={new Date(e.holdUntil).toISOString()} size="sm" /></div>

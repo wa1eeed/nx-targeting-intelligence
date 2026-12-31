@@ -183,16 +183,13 @@ export default async function SettingsPage() {
   const rs = (settings.resendSettings ?? {}) as Record<string, string>;
   const effectiveFrom = env.resendFrom || rs.from || "";
   const effectiveReplyTo = env.resendReplyTo || rs.replyTo || "";
-  const offeringsCount = Array.isArray(settings.offerings) ? settings.offerings.length : 0;
   const checklist = [
     { label: "معلومات الشركة", done: !!cp.legalName, href: "#business" },
-    { label: "عرض/خدمة واحدة على الأقل", done: offeringsCount > 0, href: "#business" },
     { label: "ربط الذكاء الاصطناعي عبر MCP", done: !!env.mcpToken, href: "#connect" },
     { label: "أول حملة استهداف", done: campaignCount > 0, href: "/campaigns/new" },
   ];
   const completeness = settingsCompleteness({
     companyProfileDone: !!cp.legalName,
-    offeringsCount,
     emailConnected: providerReady,
     senderDone: !!effectiveFrom && !!effectiveReplyTo,
     guideDone: !!(guide as any)?.intro,
@@ -282,7 +279,7 @@ export default async function SettingsPage() {
           {/* ── Readiness/health (Wave 5) — inside setup section ── */}
 
           {/* ── Business knowledge ───────────────────────────────── */}
-          <Section id="business" status={completeness.business} icon={<Building2 className="size-5" />} title="وش نبيع ولمن" desc="معلومات شركتنا وخدماتنا ومنتجاتنا وكيف نشتغل. الذكاء الاصطناعي يقرأها قبل اختيار العميل المحتمل وكتابة الرسالة.">
+          <Section id="business" status={completeness.business} icon={<Building2 className="size-5" />} title="وش نبيع ولمن" desc="معلومات شركتنا وكيف نشتغل. وش تبيع يتحدد داخل كل حملة نفسها. الذكاء الاصطناعي يقرأها قبل اختيار العميل المحتمل وكتابة الرسالة.">
             <SettingsForm settings={settings} />
           </Section>
 

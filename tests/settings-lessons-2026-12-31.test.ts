@@ -28,6 +28,6 @@ describe("lessons approval gating (settings audit 2026-12-31)", () => {
     assert.ok(page.includes("وش نبيع ولمن"));
     assert.ok(page.includes("قوالب الرسائل والدروس"));
     assert.ok(!form.includes("const TABS"), "inner duplicate tabs removed");
-    assert.ok(form.includes("خدماتنا ومنتجاتنا"));
+    assert.ok(!form.includes("خدماتنا ومنتجاتنا"), "offer catalog deleted from settings (owner 2026-12-31)");
   });
 });
