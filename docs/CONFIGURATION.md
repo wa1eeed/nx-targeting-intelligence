@@ -4,6 +4,24 @@ All configuration is via environment variables, read centrally in
 [`src/lib/env.ts`](../src/lib/env.ts). Set them in `.env` locally and in Coolify for
 production. **Never commit `.env` or any secret.**
 
+
+## Settings page audit (2026-12-31)
+
+Owner screenshot review: «وش تبيع NX ولمن» was NX-specific, inner tabs
+duplicated the side rail, services/products purpose was unclear, and
+«القوالب والدروس» mechanism was opaque. Findings — what each field feeds:
+
+| Field/section | Read by | Verdict |
+|---|---|---|
+| companyProfile (legalName/about/website/email) | MCP `get_workspace_context` only | Kept; tenant identity lives here, platform copy stays generic |
+| offerings (services/products) | MCP workspace context; AI matches lead need → offering in targeting/messages | Kept, UI now explains use with example |
+| policies (general/research/marketing/followup) | MCP workspace context | Kept, renamed «كيف نشتغل», generic AI wording |
+| operationLimits maxCompaniesPerRun/researchDepth | MCP context (instruction, not enforced) | Kept, labelled honestly as AI instructions |
+| emailTemplates | MCP workspace context only; never sent, no usage counter | Kept as «قوالب الرسائل المرجعية» with preview; sending templates are journey steps per campaign |
+| learnings (lessons) | Was: appended by `save_business_learning`, fed straight back into workspace context, no source/approval | Fixed: pending «اقتراح غير معتمد» until owner approves; only approved reach context; source+confidence required from AI |
+| products/pricing/idealCustomers columns | Read nowhere | Dead: writes closed in `updateSettings`, columns/data kept |
+| Inner tabs الشركة/وش نبيع/السياسات/الحدود | Duplicated rail navigation level | Removed; stacked headed sections, one save |
+
 ## Required
 
 | Variable | Purpose |

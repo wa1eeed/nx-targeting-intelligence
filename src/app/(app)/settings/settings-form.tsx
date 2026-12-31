@@ -1,11 +1,9 @@
 "use client";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
-import { Building2, Package, ScrollText, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field, Select } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
 import { saveSettingsAction } from "@/lib/actions/settings";
 import { OfferingsEditor } from "./offerings-editor";
 
@@ -14,15 +12,7 @@ function Save() {
   return <Button type="submit" disabled={pending}>{pending ? "جارٍ الحفظ..." : "حفظ الإعدادات"}</Button>;
 }
 
-const TABS = [
-  { key: "company", label: "الشركة", icon: Building2 },
-  { key: "offerings", label: "وش نبيع", icon: Package },
-  { key: "policies", label: "السياسات", icon: ScrollText },
-  { key: "limits", label: "الحدود", icon: SlidersHorizontal },
-] as const;
-
 export function SettingsForm({ settings }: { settings: any }) {
-  const [tab, setTab] = useState<string>("company");
   const [saved, setSaved] = useState(false);
   const cp = (settings.companyProfile ?? {}) as Record<string, string>;
   const lim = (settings.operationLimits ?? {}) as Record<string, any>;
@@ -32,30 +22,14 @@ export function SettingsForm({ settings }: { settings: any }) {
     <form
       action={async (fd) => { await saveSettingsAction(fd); setSaved(true); setTimeout(() => setSaved(false), 2500); }}
     >
-      <div className="flex items-center gap-1 border-b border-border mb-4 overflow-x-auto no-scrollbar">
-        {TABS.map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.key;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setTab(t.key)}
-              className={cn(
-                "flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap",
-                active ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <Icon className="size-4" />{t.label}
-            </button>
-          );
-        })}
-      </div>
-
       <Card>
         <CardContent className="pt-5 sm:pt-6 space-y-4">
           {/* Company */}
-          <div className={cn(tab === "company" ? "space-y-4" : "hidden")}>
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-sm font-bold">معلومات شركتنا</h3>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">هوية شركتك اللي تظهر للذكاء الاصطناعي قبل الاستهداف وكتابة الرسائل. الاسم الرسمي من هنا، مو مكتوب داخل نصوص المنصة.</p>
+            </div>
             <Field label="اسم الشركة الرسمي"><Input name="company_legalName" defaultValue={cp.legalName ?? ""} /></Field>
             <Field label="وش تسوي الشركة"><Textarea name="company_about" defaultValue={cp.about ?? ""} rows={3} /></Field>
             <div className="grid sm:grid-cols-2 gap-4">
@@ -65,18 +39,19 @@ export function SettingsForm({ settings }: { settings: any }) {
           </div>
 
           {/* Offerings — what we sell */}
-          <div className={cn(tab === "offerings" ? "space-y-3" : "hidden")}>
+          <div className="space-y-3 border-t border-border pt-5">
+            <h3 className="text-sm font-bold">خدماتنا ومنتجاتنا</h3>
             <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground ring-1 ring-primary/10">
-              <b className="text-foreground">خدماتنا ومنتجاتنا اللي نبيعها.</b> يراها Claude ضمن سياق العمل فيبني عليها الاستهداف والرسائل، وتُقترَح تلقائياً عند تحديد
-              «المنتج/الخدمة» لأي فرصة. أبقِها محدّثة ومختصرة.
+              <b className="text-foreground">خدماتنا ومنتجاتنا اللي نبيعها.</b> الذكاء الاصطناعي يستخدمها في اختيار العميل المحتمل وكتابة الرسالة: يطابق احتياج العميل المحتمل مع الخدمة المناسبة ويذكرها بالسعر إذا كتبته. مثال: «موقع ولوحة تحكم لمن عنده أكثر من فرع — 4,900 ريال قبل الضريبة». أبقها محدثة ومختصرة، وكل خدمة بسطرين.
             </p>
             <OfferingsEditor initial={offerings} />
           </div>
 
           {/* Policies — how Claude should act */}
-          <div className={cn(tab === "policies" ? "space-y-4" : "hidden")}>
+          <div className="space-y-4 border-t border-border pt-5">
+            <h3 className="text-sm font-bold">كيف نشتغل</h3>
             <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground ring-1 ring-primary/10">
-              <b className="text-foreground">سياسات العمل التي يلتزم بها Claude</b> في كل جولة — توجيه نوعي عام. (قواعد صياغة الرسائل مكانها «دليل الرسائل»، والأرقام التشغيلية في «الحدود».)
+              <b className="text-foreground">تعليمات الشغل اللي يلتزم بها الذكاء الاصطناعي</b> في كل جولة — توجيه نوعي عام. (قواعد صياغة الرسائل مكانها «دليل الرسائل» في القائمة، وحدود الإرسال في «وقت الإرسال وحدوده».)
             </p>
             <Field label="تعليمات عامة" hint="تمشي على كل شغله."><Textarea name="claudeGeneralInstructions" defaultValue={settings.claudeGeneralInstructions} rows={3} dir="auto" /></Field>
             <Field label="كيف نختار العملاء المحتملين" hint="كيف يدور على العملاء المحتملين ويقرر مين يناسبنا."><Textarea name="researchPolicy" defaultValue={settings.researchPolicy} rows={3} dir="auto" /></Field>
@@ -85,12 +60,13 @@ export function SettingsForm({ settings }: { settings: any }) {
           </div>
 
           {/* Limits — operational guardrails */}
-          <div className={cn(tab === "limits" ? "space-y-4" : "hidden")}>
+          <div className="space-y-4 border-t border-border pt-5">
+            <h3 className="text-sm font-bold">حجم كل جولة بحث</h3>
             <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground ring-1 ring-primary/10">
-              <b className="text-foreground">حدود تشغيلية.</b> عدد العملاء المحتملين بالجولة وكم ندقق في البحث <b className="text-foreground">تعليمات لـ Claude يقرأها ويلتزم بها، مو حدود برمجية مفروضة</b>.
+              <b className="text-foreground">حدود تشغيلية.</b> عدد العملاء المحتملين بالجولة وكم ندقق في البحث <b className="text-foreground">تعليمات للذكاء الاصطناعي يقرأها ويلتزم بها، مو حدود برمجية مفروضة</b>.
             </p>
             <div className="grid sm:grid-cols-2 gap-4">
-              <Field label="كم عميل محتمل في كل جولة" hint="تعليمات لـ Claude (مو مفروض برمجياً). قلّله لتوفير استهلاك اشتراك Max.">
+              <Field label="كم عميل محتمل في كل جولة" hint="تعليمات للذكاء الاصطناعي (مو مفروض برمجياً). قلله إذا تبي جولات أخف وأسرع.">
                 <Input name="limit_maxCompaniesPerRun" type="number" min={1} max={100} defaultValue={lim.maxCompaniesPerRun ?? 15} />
               </Field>
               <div className="rounded-xl border border-border/70 bg-background px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground">
@@ -99,7 +75,7 @@ export function SettingsForm({ settings }: { settings: any }) {
                 {" "}— هناك «أقصى رسائل استهداف باليوم من كل الحملات» و«الحد اليومي الافتراضي لأي حملة».
               </div>
             </div>
-            <Field label="كم ندقق في البحث" hint="تعليمات لـ Claude (مو مفروض برمجياً). كلما زاد العمق زادت الدقّة والاستهلاك.">
+            <Field label="كم ندقق في البحث" hint="تعليمات للذكاء الاصطناعي (مو مفروض برمجياً). كلما زاد العمق زادت الدقة والوقت.">
               <Select name="limit_researchDepth" defaultValue={lim.researchDepth ?? "standard"}>
                 <option value="light">خفيف (أسرع، أوفر)</option>
                 <option value="standard">متوسط</option>

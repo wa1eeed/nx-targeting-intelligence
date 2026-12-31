@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ReplyClass } from "@/lib/reply-classify";
 import { logOperation } from "@/lib/services/logger";
+import { approvedLessons, pendingLessonCount } from "@/lib/lessons";
 import { getSettings, appendLearning, getOperationLimits, updateSettings, getWritingGuidelines, getActivityImagesCatalog, getDispatcherStatus, setDispatcherEnabled } from "@/lib/services/settings";
 import { recordGuideRead, checkGuideRead } from "@/lib/services/message-guide";
 import { getLandingGuidelines, recordLandingGuideRead, checkLandingGuideRead } from "@/lib/services/landing-guide";
@@ -124,7 +125,10 @@ export const tools: McpTool[] = [
           marketing: settings.marketingPolicy,
           followup: settings.followupPolicy,
         },
-        learnings: settings.learnings,
+        // Only owner-approved lessons shape work; pending AI proposals are
+        // counted, never applied, until approved in Settings → القوالب والدروس.
+        learnings: approvedLessons(settings.learnings),
+        pendingLearningsAwaitingOwnerApproval: pendingLessonCount(settings.learnings),
         operationLimits: limits,
         activeCampaigns: campaigns.map((c) => ({
           id: c.id,
@@ -614,11 +618,17 @@ export const tools: McpTool[] = [
   },
   {
     name: "save_business_learning",
-    description: "احفظ درساً أو ملاحظة تجارية مكتسبة لتحسين الاستهداف لاحقاً.",
-    schema: z.object({ note: z.string(), context: z.string().optional() }),
+    description:
+      "اقترح درساً من نتيجة حقيقية (رد، نقر، اجتماع، رفض) مع مصدره. الدرس ينحفظ «اقتراح غير معتمد» وما ينطبق على الاستهداف أو الرسائل إلا بعد اعتماد المالك في الإعدادات. لا تقترح دروساً عامة بلا مصدر.",
+    schema: z.object({
+      note: z.string(),
+      context: z.string().optional(),
+      source: z.string().describe("مصدر الدرس: أي رد/نتيجة/جولة وتاريخها"),
+      confidence: z.number().int().min(0).max(100).optional(),
+    }),
     handler: async (a) => {
-      await appendLearning(a.note, a.context);
-      return { ok: true };
+      await appendLearning(a.note, a.context, a.source, a.confidence);
+      return { ok: true, status: "pending", note: "بانتظار اعتماد المالك في الإعدادات قبل ما ينطبق" };
     },
   },
   {
