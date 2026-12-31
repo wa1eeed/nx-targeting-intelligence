@@ -45,9 +45,9 @@ export function SavedReplies({ replies, intent, draftInitial }: {
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-extrabold">{r.label}</span>
               {r.intent === intent ? (
-                <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-extrabold text-primary">الأنسب لهذا الرد</span>
+                <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-extrabold text-primary">الأنسب لهذا الرد</span>
               ) : r.intent ? (
-                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-muted-foreground">{REPLY_INTENT_LABEL[r.intent as ReplyIntent] ?? r.intent}</span>
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">{REPLY_INTENT_LABEL[r.intent as ReplyIntent] ?? r.intent}</span>
               ) : null}
             </div>
             <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground" dir="auto">{r.body}</p>

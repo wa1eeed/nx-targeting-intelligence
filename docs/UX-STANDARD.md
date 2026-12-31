@@ -296,3 +296,15 @@ the company page (destructive action separated).
 ## الفلاتر والتسميات (مالك 2026-12-31)
 - الفلاتر تطبق فوراً عند التغيير في كل المنصة، بدون زر «تطبيق»: القوائم وخانات الاختيار عند التغيير، ونص البحث بعد تأخير قصير (400ms) أثناء الكتابة، وEnter يطبق فوراً. باراميترات الرابط تتحدث في مكانها بدون فقدان موضع التمرير، والترقيم يرجع للأولى، والقائمة والعدادات تتحدث من الخادم، وحالة تحميل خفيفة «يحدّث…». مكوّن واحد `AutoFilterForm` لكل أشرطة الفلاتر (العملاء المحتملون/الفرص/الردود/صفحات العرض/العملاء السخنين/بحث الرسائل).
 - عمود قائمة العملاء المحتملين اسمه «الحملة» لأنه يعرض اسم حملة المصدر، والاسم الكامل في التلميح والقص بصري فقط؛ وفلتره «كل الحملات».
+
+
+## Typography and filter bars (owner 2026-12-31)
+
+- SaaS type scale only: secondary >= 13px, body/UI >= 14px,
+  reading 15px, headings 17/19/22/26, inputs 14–16px. No
+  9–12px labels anywhere.
+- Filter bars: one row preferred, two rows maximum on desktop;
+  search + primary filters first, secondary under
+  «فلاتر إضافية». Selects have stable fixed widths — a chosen
+  value never resizes or flashes outside its field while results
+  refresh (`AutoFilterForm` value snapshot).

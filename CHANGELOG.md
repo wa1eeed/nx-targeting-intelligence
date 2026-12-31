@@ -4,6 +4,22 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Typography scale + filter bar fix
+
+### Changed
+- SaaS type scale in tokens (owner 2026-12-31): secondary floor
+  13px (`text-xs`), UI/body 14px (`text-sm`), reading 15px
+  (`text-base`), headings 17/19/22/26, page title 24–28px,
+  section title 16px; inputs 14px desktop / 16px mobile (no iOS
+  zoom), tabular numbers. All `text-[9/11/12px]` removed.
+- Filter flicker fixed: `AutoFilterForm` snapshots chosen values
+  and re-applies them before paint during server re-render, so a
+  selected city never flashes outside its field; external
+  navigation clears the snapshot.
+- Leads filters compact: stable fixed-width selects, search +
+  sector + city first, secondary filters under «فلاتر إضافية»
+  (auto-open when active) — one row, two at most on desktop.
+
 ## 2026-12-31 — Auto-apply filters + «الحملة» column
 
 ### Changed

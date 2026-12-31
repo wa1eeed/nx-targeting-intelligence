@@ -17,6 +17,18 @@ const config: Config = {
       fontFamily: {
         sans: ["var(--font-tajawal)", "system-ui", "sans-serif"],
       },
+      // SaaS type scale (owner 2026-12-31): nothing meaningful below
+      // 13px; secondary 13, body/UI 14, base reading 15, inputs 14
+      // desktop / 16 mobile (globals), headings 17/19/22/26.
+      fontSize: {
+        xs: ["0.8125rem", { lineHeight: "1.55" }],
+        sm: ["0.875rem", { lineHeight: "1.6" }],
+        base: ["0.9375rem", { lineHeight: "1.65" }],
+        lg: ["1.0625rem", { lineHeight: "1.55" }],
+        xl: ["1.1875rem", { lineHeight: "1.45" }],
+        "2xl": ["1.375rem", { lineHeight: "1.4" }],
+        "3xl": ["1.625rem", { lineHeight: "1.35" }],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

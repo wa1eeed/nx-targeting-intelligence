@@ -92,7 +92,7 @@ export function ScheduledSends({
               ) : null}
               <div className="mt-2 max-w-[22rem]">
                 {s.held ? (
-                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12px] font-semibold text-amber-700 dark:text-amber-400">
+                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-700 dark:text-amber-400">
                     محتجزة بسبب إيقاف الحملة — لا عدّاد ولا إرسال حتى الاستئناف وإعادة الجدولة
                   </div>
                 ) : (
@@ -114,7 +114,7 @@ export function ScheduledSends({
                   <ul className="mt-2 space-y-1.5">
                     {s.priorSent.map((p, i) => (
                       <li key={i} className="flex items-center gap-2 text-xs">
-                        <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[9px] font-bold text-primary tabular-nums">{i + 1}</span>
+                        <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary tabular-nums">{i + 1}</span>
                         <span className="min-w-0 flex-1 truncate">{applyMergeTags(p.subject, ctx)}</span>
                         <EmailStatusBadge status={p.status} />
                         {p.sentAt ? <span className="shrink-0 text-muted-foreground">{timeAgo(p.sentAt)}</span> : null}

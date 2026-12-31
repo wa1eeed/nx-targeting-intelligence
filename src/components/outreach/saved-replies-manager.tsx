@@ -98,10 +98,10 @@ export function SavedRepliesManager({ replies }: { replies: SavedReplyItem[] }) 
           <div key={r.id} className={cn("rounded-xl border p-3", r.active ? "border-border/70" : "border-dashed border-border opacity-70")}>
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-extrabold">{r.label}</span>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-muted-foreground">
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">
                 {r.intent ? (REPLY_INTENT_LABEL[r.intent as keyof typeof REPLY_INTENT_LABEL] ?? r.intent) : "عام"}
               </span>
-              {!r.active ? <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-800 dark:text-amber-300">موقوف — ما يظهر تحت الردود</span> : null}
+              {!r.active ? <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-extrabold text-amber-800 dark:text-amber-300">موقوف — ما يظهر تحت الردود</span> : null}
               <span className="ms-auto flex flex-wrap gap-1.5">
                 <Button type="button" size="sm" variant="outline" className="min-h-11" disabled={pending} onClick={() => { setEditing(r.id); setMsg(null); }}>
                   <Pencil className="size-4" aria-hidden />تعديل

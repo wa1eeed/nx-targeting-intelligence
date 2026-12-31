@@ -127,7 +127,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
               <li key={metrics.funnel[i].key} className="flex min-w-24 flex-1 flex-col items-center rounded-[10px] border border-border bg-[hsl(var(--surface-2))] px-2 py-2.5 text-center">
                 <span className="text-lg font-extrabold tabular-nums">{step.count}</span>
                 <span className="text-xs font-bold text-muted-foreground">{metrics.funnel[i].label}</span>
-                {step.conversionPct != null ? <span className="mt-0.5 text-[11px] font-bold tabular-nums text-primary">{step.conversionPct}% من اللي قبلها</span> : null}
+                {step.conversionPct != null ? <span className="mt-0.5 text-xs font-bold tabular-nums text-primary">{step.conversionPct}% من اللي قبلها</span> : null}
               </li>
             ))}
           </ol>

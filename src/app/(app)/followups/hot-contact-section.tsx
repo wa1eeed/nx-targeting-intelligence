@@ -51,13 +51,13 @@ export async function HotContactSection({ showTest }: { showTest: boolean }) {
             <li key={h.opportunityId} className="py-3 first:pt-0 last:pb-0">
               <p className="flex flex-wrap items-center gap-2 text-sm font-bold">
                 <Link href={`/companies/${h.companyId}`} className="hover:text-primary hover:underline">{h.companyName}</Link>
-                {h.isTest ? <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-extrabold text-muted-foreground">بيانات اختبار</span> : null}
+                {h.isTest ? <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-extrabold text-muted-foreground">بيانات اختبار</span> : null}
                 {h.contact.needsNumberSearch ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-extrabold text-destructive">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-extrabold text-destructive">
                     <PhoneOff className="size-3" aria-hidden />ما عندنا رقم — بحث عن رقم أولاً
                   </span>
                 ) : (
-                  <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-800 dark:text-amber-200">
+                  <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-extrabold text-amber-800 dark:text-amber-200">
                     الناقص: {h.contact.missing.includes("phone") ? "الهاتف" : "الواتساب"}
                   </span>
                 )}

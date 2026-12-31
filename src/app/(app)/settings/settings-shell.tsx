@@ -195,7 +195,7 @@ export function SettingsShell({
                       <span className="min-w-0 flex-1">{sec.label}</span>
                       {sec.status && sec.status.state !== "optional" ? (
                         <span className={cn(
-                          "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold",
+                          "shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold",
                           on
                             ? "bg-primary-foreground/20 text-primary-foreground"
                             : sec.status.state === "complete"

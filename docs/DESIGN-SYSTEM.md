@@ -27,8 +27,9 @@ at the end, never a giant card on top.
 | `--border` / `--input` | `214 20% 87%` / `214 18% 82%` |
 | `--radius` | `0.75rem` cards (12px); controls 10px; chips/badges pill |
 | `--space-section` | `1.25rem` vertical rhythm between sections |
-| `--text-display` | page title 22–24px (`clamp(1.375rem,1.6vw,1.5rem)`) |
-| `--text-title` / `--text-body` / `--text-caption` | 15 / 15 / 13px — nothing meaningful below 13px |
+| `--text-display` | page title 24–28px (`clamp(1.5rem,1.8vw,1.75rem)`) |
+| `--text-title` / `--text-body` / `--text-caption` | 16 / 15 / 13px — nothing meaningful below 13px |
+| Tailwind type scale | xs 13 / sm 14 / base 15 / lg 17 / xl 19 / 2xl 22 / 3xl 26px, line-height 1.35–1.65; inputs 14px desktop, 16px mobile; tabular numbers |
 | `--touch` | `2.75rem` = 44px minimum target everywhere |
 | `--ease`, `--dur-fast`, `--dur` | `cubic-bezier(.22,1,.36,1)`, 120ms, 200ms; all motion off under `prefers-reduced-motion` |
 | Shadows | `--shadow-xs/sm/md/lg`, navy-tinted, subtle; cards rest on `xs` |
@@ -69,7 +70,7 @@ in-repo code built on the Radix primitives above.
   destructive. `brand` = default (no gradient).
 - **Cards**: white, 1px border, 12px radius, `shadow-xs`, inset 20/24px;
   hover = border tint + `shadow-sm`, never lift/scale.
-- **Badges/chips**: pill, 12px bold, tinted ring; counts sit **next to**
+- **Badges/chips**: pill, 13px bold, tinted ring; counts sit **next to**
   their label (nav, tabs, lanes), never detached at the far edge.
 - **Forms**: label above (14px bold), 44px controls, white fill, input
   border, navy focus ring; hint under the control in 13px muted.

@@ -83,7 +83,7 @@ export function CompanySummary({ companyId, phone, whatsappHref, data }: {
           ["حجوزات قادمة", data.upcomingBookings],
         ].map(([k, v]) => (
           <div key={k as string} className="rounded-xl bg-muted/40 px-2 py-2">
-            <dt className="text-[11px] font-bold leading-tight text-muted-foreground">{k}</dt>
+            <dt className="text-xs font-bold leading-tight text-muted-foreground">{k}</dt>
             <dd className="text-base font-extrabold tabular-nums">{v}</dd>
           </div>
         ))}
