@@ -32,8 +32,23 @@ export type MessageJourneyPosition = {
   total: number;
   sentCount: number;
   remaining: string[];
+  /** Planned steps that will never send because the journey stopped
+   *  (owner 2027-01-01): shown struck-through as «لن تُرسل — رد العميل»,
+   *  never as pending/scheduled. */
+  cancelledRemaining: string[];
   journeyStopped: boolean;
+  stoppedByReply: boolean;
 };
+
+/** Planned messages for one customer: the first message + ONE follow-up
+ *  slot (clicked/opened/no-open are alternatives) + closing/other steps.
+ *  The single denominator every surface uses (2027-01-01). */
+export function plannedJourneyTotal(steps: JourneyStepLike[]): number {
+  if (!steps.length) return 1;
+  const branch = steps.some((s) => ["clicked", "opened", "no_open"].includes(s.trigger.on)) ? 1 : 0;
+  const rest = steps.filter((s) => !["clicked", "opened", "no_open"].includes(s.trigger.on)).length;
+  return 1 + branch + rest;
+}
 
 const SENT = ["Sent", "Delivered", "Opened", "Clicked", "Bounced", "Complained"];
 const TRIGGER_AR: Record<string, string> = {
@@ -72,6 +87,7 @@ export function journeyPositionFor(args: {
   steps?: JourneyStepLike[];
   journeyEnabled?: boolean;
   journeyStopped?: boolean;
+  stoppedByReply?: boolean;
 }): MessageJourneyPosition {
   const steps = args.steps ?? [];
   const email = args.email;
@@ -79,7 +95,7 @@ export function journeyPositionFor(args: {
     const kind = isClosingEmail(email, steps) ? "closing" : "standalone";
     return {
       kind, kindLabel: KIND_AR[kind], stepLabel: null, position: 1, total: 1,
-      sentCount: SENT.includes(email.status) ? 1 : 0, remaining: [], journeyStopped: false,
+      sentCount: SENT.includes(email.status) ? 1 : 0, remaining: [], cancelledRemaining: [], journeyStopped: false, stoppedByReply: false,
     };
   }
   // Chronological by creation; pre-written follow-up + closing share a
@@ -98,8 +114,9 @@ export function journeyPositionFor(args: {
   const sentCount = siblings.filter((s) => SENT.includes(s.status)).length;
   const stopped = !!args.journeyStopped;
 
-  const remaining: string[] = [];
-  if (!stopped) {
+  const wouldRemain: string[] = [];
+  {
+    const remaining = wouldRemain;
     // Unsent messages already written after this one.
     for (const s of siblings.slice(idx + 1)) {
       if (!SENT.includes(s.status)) remaining.push(KIND_AR[kindOf(s, steps, siblings.indexOf(s) + 1)]);
@@ -131,6 +148,13 @@ export function journeyPositionFor(args: {
   }
 
   const currentUnsent = SENT.includes(email.status) ? 0 : 1;
-  const total = Math.max(position, sentCount + currentUnsent + remaining.length, siblings.length);
-  return { kind, kindLabel: KIND_AR[kind], stepLabel, position, total, sentCount, remaining, journeyStopped: stopped };
+  const planned = plannedJourneyTotal(steps);
+  const total = Math.max(position, planned, sentCount + currentUnsent + wouldRemain.length, siblings.length);
+  return {
+    kind, kindLabel: KIND_AR[kind], stepLabel, position, total, sentCount,
+    remaining: stopped ? [] : wouldRemain,
+    cancelledRemaining: stopped ? wouldRemain : [],
+    journeyStopped: stopped,
+    stoppedByReply: !!args.stoppedByReply,
+  };
 }

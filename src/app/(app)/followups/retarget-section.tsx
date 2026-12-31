@@ -37,7 +37,7 @@ export async function countRetargetAttention(): Promise<number> {
     // only reads direction/status/sentAt.
     prisma.opportunity.findMany({
       where: {
-        status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] },
+        status: { in: ["New", "Qualified", "Contacted", "Meeting", "Quote"] }, journeyStatus: "active",
         // Frozen campaigns need no retarget attention and no new drafts.
         OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
       } as any,
@@ -62,7 +62,7 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
     getJourneyDue(),
     prisma.opportunity.findMany({
       where: {
-        status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] },
+        status: { in: ["New", "Qualified", "Contacted", "Meeting", "Quote"] }, journeyStatus: "active",
         // Frozen campaigns need no retarget attention and no new drafts.
         OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
       } as any,
@@ -129,7 +129,7 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
         <div className="space-y-3 px-4 pb-4 text-xs leading-relaxed text-muted-foreground">
           <div>
             <div className="font-semibold text-foreground mb-1">متى تظهر الفرصة هنا؟</div>
-            فرصة نشطة (جديدة/مؤهّلة/تم التواصل/ردّ) ليست ضمن «متابعات جاء وقتها»، ولها موعد متابعة مضى، أو أرسلنا لها ولم يردّوا. تُرتَّب: الباردة أولاً، فالمستحقّة، فالمنتظِرة.
+            فرصة نشطة (جديدة/مؤهّلة/تم التواصل) — من ردّ علينا ما يظهر هنا أبداً، متابعته وقفت آلياً والتواصل الجاي قرارك اليدوي ليست ضمن «متابعات جاء وقتها»، ولها موعد متابعة مضى، أو أرسلنا لها ولم يردّوا. تُرتَّب: الباردة أولاً، فالمستحقّة، فالمنتظِرة.
           </div>
           <div>
             <div className="font-semibold text-foreground mb-1">ماذا تفعل الإجراءات؟</div>

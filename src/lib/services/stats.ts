@@ -245,14 +245,15 @@ export const SCHEDULE_PAGE_SIZE = 10;
 export async function getSchedule(pages: { due?: number; upcoming?: number; auto?: number; sent?: number } = {}) {
   const now = new Date();
   const executable = EXECUTABLE_CAMPAIGN;
-  const dueWhere = { ...NT_O, followupAt: { lte: now }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [executable] } as any;
-  const upcomingWhere = { ...NT_O, followupAt: { gt: now }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [executable] } as any;
+  const dueWhere = { ...NT_O, followupAt: { lte: now }, status: { in: ACTIVE_STATUSES.filter((s) => s !== "Replied") as any }, AND: [executable] } as any;
+  const upcomingWhere = { ...NT_O, followupAt: { gt: now }, status: { in: ACTIVE_STATUSES.filter((s) => s !== "Replied") as any }, AND: [executable] } as any;
   // Automated lane scope = live-status panel parity: Active unpaused
   // campaigns ONLY (no campaignId:null branch), so this count, the panel
   // above the tabs and /messages?lane=scheduled_later&campaignId=__active__
   // can never disagree (the 26).
   const autoWhere = {
     direction: "Outbound",
+    OR: [{ opportunityId: null }, { opportunity: { is: { status: { not: "Replied" } } } }],
     campaign: { is: { status: "Active", sendingPaused: false } },
     AND: [NT_E, queueLaneWhere("scheduled_later", now)],
   } as any;

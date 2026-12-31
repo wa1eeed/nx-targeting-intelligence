@@ -202,6 +202,10 @@ export const REPLY_INTENT_LABEL: Record<ReplyIntent, string> = {
 };
 export function classifyReplyIntent(text: string): ReplyIntent {
   const t = ` ${(text || "").toLowerCase()} `;
+  // Polite deferral first (2027-01-01, الإنماء الأولى): «حفظ بياناتكم…
+  // سنتواصل عند الحاجة» is not-now, never a meeting request — even when
+  // the quoted thread around it mentions a call.
+  if (/(حفظ بياناتكم|حفظنا بياناتكم|سنتواصل معكم عند الحاجة|نتواصل عند الحاجة|عند الحاجة لخدماتكم|تم استلام عرضكم|سنعود إليكم|we will contact you|keep your details|on file)/.test(t)) return "not_now";
   if (/(سعر|كم التكلفة|كم يكلف|الأسعار|price|cost|how much)/.test(t)) return "price";
   if (/(مكالمة|اجتماع|اتصال|كلمني|موعد|call|meeting|schedule)/.test(t)) return "meeting";
   if (/(غير مهتم|لا شكرا|لا شكراً|ما نحتاج|not interested|no thanks)/.test(t)) return "not_interested";

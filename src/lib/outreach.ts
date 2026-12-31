@@ -30,7 +30,9 @@ export function followupRecommendation(opts: {
   daysSince: number | null;
   awaitingReply: boolean;
 }): FollowupRec {
-  if (["Won", "Lost"].includes(opts.status)) return null;
+  // A customer who replied is never retarget attention (owner 2027-01-01):
+  // follow-up auto-stopped, next contact is the owner's manual decision.
+  if (["Won", "Lost", "Replied"].includes(opts.status)) return null;
   const due = opts.followupAt ? new Date(opts.followupAt).getTime() <= Date.now() : false;
   if (due) return { tone: "due", label: "جاء وقت متابعتها" };
   if (opts.awaitingReply && opts.daysSince != null) {

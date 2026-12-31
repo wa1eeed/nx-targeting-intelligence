@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { displayNextAction, isReplyStopped } from "@/lib/reply-stopped";
+import { ReplyStoppedSticker } from "@/components/outreach/reply-stopped-sticker";
 import {
   Inbox as InboxIcon, Mail, Phone, MessageCircle, Building2, Target, Megaphone,
   Reply, Clock, Sparkles, Paperclip, CheckCircle2, Undo2, Archive, ArchiveRestore,
@@ -97,8 +99,12 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
   // Effective intent = saved replyIntent, else classified from the text —
   // the same definition the chips, the filter and each reply card use, so
   // counts never disagree with the list (legacy replies have no saved intent).
-  const effectiveIntent = (m: any): string =>
-    m.replyIntent || classifyReplyIntent(stripQuotedReply(`${m.subject ?? ""} ${(m.body || "").replace(/<[^>]+>/g, " ")}`));
+  const effectiveIntent = (m: any): string => {
+    const fromBody = classifyReplyIntent(stripQuotedReply((m.body || "").replace(/<[^>]+>/g, " ")));
+    // A polite deferral in the body wins over a saved meeting guess.
+    if (fromBody === "not_now") return "not_now";
+    return m.replyIntent || fromBody;
+  };
   const [pageResult, counts, briefingBounds, savedReplies] = await Promise.all([
     intent === "all"
       ? getInboxPage({ take: PAGE_SIZE, skip: (page - 1) * PAGE_SIZE, classification: active, q, state, box })
@@ -233,8 +239,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
             const phone = m.company?.whatsapp || m.company?.mobile || m.company?.phone || null;
             const intl = intlPhone(phone);
             const safety = replySafety(cls);
-            const replyIntent = (((m as any).replyIntent as ReplyIntent) ||
-              classifyReplyIntent(stripQuotedReply((m.body || "").replace(/<[^>]+>/g, " ")))) as ReplyIntent;
+            const replyIntent = effectiveIntent(m) as ReplyIntent;
             const draftInitial = {
               toEmail: m.fromEmail ?? undefined,
               companyId: m.companyId ?? undefined,
@@ -279,6 +284,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                           </span>
                           <span className="flex flex-wrap justify-end gap-1">
                             <Badge variant={badge.variant}>{badge.label}</Badge>
+                            {cls !== "auto_reply" ? <ReplyStoppedSticker /> : null}
                             {!done ? (() => { const w = replyWait(m.receivedAt ?? m.createdAt); return <Badge variant={w.level === "red" ? "danger" : w.level === "amber" ? "warning" : "muted"}>{w.label}</Badge>; })() : null}
                             {done ? <Badge variant="success"><CheckCircle2 className="size-3" aria-hidden />منجز</Badge> : null}
                             {(m as any).archivedAt && box === "archive" ? <Badge variant="muted"><Archive className="size-3" aria-hidden />مؤرشف</Badge> : null}
@@ -347,7 +353,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                               <span className="inline-flex items-center gap-1"><Megaphone className="size-3.5" aria-hidden />{m.opportunity.campaign.name}</span>
                             ) : null}
                             {m.opportunity.nextAction ? (
-                              <span className="inline-flex items-center gap-1 text-primary"><Sparkles className="size-3.5" aria-hidden />{m.opportunity.nextAction}</span>
+                              <span className="inline-flex items-center gap-1 text-primary"><Sparkles className="size-3.5" aria-hidden />{displayNextAction(m.opportunity.nextAction)}</span>
                             ) : null}
                             <OpportunityContext
                               compact

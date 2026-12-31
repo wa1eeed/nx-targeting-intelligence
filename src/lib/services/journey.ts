@@ -592,7 +592,7 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
   const opps = await prisma.opportunity.findMany({
     where: {
       journeyStatus: "active",
-      status: { notIn: ["Won", "Lost"] },
+      status: { notIn: ["Won", "Lost", "Replied"] },
       campaignId: { not: null },
       // A stopped/paused campaign contributes NO due steps (2026-12-25:
       // the paused insurance campaign alone surfaced 44 due steps in the
@@ -657,8 +657,8 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
         priorStepSentAt: priorSent?.sentAt, initialSentAt: lastSent.sentAt, afterDays,
       });
       if (!seq.due) continue;
+      if (anyInbound > 0) continue; // replied: follow-up auto-stopped
       if (on === "no_open" && anyOpened) continue;
-      if (on === "no_reply" && anyInbound > 0) continue;
       // Fired = an outbound email already carries this step id (already loaded).
       if (outbound.some((e) => e.journeyStepId === step.id)) continue;
       out.push({

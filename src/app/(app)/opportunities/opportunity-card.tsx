@@ -4,6 +4,8 @@ import { EntityCard } from "@/components/ui/entity-card";
 import { OpportunityStatusBadge, priorityLabel } from "@/lib/labels";
 import { opportunityDisplayName } from "@/lib/opportunity-display";
 import { ContactChannelIcons } from "@/components/outreach/contact-channel-icons";
+import { ReplyStoppedSticker } from "@/components/outreach/reply-stopped-sticker";
+import { isReplyStopped } from "@/lib/reply-stopped";
 import { formatMoney } from "@/lib/utils";
 
 /**
@@ -24,6 +26,7 @@ export type OpportunityCardData = {
   product?: string | null;
   dealProduct?: string | null;
   status: string;
+  journeyStatus?: string | null;
   priority: string;
   estimatedValue?: number | null;
   currency?: string | null;
@@ -41,8 +44,8 @@ export type OpportunityCardData = {
 
 /** Stage progress dots (owner touch 2026-12-31): honest current stage
  *  from the opportunity status — مستهدفة قبل أي إرسال، بانتظار الرد بعد
- *  التواصل، مهتمة من أول رد، اجتماع، مغلقة. */
-const STAGE_DOTS = ["مستهدفة", "بانتظار الرد", "مهتمة", "اجتماع", "مغلقة"];
+ *  التواصل، رد وارد من أول رد، اجتماع، مغلقة — نفس تسمية شارة الحالة. */
+const STAGE_DOTS = ["جديدة", "تم التواصل", "رد وارد", "اجتماع", "مغلقة"];
 const STAGE_INDEX: Record<string, number> = {
   New: 0, Qualified: 0, Contacted: 1, Replied: 2, Meeting: 3, Quote: 3, Won: 4, Lost: 4, OnHold: 1,
 };
@@ -111,7 +114,7 @@ export function OpportunityCard({
           "—"
         )
       }
-      meta={[...(meta ?? []), <StageDots key="stage-dots" status={o.status} />]}
+      meta={[...(meta ?? []), <StageDots key="stage-dots" status={o.status} />, ...(isReplyStopped(o) ? [<ReplyStoppedSticker key="reply-stopped" />] : [])]}
       stats={[
         {
           label: "القيمة التقديرية",

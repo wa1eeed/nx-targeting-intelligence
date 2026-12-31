@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { displayNextAction } from "@/lib/reply-stopped";
 import { Target, Search, Columns3, Building2, X } from "lucide-react";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { Input, Select } from "@/components/ui/input";
@@ -182,7 +183,7 @@ export default async function OpportunitiesPage({
               o={o as any}
               nextStep={
                 o.nextAction
-                  ? <>{o.followupAt ? <span className="font-bold">{formatDate(o.followupAt)}</span> : null}{o.followupAt ? " — " : ""}{o.nextAction}</>
+                  ? <>{o.followupAt ? <span className="font-bold">{formatDate(o.followupAt)}</span> : null}{o.followupAt ? " — " : ""}{displayNextAction(o.nextAction)}</>
                   : rec
                     ? rec.label
                     : timing.awaitingReply

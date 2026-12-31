@@ -3,7 +3,9 @@ import { Send, FileEdit, CalendarClock, Mail, Inbox, OctagonMinus, Route, CheckC
 import { EmptyState } from "@/components/page-header";
 import { MessageDates } from "@/components/ui/message-dates";
 import { MessageJourneyPositionStrip } from "@/components/ui/message-journey-position";
-import { journeyPositionFor, type MessageJourneyPosition } from "@/lib/message-journey-position";
+import { journeyPositionFor, plannedJourneyTotal, type MessageJourneyPosition } from "@/lib/message-journey-position";
+import { ReplyStoppedSticker } from "@/components/outreach/reply-stopped-sticker";
+import { isReplyStopped } from "@/lib/reply-stopped";
 import { parseJourney } from "@/lib/services/journey";
 import { EmailPipeline } from "@/components/ui/email-pipeline";
 import { MessagePreview } from "@/app/(app)/messages/message-preview";
@@ -96,7 +98,7 @@ function JourneySummary({ j }: { j: any }) {
   );
 }
 
-function EmailRow({ e, signature, showCompany, seq, total, pos }: { e: any; signature: EmailSignature; showCompany?: boolean; seq?: number; total?: number; pos?: MessageJourneyPosition }) {
+function EmailRow({ e, signature, showCompany, seq, total, pos, replyStopped }: { e: any; signature: EmailSignature; showCompany?: boolean; seq?: number; total?: number; pos?: MessageJourneyPosition; replyStopped?: boolean }) {
   const assets = effectiveEmailAssets(e);
   const ctx = mergeContextFromEmail(e, { brand: signature.brand, sender: signature.team });
   const subject = applyMergeTags(e.subject, ctx);
@@ -118,9 +120,10 @@ function EmailRow({ e, signature, showCompany, seq, total, pos }: { e: any; sign
           <span dir="ltr">{e.toEmail}</span>
           {showCompany && e.company ? <span className="opacity-80">· {e.company.nameAr || e.company.nameEn}</span> : null}
         </div>
+        {replyStopped ? <div className="mt-2"><ReplyStoppedSticker /></div> : null}
         {pos ? <MessageJourneyPositionStrip pos={pos} className="mt-2.5" /> : null}
         <MessageDates email={e} compact className="mt-2" />
-        <div className="mt-2.5"><EmailPipeline status={e.status} events={e.deliveryEvents} sentAt={e.sentAt} /></div>
+        <div className="mt-2.5"><EmailPipeline status={e.status} events={e.deliveryEvents} sentAt={e.sentAt} replyStopped={replyStopped} /></div>
       </div>
       <MessagePreview
         subject={subject}
@@ -166,6 +169,7 @@ export async function EmailJourneyPanel({
       steps: journey.steps ?? [],
       journeyEnabled: !!journey.enabled,
       journeyStopped: e.opportunity?.journeyStatus === "stopped" || e.opportunity?.journeyStatus === "done",
+      stoppedByReply: isReplyStopped({ status: e.opportunity?.status, journeyStatus: e.opportunity?.journeyStatus, hasInboundReply: !!j.journey?.replied }),
     })] as const;
   }));
   const seqById = new Map<string, number>((j.journey?.sentOrdered ?? []).map((s: any) => [s.id, s.seq]));
@@ -210,7 +214,7 @@ export async function EmailJourneyPanel({
             <Send className="size-3.5 text-primary" />في الطريق
           </h4>
           <div className="divide-y divide-border/60">
-            {j.buckets.inFlight.map((e) => <EmailRow key={e.id} e={e} signature={signature} showCompany={showCompany} pos={positionById.get(e.id)} />)}
+            {j.buckets.inFlight.map((e) => <EmailRow key={e.id} e={e} signature={signature} showCompany={showCompany} pos={positionById.get(e.id)} replyStopped={isReplyStopped({ status: e.opportunity?.status, journeyStatus: e.opportunity?.journeyStatus, hasInboundReply: !!j.journey?.replied })} />)}
           </div>
         </section>
       ) : null}
@@ -222,7 +226,7 @@ export async function EmailJourneyPanel({
             <Inbox className="size-3.5 text-emerald-500" />مُرسلة — مع التتبّع
           </h4>
           <div className="divide-y divide-border/60">
-            {j.buckets.sent.map((e) => <EmailRow key={e.id} e={e} signature={signature} showCompany={showCompany} seq={seqById.get(e.id)} total={journeyTotal} pos={positionById.get(e.id)} />)}
+            {j.buckets.sent.map((e) => <EmailRow key={e.id} e={e} signature={signature} showCompany={showCompany} seq={seqById.get(e.id)} total={journeyTotal} pos={positionById.get(e.id)} replyStopped={isReplyStopped({ status: e.opportunity?.status, journeyStatus: e.opportunity?.journeyStatus, hasInboundReply: !!j.journey?.replied })} />)}
           </div>
         </section>
       ) : null}
@@ -234,7 +238,7 @@ export async function EmailJourneyPanel({
             <FileEdit className="size-3.5" />مسودات
           </h4>
           <div className="divide-y divide-border/60">
-            {j.buckets.drafts.map((e) => <EmailRow key={e.id} e={e} signature={signature} showCompany={showCompany} pos={positionById.get(e.id)} />)}
+            {j.buckets.drafts.map((e) => <EmailRow key={e.id} e={e} signature={signature} showCompany={showCompany} pos={positionById.get(e.id)} replyStopped={isReplyStopped({ status: e.opportunity?.status, journeyStatus: e.opportunity?.journeyStatus, hasInboundReply: !!j.journey?.replied })} />)}
           </div>
         </section>
       ) : null}
