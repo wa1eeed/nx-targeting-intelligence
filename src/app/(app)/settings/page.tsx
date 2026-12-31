@@ -186,7 +186,6 @@ export default async function SettingsPage() {
   const offeringsCount = Array.isArray(settings.offerings) ? settings.offerings.length : 0;
   const checklist = [
     { label: "معلومات الشركة", done: !!cp.legalName, href: "#business" },
-    { label: "عرض/خدمة واحدة على الأقل", done: offeringsCount > 0, href: "#business" },
     { label: "ربط الذكاء الاصطناعي عبر MCP", done: !!env.mcpToken, href: "#connect" },
     { label: "أول حملة استهداف", done: campaignCount > 0, href: "/campaigns/new" },
   ];
@@ -282,7 +281,7 @@ export default async function SettingsPage() {
           {/* ── Readiness/health (Wave 5) — inside setup section ── */}
 
           {/* ── Business knowledge ───────────────────────────────── */}
-          <Section id="business" status={completeness.business} icon={<Building2 className="size-5" />} title="وش نبيع ولمن" desc="معلومات شركتنا وخدماتنا ومنتجاتنا وكيف نشتغل. الذكاء الاصطناعي يقرأها قبل اختيار العميل المحتمل وكتابة الرسالة.">
+          <Section id="business" status={completeness.business} icon={<Building2 className="size-5" />} title="وش نبيع ولمن" desc="معلومات شركتنا وكيف نشتغل، وكتالوج خدمات اختياري إذا عندك أكثر من خدمة. الذكاء الاصطناعي يقرأها قبل اختيار العميل المحتمل وكتابة الرسالة.">
             <SettingsForm settings={settings} />
           </Section>
 

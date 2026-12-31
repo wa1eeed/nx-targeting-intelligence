@@ -4,6 +4,27 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Optional offer catalog, ordered instructions, launch clarity
+
+### Changed
+- «خدماتنا ومنتجاتنا» is now an OPTIONAL catalog, collapsed in settings:
+  «إذا عندك أكثر من خدمة، الذكاء يختار المناسبة لكل عميل محتمل. إذا
+  حملتك لخدمة وحدة، حددها في الحملة نفسها وما تحتاج تعبي هنا». Empty
+  catalog carries no completeness penalty (settings section, setup
+  checklist, first-run checklist).
+- Campaign wizard step 1 asks «وش تبيع في هذي الحملة؟» as free text with
+  catalog pick chips when a catalog exists; the campaign offer overrides
+  the catalog in the briefing the platform/AI reads.
+- «كيف نشتغل» restructured into ordered structured fields — 1. تعليمات
+  عامة، 2. كيف نختار العميل المحتمل، 3. وش الممنوع، 4. نبرة الكلام —
+  each with one-line purpose and example; duplicate instruction boxes
+  removed (writing guide and send limits stay in their own sections).
+- Campaign launch clarity: prominent «أطلق حملة جديدة» primary button,
+  wizard first screen explains the end-to-end flow in three lines, every
+  step header shows «الخطوة X من 5» with its outcome, review opens with
+  one plain summary sentence, and «جرّب بلا إرسال (مسودة)» dry-run
+  creates a stopped draft only.
+
 ## 2026-12-31 — Wizard journey choice + ease gaps (AI writing, domain, import, help)
 
 ### Added

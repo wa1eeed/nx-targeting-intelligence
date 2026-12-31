@@ -45,7 +45,7 @@ describe("campaign launch wizard (SaaS phase 1)", () => {
     const ui = readFileSync("src/app/(app)/campaigns/new/campaign-wizard.tsx", "utf8");
     assert.ok(ui.includes("localStorage"), "draft autosave");
     assert.ok(ui.includes("معاينة مثل ما توصل العميل المحتمل"));
-    assert.ok(ui.includes('value="draft"') && ui.includes("احفظها مسودة موقوفة"));
+    assert.ok(ui.includes('value="draft"') && ui.includes("جرّب بلا إرسال (مسودة)"));
     assert.ok(ui.includes("disabled={!d.confirmed"), "launch gated on confirmation");
     assert.ok(ui.includes("MESSAGE_TEMPLATES"), "template library");
   });

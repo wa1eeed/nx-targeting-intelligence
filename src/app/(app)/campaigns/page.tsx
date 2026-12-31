@@ -31,10 +31,10 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
       <PageHeader
         icon={<Megaphone className="size-5" />}
         title="الحملات"
-        description="كل حملة تقول للذكاء الاصطناعي وش تبيع، ولمن، ووش العملاء المحتملين اللي يدور عليهم."
+        description="أطلق حملة بخمس خطوات: وش تبيع، لمن، الرسالة ورحلتها، حدود الإرسال، ثم مراجعة قبل أي إرسال."
         action={
-          <Button asChild>
-            <Link href="/campaigns/new"><Plus className="size-4" />حملة جديدة</Link>
+          <Button asChild size="lg" className="min-h-12 px-5 text-base font-extrabold shadow-sm">
+            <Link href="/campaigns/new"><Plus className="size-5" />أطلق حملة جديدة</Link>
           </Button>
         }
       />
@@ -85,8 +85,8 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
           title={status ? "لا حملات بهذي الحالة" : "لا حملات بعد"}
           description={status ? "غير الفلتر أو سو حملة جديدة." : "سو أول حملة وقل فيها وش تبيع ولمن."}
           action={
-            <Button asChild>
-              <Link href="/campaigns/new"><Plus className="size-4" />حملة جديدة</Link>
+            <Button asChild size="lg" className="min-h-12 px-5 text-base font-extrabold shadow-sm">
+              <Link href="/campaigns/new"><Plus className="size-5" />أطلق حملة جديدة</Link>
             </Button>
           }
         />

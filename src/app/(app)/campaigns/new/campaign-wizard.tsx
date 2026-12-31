@@ -12,7 +12,7 @@ import {
   WIZARD_STEPS, WIZARD_DEFAULTS, MESSAGE_TEMPLATES, DEFAULT_JOURNEY_STEPS,
   JOURNEY_TRIGGER_COPY, MAX_WIZARD_FOLLOWUPS,
   validateWizardStep, wizardProgress, wizardExtraInstructions,
-  wizardJourney, wizardJourneySummary,
+  wizardJourney, wizardJourneySummary, wizardReviewSentence,
   type CampaignWizardDraft, type WizardStepKey, type WizardJourneyStep,
 } from "@/lib/saas-readiness";
 import type { SchedulingConfig } from "@/lib/services/scheduling";
@@ -123,6 +123,15 @@ export function CampaignWizard({
       <input type="hidden" name="sched_windowEnd_mode" value="custom" />
       <input type="hidden" name="sched_windowEnd" value={d.windowEnd} />
 
+      <div className="rounded-xl border border-primary/20 bg-primary/[0.04] p-4 text-sm leading-relaxed">
+        <p className="font-bold">إطلاق حملة في خمس خطوات قصيرة:</p>
+        <p>تقول وش تبيع ولمن، ونحدد من نستهدف، ونكتب الرسالة ورحلتها، ونضبط حدود الإرسال والاعتماد.</p>
+        <p>في النهاية تراجع ملخص الحملة وتختار: <b>جرّب بلا إرسال</b> كمسودة، أو أطلقها فعلياً. ما يطلع أي رسالة قبل تأكيدك.</p>
+      </div>
+      <div aria-live="polite">
+        <p className="text-base font-extrabold">الخطوة {step + 1} من 5: {WIZARD_STEPS[step].label}</p>
+        <p className="mt-0.5 text-[13px] text-muted-foreground">{WIZARD_STEPS[step].outcome}</p>
+      </div>
       <ol className="flex flex-wrap gap-2" aria-label="خطوات إطلاق الحملة">
         {WIZARD_STEPS.map((s, i) => {
           const done = i < 4 && validateWizardStep(s.key, d).length === 0;
@@ -142,13 +151,23 @@ export function CampaignWizard({
 
       {stepKey === "offer" && (
         <Card>
-          <CardHeader><CardTitle>وش تبيع ولمن</CardTitle>
-            <CardDescription>من إعدادات {companyName || "شركتك"}، وتقدر تعدلها هنا لهالحملة بس.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>وش تبيع في هذي الحملة؟</CardTitle>
+            <CardDescription>حددها هنا لهالحملة نفسها، وهذا يغلب كتالوج الخدمات في الإعدادات. الكتالوج اختياري ومو لازم تعبيه.</CardDescription></CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
             <div className="md:col-span-2"><Field label="اسم الحملة"><Input value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="مثال: استهداف عملاء جدد" /></Field></div>
-            <Field label="وش تبيع؟" hint={offerings.length ? "اختر من خدماتك أو اكتب غيرها" : "اكتب الخدمة أو المنتج"}>
-              <Input value={d.product} onChange={(e) => set({ product: e.target.value })} list="wizard-offerings" />
-              <datalist id="wizard-offerings">{offerings.map((o) => <option key={o.name} value={o.name} />)}</datalist>
+            <Field label="وش تبيع في هذي الحملة؟" hint={offerings.length ? "اكتبها بنفسك، أو اختر من كتالوج خدماتك تحت" : "اكتب الخدمة أو المنتج اللي تسوقه هالحملة"}>
+              <Input value={d.product} onChange={(e) => set({ product: e.target.value })} placeholder="مثال: موقع ولوحة تحكم للفروع" />
+              {offerings.length > 0 && (
+                <span className="mt-2 flex flex-wrap gap-1.5">
+                  {offerings.map((o) => (
+                    <button key={o.name} type="button" onClick={() => set({ product: o.name })}
+                      aria-pressed={d.product === o.name}
+                      className={`min-h-11 rounded-full border px-3 text-[13px] font-bold ${d.product === o.name ? "border-primary bg-accent/60" : "border-border hover:border-primary/40"}`}>
+                      {o.name}
+                    </button>
+                  ))}
+                </span>
+              )}
             </Field>
             <Field label="السوق الجغرافي"><Input value={d.geoMarket} onChange={(e) => set({ geoMarket: e.target.value })} placeholder="مثال: السعودية" /></Field>
             <Field label="لمن تبيع؟" hint="صِف العميل المحتمل المناسب بجملة وحدة">
@@ -398,6 +417,7 @@ export function CampaignWizard({
           <CardHeader><CardTitle>مراجعة وإطلاق</CardTitle>
             <CardDescription>الحملة تنشأ موقوفة كمسودة. ما يطلع أي رسالة إلا إذا أكدت الإطلاق هنا، وبعدها داخل الحدود والوقت اللي اخترتها.</CardDescription></CardHeader>
           <CardContent className="space-y-4">
+            <p className="rounded-xl border border-primary/20 bg-primary/[0.04] p-4 text-sm font-semibold leading-relaxed">{wizardReviewSentence(d)}</p>
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               {[
                 ["الحملة", d.name || "—"], ["وش تبيع", d.product || "—"],
@@ -438,7 +458,7 @@ export function CampaignWizard({
         )}
         {step === 4 && (
           <>
-            <Button type="submit" name="intent" value="draft" variant="outline">احفظها مسودة موقوفة</Button>
+            <Button type="submit" name="intent" value="draft" variant="outline">جرّب بلا إرسال (مسودة)</Button>
             <Button type="submit" name="intent" value="activate" disabled={!d.confirmed || errors.length > 0}
               onClick={() => { try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ } }}>
               أكّد وأطلق الحملة

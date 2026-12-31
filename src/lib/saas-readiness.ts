@@ -7,11 +7,11 @@
 import { evaluateProofreading } from "./proofreading";
 
 export const WIZARD_STEPS = [
-  { key: "offer", label: "وش تبيع ولمن" },
-  { key: "target", label: "من نستهدف" },
-  { key: "message", label: "الرسالة والرحلة" },
-  { key: "limits", label: "حدود الإرسال والاعتماد" },
-  { key: "review", label: "مراجعة وإطلاق" },
+  { key: "offer", label: "وش تبيع ولمن", outcome: "نعرف وش تسوق هالحملة ولمن، عشان كل شي بعدها ينبني عليه." },
+  { key: "target", label: "من نستهدف", outcome: "نحدد من وين يجي العملاء المحتملون وبأي معايير نختارهم." },
+  { key: "message", label: "الرسالة والرحلة", outcome: "نكتب الرسالة ونقرر: رسالة وحدة ولا سلسلة متابعة." },
+  { key: "limits", label: "حدود الإرسال والاعتماد", outcome: "نضبط كم رسالة تطلع ومتى، ومين يوافق عليها قبل ما تطلع." },
+  { key: "review", label: "مراجعة وإطلاق", outcome: "تشوف ملخص الحملة كامل، وتقرر: تجربة بلا إرسال أو إطلاق فعلي." },
 ] as const;
 export type WizardStepKey = (typeof WIZARD_STEPS)[number]["key"];
 
@@ -185,6 +185,23 @@ export function wizardJourneySummary(d: CampaignWizardDraft): string {
   return `سلسلة متابعة: رسالة أولى + ${on.length} ${on.length === 1 ? "خطوة" : "خطوات"} (${parts.join("، ")})`;
 }
 
+/** Campaign offer wins over the optional settings catalog: free text typed
+ *  in the wizard is the offer; catalog is only a picker when it exists. */
+export function resolveWizardOffer(
+  d: Pick<CampaignWizardDraft, "product">,
+  catalog: { name: string; description?: string }[] = [],
+): { offer: string; fromCatalog: boolean; description?: string } {
+  const offer = d.product.trim();
+  const hit = catalog.find((o) => o.name.trim() === offer);
+  return { offer, fromCatalog: !!hit, description: hit?.description };
+}
+
+/** One plain summary sentence for the review screen. */
+export function wizardReviewSentence(d: CampaignWizardDraft): string {
+  const journey = d.journeyType === "single" ? "رسالة وحدة بدون متابعة" : wizardJourneySummary(d);
+  return `بنستهدف ${d.targetDescription.trim() || "عملاء محتملين"} بعرض «${d.product.trim() || "خدمتك"}»، ${journey}، بحد ${d.dailyLimit} رسالة باليوم من ${d.windowStart} إلى ${d.windowEnd}.`;
+}
+
 /** Compose the campaign briefing the platform/AI reads, from wizard answers. */
 export function wizardExtraInstructions(d: CampaignWizardDraft): string {
   const tpl = MESSAGE_TEMPLATES.find((t) => t.key === d.templateKey);
@@ -194,6 +211,7 @@ export function wizardExtraInstructions(d: CampaignWizardDraft): string {
       ? "مصدر الاستهداف: العملاء المحتملون الموجودون في المنصة."
       : "مصدر الاستهداف: بحث ذكي حسب معايير الاستهداف.";
   return [
+    d.product.trim() ? `وش تبيع هذي الحملة: ${d.product.trim()} — هذا يغلب كتالوج الخدمات في الإعدادات، فلا تستبدله بخدمة ثانية.` : "",
     source,
     tpl ? `قالب الرسالة الأولى المختار: ${tpl.label}. الموضوع: ${d.firstSubject || tpl.subject}` : "",
     d.firstBody ? `نص الرسالة الأولى المعتمد من المستخدم:\n${d.firstBody}` : "",
@@ -214,7 +232,7 @@ export type SetupStep = { key: string; label: string; hint: string; done: boolea
 export function firstRunChecklist(s: SetupState): SetupStep[] {
   return [
     { key: "profile", label: "أكمل ملف شركتك", hint: "اسم شركتك ووش تسوي، تظهر في رسائلك", done: s.companyProfileDone, href: "/settings#business" },
-    { key: "offer", label: "وش نبيع ولمن", hint: "خدمة وحدة على الأقل مع وصفها", done: s.offerDone, href: "/settings#business" },
+    { key: "offer", label: "وش نبيع ولمن", hint: "اختياري: كتالوج خدماتك إذا عندك أكثر من خدمة، أو حددها داخل كل حملة", done: true, href: "/settings#business" },
     { key: "email", label: "اربط بريد الإرسال", hint: "المرسل وعنوان الرد عشان تطلع رسائلك", done: s.emailConnected, href: "/settings#sending" },
     { key: "campaign", label: "أنشئ أول حملة", hint: "معالج قصير: وش تبيع، لمن، والرسالة", done: s.campaignCount > 0, href: "/campaigns/new" },
     { key: "review", label: "راجع أول رسائل", hint: "اعتمد أول رسالة قبل ما تطلع", done: s.reviewedMessageCount > 0, href: "/messages" },
@@ -243,11 +261,12 @@ export function settingsCompleteness(input: {
   const opt = (why: string): SectionStatus => ({ state: "optional", why });
   return {
     setup: input.emailConnected ? ok : inc("بريد الإرسال ما انربط", "بدونه ما تطلع أي رسالة"),
+    // Offerings catalog is optional (owner 2026-12-31): a single-offer
+    // campaign defines its offer in the wizard, so an empty catalog
+    // never makes this section incomplete.
     business: !input.companyProfileDone
       ? inc("ملف شركتك ناقص", "يظهر في رسائلك ويوجه الاستهداف")
-      : input.offeringsCount === 0
-        ? inc("ما فيه خدمة أو منتج", "الذكاء يختار العميل المحتمل ويكتب الرسالة بناء عليها")
-        : ok,
+      : ok,
     writing: input.guideDone ? ok : inc("دليل الرسائل فاضي", "يضبط نبرة رسائلك وقواعدها"),
     landing: opt("اختياري: صفحات عرض لروابط رسائلك"),
     templates: input.templatesCount > 0 ? ok : opt("اختياري: قوالب مرجعية تسرع كتابة الرسائل"),
