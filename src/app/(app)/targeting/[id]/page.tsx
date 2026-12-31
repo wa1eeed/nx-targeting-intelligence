@@ -20,7 +20,6 @@ import {
   Facebook,
   Youtube,
   Ghost,
-  Music2,
   ClipboardList,
   ExternalLink,
   Activity as ActivityIcon,
@@ -90,7 +89,6 @@ const SOCIAL: Record<string, { icon: any; label: string; color: string }> = {
   facebook: { icon: Facebook, label: "فيسبوك", color: "#1877f2" },
   youtube: { icon: Youtube, label: "يوتيوب", color: "#ff0000" },
   snapchat: { icon: Ghost, label: "سناب شات", color: "#f7b500" },
-  tiktok: { icon: Music2, label: "تيك توك", color: "#69c9d0" },
 };
 
 function normUrl(u?: string | null) {

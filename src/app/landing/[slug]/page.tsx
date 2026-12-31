@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const page: any = await getLandingPageBySlug(params.slug);
   // Absolute title: the internal "NX Targeting" template never reaches a prospect.
-  if (!page) return { title: { absolute: "صفحة غير موجودة | NX Solutions" }, robots: { index: false, follow: false } };
+  if (!page) return { title: { absolute: "صفحة غير موجودة" }, robots: { index: false, follow: false } };
   const published = page.status === "published";
   const title = page.seoTitle || page.title;
   const description = page.seoDescription || undefined;
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     description,
     alternates: { canonical },
     robots: published ? undefined : { index: false, follow: false },
-    openGraph: { title, description, type: "website", url: canonical, siteName: "NX Solutions", ...(image ? { images: [{ url: image }] } : {}) },
+    openGraph: { title, description, type: "website", url: canonical, ...(image ? { images: [{ url: image }] } : {}) },
     twitter: { card: image ? "summary_large_image" : "summary", title, description, ...(image ? { images: [image] } : {}) },
   };
 }
@@ -66,7 +66,7 @@ export default async function LandingPublicPage({ params }: { params: { slug: st
           <p className="text-lg font-semibold">هذه الصفحة قيد الإعداد.</p>
         </div>
       )}
-      {published ? <LandingLeadForm slug={page.slug} /> : null}
+      {published && (page.sections as any)?.showForm !== false ? <LandingLeadForm slug={page.slug} /> : null}
     </main>
   );
 }

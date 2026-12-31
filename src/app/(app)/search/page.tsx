@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search, Building2, Target, Megaphone, Mail, FileText, Share2, ListChecks, Settings, AlertTriangle } from "lucide-react";
+import { Search, Building2, Target, Megaphone, Mail, FileText, ListChecks, Settings, AlertTriangle } from "lucide-react";
 import { PageHeader, EmptyState } from "@/components/page-header";
 import { unifiedSearch, searchTotal, type SearchGroups } from "@/lib/services/search";
 import { SEARCH_SCOPE_LABEL } from "@/lib/metrics";
@@ -13,7 +13,6 @@ const GROUPS: { key: keyof SearchGroups; label: string; icon: any }[] = [
   { key: "campaigns", label: "الحملات", icon: Megaphone },
   { key: "messages", label: "الرسائل", icon: Mail },
   { key: "landingPages", label: "صفحات العرض", icon: FileText },
-  { key: "socialPosts", label: "منشورات التواصل", icon: Share2 },
   { key: "tasks", label: "المهام", icon: ListChecks },
   { key: "settings", label: "أقسام الإعدادات", icon: Settings },
 ];

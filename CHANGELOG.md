@@ -4,6 +4,34 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Task counters: sidebar badge + tab circles
+
+### Changed
+- «قائمة المهام» sidebar item (moved under «المتابعة والمواعيد» in شغل اليوم, renamed from «المهام ووش تنفذ», route /tasks unchanged) now carries a count badge = tasks
+  needing action (pending + failed), and every tasks tab
+  (معلقة/قيد التنفيذ/فشلت — تحتاجك/خلصت/الكل) shows a count circle
+  beside its label, zero muted, failed red when non-zero — same pattern
+  as message tabs (owner 2026-12-31).
+- Followups tabs («كل اللي بيطلع»/«إعادة الاستهداف»/«المواعيد») show
+  count circles from the same counts the page summary already computed
+  (queue exact count, retarget attention, due reminders = sidebar
+  followups badge definition), zero muted.
+- Metric dictionary rewritten in plain Saudi (owner 2026-12-31): plain
+  titles, one sentence with example numbers per metric, period tags
+  «الفترة: وضع الفرص الحين / من أول ما بديت / لين اليوم», no pipeline
+  jargon. Definitions match the same calculations; math unchanged.
+- TikTok deleted radically (owner 2026-12-31): nav item, page route
+  (redirects home), settings tile, search/command entries, MCP social
+  tools, due-publish cron. DB data dormant, nothing destroyed.
+- Landing pages upgraded to section builder (hero/features/CTA/form,
+  generic white-label) with per-page tracked URL (UTM), copy-tracked-link
+  and open-in-new-window buttons, visit/click/form-submit counts, CTA
+  click tracking endpoint, UTM captured on lead submit, tracked link
+  copyable from the campaign page for campaign messages.
+- One definition in `src/lib/task-lanes.ts` feeds the sidebar badge,
+  tab circles and list filters; lanes are mutually exclusive and sum
+  to «الكل», so counters reconcile with list totals.
+
 ## 2026-12-31 — Offer catalog deleted, ordered instructions, launch clarity
 
 ### Changed

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { queueLaneWhere, SENT_LANE_STATUSES } from "./campaign-gates";
 import { NOT_TEST_COMPANY, NOT_TEST_OPPORTUNITY, NOT_TEST_EMAIL } from "./test-data";
 import { COUNTER_DEFINITIONS } from "@/lib/counter-definitions";
+import { TASK_NEEDS_ACTION_STATUSES } from "@/lib/task-lanes";
 
 /** Test-data exclusion (2026-12-29): every stat/counter/report in this
  *  module counts real companies only. Explicit test views go through the
@@ -28,7 +29,7 @@ function startOfToday() {
 /** Small actionable counts for nav badges: drafts awaiting approval and
  *  follow-ups that are due now. */
 export async function getNavBadges() {
-  const [drafts, dueFollowups, inbound] = await Promise.all([
+  const [drafts, dueFollowups, inbound, tasksNeedingAction] = await Promise.all([
     // Badge = decision needed NOW (owner-approval awaiting + held lanes,
     // single-source definitions). Drafts in an AI approve+send campaign
     // (RestrictedAutoSend) need no owner decision and never inflate it
@@ -42,8 +43,11 @@ export async function getNavBadges() {
       where: { ...NT_O, status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] }, followupAt: { not: null, lte: new Date() }, AND: [EXECUTABLE_CAMPAIGN] } as any,
     }),
     prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: new Date(Date.now() - 7 * 86400000) }, AND: [NT_E] } as any }),
+    // Tasks badge = needing action (pending + failed), one definition in
+    // task-lanes.ts shared with the tab count circles (owner 2026-12-31).
+    prisma.task.count({ where: { status: { in: [...TASK_NEEDS_ACTION_STATUSES] } } }),
   ]);
-  return { "/messages": drafts, "/inbox": inbound, "/followups": dueFollowups } as Record<string, number>;
+  return { "/messages": drafts, "/inbox": inbound, "/followups": dueFollowups, "/tasks": tasksNeedingAction } as Record<string, number>;
 }
 
 export async function getDashboardStats() {

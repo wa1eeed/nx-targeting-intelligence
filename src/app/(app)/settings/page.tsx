@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plug, Mail, ShieldCheck, Settings as SettingsIcon, CheckCircle2, Circle, Stethoscope, Trash2, HardDrive, Music2, MessageCircle, ArrowLeft, PenLine, Building2, Globe } from "lucide-react";
+import { Plug, Mail, ShieldCheck, Settings as SettingsIcon, CheckCircle2, Circle, Stethoscope, Trash2, HardDrive, MessageCircle, ArrowLeft, PenLine, Building2, Globe } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +11,6 @@ import { getLandingGuide } from "@/lib/services/landing-guide";
 import { GuideEditor } from "./guide-editor";
 import { saveMessageGuideAction, restoreMessageGuideVersionAction } from "@/lib/actions/message-guide";
 import { saveLandingGuideAction, restoreLandingGuideVersionAction } from "@/lib/actions/landing-guide";
-import { getTiktokStatus } from "@/lib/services/tiktok";
 import { getEmailProvider } from "@/lib/email/provider";
 import { r2Configured, r2MissingKeys } from "@/lib/storage/r2";
 import { prisma } from "@/lib/prisma";
@@ -147,7 +146,7 @@ function Section({
 }
 
 export default async function SettingsPage() {
-  const [settings, campaignCount, signature, tiktok, guide, landingGuide, scheduling, mcpPerms, mcpActivity] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature(), getTiktokStatus(), getMessageGuide(), getLandingGuide(), getSchedulingConfig(), getMcpPermissions(), getMcpLastActivity()]);
+  const [settings, campaignCount, signature, guide, landingGuide, scheduling, mcpPerms, mcpActivity] = await Promise.all([getSettings(), prisma.campaign.count(), getEmailSignature(), getMessageGuide(), getLandingGuide(), getSchedulingConfig(), getMcpPermissions(), getMcpLastActivity()]);
   const providerReady = getEmailProvider().configured;
   // Complete-growth settings data (deliverability/triggers/booking/whatsapp/
   // phone/connectors/webhooks). Each source fails soft to an empty state.
@@ -249,7 +248,6 @@ export default async function SettingsPage() {
                 <div className="grid sm:grid-cols-2 gap-3">
                   {[
                     { name: "بريد الإرسال (Resend)", icon: Mail, color: "text-primary", badge: providerReady ? { v: "success", t: "متّصل" } : { v: "danger", t: "ما انضبط للحين" }, detail: providerReady ? effectiveFrom || "جاهز للإرسال" : "أضف RESEND_API_KEY" },
-                    { name: "تيك توك", icon: Music2, wa: false, badge: tiktok.connected ? { v: "success", t: "مربوط" } : { v: "muted", t: tiktok.configured ? "غير مربوط" : "ما انضبط للحين" }, detail: tiktok.connected ? tiktok.nickname || "حساب مربوط" : "اربط من صفحة TikTok", href: "/social" },
                     { name: "واتساب", icon: MessageCircle, wa: true, badge: { v: "info", t: "يدوي افتراضياً" }, detail: "يدوي الحين: مهمة ونص جاهز ورابط wa.me", href: "/settings#whatsapp" },
                     { name: "ربط الذكاء الاصطناعي (MCP)", icon: Plug, color: "text-primary", badge: env.mcpToken ? { v: "success", t: "جاهز" } : { v: "danger", t: "غير مُعد" }, detail: "الموصّل في بطاقة «ربط الذكاء الاصطناعي»" },
                     { name: "حفظ الصور والمرفقات", icon: HardDrive, badge: r2Ready ? { v: "success", t: "متّصل" } : { v: "muted", t: "ما انضبط للحين" }, detail: r2Ready ? "جاهز للصور والمرفقات" : "أضف مفاتيح R2" },

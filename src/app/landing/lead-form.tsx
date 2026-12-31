@@ -1,6 +1,7 @@
 "use client";
 import { useFormState, useFormStatus } from "react-dom";
 import { submitLandingLeadAction } from "@/lib/actions/landing-pages";
+import { useSearchParams } from "next/navigation";
 
 function Submit() {
   const { pending } = useFormStatus();
@@ -17,6 +18,7 @@ const field = "min-h-11 w-full rounded-[10px] border border-neutral-300 bg-white
 /** Public lead-capture form appended to every published landing page.
  *  Stores the lead + notifies the owner in-platform; sends no email. */
 export function LandingLeadForm({ slug }: { slug: string }) {
+  const utm = useSearchParams();
   const [state, action] = useFormState(submitLandingLeadAction, null as { ok?: boolean; duplicate?: boolean; error?: string } | null);
   if (state?.ok) {
     return (
@@ -27,11 +29,12 @@ export function LandingLeadForm({ slug }: { slug: string }) {
     );
   }
   return (
-    <section dir="rtl" className="mx-auto max-w-xl px-5 py-14" style={{ fontFamily: "'Tajawal', system-ui, sans-serif" }}><div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
+    <section id="lead-form" dir="rtl" className="mx-auto max-w-xl px-5 py-14" style={{ fontFamily: "'Tajawal', system-ui, sans-serif" }}><div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
       <h2 className="text-center text-2xl font-extrabold text-[#1d4470]">اطلب التواصل</h2>
-      <p className="mt-2 text-center text-neutral-600">اترك بياناتك وبنتواصل معك. بياناتك عند NX Solutions فقط.</p>
+      <p className="mt-2 text-center text-neutral-600">اترك بياناتك وبنتواصل معك. بياناتك عندنا بس، وما نشاركها مع أحد.</p>
       <form action={action} className="mt-6 space-y-3">
         <input type="hidden" name="slug" value={slug} />
+        {["utm_source","utm_medium","utm_campaign","utm_content"].map((k) => utm.get(k) ? <input key={k} type="hidden" name={k} value={utm.get(k)!} /> : null)}
         {/* Honeypot: hidden from people, bots fill it */}
         <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
         <div>

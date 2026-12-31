@@ -42,7 +42,6 @@ test("every capped user list paginates with distinct params where lists share a 
     "src/components/outreach/unified-queue.tsx": /queuePage/,
     "src/app/(app)/campaigns/page.tsx": /<Pagination/,
     "src/app/(app)/landing-pages/page.tsx": /leadsPage/,
-    "src/app/(app)/social/page.tsx": /<Pagination/,
     "src/app/(app)/tasks/page.tsx": /opsPage/,
     "src/app/(app)/messages/page.tsx": /suppressionPage/,
     "src/app/(app)/inbox/page.tsx": /<Pagination/,

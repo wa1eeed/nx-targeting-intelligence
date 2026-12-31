@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { logOperation } from "./logger";
 import { defaultLandingHtml } from "@/lib/landing-template";
 import { landingPublishGate, validateLead, type LeadInput } from "@/lib/landing-gate";
+import { renderSectionsHtml, type LandingSections } from "@/lib/landing-sections";
 
 export function slugify(input: string): string {
   // URL-safe ASCII only: non-Latin titles (e.g. Arabic) fall back to a short random
@@ -228,4 +229,16 @@ export async function captureLandingLead(slug: string, input: LeadInput) {
     detail: { landingPageId: page.id, leadId: lead.id },
   }).catch(() => {});
   return { ok: true as const, duplicate: false, subscriberId, confirmToken };
+}
+
+/** Section builder save: sections are source, html is rendered from them. */
+export async function saveLandingSections(id: string, sections: LandingSections) {
+  const existing = await prisma.landingPage.findUnique({ where: { id }, select: { slug: true } });
+  if (!existing) throw new Error("الصفحة غير موجودة");
+  const page = await prisma.landingPage.update({
+    where: { id },
+    data: { sections: sections as any, html: renderSectionsHtml(sections, existing.slug) } as any,
+  });
+  await logOperation({ tool: "ui.landing_sections", source: "ui", summary: `حفظ أقسام صفحة «${page.title}»`, detail: { id } });
+  return page;
 }

@@ -25,11 +25,8 @@ test("landing + search results use the one EntityCard anatomy", () => {
   assert.match(read("src/app/(app)/landing-pages/page.tsx"), /المشتركون والزيارات والتحويل/);
 });
 
-test("social: status filter carries no counters, one badge per card", () => {
-  const s = read("src/app/(app)/social/page.tsx");
-  assert.doesNotMatch(s, /getSocialCounts/);
-  assert.match(s, /p\.platform !== "tiktok"/);
-  assert.match(read("src/app/(app)/social/tiktok-connection.tsx"), /النشر اليدوي يشتغل/);
+test("social page deleted, redirects home", () => {
+  assert.match(read("src/app/(app)/social/page.tsx"), /redirect\("\/"\)/);
 });
 
 test("settings: grouped sections, standard header, deep-link ids intact", () => {

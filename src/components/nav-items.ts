@@ -1,6 +1,6 @@
 import {
   House, Mail, Inbox, CalendarClock, Target, Building2, Megaphone,
-  ChartColumn, Globe, Music2, ListChecks, Settings,
+  ChartColumn, Globe, ListChecks, Settings,
 } from "lucide-react";
 
 /** ONE nav definition — sidebar, bottom nav, and command palette labels
@@ -12,13 +12,12 @@ export const NAV_ITEMS = [
   { href: "/messages", group: "شغل اليوم", label: "الرسائل", hint: "اعتمد أو ارفض", icon: Mail, primary: true },
   { href: "/inbox", group: "شغل اليوم", label: "ردود العملاء", hint: "اقرأ الرد وخذ خطوتك", icon: Inbox, primary: true },
   { href: "/followups", group: "شغل اليوم", label: "المتابعة والمواعيد", hint: "وش بيطلع ومتى", icon: CalendarClock, primary: true },
+  { href: "/tasks", group: "شغل اليوم", label: "قائمة المهام", hint: "الرقم = مهام تحتاج إجراء: معلقة وفاشلة", icon: ListChecks, primary: false },
   { href: "/opportunities", group: "البيع", label: "فرص البيع", hint: "محاولة بيع لكل عميل محتمل", icon: Target, primary: true },
   { href: "/targeting", group: "البيع", label: "العملاء المحتملون", hint: "بياناتهم وطرق التواصل", icon: Building2, primary: true },
   { href: "/campaigns", group: "البيع", label: "الحملات", icon: Megaphone, primary: true },
   { href: "/insights", group: "النمو والأدوات", label: "الأرقام والنتائج", icon: ChartColumn, primary: false },
   { href: "/landing-pages", group: "النمو والأدوات", label: "صفحات العرض", icon: Globe, primary: false },
-  { href: "/social", group: "النمو والأدوات", label: "TikTok", icon: Music2, primary: false },
-  { href: "/tasks", group: "النمو والأدوات", label: "المهام ووش تنفذ", icon: ListChecks, primary: false },
   { href: "/settings", group: "النمو والأدوات", label: "الإعدادات", icon: Settings, primary: true },
 ] as const;
 
