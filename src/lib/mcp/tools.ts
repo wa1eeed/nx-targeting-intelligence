@@ -221,6 +221,24 @@ export const tools: McpTool[] = [
     handler: async (a) => searchCompanies(a),
   },
   {
+    name: "preview_taxonomy_backfill",
+    description: "معاينة توحيد القطاعات والمدن بدون تنفيذ: خريطة الخام إلى الموحد بعدد العملاء المحتملين، وقائمة مراجعة «أخرى».",
+    schema: z.object({}),
+    handler: async () => (await import("@/lib/services/companies")).runTaxonomyBackfill({ dryRun: true }),
+  },
+  {
+    name: "run_taxonomy_backfill",
+    description: "تنفيذ توحيد القطاعات والمدن على البيانات الحالية: القيمة الموحدة للفلترة والبحث والعد، والخام محفوظ في sectorRaw/cityRaw بدون حذف. آمن وقابل للتكرار. يحتاج إذن كتابة النمو.",
+    schema: z.object({}),
+    handler: async () => (await import("@/lib/services/companies")).runTaxonomyBackfill({ dryRun: false }),
+  },
+  {
+    name: "get_taxonomy_review",
+    description: "قائمة مراجعة «أخرى»: قطاعات ومدن خام غير معروفة تحتاج إضافة لخريطة التوحيد، مع العملاء المحتملين المتأثرين.",
+    schema: z.object({ take: z.number().int().min(1).max(500).optional() }),
+    handler: async (a) => (await import("@/lib/services/companies")).getTaxonomyReviewList(a.take ?? 100),
+  },
+  {
     name: "get_company_details",
     description: "ملف عميل محتمل شامل: البيانات وجهات الاتصال والفرص والمراسلات.",
     schema: z.object({ companyId: z.string() }),

@@ -4,6 +4,38 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Searchable canonical sector/city filters
+
+### Changed
+- Sector/city (and campaign) filters are a searchable combobox
+  (`SearchCombobox`): type to filter Arabic/English aliases, arrow
+  keys + Enter, Esc, count beside every option, clear button —
+  replacing the giant native dropdowns (owner screenshots).
+- Canonical taxonomy (`src/lib/taxonomy.ts`): raw activity sectors
+  group under main sectors (وساطة عقارية -> عقارات, تحصيل ديون
+  التمويل -> مالية وتأمين, سحب المركبات -> نقل ومركبات), rest
+  under «أخرى» (always last); cities canonical Arabic
+  (Riyadh/الرياض, Jeddah/جدة, composites to first known city),
+  unknown under «أخرى». Sectors sorted by count, top cities first
+  then alphabetical.
+- Normalization at ingestion on every write path (MCP
+  create/update, import, discovery, manual — all via
+  `upsertCompany`): canonical value stored for filter/search/count
+  accuracy, raw source preserved in new `sectorRaw`/`cityRaw`
+  columns (migration `20261231070000`), detailed raw sector copied
+  to empty `activity`. Nothing deleted.
+- Safe idempotent backfill for existing variants:
+  `preview_taxonomy_backfill` MCP tool / dry-run script returns the
+  mapping report (raw -> canonical with lead counts) and the
+  «أخرى» review list; `run_taxonomy_backfill` (growth-write
+  permission) or `scripts/backfill-taxonomy.ts --apply` executes.
+  Live mapping counts come from that preview after deploy — not
+  guessed here. Filter/search/counts run on canonical values and
+  legacy raw-value links keep matching.
+- SaaS task recorded in `docs/TASKS.md`: tenant-managed
+  cities/sectors from settings (add/edit canonical, Arabic/English
+  aliases, merge duplicates, «أخرى» review, import/export).
+
 ## 2026-12-31 — Typography scale + filter bar fix
 
 ### Changed
