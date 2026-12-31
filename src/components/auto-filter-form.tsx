@@ -104,14 +104,14 @@ export function AutoFilterForm({
       onSubmit={(e) => { e.preventDefault(); apply(e.currentTarget); }}
       onChange={(e) => {
         const t = e.target as HTMLElement;
-        // SearchCombobox dispatches change on its hidden input.
+        // CitySearchDropdown dispatches change on its hidden input.
         if (t instanceof HTMLSelectElement || (t instanceof HTMLInputElement && (t.type === "checkbox" || t.type === "radio" || t.type === "hidden"))) {
           apply(e.currentTarget);
         }
       }}
       onInput={(e) => {
         const t = e.target as HTMLElement;
-        // Combobox search text filters its own list, never the page.
+        // Dropdown search text filters its own list, never the page.
         if (t instanceof HTMLInputElement && t.dataset.autoFilterIgnore) return;
         if (t instanceof HTMLInputElement && (t.type === "text" || t.type === "search" || t.type === "")) {
           const form = e.currentTarget;

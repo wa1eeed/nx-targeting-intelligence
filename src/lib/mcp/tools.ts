@@ -222,19 +222,19 @@ export const tools: McpTool[] = [
   },
   {
     name: "preview_taxonomy_backfill",
-    description: "معاينة توحيد القطاعات والمدن بدون تنفيذ: خريطة الخام إلى الموحد بعدد العملاء المحتملين، وقائمة مراجعة «أخرى».",
+    description: "معاينة توحيد القطاعات الرئيسية بدون تنفيذ: خريطة الخام إلى الموحد بعدد العملاء المحتملين، وقائمة مراجعة «أخرى».",
     schema: z.object({}),
     handler: async () => (await import("@/lib/services/companies")).runTaxonomyBackfill({ dryRun: true }),
   },
   {
     name: "run_taxonomy_backfill",
-    description: "تنفيذ توحيد القطاعات والمدن على البيانات الحالية: القيمة الموحدة للفلترة والبحث والعد، والخام محفوظ في sectorRaw/cityRaw بدون حذف. آمن وقابل للتكرار. يحتاج إذن كتابة النمو.",
+    description: "تنفيذ توحيد القطاعات الرئيسية على البيانات الحالية: القطاع الرئيسي للفلترة والبحث والعد، والخام محفوظ في sectorRaw بدون حذف. المدن لا توحد. آمن وقابل للتكرار. يحتاج إذن كتابة النمو.",
     schema: z.object({}),
     handler: async () => (await import("@/lib/services/companies")).runTaxonomyBackfill({ dryRun: false }),
   },
   {
     name: "get_taxonomy_review",
-    description: "قائمة مراجعة «أخرى»: قطاعات ومدن خام غير معروفة تحتاج إضافة لخريطة التوحيد، مع العملاء المحتملين المتأثرين.",
+    description: "قائمة مراجعة «أخرى»: قطاعات خام غير معروفة تحتاج إضافة لخريطة التوحيد، مع العملاء المحتملين المتأثرين.",
     schema: z.object({ take: z.number().int().min(1).max(500).optional() }),
     handler: async (a) => (await import("@/lib/services/companies")).getTaxonomyReviewList(a.take ?? 100),
   },

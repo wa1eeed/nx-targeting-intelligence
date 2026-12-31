@@ -57,6 +57,6 @@ test("leads column is «الحملة» and filter is «كل الحملات»", (
   assert.doesNotMatch(list, /label: "المصدر"/);
   assert.match(list, /title=\{source \|\| undefined\}/); // full name tooltip
   const page = read("src/app/(app)/targeting/page.tsx");
-  assert.match(page, /allLabel="كل الحملات"/); // searchable combobox since 2026-12-31 taxonomy fix
+  assert.match(page, /<option value="">كل الحملات<\/option>/); // native select, owner clarification 2026-12-31
   assert.doesNotMatch(page, /كل حملات المصدر|حملة المصدر/);
 });
