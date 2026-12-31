@@ -49,7 +49,7 @@ export function QueueFilters({
           id="queue-search"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="ابحث بالموضوع أو البريد أو الشركة…"
+          placeholder="ابحث بالموضوع أو البريد أو العميل المحتمل…"
           className="h-11 w-full rounded-[10px] border border-input bg-card ps-9 pe-12 text-base shadow-xs outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/25 sm:text-sm"
         />
         {text ? (

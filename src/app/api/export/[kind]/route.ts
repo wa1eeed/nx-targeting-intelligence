@@ -35,7 +35,7 @@ export async function GET(_req: Request, { params }: { params: { kind: string } 
     });
     filename = "opportunities";
     csv = toCsv(
-      ["الشركة", "الحاجة", "الحالة", "الحملة", "درجة التأهيل", "القيمة التقديرية (ر.س)", "الإجراء التالي", "تاريخ المتابعة", "سبب النتيجة", "تاريخ الإنشاء"],
+      ["العميل المحتمل", "الحاجة", "الحالة", "الحملة", "درجة التأهيل", "القيمة التقديرية (ر.س)", "الإجراء التالي", "تاريخ المتابعة", "سبب النتيجة", "تاريخ الإنشاء"],
       opps.map((o) => [
         o.company?.nameAr ?? "",
         o.need,
@@ -59,7 +59,7 @@ export async function GET(_req: Request, { params }: { params: { kind: string } 
       o.dealValue != null ? (o.dealContractType === "monthly" ? o.dealValue * 12 : o.dealValue) / 100 : o.estimatedValue ?? 0;
     filename = "deals";
     csv = toCsv(
-      ["الشركة", "المنتج", "الحاجة", "قيمة الصفقة (ر.س)", "نوع العقد", "القيمة السنوية (ر.س)", "الحملة", "تاريخ الإغلاق"],
+      ["العميل المحتمل", "المنتج", "الحاجة", "قيمة الصفقة (ر.س)", "نوع العقد", "القيمة السنوية (ر.س)", "الحملة", "تاريخ الإغلاق"],
       deals.map((o) => [
         o.company?.nameAr ?? "",
         o.dealProduct ?? "",

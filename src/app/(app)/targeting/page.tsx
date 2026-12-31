@@ -23,7 +23,7 @@ const BUCKETS: { key: CompanyBucket; label: string }[] = [
 ];
 
 /**
- * الشركات — one job: find a company and open it (or bulk-act on several).
+ * العملاء المحتملون — one job: find a lead and open it (or bulk-act on several).
  * No duplicate "latest companies" rail, no counters on buckets (sidebar
  * only), one compact filter toolbar, calm unified cards.
  */
@@ -73,8 +73,8 @@ export default async function TargetingPage({
     <div>
       <PageHeader
         icon={<Crosshair className="size-5" />}
-        title="الشركات"
-        description="بيانات الشركات وطرق التواصل معها. محاولة البيع لكل شركة في فرص البيع."
+        title="العملاء المحتملون"
+        description="بيانات العملاء المحتملين وطرق التواصل معهم. محاولة البيع لكل عميل محتمل في فرص البيع."
         action={
           <div className="flex items-center gap-2">
             <ExportButton kind="companies" />
@@ -83,7 +83,7 @@ export default async function TargetingPage({
         }
       />
 
-      <nav aria-label="تصنيف الشركات" className="mb-4 flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-[10px] border border-border bg-muted/70 p-1 sm:w-fit">
+      <nav aria-label="تصنيف العملاء المحتملين" className="mb-4 flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-[10px] border border-border bg-muted/70 p-1 sm:w-fit">
         {BUCKETS.map((b) => {
           const active = bucket === b.key;
           return (
@@ -155,7 +155,7 @@ export default async function TargetingPage({
       {bucket === "missing" && items.length ? (
         <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-[13px] leading-relaxed text-amber-800 dark:text-amber-300">
           <Crosshair className="mt-0.5 size-4 shrink-0" />
-          <span>هذي الشركات ما عندها أي قناة تواصل، فما نقدر نستهدفها للحين. افتح الشركة وأضف جهة اتصال، أو خلي الذكاء الاصطناعي يكمل بياناتها — وتطلع من هنا من نفسها.</span>
+          <span>هالعملاء المحتملون ما عندهم أي قناة تواصل، فما نقدر نستهدفهم للحين. افتح ملف العميل المحتمل وأضف جهة اتصال، أو خلي الذكاء الاصطناعي يكمل بياناته — ويطلع من هنا من نفسه.</span>
         </div>
       ) : null}
 
@@ -173,13 +173,13 @@ export default async function TargetingPage({
       ) : bucket === "missing" && !hasFilter ? (
         <EmptyState
           icon={<Crosshair className="size-6" />}
-          title="كل الشركات عندها طريقة تواصل"
-          description="ما فيه شركة ناقصة التواصل الحين."
+          title="كل العملاء المحتملين عندهم طريقة تواصل"
+          description="ما فيه عميل محتمل ناقص التواصل الحين."
         />
       ) : hasFilter ? (
         <EmptyState
           icon={<Building2 className="size-6" />}
-          title="لا شركات مطابقة"
+          title="لا عملاء محتملون مطابقون"
           description="غير البحث أو الفلاتر."
           action={(
             <Button asChild variant="outline">
@@ -190,8 +190,8 @@ export default async function TargetingPage({
       ) : (
         <EmptyState
           icon={<Building2 className="size-6" />}
-          title="لا شركات بعد"
-          description="سو حملة وخلي الذكاء الاصطناعي يبحث، أو أضف شركة بنفسك."
+          title="لا عملاء محتملون بعد"
+          description="سو حملة وخلي الذكاء الاصطناعي يبحث، أو أضف عميلاً محتملاً بنفسك."
         />
       )}
     </div>

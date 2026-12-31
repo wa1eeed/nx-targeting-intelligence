@@ -44,7 +44,7 @@ export function ArchiveCampaign({ id, status }: { id: string; status: string }) 
 export function DeleteCampaign({ id, impact }: { id: string; impact?: CampaignDeleteImpact | null }) {
   const [open, setOpen] = useState(false);
   const rows: [string, number][] = impact ? [
-    ["شركات مرتبطة", impact.companies],
+    ["عملاء محتملون مرتبطون", impact.companies],
     ["منها انراسلت قبل", impact.companiesContacted],
     ["منها ما انراسلت أبداً", impact.companiesNeverContacted],
     ["فرص", impact.opportunities],
@@ -78,7 +78,7 @@ export function DeleteCampaign({ id, impact }: { id: string; impact?: CampaignDe
         <ul className="list-disc space-y-1 ps-5 text-[13px] leading-relaxed text-muted-foreground">
           <li>المعلق ينلغي، ما يتحول لرسائل بلا حملة قابلة للإرسال.</li>
           <li>الفرص تتسكر وتتأرشف بسبب «انحذفت الحملة»، ما تنحذف.</li>
-          <li>الشركات تبقى في قائمتك موسومة باسم الحملة وتاريخ آخر مراسلة.</li>
+          <li>العملاء المحتملون يبقون في قائمتك موسومين باسم الحملة وتاريخ آخر مراسلة.</li>
           <li>سجل اللي طلع والردود يبقى، وقائمة المنع ما تنلمس.</li>
         </ul>
         <form action={deleteCampaignAction} className="space-y-3">
@@ -92,7 +92,7 @@ export function DeleteCampaign({ id, impact }: { id: string; impact?: CampaignDe
               </label>
               <label className="flex min-h-11 items-center gap-2">
                 <input type="checkbox" name="hardDeleteCompanies" className="size-4" />
-                احذف الشركات اللي ما لها سجل مراسلة نهائياً (من أصل {impact.companies})
+                احذف العملاء المحتملين اللي ما لهم سجل مراسلة نهائياً (من أصل {impact.companies})
               </label>
               {impact.hardDeleteBlockReason ? <p className="text-[13px] text-destructive">{impact.hardDeleteBlockReason}</p> : null}
             </fieldset>

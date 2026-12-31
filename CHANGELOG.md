@@ -4,6 +4,27 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Lead terminology: «عميل محتمل» everywhere
+
+### Changed
+- Owner-approved terminology: iSales targets companies OR individuals
+  (leads), so generic platform copy no longer assumes شركة. ~340 strings
+  across 88 files now say «عميل محتمل / العملاء المحتملون» with masculine
+  grammar/pronouns: situation/next-step cards («ننتظر رد العميل
+  المحتمل»), evaluation card, buttons, hints, empty states, settings,
+  message guide, claim-evidence errors, flash/log summaries, export
+  headers, search/command-palette groups, and MCP tool descriptions.
+  Nav item and page title «الشركات» renamed «العملاء المحتملون» (filters
+  and counts unchanged; the underlying entity/route stay as-is until the
+  SaaS entity-type work). Kept only where the record truly is company
+  data or customer content: tenant company profile in settings
+  (اسم الشركة الرسمي/وش تسوي الشركة), booking-form visitor company
+  field, campaign/quick-task examples (شركات مقاول/لوجستية),
+  company-registry trigger facts, company-size field, merge-tag example
+  value, and شركتنا/شركتكم inside message content. A grep-gate test
+  (`tests/platform-generic-copy.test.ts`) fails on generic شركة/شركات
+  copy outside that allowlist.
+
 ## 2026-12-31 — Generic SaaS-ready platform copy; iSales wordmark
 
 ### Changed

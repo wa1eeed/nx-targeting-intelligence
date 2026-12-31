@@ -37,7 +37,7 @@ export function NextStepCard({ step, alert = false, children }: {
   return (
     <section
       role={alert ? "alert" : undefined}
-      aria-label="وضع الشركة والخطوة الجاية"
+      aria-label="وضع العميل المحتمل والخطوة الجاية"
       className={`mb-5 flex flex-wrap items-start gap-3 rounded-2xl border px-5 py-4 ${TONE[step.tone]}`}
     >
       {alert

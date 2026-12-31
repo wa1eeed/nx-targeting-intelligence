@@ -22,7 +22,7 @@ export function campaignReadiness(c: {
   return [
     { key: "name", label: "اسم الحملة", done: has(c.name), required: true },
     { key: "product", label: "المنتج أو الخدمة المراد تسويقها", done: has(c.product), required: true },
-    { key: "target", label: "وصف الشركات المستهدفة", done: has(c.targetDescription), required: true },
+    { key: "target", label: "وصف العملاء المحتملين المستهدفين", done: has(c.targetDescription), required: true },
     { key: "criteria", label: "معايير الاستهداف", done: has(c.targetingCriteria), required: true },
     { key: "objective", label: "الهدف التجاري", done: has(c.objective), required: false },
     { key: "geo", label: "السوق الجغرافي", done: has(c.geoMarket), required: false },
@@ -54,7 +54,7 @@ export function validateCampaignNumbers(input: {
     if (v !== undefined && (!Number.isFinite(v) || v < lo || v > hi)) errors.push(`${label} يجب أن يكون بين ${lo} و${hi}.`);
   };
   inRange(input.minQualification, 0, 100, "الحد الأدنى للتأهيل");
-  inRange(input.companiesPerRun, 1, 100, "عدد الشركات في الجولة");
+  inRange(input.companiesPerRun, 1, 100, "عدد العملاء المحتملين في الجولة");
   inRange(input.campaignDailyLimit, 0, 500, "الحد اليومي للحملة");
   inRange(input.campaignHourlyLimit, 0, 100, "الحد الساعي للحملة");
   inRange(input.spacingMinutes, 0, 120, "التباعد الآلي (دقائق)");

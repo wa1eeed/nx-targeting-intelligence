@@ -180,14 +180,14 @@ export async function DeliveryStopPanel({ cfg }: { cfg: SchedulingConfig }) {
 
           <section className="space-y-4 border-t border-border/70 pt-5">
             <div>
-              <h3 className="text-sm font-extrabold">3. إذا تكرر ارتداد عناوين شركة وحدة</h3>
+              <h3 className="text-sm font-extrabold">3. إذا تكرر ارتداد عناوين عميل محتمل واحد</h3>
               <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                مثال: أرسلنا لعدة عناوين على نطاق شركة وحدة وارتدت أغلبها. هنا نوقف الإرسال لهذا النطاق وحده، وباقي الشركات تستمر.
+                مثال: أرسلنا لعدة عناوين على نطاق عميل محتمل واحد وارتدت أغلبها. هنا نوقف الإرسال لهذا النطاق وحده، وباقي العملاء المحتملين يستمرون.
               </p>
             </div>
             <Toggle
               name="blockRepeatedBounceDomain"
-              label="أوقف الإرسال لنطاق الشركة إذا تكرر ارتداد عناوينه"
+              label="أوقف الإرسال لنطاق العميل المحتمل إذا تكرر ارتداد عناوينه"
               hint="مقفل: ما نوقف نطاقاً كاملاً بسبب تكرار الارتداد، لكن العنوان اللي ارتد بنفسه يبقى ممنوعاً. الافتراضي: شغال."
               defaultChecked={cfg.blockRepeatedBounceDomain}
             />

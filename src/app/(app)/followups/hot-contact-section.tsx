@@ -39,7 +39,7 @@ export async function HotContactSection({ showTest }: { showTest: boolean }) {
       </p>
       {hot.length === 0 ? (
         <p className="mt-3 rounded-xl bg-muted/40 px-4 py-4 text-[13px] text-muted-foreground">
-          ما فيه شركات ساخنة الحين{showTest ? " حتى مع بيانات الاختبار" : ""}. الخطوة التالية: تابع طابور الإرسال تحت — أول نقر أو رد يرفع الشركة هنا.
+          ما فيه عملاء محتملون مهتمون الحين{showTest ? " حتى مع بيانات الاختبار" : ""}. الخطوة التالية: تابع طابور الإرسال تحت — أول نقر أو رد يرفع العميل المحتمل هنا.
         </p>
       ) : needSearch.length === 0 && partial.length === 0 ? (
         <p className="mt-3 rounded-xl bg-muted/40 px-4 py-4 text-[13px] text-muted-foreground">

@@ -15,7 +15,7 @@ export async function AnalyticsSection() {
     { companies: 0, opportunities: 0, sent: 0, replies: 0 },
   );
   const legend = [
-    { label: "شركات", value: totals.companies, color: "#1d4470", icon: Building2 },
+    { label: "عملاء محتملون", value: totals.companies, color: "#1d4470", icon: Building2 },
     { label: "فرص", value: totals.opportunities, color: "#2a7f8f", icon: Target },
     { label: "مُرسلة", value: totals.sent, color: "#b45309", icon: Send },
     { label: "ردود", value: totals.replies, color: "#1e8a5a", icon: MessageSquare },
@@ -40,7 +40,7 @@ export async function AnalyticsSection() {
           </div>
           <TrendChart
             series={[
-              { label: "شركات", color: "#1d4470", values: series.map((d) => d.companies) },
+              { label: "عملاء محتملون", color: "#1d4470", values: series.map((d) => d.companies) },
               { label: "فرص", color: "#2a7f8f", values: series.map((d) => d.opportunities) },
               { label: "مُرسلة", color: "#b45309", values: series.map((d) => d.sent) },
               { label: "ردود", color: "#1e8a5a", values: series.map((d) => d.replies) },
@@ -67,7 +67,7 @@ export async function AnalyticsSection() {
                   </Link>
                   <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                     {[
-                      { l: "شركات", v: c.companies },
+                      { l: "عملاء محتملون", v: c.companies },
                       { l: "فرص", v: c.opportunities },
                       { l: "وصلوا للتأهيل", v: c.qualified },
                       { l: "تواصلنا معهم", v: c.contacted },
@@ -93,7 +93,7 @@ export async function AnalyticsSection() {
                 <thead>
                   <tr className="text-[13px] text-muted-foreground bg-muted/40">
                     <th className="text-right font-semibold px-4 py-3">الحملة</th>
-                    <th className="text-center font-semibold px-3 py-3">شركات</th>
+                    <th className="text-center font-semibold px-3 py-3">عملاء محتملون</th>
                     <th className="text-center font-semibold px-3 py-3">فرص</th>
                     <th className="text-center font-semibold px-3 py-3">وصلوا للتأهيل</th>
                     <th className="text-center font-semibold px-3 py-3">تواصلنا معهم</th>

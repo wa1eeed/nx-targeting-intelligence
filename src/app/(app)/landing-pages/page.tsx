@@ -190,7 +190,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
           <span aria-hidden className="text-muted-foreground">▾</span>
         </summary>
         <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-          اشتراك بموافقة صريحة وتأكيد مزدوج، وزيارات مرتبطة بشركة أو جهة، وتحويل من الزيارة للحجز.
+          اشتراك بموافقة صريحة وتأكيد مزدوج، وزيارات مرتبطة بعميل محتمل أو جهة، وتحويل من الزيارة للحجز.
         </p>
         <div className="mt-4">
           {conversion ? (

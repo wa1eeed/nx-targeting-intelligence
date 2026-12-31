@@ -101,7 +101,7 @@ export function PhonePanel({ connector, calls, companies }: {
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-[13px] leading-relaxed text-muted-foreground">
-            اليوم: اتصل بنفسك من جوالك وسجّل النتيجة تحت — تنحفظ على خط الشركة الزمني وتنشئ متابعة من نفسها عند الحاجة.
+            اليوم: اتصل بنفسك من جوالك وسجّل النتيجة تحت — تنحفظ على الخط الزمني للعميل المحتمل وتنشئ متابعة من نفسها عند الحاجة.
             خط SIP أو مزود سحابي يوصل لاحقاً خلف نفس الواجهة دون ما يتغير شغلك هنا.
             {connector?.lastTestAt ? <> آخر اختبار: <b className="text-foreground">{fmtDateTime(connector.lastTestAt)} — {connector.lastTestOk ? "ناجح" : "فاشل"}</b>.</> : null}
           </p>
@@ -149,10 +149,10 @@ export function PhonePanel({ connector, calls, companies }: {
                   <option value="inbound">واردة — هم اتصلوا</option>
                 </Select>
               </Field>
-              <Field label="ابحث عن الشركة (اختياري)">
+              <Field label="ابحث عن العميل المحتمل (اختياري)">
                 <Input value={companyQuery} onChange={(e) => setCompanyQuery(e.target.value)} placeholder="اكتب جزءاً من الاسم…" />
               </Field>
-              <Field label="الشركة (اختياري)" hint="ربطها بالشركة يحطها على خطها الزمني.">
+              <Field label="العميل المحتمل (اختياري)" hint="ربطها بالعميل المحتمل يحطها على خطه الزمني.">
                 <Select value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
                   <option value="">— بدون ربط —</option>
                   {filteredCompanies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

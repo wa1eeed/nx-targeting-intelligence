@@ -88,8 +88,8 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
               hint="صفر = بدون حد ساعي للحملة. الافتراضي 5." />
             <Num name="spacingMinutes" label="التباعد بين الإرسالات الآلية (دقائق)" value={cfg.spacingMinutes} max={1440}
               hint="ما تطلع رسالتين آليتين ورا بعض قبل هالمدة. الإرسال اليدوي ما يتأثر. الافتراضي 3." />
-            <Num name="cooldownHours" label="الانتظار قبل رسالة ثانية لنفس الشركة (ساعات)" value={cfg.cooldownHours} max={1440}
-              hint="بين أي رسالتين لنفس الشركة. صفر يعني بدون انتظار. الافتراضي 48." />
+            <Num name="cooldownHours" label="الانتظار قبل رسالة ثانية لنفس العميل المحتمل (ساعات)" value={cfg.cooldownHours} max={1440}
+              hint="بين أي رسالتين لنفس العميل المحتمل. صفر يعني بدون انتظار. الافتراضي 48." />
           </div>
         </CardContent>
       </Card>
@@ -154,8 +154,8 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
           <div className="grid gap-3 md:grid-cols-2">
             <Toggle name="bulkApprovedOnly" label="الدفعة للرسائل المعتمدة بس" defaultChecked={cfg.bulkApprovedOnly}
               hint="شغال: الدفعة تاخذ الرسائل المعتمدة بس، وما تعتمد شي عنك. موقف: إذا عاينت الدفعة وضغطت إرسال، ضغطتك تعني إنك اعتمدت الرسائل اللي فيها. ما يصير اعتماد بدون ضغطتك. الافتراضي: شغال." />
-            <Toggle name="bulkOnePerCompany" label="رسالة وحدة لكل شركة بالدفعة" defaultChecked={cfg.bulkOnePerCompany}
-              hint="يمنع رسالتين لنفس الشركة بنفس الدفعة. الافتراضي: شغال." />
+            <Toggle name="bulkOnePerCompany" label="رسالة وحدة لكل عميل محتمل بالدفعة" defaultChecked={cfg.bulkOnePerCompany}
+              hint="يمنع رسالتين لنفس العميل المحتمل بنفس الدفعة. الافتراضي: شغال." />
           </div>
           <p className="text-[13px] leading-relaxed text-muted-foreground">
             قبل أي دفعة تشوف معاينة بالأسماء: مين داخل ومين مستبعد وليش (ثابت). وبعدها تطلع بالتباعد والحدود، مو دفعة وحدة بنفس اللحظة.

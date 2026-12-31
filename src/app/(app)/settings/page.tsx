@@ -144,7 +144,7 @@ export default async function SettingsPage() {
     listBookings({ status: "confirmed", from: new Date(), take: 50 }).catch(() => []),
     prisma.company.findMany({ where: { archived: false }, select: { id: true, nameAr: true, nameEn: true }, orderBy: { nameAr: "asc" }, take: 500 }).catch(() => []),
   ]);
-  const companyOptions = (companyRows as any[]).map((c) => ({ id: c.id, name: c.nameAr || c.nameEn || "شركة" }));
+  const companyOptions = (companyRows as any[]).map((c) => ({ id: c.id, name: c.nameAr || c.nameEn || "عميل محتمل" }));
   const companyName = (id: string | null | undefined) => companyOptions.find((c) => c.id === id)?.name ?? null;
   const approvedImages = await getActivityImageRegistry().catch(() => []);
   const activityImages = collectActivityImages(await prisma.emailMessage.findMany({ where: { direction: "Outbound" }, select: { media: true, status: true, sentAt: true }, orderBy: { createdAt: "desc" }, take: 500 }));
@@ -447,7 +447,7 @@ export default async function SettingsPage() {
           <Section id="triggers" icon={<Zap className="size-5" />} title="المحفزات السعودية" desc="قواعد تراقب انتهاء سجل أو ترخيص أو فرعاً جديداً على حقائق محفوظة عندنا — مصدر كل قاعدة وحدث مكتوب صراحة: موجودة في المنصة، إدخال يدوي، أو Webhook وارد.">
             <TriggersPanel
               rules={plain(triggerRules)}
-              events={plain((triggerEvents as any[]).map((e) => ({ ...e, companyName: companyName(e.companyId) ?? "شركة" })))}
+              events={plain((triggerEvents as any[]).map((e) => ({ ...e, companyName: companyName(e.companyId) ?? "عميل محتمل" })))}
               companies={companyOptions}
             />
           </Section>
@@ -605,7 +605,7 @@ export default async function SettingsPage() {
                 <CardContent>
                   <ul className="text-[13px] text-muted-foreground space-y-1.5 leading-relaxed list-disc pr-4">
                     <li>الذكاء الاصطناعي ما يوصل لقاعدة البيانات مباشرة.</li>
-                    <li>من يقرر إن الرسالة تطلع؟ اختيارك في الحملة: «أنا أعتمد كل رسالة»، أو «الذكاء الاصطناعي يعتمد ويرسل»، أو «بحث بس، بدون رسائل». وقبل أي إرسال، المنصة تتأكد من العنوان والحدود ودليل الكلام المكتوب عن الشركة.</li>
+                    <li>من يقرر إن الرسالة تطلع؟ اختيارك في الحملة: «أنا أعتمد كل رسالة»، أو «الذكاء الاصطناعي يعتمد ويرسل»، أو «بحث بس، بدون رسائل». وقبل أي إرسال، المنصة تتأكد من العنوان والحدود ودليل الكلام المكتوب عن العميل المحتمل.</li>
                     <li>لا يمكن تجاوز ضوابط الإرسال عبر MCP، ولا تغيير الحدود/الوضع/الحالة/قواعد المسار إلا بإذنك أعلاه.</li>
                     <li>كل شي يسويه الذكاء الاصطناعي ينسجل.</li>
                   </ul>

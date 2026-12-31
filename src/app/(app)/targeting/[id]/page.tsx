@@ -185,7 +185,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
   return (
     <div className="animate-in">
       <Link href="/targeting" className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-muted-foreground hover:text-foreground">
-        <ArrowRight className="size-4" />عودة إلى الشركات
+        <ArrowRight className="size-4" />عودة إلى العملاء المحتملين
       </Link>
 
       {/* Entity header: who this company is, one fit badge, quiet actions */}
@@ -226,12 +226,12 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             <form action={archiveCompanyAction}>
               <input type="hidden" name="id" value={c.id} />
               <input type="hidden" name="archived" value={c.archived ? "false" : "true"} />
-              <Button type="submit" variant="ghost" size="icon" className="size-11 text-muted-foreground hover:text-foreground" aria-label={c.archived ? "استعادة الشركة" : "أرشفة الشركة"} title={c.archived ? "استعادة" : "أرشفة"}>
+              <Button type="submit" variant="ghost" size="icon" className="size-11 text-muted-foreground hover:text-foreground" aria-label={c.archived ? "استعادة العميل المحتمل" : "أرشفة العميل المحتمل"} title={c.archived ? "استعادة" : "أرشفة"}>
                 {c.archived ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
               </Button>
             </form>
-            <EditCompany company={c} trigger={<Button variant="ghost" size="icon" className="size-11 text-muted-foreground" aria-label="تعديل الشركة"><Pencil className="size-4" /></Button>} />
-            <DeleteCompany id={c.id} redirectTo="/targeting" trigger={<Button variant="ghost" size="icon" className="size-11 text-muted-foreground hover:text-destructive" aria-label="حذف الشركة"><Trash2 className="size-4" /></Button>} />
+            <EditCompany company={c} trigger={<Button variant="ghost" size="icon" className="size-11 text-muted-foreground" aria-label="تعديل العميل المحتمل"><Pencil className="size-4" /></Button>} />
+            <DeleteCompany id={c.id} redirectTo="/targeting" trigger={<Button variant="ghost" size="icon" className="size-11 text-muted-foreground hover:text-destructive" aria-label="حذف العميل المحتمل"><Trash2 className="size-4" /></Button>} />
           </div>
         </div>
         {(siteHref || mapsHref || socialEntries.length || c.contactFormUrl) ? (
@@ -265,7 +265,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                 trigger={<Button size="sm" className="min-h-11"><Mail className="size-4" />راسلهم بريد</Button>} />
             ) : null}
             {!blocked && !companyEmail ? (
-              <EditCompany company={c} trigger={<Button size="sm" className="min-h-11"><Mail className="size-4" />أضف بريد الشركة</Button>} />
+              <EditCompany company={c} trigger={<Button size="sm" className="min-h-11"><Mail className="size-4" />أضف بريد العميل المحتمل</Button>} />
             ) : null}
             {!blocked && waHref && sendIsNext ? (
               <Button asChild variant="secondary" size="sm" className="min-h-11">
@@ -321,7 +321,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                     {channels.map((ch) => <Channel key={ch.label} {...ch} />)}
                   </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground">ما عندنا أي قناة تواصل للحين. أضف بريداً أو جوالاً من تعديل الشركة.</p>
+                  <p className="text-sm text-muted-foreground">ما عندنا أي قناة تواصل للحين. أضف بريداً أو جوالاً من تعديل العميل المحتمل.</p>
                 );
               })()}
               {(() => {
@@ -350,7 +350,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
           </Card>
 
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="size-4 text-primary" />تقييم الشركة</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="size-4 text-primary" />تقييم العميل المحتمل</CardTitle></CardHeader>
             <CardContent>
               <QualificationBar fitScore={c.fitScore} qualification={(c as any).qualification} hasOpportunity={c.opportunities.length > 0} />
             </CardContent>
@@ -368,7 +368,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                 tabs={[
                   {
                     key: "opportunities",
-                    label: "فرص هذه الشركة",
+                    label: "فرص هالعميل المحتمل",
                     content: (
                       <div className="space-y-3">
                         <div className="flex items-center justify-between gap-2">
@@ -392,7 +392,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                             ))}
                           </div>
                         ) : (
-                          <p className="text-sm text-muted-foreground">لا فرص لهذه الشركة بعد. الفرصة مسعى بيع داخل حملة أو منتج — أضف أول فرصة من الزر أعلاه، وتبقى بيانات الشركة وتواصلها هنا.</p>
+                          <p className="text-sm text-muted-foreground">لا فرص لهالعميل المحتمل بعد. الفرصة مسعى بيع داخل حملة أو منتج — أضف أول فرصة من الزر أعلاه، وتبقى بيانات العميل المحتمل وتواصله هنا.</p>
                         )}
                       </div>
                     ),
@@ -412,7 +412,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                                 trigger={<Button size="sm"><Mail className="size-4" />إنشاء مسودّة بريد</Button>}
                               />
                             ) : (
-                              <div className="space-y-2"><p className="text-xs text-muted-foreground">ما عندنا إيميل مؤكد. ضف إيميل للشركة عشان نقدر نكتب لها رسالة.</p><EditCompany company={c} trigger={<Button size="sm" variant="outline" className="min-h-11"><Mail className="size-4" />أضف بريداً</Button>} /></div>
+                              <div className="space-y-2"><p className="text-xs text-muted-foreground">ما عندنا إيميل مؤكد. ضف إيميل للعميل المحتمل عشان نقدر نكتب له رسالة.</p><EditCompany company={c} trigger={<Button size="sm" variant="outline" className="min-h-11"><Mail className="size-4" />أضف بريداً</Button>} /></div>
                             )}
                           </div>
                           <div className="rounded-xl border border-border p-4">
@@ -472,7 +472,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                     content: (
                       <div className="space-y-3">
                         <p className="text-xs text-muted-foreground">
-                          ما سيرسله محرّك المسار تلقائياً لهذه الشركة — مع عدّاد تنازلي ومعاينة للرسالة كما ستصل.
+                          ما سيرسله محرّك المسار تلقائياً لهالعميل المحتمل — مع عدّاد تنازلي ومعاينة للرسالة كما ستصل.
                         </p>
                         <ScheduledSends items={scheduledSends} signature={signature} showCampaign runNow />
                       </div>
@@ -543,9 +543,9 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             </CardContent>
           </Card>
 
-          <CollapsibleCard title="كل اللي صار مع الشركة — خط واحد" icon={<ActivityIcon className="size-4 text-primary" />} defaultOpen>
+          <CollapsibleCard title="كل اللي صار مع العميل المحتمل — خط واحد" icon={<ActivityIcon className="size-4 text-primary" />} defaultOpen>
             <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
-              رسائل وردود ومكالمات وواتساب ومهام وحجوزات وأحداث كل فرص الشركة في خط واحد، الأحدث أولاً، وبفلاتر حسب النوع. ردّ بشري واحد يوقف المتابعات الآلية عن الشركة كلها.
+              رسائل وردود ومكالمات وواتساب ومهام وحجوزات وأحداث كل فرص العميل المحتمل في خط واحد، الأحدث أولاً، وبفلاتر حسب النوع. ردّ بشري واحد يوقف المتابعات الآلية عن العميل المحتمل كله.
             </p>
             {(() => {
               const items: TimelineItem[] = [
@@ -581,7 +581,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                 })),
               ].sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime()).slice(0, 120);
               return items.length ? <CompanyTimeline items={items} />
-                : <p className="text-sm text-muted-foreground leading-relaxed">ما صار شي مع هذي الشركة للحين. أول رسالة أو مكالمة أو حدث بيظهر هنا.</p>;
+                : <p className="text-sm text-muted-foreground leading-relaxed">ما صار شي مع هالعميل المحتمل للحين. أول رسالة أو مكالمة أو حدث بيظهر هنا.</p>;
             })()}
           </CollapsibleCard>
 

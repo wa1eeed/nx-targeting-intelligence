@@ -75,3 +75,34 @@ test("iSales wordmark: elegant mark, no NX Solutions subtitle anywhere in chrome
   assert.match(topbar, /iconOnly/); // narrow mobile header: mark only
   assert.doesNotMatch(topbar, />iSales</);
 });
+
+// Lead terminology (owner 2026-12-31): iSales targets companies OR
+// individuals, so generic platform copy says «عميل محتمل / العملاء
+// المحتملون», never assumes شركة. Allowlist is only where the record truly
+// is company data or customer content: tenant company profile in settings,
+// booking-form visitor company field, campaign/quick-task examples,
+// company-registry trigger facts, company-size field, merge-tag example
+// value, and شركتنا/شركتكم (our/your company inside message content).
+const COMPANY_ALLOW = /اسم الشركة الرسمي|وش تسوي الشركة|معلومات الشركة|key: "company", label: "الشركة"|الشركة \(اختياري\)|لشركات مقاول|شركات لوجستية|سجل شركة بينتهي|حقائق محفز على شركة|حجم الشركة|example: "شركة نماء"|شركتنا|شركتكم/;
+
+test("generic copy says عميل محتمل, not شركة (lead terminology gate)", () => {
+  const files = [...walk("src/app"), ...walk("src/components"), ...walk("src/lib")]
+    .filter((f) => /\.(tsx|ts)$/.test(f));
+  const offenders: string[] = [];
+  for (const f of files) {
+    read(f).split("\n").forEach((line, i) => {
+      const code = line.replace(/\/\/.*$/, "").replace(/\/\*.*?\*\//g, "");
+      if (/شركة|شركات/.test(code) && !/^\s*\*/.test(line) && !COMPANY_ALLOW.test(code)) {
+        offenders.push(`${f}:${i + 1}: ${line.trim().slice(0, 90)}`);
+      }
+    });
+  }
+  assert.deepEqual(offenders, []);
+});
+
+test("nav and leads page are named العملاء المحتملون", () => {
+  assert.match(read("src/components/nav-items.ts"), /href: "\/targeting"[^}]*label: "العملاء المحتملون"/);
+  assert.match(read("src/app/(app)/targeting/page.tsx"), /title="العملاء المحتملون"/);
+  assert.match(read("src/lib/company-next-step.ts"), /ننتظر رد العميل المحتمل/);
+  assert.match(read("src/lib/journey-next-step.ts"), /ننتظر رد العميل المحتمل/);
+});

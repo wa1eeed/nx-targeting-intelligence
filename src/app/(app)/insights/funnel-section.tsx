@@ -29,7 +29,7 @@ export async function FunnelSection() {
         <CardHeader className="flex-row items-center justify-between">
           <CardTitle className="flex items-center gap-2"><Filter className="size-4 text-primary" />الفرص حسب المرحلة</CardTitle>
           <Link href="/targeting" className="inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-primary transition-colors">
-            من {f.companies} شركة لقيناها <ArrowLeft className="size-3" />
+            من {f.companies} عميل محتمل لقيناها <ArrowLeft className="size-3" />
           </Link>
         </CardHeader>
         <CardContent className="pt-5 sm:pt-6">

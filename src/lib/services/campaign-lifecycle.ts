@@ -42,7 +42,7 @@ export type CampaignDeleteImpact = {
 
 /** Pure guard: hard delete is blocked when replies or meetings exist. */
 export function hardDeleteBlock(replies: number, meetings: number): string | null {
-  if (replies > 0) return `فيه ${replies} رد من عملاء — سجل الردود ما ينحذف. أرشف الحملة بدل الحذف النهائي للشركات والفرص.`;
+  if (replies > 0) return `فيه ${replies} رد من عملاء — سجل الردود ما ينحذف. أرشف الحملة بدل الحذف النهائي للعملاء المحتملين والفرص.`;
   if (meetings > 0) return `فيه ${meetings} فرصة وصلت اجتماع أو عرض أو فوز — ما تنحذف نهائياً.`;
   return null;
 }
@@ -74,8 +74,8 @@ export function retargetWarning(
     contactedBefore: true,
     inCooldown,
     message: inCooldown
-      ? `انراسلت هذي الشركة قبل ${days} يوم${sources} — لسا داخل فترة الانتظار (${cooldownDays} يوم). استهدافها الحين ممكن يزعجها.`
-      : `انراسلت هذي الشركة قبل ${days} يوم${sources}.`,
+      ? `انراسل هالعميل المحتمل قبل ${days} يوم${sources} — لسا داخل فترة الانتظار (${cooldownDays} يوم). استهدافه الحين ممكن يزعجه.`
+      : `انراسل هالعميل المحتمل قبل ${days} يوم${sources}.`,
   };
 }
 
@@ -234,7 +234,7 @@ export async function deleteCampaignWithWizard(id: string, opts: DeleteCampaignO
     };
   });
   await logOperation({ tool: "campaign.delete_wizard", source: "system",
-    summary: `انحذفت حملة «${name}»: أُلغي ${result.cancelledMessages} رسالة معلقة، أُرشفت ${result.opportunitiesArchived} فرصة بسبب «${CAMPAIGN_DELETED_REASON}»، بقيت ${result.companiesKept} شركة في القائمة موسومة بمصدرها`,
+    summary: `انحذفت حملة «${name}»: أُلغي ${result.cancelledMessages} رسالة معلقة، أُرشفت ${result.opportunitiesArchived} فرصة بسبب «${CAMPAIGN_DELETED_REASON}»، بقي ${result.companiesKept} عميل محتمل في القائمة موسوماً بمصدره`,
     detail: { campaignId: id, impact, result, by: opts.by ?? null } }).catch(() => {});
   return { impact, ...result };
 }

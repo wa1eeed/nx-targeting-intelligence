@@ -15,10 +15,10 @@ import {
 import { addCompanyAndStartAction } from "@/lib/actions/companies";
 
 const ERRORS: Record<string, string> = {
-  name_required: "أدخل اسم الشركة (عربي أو إنجليزي).",
+  name_required: "أدخل اسم العميل المحتمل (عربي أو إنجليزي).",
   invalid_email: "صيغة البريد غير صحيحة.",
   suppressed: "هذا البريد في الممنوعين من المراسلة — لا يُضاف للتواصل.",
-  no_contact: "لبدء التواصل في حملة، أضِف بريداً أو جوالاً للشركة.",
+  no_contact: "لبدء التواصل في حملة، أضِف بريداً أو جوالاً للعميل المحتمل.",
   save_failed: "تعذّر الحفظ. أعد المحاولة.",
 };
 
@@ -42,20 +42,20 @@ export function AddCompany({ campaigns = [] }: { campaigns?: { id: string; name:
       <DialogTrigger asChild>
         <Button>
           <Plus className="size-4" />
-          إضافة شركة
+          إضافة عميل محتمل
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>إضافة شركة وبدء التواصل</DialogTitle>
-          <DialogDescription>ضف شركة تعرفها، واربطها بحملة، وحدد متى يبدأ التواصل معها.</DialogDescription>
+          <DialogTitle>إضافة عميل محتمل وبدء التواصل</DialogTitle>
+          <DialogDescription>ضف عميلاً محتملاً تعرفه، واربطه بحملة، وحدد متى يبدأ التواصل معه.</DialogDescription>
         </DialogHeader>
 
         {error ? (
           <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/[0.06] px-3 py-2.5 text-sm text-destructive">
             <AlertTriangle className="size-4 mt-0.5 shrink-0" />
             {error.code === "duplicate" ? (
-              <span>هذه الشركة مسجّلة مسبقاً. {error.companyId ? <Link href={`/targeting/${error.companyId}`} className="underline" onClick={() => setOpen(false)}>افتح صفحتها ←</Link> : null}</span>
+              <span>هالعميل المحتمل مسجّل مسبقاً. {error.companyId ? <Link href={`/targeting/${error.companyId}`} className="underline" onClick={() => setOpen(false)}>افتح صفحته ←</Link> : null}</span>
             ) : (
               <span>{ERRORS[error.code] || "تعذّر الحفظ."}</span>
             )}
@@ -70,7 +70,7 @@ export function AddCompany({ campaigns = [] }: { campaigns?: { id: string; name:
             <Field label="القطاع"><Input name="sector" /></Field>
             <Field label="المدينة"><Input name="city" /></Field>
             <Field label="الموقع الإلكتروني"><Input name="website" dir="ltr" placeholder="example.com" /></Field>
-            <Field label="المصدر (كيف عرفناها)"><Input name="source" placeholder="معرفة شخصية / معرض / رابط" /></Field>
+            <Field label="المصدر (كيف عرفناه)"><Input name="source" placeholder="معرفة شخصية / معرض / رابط" /></Field>
           </div>
 
           {/* Contact channels */}
@@ -94,7 +94,7 @@ export function AddCompany({ campaigns = [] }: { campaigns?: { id: string; name:
           {/* Campaign + schedule */}
           <Field label="أضِف إلى حملة (اختياري)">
             <Select name="campaignId" value={campaignId} onChange={(e) => setCampaignId(e.target.value)}>
-              <option value="">— بلا حملة (حفظ الشركة فقط) —</option>
+              <option value="">— بلا حملة (حفظ العميل المحتمل فقط) —</option>
               {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
           </Field>
@@ -141,7 +141,7 @@ export function AddCompany({ campaigns = [] }: { campaigns?: { id: string; name:
           <div className="flex justify-start gap-2 pt-1">
             <Button type="submit" disabled={pending}>
               {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-              {campaignId ? "حفظ وبدء التواصل" : "حفظ الشركة"}
+              {campaignId ? "حفظ وبدء التواصل" : "حفظ العميل المحتمل"}
             </Button>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>إلغاء</Button>
           </div>

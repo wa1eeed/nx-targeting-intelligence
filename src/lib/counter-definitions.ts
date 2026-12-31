@@ -8,7 +8,7 @@
 export const COUNTER_DEFINITIONS = {
   /** stats.repliesReceived — performance summary + home. */
   repliesReceived:
-    "ردود عملاء حقيقيين وصلت (كل الوقت، بدون ردود شركات بيانات الاختبار، شاملة المؤرشفة/المحذوفة من صندوق الردود)",
+    "ردود عملاء حقيقيين وصلت (كل الوقت، بدون ردود سجلات بيانات الاختبار، شاملة المؤرشفة/المحذوفة من صندوق الردود)",
   /** Inbox list / get_inbound_emails / search_inbox totals. */
   repliesInboxList:
     "كل الردود الواردة في صندوق الردود كما هي في القائمة، شاملة ردود بيانات الاختبار — لذلك قد تكون أكبر من repliesReceived، والفرق هو ردود الاختبار المستبعدة من عدّاد الأداء",

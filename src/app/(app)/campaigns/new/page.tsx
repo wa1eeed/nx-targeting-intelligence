@@ -16,7 +16,7 @@ export default async function NewCampaignPage() {
       <PageHeader
         icon={<Megaphone className="size-5" />}
         title="حملة جديدة"
-        description="قل وش تبيع، ولمن، ووش العلامات اللي تدل إن الشركة تحتاجك."
+        description="قل وش تبيع، ولمن، ووش العلامات اللي تدل إن العميل المحتمل يحتاجك."
       />
       <CampaignForm scheduling={scheduling} />
     </div>

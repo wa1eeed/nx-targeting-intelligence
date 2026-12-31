@@ -108,11 +108,11 @@ export function evaluateClaimEvidence(input: ClaimEvidenceInput): ClaimEvidenceR
     claims.push("no_website");
     if (website) {
       reasons.push(
-        `claim_contradicted: الرسالة تدعي غياب موقع رسمي بينما سجل الشركة فيه موقع ${website} — صحح الادعاء بعد فحص الموقع فعلياً، لا تعتمد ولا ترسل.`,
+        `claim_contradicted: الرسالة تدعي غياب موقع رسمي بينما سجل العميل المحتمل فيه موقع ${website} — صحح الادعاء بعد فحص الموقع فعلياً، لا تعتمد ولا ترسل.`,
       );
     } else if (!sources.some(isWebsiteCheck)) {
       reasons.push(
-        "claim_evidence_missing: ادعاء «لا موقع رسمي» بلا دليل فحص موقع موثق بتاريخ في مصادر الشركة (فحص النطاق والبحث عنه وتسجيل النتيجة). غياب الموقع من ملف مقاول أو حقل فارغ ليس دليلاً.",
+        "claim_evidence_missing: ادعاء «لا موقع رسمي» بلا دليل فحص موقع موثق بتاريخ في مصادر العميل المحتمل (فحص النطاق والبحث عنه وتسجيل النتيجة). غياب الموقع من ملف مقاول أو حقل فارغ ليس دليلاً.",
       );
     }
   }
@@ -132,7 +132,7 @@ export function evaluateClaimEvidence(input: ClaimEvidenceInput): ClaimEvidenceR
     });
     if (!evidenced) {
       reasons.push(
-        `claim_evidence_missing: ادعاء عيب في موقع الشركة (${defect.id}) بلا دليل موثق بتاريخ من موقعها نفسه في مصادر الشركة — افحص الموقع وسجل ما رأيته أو احذف الادعاء.`,
+        `claim_evidence_missing: ادعاء عيب في موقع العميل المحتمل (${defect.id}) بلا دليل موثق بتاريخ من موقعه نفسه في مصادر العميل المحتمل — افحص الموقع وسجل ما رأيته أو احذف الادعاء.`,
       );
     }
   }
@@ -144,7 +144,7 @@ export function evaluateClaimEvidence(input: ClaimEvidenceInput): ClaimEvidenceR
     const evidenced = sources.some((e) => entryDated(e) && isHttpUrl(entryUrl(e)));
     if (!evidenced) {
       reasons.push(
-        "claim_evidence_missing: رسالة مخصصة بادعاء عن وضع الشركة بلا أي مصدر دليل موثق برابط وتاريخ في مصادر الشركة أو أدلة الفرصة — وثق المصدر أولاً.",
+        "claim_evidence_missing: رسالة مخصصة بادعاء عن وضع العميل المحتمل بلا أي مصدر دليل موثق برابط وتاريخ في مصادر العميل المحتمل أو أدلة الفرصة — وثق المصدر أولاً.",
       );
     }
   }

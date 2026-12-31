@@ -123,7 +123,7 @@ export function ConnectorsPanel({ connectors }: { connectors: Connector[] }) {
       <div className="rounded-2xl border border-sky-500/30 bg-sky-500/[0.05] p-4 text-[13px] leading-relaxed">
         <p className="flex items-center gap-2 font-extrabold"><Users className="size-5 text-primary" aria-hidden />المزامنة للمهتمين فقط</p>
         <p className="mt-1">
-          ما نزامن قاعدة بياناتك كلها أبداً — بس الشركات الساخنة والدافئة (مهتمة فعلاً)، بحد أقصى 50 شركة في المرة.
+          ما نزامن قاعدة بياناتك كلها أبداً — بس العملاء المحتملين المهتمين والدافئين فعلاً، بحد أقصى 50 عميل محتمل في المرة.
           الوضع التجريبي هو الافتراضي وبلا مفاتيح: يعدّ المرشحين ويرسل لا شيء، عشان تشوف وش بيصير قبل ما تربط حسابك.
         </p>
         <p className="mt-1.5 flex items-start gap-1.5 text-muted-foreground">

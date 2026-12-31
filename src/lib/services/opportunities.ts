@@ -50,7 +50,7 @@ export async function stopOutreach(opts: {
   }
   await logActivity({
     type: "followup",
-    summary: `أُوقف الإرسال (${opts.scope === "company" ? "كل حملات الشركة" : "هذه الفرصة"}) — ${label}`,
+    summary: `أُوقف الإرسال (${opts.scope === "company" ? "كل حملات العميل المحتمل" : "هذه الفرصة"}) — ${label}`,
     opportunityId: opp.id,
     companyId: opp.companyId,
     source: "ui",
@@ -70,8 +70,8 @@ export async function stopCompanyOutreach(companyId: string, reason: StopReason,
     data: { outreachStoppedAt: now, outreachStoppedReason: reason, outreachStoppedBy: by ?? null },
   });
   await prisma.opportunity.updateMany({ where: { companyId, journeyStatus: "active" }, data: { journeyStatus: "stopped" } });
-  await logActivity({ type: "followup", summary: `أُوقف الإرسال (كل حملات الشركة) — ${STOP_REASON_LABEL[reason]}`, companyId, source: "ui" }).catch(() => {});
-  await logOperation({ tool: "ui.stop_outreach", source: "ui", summary: `${by ?? "مستخدم"} أوقف إرسال الشركة — ${STOP_REASON_LABEL[reason]} (${companyId})` }).catch(() => {});
+  await logActivity({ type: "followup", summary: `أُوقف الإرسال (كل حملات العميل المحتمل) — ${STOP_REASON_LABEL[reason]}`, companyId, source: "ui" }).catch(() => {});
+  await logOperation({ tool: "ui.stop_outreach", source: "ui", summary: `${by ?? "مستخدم"} أوقف إرسال العميل المحتمل — ${STOP_REASON_LABEL[reason]} (${companyId})` }).catch(() => {});
 }
 
 export async function resumeCompanyOutreach(companyId: string, by?: string | null) {
@@ -83,8 +83,8 @@ export async function resumeCompanyOutreach(companyId: string, by?: string | nul
     where: { companyId, journeyStatus: "stopped", status: { notIn: ["Won", "Lost", "Replied"] } },
     data: { journeyStatus: "active" },
   });
-  await logActivity({ type: "followup", summary: "استُؤنف الإرسال (كل حملات الشركة)", companyId, source: "ui" }).catch(() => {});
-  await logOperation({ tool: "ui.resume_outreach", source: "ui", summary: `${by ?? "مستخدم"} استأنف إرسال الشركة (${companyId})` }).catch(() => {});
+  await logActivity({ type: "followup", summary: "استُؤنف الإرسال (كل حملات العميل المحتمل)", companyId, source: "ui" }).catch(() => {});
+  await logOperation({ tool: "ui.resume_outreach", source: "ui", summary: `${by ?? "مستخدم"} استأنف إرسال العميل المحتمل (${companyId})` }).catch(() => {});
 }
 
 /** Resume outreach. Does not send immediately — clears the stop so the next journey
@@ -110,7 +110,7 @@ export async function resumeOutreach(opts: { opportunityId: string; scope: StopS
       data: { outreachStoppedAt: null, outreachStoppedReason: null, outreachStoppedBy: null, journeyStatus: "active" },
     });
   }
-  await logActivity({ type: "followup", summary: `استُؤنف الإرسال (${opts.scope === "company" ? "كل حملات الشركة" : "هذه الفرصة"})`, opportunityId: opp.id, companyId: opp.companyId, source: "ui" }).catch(() => {});
+  await logActivity({ type: "followup", summary: `استُؤنف الإرسال (${opts.scope === "company" ? "كل حملات العميل المحتمل" : "هذه الفرصة"})`, opportunityId: opp.id, companyId: opp.companyId, source: "ui" }).catch(() => {});
   await logOperation({ tool: "ui.resume_outreach", source: "ui", summary: `${opts.by ?? "مستخدم"} استأنف الإرسال (${opts.scope}) — ${opp.id}` }).catch(() => {});
 }
 
@@ -240,7 +240,7 @@ export async function upsertOpportunity(input: OpportunityInput, source: Operati
   const company = await prisma.company.findUnique({ where: { id: input.companyId } });
   if (!hasContactMethod(company as any)) {
     throw new Error(
-      "opportunity_company_has_no_contact: لا تُرصد فرصة لشركة بلا وسيلة تواصل. أضف للشركة بريداً أو هاتفاً أو واتساب أو نموذج تواصل أولاً.",
+      "opportunity_company_has_no_contact: لا تُرصد فرصة لعميل محتمل بلا وسيلة تواصل. أضف للعميل المحتمل بريداً أو هاتفاً أو واتساب أو نموذج تواصل أولاً.",
     );
   }
   const opportunity = await prisma.opportunity.create({

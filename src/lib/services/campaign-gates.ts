@@ -134,7 +134,7 @@ export function selectResumeQueue(
 
 export const COOLDOWN_HOURS = 48;
 export const HOLD_REASON_AR: Record<string, string> = {
-  cooldown_48h: "لسا ما مرت 48 ساعة على آخر رسالة لنفس الشركة",
+  cooldown_48h: "لسا ما مرت 48 ساعة على آخر رسالة لنفس العميل المحتمل",
   outside_send_window: "برا وقت الإرسال بتوقيت الرياض",
   closing_held: "رسالة أخيرة تنتظر موعدها بعد المتابعة",
   held_until: "واقفة لين يجي موعدها",
@@ -154,12 +154,12 @@ export const HOLD_REASON_AR: Record<string, string> = {
   campaign_daily_limit_reached: "اكتمل الحد اليومي للحملة",
   global_daily_limit_reached: "اكتمل مجموع رسائل الاستهداف اليوم من كل الحملات",
   batch_cap: "ما دخلت دفعة الإرسال هذي، وحدها 20 رسالة",
-  one_per_company_per_batch: "رسالة أخرى لنفس الشركة في نفس الدفعة",
+  one_per_company_per_batch: "رسالة أخرى لنفس العميل المحتمل في نفس الدفعة",
   prior_step_unsent: "رسالة المتابعة اللي قبلها لسا ما طلعت",
   nothing_sent: "لسا ما أرسلنا لهذي الفرصة شيء",
   delay_not_elapsed: "لسا ما خلص وقت الانتظار",
   invalid_email: "بريد المستلم غلط",
-  outreach_stopped: "أنت وقفت التواصل مع هذي الشركة",
+  outreach_stopped: "أنت وقفت التواصل مع هالعميل المحتمل",
   duplicate_message: "أرسلنا نفس الرسالة لهالشخص قبل",
   provider_not_configured: "مزود البريد ما انضبط للحين",
   no_from_address: "ما حددنا بريد الإرسال",
@@ -172,7 +172,7 @@ export const HOLD_REASON_AR: Record<string, string> = {
   hourly_limit: "اكتمل الحد الساعي",
   send_spacing: "لسا ما مر الوقت المطلوب بين الرسائل",
   spacing: "لسا ما مر الوقت المطلوب بين الرسائل",
-  cooldown: "لسا ما مر وقت الانتظار بعد آخر رسالة لنفس الشركة",
+  cooldown: "لسا ما مر وقت الانتظار بعد آخر رسالة لنفس العميل المحتمل",
   cap: "وصلنا حد الإرسال لليوم أو الساعة",
   auto_send_disabled: "الإرسال التلقائي واقف من المفتاح الرئيسي في الإعدادات",
   temporary_failure: "فشل الإرسال مؤقتاً، وبنعيد المحاولة",
@@ -725,7 +725,7 @@ export type SentFilter = "all" | "delivered" | "opened" | "clicked" | "not_deliv
 export const MESSAGE_TABS: Array<{ key: MessageTab; label: string; hint: string }> = [
   { key: "outgoing", label: "بتطلع لحالها", hint: "معتمدة أو مجدولة أو جاهزة للاعتماد الآلي، وبتطلع لحالها في وقتها. ما عليك شيء" },
   { key: "decision", label: "تحتاج قرارك", hint: "بس اللي يحتاج قرارك فعلاً: واقفة تنتظر فك أو اعتماد أو رفض. غيرها ما يظهر هنا" },
-  { key: "unwritten", label: "ما انكتبت للحين", hint: "قوالب متابعة، النظام يعيد كتابتها لكل شركة قبل موعدها. ما عليك شيء" },
+  { key: "unwritten", label: "ما انكتبت للحين", hint: "قوالب متابعة، النظام يعيد كتابتها لكل عميل محتمل قبل موعدها. ما عليك شيء" },
   { key: "sent", label: "طلعت", hint: "طلعت خلاص. صفّها: وصلت، انفتحت، انضغطت، أو ما وصلت" },
 ];
 

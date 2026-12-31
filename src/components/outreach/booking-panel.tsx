@@ -182,7 +182,7 @@ export function BookingPanel({ settings, bookings, publicPath }: {
               <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 <span dir="ltr">{b.email}</span>
                 {b.phone ? <span dir="ltr" className="tabular-nums">{b.phone}</span> : null}
-                {b.companyId ? <Link href={`/targeting/${b.companyId}`} className="inline-flex items-center gap-1 font-semibold hover:text-primary"><Building2 className="size-3.5" aria-hidden />الشركة</Link> : null}
+                {b.companyId ? <Link href={`/targeting/${b.companyId}`} className="inline-flex items-center gap-1 font-semibold hover:text-primary"><Building2 className="size-3.5" aria-hidden />العميل المحتمل</Link> : null}
                 {b.opportunityId ? <Link href={`/opportunities/${b.opportunityId}`} className="inline-flex items-center gap-1 font-semibold hover:text-primary"><Target className="size-3.5" aria-hidden />الفرصة</Link> : null}
               </div>
               {b.notes ? <p className="mt-1 text-[13px] leading-relaxed" dir="auto">{b.notes}</p> : null}

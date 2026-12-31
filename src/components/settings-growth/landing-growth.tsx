@@ -117,7 +117,7 @@ export function LandingGrowth({ conversion, subscribers, counts, visits, appUrl 
           <Notice msg={msg} />
           {conv.visits === 0 && conv.leads === 0 ? (
             <Empty title="لا زيارات مسجلة في الفترة هذي"
-              desc="الزيارات تنسجل من صفحات العرض المنشورة مع UTM وترتبط بالشركة أو الجهة إذا عرفنا الزائر. انشر صفحة وشارك رابطها بحملة UTM لتبدأ الأرقام." />
+              desc="الزيارات تنسجل من صفحات العرض المنشورة مع UTM وترتبط بالعميل المحتمل أو الجهة إذا عرفنا الزائر. انشر صفحة وشارك رابطها بحملة UTM لتبدأ الأرقام." />
           ) : <Funnel c={conv} />}
           {conv.byUtmCampaign.length ? (
             <div>
@@ -243,7 +243,7 @@ export function LandingGrowth({ conversion, subscribers, counts, visits, appUrl 
         <CardContent>
           {visits.length === 0 ? (
             <Empty title="لا زيارات مسجلة بعد"
-              desc="زيارات صفحات العرض تنسجل هنا مع مصدرها (UTM) وترتبط بالشركة أو جهة الاتصال أو المشترك متى عرفناه." />
+              desc="زيارات صفحات العرض تنسجل هنا مع مصدرها (UTM) وترتبط بالعميل المحتمل أو جهة الاتصال أو المشترك متى عرفناه." />
           ) : (
             <ul className="divide-y divide-border/60">
               {visits.slice(0, 30).map((v) => {
@@ -262,7 +262,7 @@ export function LandingGrowth({ conversion, subscribers, counts, visits, appUrl 
                         {v.referrer ? <span className="max-w-full truncate">من <span dir="ltr">{v.referrer}</span></span> : null}
                       </p>
                     </div>
-                    {who ? <Badge variant="success">مرتبطة بشركة/جهة</Badge> : <Badge variant="muted">غير مرتبطة</Badge>}
+                    {who ? <Badge variant="success">مرتبطة بعميل محتمل/جهة</Badge> : <Badge variant="muted">غير مرتبطة</Badge>}
                   </li>
                 );
               })}

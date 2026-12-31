@@ -35,7 +35,7 @@ test("company + campaign cards: full-card navigation via EntityCard", () => {
   const co = read("src/app/(app)/targeting/targeting-list.tsx");
   assert.match(co, /<EntityCard/);
   assert.match(co, /href=\{`\/targeting\/\$\{c\.id\}`\}/);
-  assert.match(co, /ariaLabel=\{`فتح الشركة: \$\{name\}`\}/);
+  assert.match(co, /ariaLabel=\{`فتح ملف العميل المحتمل: \$\{name\}`\}/);
   const ca = read("src/app/(app)/campaigns/page.tsx");
   assert.match(ca, /<EntityCard/);
   assert.match(ca, /ariaLabel=\{`فتح الحملة: \$\{c\.name\}`\}/);

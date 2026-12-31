@@ -78,8 +78,8 @@ export async function HotBoard({ q = "", level = "", min = "" }: { q?: string; l
       <form method="get" role="search" className="mb-3 flex flex-wrap items-end gap-2">
         <input type="hidden" name="tab" value="queue" />
         <div className="min-w-0 flex-1 sm:min-w-[12rem]">
-          <Field label="ابحث باسم الشركة" htmlFor="hot-q">
-            <Input id="hot-q" name="hotQ" defaultValue={q} placeholder="اسم الشركة…" className="min-h-11" />
+          <Field label="ابحث بالاسم" htmlFor="hot-q">
+            <Input id="hot-q" name="hotQ" defaultValue={q} placeholder="الاسم…" className="min-h-11" />
           </Field>
         </div>
         <Field label="المستوى" htmlFor="hot-level">
@@ -96,7 +96,7 @@ export async function HotBoard({ q = "", level = "", min = "" }: { q?: string; l
       {hot.length === 0 ? (
         <p className="rounded-xl bg-muted/40 px-4 py-3 text-sm leading-relaxed" role="status">
           {filtered
-            ? "ما فيه شركة تطابق تصفيتك. جرّب تخفف أقل درجة أو تمسح البحث."
+            ? "ما فيه عميل محتمل يطابق تصفيتك. جرّب تخفف أقل درجة أو تمسح البحث."
             : "ما فيه عميل ساخن الحين. أول ما ينقر عميل رابط التفاصيل أو يرد باهتمام، بيظهر هنا مرتباً وبتنشأ لك مهمة متابعة."}
         </p>
       ) : (

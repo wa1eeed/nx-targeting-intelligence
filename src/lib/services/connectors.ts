@@ -163,7 +163,7 @@ export async function syncInterested(provider: string, fetchFn: ConnectorFetch =
   if (row.mode === "demo") {
     await prisma.connectorConfig.update({ where: { provider }, data: { lastSyncAt: new Date(), lastError: null } }).catch(() => {});
     return { ok: true as const, mode: "demo" as const, candidates: companies.length, synced: 0, failed: 0,
-      detail: `وضع تجريبي: ${companies.length} شركة مهتمة كانت ستُزامن — ما انرسل شي فعلياً` };
+      detail: `وضع تجريبي: ${companies.length} عميل محتمل مهتم كانت ستُزامن — ما انرسل شي فعلياً` };
   }
   const cfg = decryptJson<Record<string, any>>(row.configEncrypted);
   let synced = 0, failed = 0;
@@ -176,9 +176,9 @@ export async function syncInterested(provider: string, fetchFn: ConnectorFetch =
   }
   await prisma.connectorConfig.update({
     where: { provider },
-    data: { lastSyncAt: new Date(), lastError: failed ? `فشلت مزامنة ${failed} شركة` : null },
+    data: { lastSyncAt: new Date(), lastError: failed ? `فشلت مزامنة ${failed} عميل محتمل` : null },
   }).catch(() => {});
   await logOperation({ tool: "connector.sync", source: "ui", summary: `مزامنة مهتمين إلى ${provider}: ${synced} ناجحة، ${failed} فاشلة من ${companies.length}` }).catch(() => {});
   return { ok: failed === 0, mode: "live" as const, candidates: companies.length, synced, failed,
-    detail: `زُومنت ${synced} شركة مهتمة إلى ${CONNECTOR_LABEL[provider]}${failed ? ` وفشلت ${failed}` : ""}` };
+    detail: `زُومن ${synced} عميل محتمل مهتم إلى ${CONNECTOR_LABEL[provider]}${failed ? ` وفشلت ${failed}` : ""}` };
 }

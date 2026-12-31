@@ -53,7 +53,7 @@ test("archive is default lifecycle and reversible to Paused", () => {
 
 test("wizard UI shows exact counts and opt-in checkboxes", () => {
   const ui = read("src/app/(app)/campaigns/campaign-actions.tsx");
-  for (const label of ["أرشفة الحملة", "شركات مرتبطة", "ما انراسلت أبداً", "رسائل معلقة بتنلغي",
+  for (const label of ["أرشفة الحملة", "عملاء محتملون مرتبطون", "ما انراسلت أبداً", "رسائل معلقة بتنلغي",
     "قائمة المنع ما تنلمس", "hardDeleteOpportunities", "hardDeleteCompanies"]) {
     assert.ok(ui.includes(label), label);
   }

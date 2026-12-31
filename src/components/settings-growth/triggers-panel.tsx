@@ -31,7 +31,7 @@ const KIND_LABEL: Record<string, string> = {
   new_branch: "فرع جديد",
 };
 const SOURCE_META: Record<string, { label: string; desc: string; Icon: typeof Database }> = {
-  existing: { label: "بيانات موجودة في المنصة", desc: "حقائق محفوظة أصلاً على ملف الشركة في iSales.", Icon: Database },
+  existing: { label: "بيانات موجودة في المنصة", desc: "حقائق محفوظة أصلاً على ملف العميل المحتمل في iSales.", Icon: Database },
   manual: { label: "إدخال يدوي", desc: "أنت تدخل الحقيقة بنفسك من نموذج «إدخال حقيقة يدوياً» تحت.", Icon: PenLine },
   webhook: { label: "Webhook وارد", desc: "نظام خارجي يرسل الحقيقة موقّعة إلى Webhook الوارد (تفاصيله في قسم Webhooks).", Icon: Webhook },
 };
@@ -91,7 +91,7 @@ function RuleForm({ initial, onDone, pending, run }: {
             {Object.entries(SOURCE_META).map(([v, m]) => <option key={v} value={v}>{m.label}</option>)}
           </Select>
         </Field>
-        <Field label="وش يصير عند المطابقة؟" hint="مهمة متابعة لك، أو فرصة بيع جديدة على الشركة.">
+        <Field label="وش يصير عند المطابقة؟" hint="مهمة متابعة لك، أو فرصة بيع جديدة على العميل المحتمل.">
           <Select value={action} onChange={(e) => setAction(e.target.value)}>
             <option value="task">إنشاء مهمة متابعة</option>
             <option value="opportunity">إنشاء فرصة بيع</option>
@@ -140,7 +140,7 @@ export function TriggersPanel({ rules, events, companies }: {
     if (tenderMatches) payload.tenderMatches = tenderMatches;
     if (branchDate) payload.newBranchAt = branchDate;
     run(() => recordManualTriggerFactAction(fd(payload)),
-      "انحفظت الحقيقة على ملف الشركة بمصدر «إدخال يدوي» — قيّم القاعدة لتلتقطها.");
+      "انحفظت الحقيقة على ملف العميل المحتمل بمصدر «إدخال يدوي» — قيّم القاعدة لتلتقطها.");
   };
 
   return (
@@ -235,16 +235,16 @@ export function TriggersPanel({ rules, events, companies }: {
         </CardHeader>
         <CardContent>
           <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
-            عرفت إن سجل شركة بينتهي أو فتحت فرع؟ سجّلها هنا على ملفها بمصدر «إدخال يدوي» صراحة، والقواعد تلتقطها عند تقييمها.
+            عرفت إن سجل شركة بينتهي أو فتحت فرع؟ سجّل الحقيقة هنا على ملف العميل المحتمل بمصدر «إدخال يدوي» صراحة، والقواعد تلتقطها عند تقييمه.
           </p>
           <form onSubmit={submitFact} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="ابحث عن الشركة">
+              <Field label="ابحث عن العميل المحتمل">
                 <Input value={companyQuery} onChange={(e) => setCompanyQuery(e.target.value)} placeholder="اكتب جزءاً من الاسم…" />
               </Field>
-              <Field label="الشركة">
+              <Field label="العميل المحتمل">
                 <Select value={factCompany} onChange={(e) => setFactCompany(e.target.value)} required>
-                  <option value="">— اختر الشركة —</option>
+                  <option value="">— اختر العميل المحتمل —</option>
                   {filteredCompanies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </Select>
               </Field>
@@ -253,7 +253,7 @@ export function TriggersPanel({ rules, events, companies }: {
               <Field label="عدد مطابقات مناقصات مسجلة (اختياري)"><Input type="number" min={0} value={tenderMatches} onChange={(e) => setTenderMatches(e.target.value)} /></Field>
               <Field label="تاريخ افتتاح فرع جديد (اختياري)"><Input type="date" value={branchDate} onChange={(e) => setBranchDate(e.target.value)} /></Field>
             </div>
-            <Button type="submit" disabled={pending || !factCompany}>حفظ الحقيقة على ملف الشركة</Button>
+            <Button type="submit" disabled={pending || !factCompany}>حفظ الحقيقة على ملف العميل المحتمل</Button>
           </form>
         </CardContent>
       </Card>

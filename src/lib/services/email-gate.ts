@@ -43,7 +43,7 @@ export type GateReasonCode =
 export const GATE_REASON_AR: Record<GateReasonCode, { label: string; nextStep: string }> = {
   invalid_email: {
     label: "صيغة بريد المستلم غير صحيحة",
-    nextStep: "صحّح العنوان من مصدره الموثق أو احذفه من بيانات الشركة، ولا ترسل له.",
+    nextStep: "صحّح العنوان من مصدره الموثق أو احذفه من بيانات العميل المحتمل، ولا ترسل له.",
   },
   suppressed: {
     label: "العنوان في قائمة الممنوعين من المراسلة",
@@ -55,19 +55,19 @@ export const GATE_REASON_AR: Record<GateReasonCode, { label: string; nextStep: s
   },
   recipient_bounced_before: {
     label: "هذا العنوان ارتدّ من قبل — صندوقه غير موجود أو يرفض الاستقبال",
-    nextStep: "ابحث عن بريد بديل موثق للشركة وحدّث بياناتها؛ إعادة الإرسال لنفس العنوان تضر سمعة نطاقنا.",
+    nextStep: "ابحث عن بريد بديل موثق للعميل المحتمل وحدّث بياناته؛ إعادة الإرسال لنفس العنوان تضر سمعة نطاقنا.",
   },
   recipient_complained_before: {
     label: "هذا العنوان اشتكى علينا كرسائل مزعجة من قبل",
-    nextStep: "لا تراسله مرة أخرى؛ تواصل مع الشركة بقناة ثانية إن لزم.",
+    nextStep: "لا تراسله مرة أخرى؛ تواصل مع العميل المحتمل بقناة ثانية إن لزم.",
   },
   domain_bounce_blocked: {
-    label: "عناوين نطاق هذي الشركة ترتد بشكل متكرر، فأوقفنا الإرسال لها مؤقتاً",
-    nextStep: "تحقق من عناوين الشركة من مصدر رسمي قبل أي محاولة جديدة. تقدر تراجع قاعدة إيقاف النطاق من الإعدادات ← سلامة الإرسال.",
+    label: "عناوين نطاق هالعميل المحتمل ترتد بشكل متكرر، فأوقفنا الإرسال له مؤقتاً",
+    nextStep: "تحقق من عناوين العميل المحتمل من مصدر رسمي قبل أي محاولة جديدة. تقدر تراجع قاعدة إيقاف النطاق من الإعدادات ← سلامة الإرسال.",
   },
   domain_nxdomain: {
     label: "نطاق المستلم غير موجود أصلاً (NXDOMAIN مؤكد)",
-    nextStep: "العنوان مكتوب غلط أو النطاق منتهي — صحّحه من موقع الشركة الرسمي أو احذفه.",
+    nextStep: "العنوان مكتوب غلط أو النطاق منتهي — صحّحه من موقعه الرسمي أو احذفه.",
   },
   bounce_guard_stop: {
     label: "أوقفنا الإرسال التلقائي مؤقتاً لأن نسبة الرسائل المرتدة تجاوزت الحد اللي اخترته في الإعدادات",
@@ -359,7 +359,7 @@ const FAILURE_RULES: Array<{ test: RegExp; kind: FailureKind; code: string; labe
     test: /invalid.*(to|recipient|email address)|recipient.*invalid|email.*invalid|validation.*email/i,
     kind: "recipient", code: "recipient_invalid",
     labelAr: "المزود رفض عنوان المستلم نفسه كغير صالح",
-    nextStepAr: "العنوان أُضيف للممنوعين؛ ابحث عن بريد بديل موثق للشركة.",
+    nextStepAr: "العنوان أُضيف للممنوعين؛ ابحث عن بريد بديل موثق للعميل المحتمل.",
   },
 ];
 
@@ -481,7 +481,7 @@ export async function verifyRecipientBeforeSend(
     explanations: reasons.map((code) => ({
       code,
       labelAr: code === "domain_bounce_blocked"
-        ? `أوقفنا الإرسال لنطاق هذي الشركة مؤقتاً: ارتدت ${domainHistory.bounced90d} رسالة من ${domainHistory.dispatched90d} أرسلناها له آخر ${cfg.domainBounceWindowDays} يوم.`
+        ? `أوقفنا الإرسال لنطاق هالعميل المحتمل مؤقتاً: ارتدت ${domainHistory.bounced90d} رسالة من ${domainHistory.dispatched90d} أرسلناها له آخر ${cfg.domainBounceWindowDays} يوم.`
         : GATE_REASON_AR[code].label,
       nextStepAr: GATE_REASON_AR[code].nextStep,
     })),

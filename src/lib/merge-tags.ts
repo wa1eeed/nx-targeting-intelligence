@@ -18,7 +18,7 @@ export type MergeTag = { key: keyof MergeContext; label: string; example: string
 
 /** Tags offered in the composer UI (the ones a manager would insert by hand). */
 export const MERGE_TAGS: MergeTag[] = [
-  { key: "company", label: "اسم الشركة", example: "شركة نماء" },
+  { key: "company", label: "اسم العميل المحتمل", example: "شركة نماء" },
   { key: "contact", label: "جهة الاتصال", example: "أ. محمد" },
   { key: "need", label: "حاجة الفرصة", example: "نظام نقل" },
   { key: "city", label: "المدينة", example: "الرياض" },

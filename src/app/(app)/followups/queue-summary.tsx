@@ -26,7 +26,7 @@ export function QueueSummary({ queueCount, retargetCount, scheduleDue }: {
     },
     {
       key: "retarget", count: retargetCount, icon: RotateCcw, href: "/followups?tab=retarget",
-      label: "إعادة استهداف تحتاج نظرك", reason: "شركات أبدت إشارة أو سكتت طويلاً وتنتظر قرار إعادة",
+      label: "إعادة استهداف تحتاج نظرك", reason: "عملاء محتملون أبدوا إشارة أو سكتوا طويلاً وينتظرون قرار إعادة",
       next: "افتح إعادة الاستهداف واعتمد أو أجّل كل وحدة",
     },
   ];

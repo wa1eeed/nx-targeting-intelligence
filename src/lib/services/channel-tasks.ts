@@ -117,7 +117,7 @@ export async function completeChannelTask(id: string, result?: string) {
       if (!contact.needsNumberSearch) {
         await createChannelTask({
           channel: "call",
-          title: `اتصل: ${company?.nameAr || company?.nameEn || "شركة ساخنة"} على ${contact.whatsapp || contact.phone}`,
+          title: `اتصل: ${company?.nameAr || company?.nameEn || "عميل محتمل مهتم"} على ${contact.whatsapp || contact.phone}`,
           instructions: `لقينا الرقم (${contact.whatsapp || contact.phone}) — اتصل أو راسل واتساب اليوم واعرض مكالمة عرض قصيرة.`,
           companyId: t.companyId, opportunityId: t.opportunityId, campaignId: t.campaignId,
           dedupeKey: `hot-call-after-number:${t.opportunityId ?? t.companyId}:${new Date().toISOString().slice(0, 10)}`,

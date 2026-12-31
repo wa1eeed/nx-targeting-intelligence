@@ -55,10 +55,10 @@ export function TestDataPanel() {
         وسم بيانات الاختبار
       </p>
       <p className="mt-1.5 text-muted-foreground">
-        شركات الاختبار (اسمها يقول اختبار، أو فيها بريدك المعروف، أو ردّت من بريدك) تلوّث الإحصائيات والطوابير.
+        سجلات الاختبار (اسمها يقول اختبار، أو فيها بريدك المعروف، أو ردت منه) تلوّث الإحصائيات والطوابير.
         المعاينة تفحص بلا ما تكتب شي، والتطبيق يوسمها فقط — <b className="text-foreground">بلا حذف</b> — فتخرج من الإحصائيات والطوابير افتراضياً،
         وتقدر تشوفها متى احتجت من مفتاح «عرض بيانات الاختبار» في <Link href="/followups" className="font-bold text-primary hover:underline">المتابعة والمواعيد</Link>.
-        شركة ألغيت وسمها يدوياً ما تنوسم آلياً مرة ثانية.
+        سجل ألغيت وسمه يدوياً ما ينوسم آلياً مرة ثانية.
       </p>
       {error ? <p role="alert" className="mt-2 rounded-xl bg-destructive/[0.07] px-3.5 py-2.5 text-destructive">{error}</p> : null}
 
@@ -66,7 +66,7 @@ export function TestDataPanel() {
         <div role="status" className="mt-3 rounded-xl border border-emerald-500/40 bg-emerald-500/[0.06] px-4 py-3">
           <p className="flex items-center gap-2 font-extrabold">
             <CheckCircle2 className="size-5 text-emerald-600" aria-hidden />
-            انوسمت {applied.taggedCount} شركة كبيانات اختبار — خرجت من الإحصائيات والطوابير، وما انحذف شي.
+            انوسم {applied.taggedCount} سجل كبيانات اختبار — خرجت من الإحصائيات والطوابير، وما انحذف شي.
           </p>
           {list(applied)}
         </div>
@@ -74,14 +74,14 @@ export function TestDataPanel() {
         <div className="mt-3">
           <p className="font-bold">
             {preview.taggedCount > 0
-              ? `المعاينة لقت ${preview.taggedCount} شركة تنوسم كاختبار (فحصنا ${preview.ownerEmailsChecked} بريد معروف لك). ما انكتب شي بعد.`
-              : "المعاينة ما لقت شركات اختبار غير موسومة — بياناتك نظيفة من هذي الناحية."}
+              ? `المعاينة لقت ${preview.taggedCount} سجل ينوسم كاختبار (فحصنا ${preview.ownerEmailsChecked} بريد معروف لك). ما انكتب شي بعد.`
+              : "المعاينة ما لقت سجلات اختبار غير موسومة — بياناتك نظيفة من هذي الناحية."}
           </p>
           {list(preview)}
           {preview.taggedCount > 0 ? (
             <div className="mt-3 flex flex-wrap gap-2">
               <Button type="button" disabled={pending} onClick={runApply} className="min-h-11">
-                {pending ? "جاري الوسم…" : `تطبيق الوسم على ${preview.taggedCount} شركة`}
+                {pending ? "جاري الوسم…" : `تطبيق الوسم على ${preview.taggedCount} سجل`}
               </Button>
               <Button type="button" variant="ghost" disabled={pending} onClick={() => setPreview(null)} className="min-h-11">إلغاء</Button>
             </div>

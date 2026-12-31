@@ -164,7 +164,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
           {intent !== "all" ? <input type="hidden" name="intent" value={intent} /> : null}
           <div className="min-w-[12rem] flex-1 sm:max-w-sm">
             <Field label="ابحث في الردود" htmlFor="inbox-q">
-              <Input id="inbox-q" name="q" defaultValue={q} placeholder="موضوع، نص، مرسل، أو شركة…" className="min-h-11" />
+              <Input id="inbox-q" name="q" defaultValue={q} placeholder="موضوع، نص، مرسل، أو عميل محتمل…" className="min-h-11" />
             </Field>
           </div>
           <Field label="خلصت منها؟" htmlFor="inbox-state">
@@ -408,7 +408,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                                   </Button>
                                 </div>
                               ) : (
-                                <p className="text-[13px] leading-relaxed text-muted-foreground">ما فيه رقم جوال مسجل لهذي الشركة.</p>
+                                <p className="text-[13px] leading-relaxed text-muted-foreground">ما فيه رقم جوال مسجل لهالعميل المحتمل.</p>
                               )}
                               {phone ? <p className="mt-1.5 text-xs text-muted-foreground" dir="ltr">{phone}</p> : null}
                             </Step>
@@ -458,7 +458,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                                   action={deleteInboxPermanentlyAction}
                                   fields={{ id: m.id }}
                                   title="حذف هذا الرد نهائياً"
-                                  consequence="سيُحذف الرد من السلة نهائياً ولا يمكن استرجاعه. الفرصة والشركة لا تتأثران."
+                                  consequence="سيُحذف الرد من السلة نهائياً ولا يمكن استرجاعه. الفرصة والعميل المحتمل لا يتأثران."
                                   confirmLabel="نعم، احذف نهائياً"
                                   variant="destructive"
                                   trigger={<Button type="button" size="sm" variant="outline" className="min-h-11 text-destructive"><Trash2 className="size-4" aria-hidden />حذف نهائي</Button>}

@@ -35,5 +35,5 @@ test("opportunity/company/campaign lists carry data as stats, not meta lines", (
   assert.match(co, /label: "المصدر"/);
   const ca = read("src/app/(app)/campaigns/page.tsx");
   assert.match(ca, /label: "من يقرر إن الرسالة تطلع"/);
-  assert.match(ca, /label: "الشركات"/);
+  assert.match(ca, /label: "العملاء المحتملون"/);
 });

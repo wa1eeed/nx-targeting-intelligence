@@ -13,7 +13,7 @@ type Item = { id: string; title: string; subtitle?: string; href: string; group:
 
 const NAV: Item[] = NAV_ITEMS.map((i) => ({ id: `n-${i.href}`, title: i.label, href: i.href, group: "التنقّل", icon: i.icon }));
 
-const GROUP_ICON: Record<string, any> = { الشركات: Building2, الفرص: Target, الحملات: Megaphone, الرسائل: Mail, "صفحات العرض": FileText, السوشيال: Share2, المهام: ListChecks, الإعدادات: Settings };
+const GROUP_ICON: Record<string, any> = { "العملاء المحتملون": Building2, الفرص: Target, الحملات: Megaphone, الرسائل: Mail, "صفحات العرض": FileText, السوشيال: Share2, المهام: ListChecks, الإعدادات: Settings };
 
 export function CommandPalette() {
   const router = useRouter();
@@ -64,7 +64,7 @@ export function CommandPalette() {
         if (!res.ok || !d?.ok) { setRemote([]); setFailed(true); return; }
         setFailed(false);
         const items: Item[] = [
-          ...(d.companies || []).map((x: any) => ({ ...x, group: "الشركات", icon: Building2 })),
+          ...(d.companies || []).map((x: any) => ({ ...x, group: "العملاء المحتملون", icon: Building2 })),
           ...(d.opportunities || []).map((x: any) => ({ ...x, group: "الفرص", icon: Target })),
           ...(d.campaigns || []).map((x: any) => ({ ...x, group: "الحملات", icon: Megaphone })),
           ...(d.messages || []).map((x: any) => ({ ...x, group: "الرسائل", icon: Mail })),
@@ -100,7 +100,7 @@ export function CommandPalette() {
 
   // Group for rendering, tracking flat index for highlight
   let flatIdx = -1;
-  const groups = ["التنقّل", "الشركات", "الفرص", "الحملات", "الرسائل", "صفحات العرض", "السوشيال", "المهام", "الإعدادات"];
+  const groups = ["التنقّل", "العملاء المحتملون", "الفرص", "الحملات", "الرسائل", "صفحات العرض", "السوشيال", "المهام", "الإعدادات"];
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -117,7 +117,7 @@ export function CommandPalette() {
               ref={inputRef}
               value={q}
               onChange={(e) => { setQ(e.target.value); setActive(0); }}
-              placeholder="ابحث بالاسم أو البريد أو الجوال — شركة، فرصة، حملة، هبوط، سوشيال، مهمة، إعدادات…"
+              placeholder="ابحث بالاسم أو البريد أو الجوال — عميل محتمل، فرصة، حملة، هبوط، سوشيال، مهمة، إعدادات…"
               className="h-14 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             />
             <kbd className="hidden sm:inline-flex items-center rounded-md border border-border bg-muted px-1.5 py-0.5 text-xs font-mono text-muted-foreground shrink-0">ESC</kbd>

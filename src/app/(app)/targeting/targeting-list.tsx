@@ -60,7 +60,7 @@ export function TargetingList({
           type="checkbox"
           checked={allSelected}
           onChange={toggleAll}
-          aria-label="تحديد كل الشركات في الصفحة"
+          aria-label="تحديد كل العملاء المحتملين في الصفحة"
           className="size-5 accent-[hsl(var(--primary))]"
         />
         {selected.size ? `محدّد ${selected.size} في هذه الصفحة` : "تحديد كل هذه الصفحة"}
@@ -86,7 +86,7 @@ export function TargetingList({
               <EntityCard
                 className={isSel ? "min-w-0 flex-1 border-primary/50 ring-1 ring-primary/25" : "min-w-0 flex-1"}
                 href={`/targeting/${c.id}`}
-                ariaLabel={`فتح الشركة: ${name}`}
+                ariaLabel={`فتح ملف العميل المحتمل: ${name}`}
                 leading={
                   <span className="hidden size-10 items-center justify-center rounded-[10px] bg-accent text-base font-extrabold text-primary sm:flex">
                     {String(name).trim().charAt(0) || "؟"}
@@ -157,11 +157,11 @@ export function TargetingList({
       <Dialog open={confirmArchive} onOpenChange={setConfirmArchive}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>{archived ? "استعادة" : "أرشفة"} {selected.size} شركة</DialogTitle>
+            <DialogTitle>{archived ? "استعادة" : "أرشفة"} {selected.size} عميل محتمل</DialogTitle>
             <DialogDescription>
               ما سيحدث: {archived
-                ? `تعود ${selected.size} شركة محددة في هذه الصفحة إلى القائمة النشطة.`
-                : `تختفي ${selected.size} شركة محددة في هذه الصفحة من القائمة النشطة وتذهب للمؤرشفة — لا تُحذف، ويمكن استعادتها.`}
+                ? `يعود ${selected.size} عميل محتمل محدد في هذه الصفحة إلى القائمة النشطة.`
+                : `يختفي ${selected.size} عميل محتمل محدد في هذه الصفحة من القائمة النشطة ويذهب للمؤرشفة — لا يُحذف، ويمكن استعادته.`}
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-start gap-2 pt-1">

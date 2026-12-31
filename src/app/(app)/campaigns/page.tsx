@@ -31,7 +31,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
       <PageHeader
         icon={<Megaphone className="size-5" />}
         title="الحملات"
-        description="كل حملة تقول للذكاء الاصطناعي وش تبيع، ولمن، ووش الشركات اللي يدور عليها."
+        description="كل حملة تقول للذكاء الاصطناعي وش تبيع، ولمن، ووش العملاء المحتملين اللي يدور عليهم."
         action={
           <Button asChild>
             <Link href="/campaigns/new"><Plus className="size-4" />حملة جديدة</Link>
@@ -73,7 +73,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
               context={c.objective || undefined}
               stats={[
                 { label: "من يقرر إن الرسالة تطلع", size: "xl", span: true, value: campaignModeLabel[c.mode] },
-                { label: "الشركات", size: "sm", value: c._count.companies },
+                { label: "العملاء المحتملون", size: "sm", value: c._count.companies },
                 { label: "الفرص", size: "sm", value: c._count.opportunities },
               ]}
             />

@@ -34,8 +34,8 @@ export function EditCompany({ company, trigger }: { company: any; trigger?: Reac
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>تعديل ملف الشركة</DialogTitle>
-          <DialogDescription>عدل بيانات الشركة وطرق التواصل معها. ونسبة اكتمال البيانات تنحسب من نفسها.</DialogDescription>
+          <DialogTitle>تعديل ملف العميل المحتمل</DialogTitle>
+          <DialogDescription>عدل بيانات العميل المحتمل وطرق التواصل معه. ونسبة اكتمال البيانات تنحسب من نفسها.</DialogDescription>
         </DialogHeader>
         <form
           action={async (fd) => {
