@@ -70,6 +70,9 @@ import { archiveCompanyAction } from "@/lib/actions/companies";
 import { companyNextStep } from "@/lib/company-next-step";
 import { opportunityJourneyNextStep, mostUrgentJourneyStep } from "@/lib/journey-next-step";
 import { NextStepCard } from "@/components/outreach/next-step-card";
+import { MessageStatusStrip } from "@/components/outreach/message-status-strip";
+import { LeadAnalysisCard } from "@/components/outreach/lead-analysis-card";
+import { leadTabCounts } from "@/lib/lead-page";
 
 const actIcon: Record<string, React.ReactNode> = {
   created: <Sparkles className="size-3.5" />,
@@ -171,6 +174,24 @@ export default async function CompanyProfile({ params }: { params: { id: string 
       scheduled: scheduledSends.filter((x) => x.opportunityId === o.id),
     })),
   );
+
+  const tabCounts = leadTabCounts({
+    opportunities: c.opportunities.length,
+    messagesTotal: (c as any)._count?.emails ?? c.emails.length,
+    scheduled: scheduledSends.length,
+  });
+  // Earliest inbound reply per outbound message (threaded, else first reply
+  // received after it was sent) for the status strip's «ردّ» step.
+  const inboundReplies = c.emails.filter((e: any) => e.direction === "Inbound");
+  const repliedAtFor = (e: any): Date | null => {
+    const threaded = inboundReplies.find((r: any) => r.inReplyToId === e.id);
+    if (threaded) return new Date(threaded.receivedAt ?? threaded.createdAt);
+    if (!e.sentAt) return null;
+    const after = inboundReplies
+      .filter((r: any) => new Date(r.receivedAt ?? r.createdAt) > new Date(e.sentAt))
+      .sort((a: any, b: any) => +new Date(a.receivedAt ?? a.createdAt) - +new Date(b.receivedAt ?? b.createdAt))[0];
+    return after ? new Date(after.receivedAt ?? after.createdAt) : null;
+  };
 
   const RoundLink = ({ href, title, children, color }: { href: string; title: string; children: React.ReactNode; color?: string }) => (
     <a href={href} target="_blank" rel="noreferrer" title={title}
@@ -355,9 +376,11 @@ export default async function CompanyProfile({ params }: { params: { id: string 
           </Card>
 
           {c.claudeAnalysis ? (
-            <CollapsibleCard title="تحليل الذكاء الاصطناعي" icon={<Sparkles className="size-4 text-primary" />}>
-              <p className="text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">{c.claudeAnalysis}</p>
-            </CollapsibleCard>
+            <LeadAnalysisCard
+              analysis={c.claudeAnalysis}
+              sources={sources}
+              nextStepLines={(() => { const st: any = journeyStep ?? nextStep; return [st.title, st.action, st.timing].filter(Boolean); })()}
+            />
           ) : null}
 
           <Card>
@@ -366,7 +389,8 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                 tabs={[
                   {
                     key: "opportunities",
-                    label: "فرص هالعميل المحتمل",
+                    label: "فرص العميل المحتمل",
+                    count: tabCounts.opportunities,
                     content: (
                       <div className="space-y-3">
                         <div className="flex items-center justify-between gap-2">
@@ -398,6 +422,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                   {
                     key: "messages",
                     label: "الرسائل",
+                    count: tabCounts.messages,
                     content: (
                       <div className="space-y-5">
                         <div className="grid sm:grid-cols-2 gap-4">
@@ -439,6 +464,9 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                                     {e.direction === "Inbound" && e.body ? (
                                       <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground" dir="auto">{e.body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180)}</p>
                                     ) : null}
+                                    {e.direction === "Outbound" ? (
+                                      <MessageStatusStrip email={{ ...(e as any), repliedAt: repliedAtFor(e) }} />
+                                    ) : null}
                                   </div>
                                   <div className="flex flex-col items-end gap-2 shrink-0">
                                     <EmailStatusBadge status={e.status} />
@@ -467,6 +495,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                   {
                     key: "scheduled",
                     label: "الإرسال الآلي",
+                    count: tabCounts.scheduled,
                     content: (
                       <div className="space-y-3">
                         <p className="text-xs text-muted-foreground">
