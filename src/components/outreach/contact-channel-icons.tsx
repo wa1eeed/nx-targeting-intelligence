@@ -2,35 +2,46 @@ import { Globe, Mail, Phone } from "lucide-react";
 import { contactChannels, type ChannelSource, type ContactChannelKey } from "@/lib/contact-channels";
 import { cn } from "@/lib/utils";
 
-/** Official-style WhatsApp glyph (speech bubble + handset), filled. */
+/**
+ * WhatsApp line glyph (owner correction 2026-12-31): speech bubble with
+ * tail + handset, drawn as an elegant stroke like the Lucide icons —
+ * recognizable, never a filled brand blob.
+ */
 function WhatsAppGlyph({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
-      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" />
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className={className}
+    >
+      <path d="M20.6 11.7a8.6 8.6 0 1 1-12.5 7.6L3.2 20.8l1.6-4.7a8.6 8.6 0 1 1 15.8-4.4Z" />
+      <path d="M9.1 8.7c.2-.4.4-.4.7-.4h.6c.2 0 .4 0 .5.3l.6 1.4c.1.2 0 .4-.1.5l-.5.5c.6 1.1 1.5 2 2.6 2.6l.5-.5c.1-.1.3-.2.5-.1l1.4.6c.3.1.3.3.3.5v.6c0 .3 0 .5-.4.7-3 .9-7.6-3.7-6.7-6.7Z" />
     </svg>
   );
 }
 
-const PRESENT_STYLE: Record<ContactChannelKey, string> = {
-  email: "bg-blue-600 text-white hover:bg-blue-500",
-  whatsapp: "bg-[#25D366] text-white hover:brightness-110",
-  phone: "bg-violet-600 text-white hover:bg-violet-500",
-  website: "bg-amber-500 text-white hover:bg-amber-400",
-};
-
 function ChannelIcon({ k }: { k: ContactChannelKey }) {
-  if (k === "email") return <Mail className="size-5" strokeWidth={2.2} aria-hidden />;
-  if (k === "whatsapp") return <WhatsAppGlyph className="size-5" />;
-  if (k === "phone") return <Phone className="size-5" strokeWidth={2.2} aria-hidden />;
-  return <Globe className="size-5" strokeWidth={2.2} aria-hidden />;
+  const cls = "size-[18px]";
+  if (k === "email") return <Mail className={cls} strokeWidth={1.8} aria-hidden />;
+  if (k === "whatsapp") return <WhatsAppGlyph className={cls} />;
+  if (k === "phone") return <Phone className={cls} strokeWidth={1.8} aria-hidden />;
+  return <Globe className={cls} strokeWidth={1.8} aria-hidden />;
 }
 
 /**
- * Contact channel icons (owner 2026-12-31): one component wherever
- * channels are shown. Present channel = full-colour filled icon,
+ * Contact channel icons (owner 2026-12-31, corrected same day): one
+ * component wherever channels are shown. Unified single platform
+ * colour, elegant line icons ~18px in a subtle 32px neutral chip —
+ * never big multi-colour filled circles. Present = unified colour,
  * clickable (mailto / wa.me / tel / site in a new window) and never
- * opens the surrounding card; absent = muted icon with a slash and a
- * «ما فيه …» tooltip. Every icon carries tooltip + aria-label.
+ * opens the surrounding card; absent = muted gray with a slash and a
+ * «ما فيه …» tooltip. Touch target stays 44px via padding around the
+ * chip. Every icon carries tooltip + aria-label.
  */
 export function ContactChannelIcons({
   company,
@@ -41,7 +52,7 @@ export function ContactChannelIcons({
 }) {
   const channels = contactChannels(company);
   return (
-    <span className={cn("inline-flex items-center gap-1.5", className)} role="group" aria-label="قنوات التواصل">
+    <span className={cn("inline-flex items-center", className)} role="group" aria-label="قنوات التواصل">
       {channels.map((ch) =>
         ch.present && ch.href ? (
           <a
@@ -51,12 +62,11 @@ export function ContactChannelIcons({
             title={ch.tooltip}
             aria-label={ch.tooltip}
             onClick={(e) => e.stopPropagation()}
-            className={cn(
-              "pointer-events-auto relative z-10 inline-flex size-11 shrink-0 items-center justify-center rounded-full shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
-              PRESENT_STYLE[ch.key],
-            )}
+            className="pointer-events-auto relative z-10 inline-flex size-11 shrink-0 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
           >
-            <ChannelIcon k={ch.key} />
+            <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors hover:bg-primary/15">
+              <ChannelIcon k={ch.key} />
+            </span>
           </a>
         ) : (
           <span
@@ -64,10 +74,12 @@ export function ContactChannelIcons({
             title={ch.tooltip}
             role="img"
             aria-label={ch.tooltip}
-            className="pointer-events-auto relative z-10 inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground/50"
+            className="pointer-events-auto relative z-10 inline-flex size-11 shrink-0 items-center justify-center"
           >
-            <ChannelIcon k={ch.key} />
-            <span aria-hidden className="absolute h-0.5 w-7 rotate-45 rounded bg-muted-foreground/60" />
+            <span className="relative inline-flex size-8 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground/45">
+              <ChannelIcon k={ch.key} />
+              <span aria-hidden className="absolute h-px w-5 rotate-45 rounded bg-muted-foreground/50" />
+            </span>
           </span>
         ),
       )}

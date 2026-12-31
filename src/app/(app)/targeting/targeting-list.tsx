@@ -90,12 +90,14 @@ export function TargetingList({
                   { label: "قنوات التواصل", size: "xl", span: true, value: <ContactChannelIcons company={c} /> },
                   { label: "الفرص", size: "sm", value: c._count.opportunities },
                   {
-                    label: "المصدر",
+                    label: "الحملة",
                     size: "lg",
                     value: incomplete ? (
-                      <span className="font-semibold text-amber-800 dark:text-amber-300">بيانات ناقصة</span>
+                      <span className="font-semibold text-amber-800 dark:text-amber-300" title={source || undefined}>بيانات ناقصة</span>
                     ) : (
-                      source || "—"
+                      // Full campaign name stays in the tooltip; the
+                      // column only truncates visually.
+                      <span className="pointer-events-auto block truncate" title={source || undefined}>{source || "—"}</span>
                     ),
                   },
                 ]}

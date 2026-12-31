@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Loader2 } from "lucide-react";
+import { SEARCH_DEBOUNCE_MS } from "@/lib/auto-filter";
 import { Search, Megaphone, X, ChevronDown, LayoutGrid } from "lucide-react";
 
 /** Queue toolbar (owner 2026-12-29 declutter): ONE row — search, campaign
@@ -27,6 +29,8 @@ export function QueueFilters({
 }) {
   const router = useRouter();
   const [text, setText] = useState(q ?? "");
+  const [pending, start] = useTransition();
+  const first = useRef(true);
 
   function build(next: { campaignId?: string | null; q?: string | null }) {
     const params = new URLSearchParams();
@@ -37,11 +41,20 @@ export function QueueFilters({
     if (tab) params.set("tab", tab);
     if (filter && filter !== "all") params.set("filter", filter);
     const qs = params.toString();
-    router.push(`/messages${qs ? `?${qs}` : ""}`, { scroll: false });
+    start(() => router.replace(`/messages${qs ? `?${qs}` : ""}`, { scroll: false }));
   }
 
+  // Search applies itself while typing (debounced) — no Enter needed.
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (text.trim() === (q ?? "")) return;
+    const t = setTimeout(() => build({ q: text.trim() || null }), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text]);
+
   return (
-    <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+    <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center" aria-busy={pending || undefined}>
       <form onSubmit={(e) => { e.preventDefault(); build({ q: text.trim() || null }); }} className="relative min-w-0 flex-1">
         <label htmlFor="queue-search" className="sr-only">بحث في الطابور</label>
         <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -57,9 +70,9 @@ export function QueueFilters({
             <X className="size-4" />
           </button>
         ) : (
-          <button type="submit" className="absolute left-0.5 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40" aria-label="بحث">
-            <Search className="size-4" />
-          </button>
+          <span className="pointer-events-none absolute left-0.5 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center text-muted-foreground" aria-hidden>
+            {pending ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : <Search className="size-4" />}
+          </span>
         )}
       </form>
 

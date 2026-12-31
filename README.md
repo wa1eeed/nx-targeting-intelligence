@@ -131,6 +131,7 @@ cowork/               Claude skill + task playbooks (Arabic, used operationally)
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Docker Compose, Coolify, the cron worker, migrations, health |
 | [docs/FEATURES.md](docs/FEATURES.md) | Page-by-page guide to every route |
 | [docs/future/SAAS.md](docs/future/SAAS.md) | Deferred multi-tenant SaaS plan (captured, not started) |
+| [docs/TASKS.md](docs/TASKS.md) | Open project tasks — recorded here, deleted when completed (owner rule) |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 | [README.ar.md](README.ar.md) | The original Arabic overview |
 | [docs/operating-rhythm.md](docs/operating-rhythm.md) | Daily operating playbook (Arabic — contains the actual Claude prompts) |

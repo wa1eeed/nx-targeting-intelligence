@@ -227,3 +227,9 @@ English UI + regional settings (12/24h, timezone, currencies), per-tenant
 MCP tokens, REST API surface, direct .xlsx parsing, per-lead generation
 at dispatch for every campaign path (wizard sample + approval-time
 generation is the phase-1 surface).
+
+## Open tasks list
+Open project tasks (including the SaaS conversion summary above,
+bilingual email notification templates, and WhatsApp completion) are
+tracked in [../TASKS.md](../TASKS.md) per the owner rule: recorded in
+repo documentation, deleted from the list when completed.

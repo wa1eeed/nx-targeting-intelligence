@@ -33,6 +33,7 @@ import {
 } from "@/lib/actions/inbox";
 import { suppressAction } from "@/lib/actions/emails";
 import { ConfirmAction } from "@/components/ui/confirm-action";
+import { AutoFilterForm } from "@/components/auto-filter-form";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "ردود العملاء" };
@@ -158,7 +159,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
             trigger={<Button type="button" size="sm" variant="outline" className="min-h-11 text-destructive"><Trash2 className="size-4" aria-hidden />إفراغ السلة</Button>}
           />
         ) : null}
-        <form method="get" role="search" className="flex w-full min-w-0 flex-wrap items-end gap-2 lg:w-auto lg:flex-1 lg:justify-end">
+        <AutoFilterForm role="search" className="flex w-full min-w-0 flex-wrap items-end gap-2 lg:w-auto lg:flex-1 lg:justify-end">
           {active !== "all" ? <input type="hidden" name="class" value={active} /> : null}
           {box !== "inbox" ? <input type="hidden" name="box" value={box} /> : null}
           {intent !== "all" ? <input type="hidden" name="intent" value={intent} /> : null}
@@ -174,13 +175,12 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
               <option value="done">منجزة</option>
             </Select>
           </Field>
-          <Button type="submit" variant="outline" className="min-h-11"><Search className="size-4" aria-hidden />تصفية</Button>
           {filtered ? (
             <Button asChild variant="ghost" className="min-h-11">
               <Link href={box === "inbox" ? "/inbox" : `/inbox?box=${box}`}><X className="size-4" aria-hidden />مسح الكل</Link>
             </Button>
           ) : null}
-        </form>
+        </AutoFilterForm>
       </div>
       {box !== "inbox" ? (
         <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">

@@ -4,6 +4,32 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Auto-apply filters + «الحملة» column
+
+### Changed
+- Filters apply immediately on change, platform-wide (owner
+  2026-12-31): no «تطبيق»/«تصفية»/«ابحث» button on leads,
+  opportunities, replies, landing pages, or the hot board.
+  Selects/checkboxes apply on change, search text debounced
+  (400ms, messages queue search too), Enter applies at once.
+  URL params update in place (scroll kept, pagination reset),
+  list and counts refresh from the server, subtle «يحدّث…»
+  loading state. One shared `AutoFilterForm`
+  (`src/components/auto-filter-form.tsx`, param rules in
+  `src/lib/auto-filter.ts`).
+- Project tasks now live in `docs/TASKS.md` (owner rule): recorded
+  in repo documentation, deleted when completed; linked from README
+  and SAAS plan. Open: bilingual email notification templates,
+  WhatsApp completion + Meta templates, SaaS conversion summary.
+- Contact channel icons redesigned (owner correction): unified
+  single platform colour, elegant ~18px line icons in a subtle
+  32px neutral chip, absent muted gray with slash, 44px touch via
+  padding — no big multi-colour filled circles. Tooltips, aria
+  labels and click actions unchanged.
+- Leads list column «المصدر» renamed «الحملة" — it shows the
+  source campaign name; full name in the tooltip, truncation
+  visual only. Filter label «كل حملات المصدر» → «كل الحملات».
+
 ## 2026-12-31 — Contact channels as icons
 
 ### Changed
