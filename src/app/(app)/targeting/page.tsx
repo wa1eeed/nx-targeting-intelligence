@@ -12,6 +12,8 @@ import { ExportButton } from "@/components/export-button";
 import { Pagination, parsePage } from "@/components/ui/pagination";
 import { TargetingList } from "./targeting-list";
 import { AutoFilterForm } from "@/components/auto-filter-form";
+import { SearchCombobox } from "@/components/ui/search-combobox";
+import { canonicalSector, canonicalCity } from "@/lib/taxonomy";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +57,7 @@ export default async function TargetingPage({
       skip: (page - 1) * PAGE_SIZE,
     }),
     getCompanyFacets(),
-    listCampaigns().then((cs) => cs.map((c) => ({ id: c.id, name: c.name }))),
+    listCampaigns().then((cs) => cs.map((c) => ({ id: c.id, name: c.name, companies: c._count.companies }))),
   ]);
 
   const hasFilter = Boolean(searchParams.q || searchParams.fit || searchParams.sector || searchParams.city || searchParams.discovered || searchParams.campaignId || searchParams.contacted || searchParams.hasOpp);
@@ -113,14 +115,10 @@ export default async function TargetingPage({
           <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input name="q" defaultValue={searchParams.q} placeholder="ابحث بالاسم أو النطاق أو القطاع أو المدينة" aria-label="بحث" className="min-h-11 pr-9" />
         </div>
-        <Select name="sector" defaultValue={searchParams.sector ?? ""} aria-label="القطاع" className="min-h-11 w-36 max-w-full shrink-0 truncate">
-          <option value="">كل القطاعات</option>
-          {facets.sectors.map((s) => <option key={s} value={s}>{s}</option>)}
-        </Select>
-        <Select name="city" defaultValue={searchParams.city ?? ""} aria-label="المدينة" className="min-h-11 w-36 max-w-full shrink-0 truncate">
-          <option value="">كل المدن</option>
-          {facets.cities.map((c) => <option key={c} value={c}>{c}</option>)}
-        </Select>
+        <SearchCombobox name="sector" value={canonicalSector(searchParams.sector) ?? ""} options={facets.sectors}
+          allLabel="كل القطاعات" ariaLabel="القطاع" searchPlaceholder="ابحث عن قطاع…" className="min-h-11 w-36 max-w-full shrink-0 truncate" />
+        <SearchCombobox name="city" value={canonicalCity(searchParams.city) ?? ""} options={facets.cities}
+          allLabel="كل المدن" ariaLabel="المدينة" searchPlaceholder="ابحث عن مدينة…" className="min-h-11 w-36 max-w-full shrink-0 truncate" />
         <details className="group relative" {...((searchParams.fit || searchParams.contacted || searchParams.hasOpp || (searchParams.order && searchParams.order !== "recent")) ? { open: true } : {})}>
           <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-[10px] border border-input bg-card px-3.5 text-sm font-bold shadow-xs [&::-webkit-details-marker]:hidden">فلاتر إضافية</summary>
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -131,10 +129,9 @@ export default async function TargetingPage({
           <option value="Low">ملاءمة منخفضة</option>
           <option value="Unknown">غير محددة</option>
         </Select>
-        <Select name="campaignId" defaultValue={searchParams.campaignId ?? ""} aria-label="الحملة" className="min-h-11 w-36 max-w-full shrink-0 truncate">
-          <option value="">كل الحملات</option>
-          {campaignsList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </Select>
+        <SearchCombobox name="campaignId" value={searchParams.campaignId ?? ""}
+          options={campaignsList.map((c) => ({ value: c.id, label: c.name, count: c.companies, aliases: [c.name], rawValues: [c.id] }))}
+          allLabel="كل الحملات" ariaLabel="الحملة" searchPlaceholder="ابحث عن حملة…" className="min-h-11 w-36 max-w-full shrink-0 truncate" />
         <Select name="contacted" defaultValue={searchParams.contacted ?? ""} aria-label="انراسلت قبل" className="min-h-11 w-36 max-w-full shrink-0 truncate">
           <option value="">انراسلت أو لا: الكل</option>
           <option value="yes">انراسلت قبل ({facets.counts.contacted})</option>

@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { logActivity } from "./activity";
 import { assertCampaignNotStopped } from "./campaign-gates";
 import { detectTestCompany, ownerKnownEmails, NOT_TEST_COMPANY } from "./test-data";
+import { sectorFacets, cityFacets, matchesSectorFilter, matchesCityFilter, normalizeCompanyTaxonomy, planTaxonomyBackfill, OTHER } from "@/lib/taxonomy";
 
 // Fields that count toward the data-completeness indicator.
 const COMPLETENESS_FIELDS = [
@@ -130,14 +131,19 @@ export async function upsertCompany(input: CompanyInput) {
   };
   assign("nameAr", input.nameAr);
   assign("nameEn", input.nameEn);
-  assign("sector", input.sector);
-  assign("activity", input.activity);
+  // Canonical sector/city at ingestion (all write paths funnel here:
+  // MCP create/update, import, discovery, manual add). Raw preserved.
+  const taxonomy = normalizeCompanyTaxonomy(input);
+  assign("sector", taxonomy.sector);
+  assign("sectorRaw", taxonomy.sectorRaw);
+  assign("activity", input.activity ?? taxonomy.activity);
   assign("description", input.description);
   assign("companySize", input.companySize);
   assign("commercialReg", input.commercialReg);
   assign("country", input.country);
   assign("region", input.region);
-  assign("city", input.city);
+  assign("city", taxonomy.city);
+  assign("cityRaw", taxonomy.cityRaw);
   assign("address", input.address);
   assign("website", input.website);
   if (domain) (data as any).domain = domain;
@@ -275,6 +281,9 @@ function buildCompanyWhere(opts: {
   query?: string;
   sector?: string;
   city?: string;
+  /** Raw values covered by a canonical sector/city filter (taxonomy). */
+  sectorValues?: string[];
+  cityValues?: string[];
   country?: string;
   fitRating?: string;
   campaignId?: string;
@@ -297,12 +306,16 @@ function buildCompanyWhere(opts: {
         { nameAr: { contains: opts.query, mode: "insensitive" } },
         { domain: { contains: opts.query, mode: "insensitive" } },
         { sector: { contains: opts.query, mode: "insensitive" } },
+        { sectorRaw: { contains: opts.query, mode: "insensitive" } },
         { city: { contains: opts.query, mode: "insensitive" } },
+        { cityRaw: { contains: opts.query, mode: "insensitive" } },
       ],
     });
   }
-  if (opts.sector) and.push({ sector: { equals: opts.sector, mode: "insensitive" } });
-  if (opts.city) and.push({ city: { equals: opts.city, mode: "insensitive" } });
+  // Canonical filter -> every raw variant it covers; a filter with no
+  // matching raw value matches nothing (never silently everything).
+  if (opts.sector) and.push({ sector: { in: opts.sectorValues ?? [opts.sector] } });
+  if (opts.city) and.push({ city: { in: opts.cityValues ?? [opts.city] } });
   if (opts.country) and.push({ country: opts.country });
   if (opts.fitRating) and.push({ fitRating: opts.fitRating as any });
   if (opts.campaignId) and.push({ campaigns: { some: { id: opts.campaignId } } });
@@ -341,7 +354,19 @@ export async function searchCompanies(opts: {
   skip?: number;
   orderBy?: "recent" | "fit" | "completeness";
 }) {
-  const where = buildCompanyWhere(opts);
+  // Resolve canonical sector/city filters to the raw variants present
+  // in the data (old links with a raw variant keep working too).
+  let sectorValues: string[] | undefined;
+  let cityValues: string[] | undefined;
+  if (opts.sector || opts.city) {
+    const rows = await prisma.company.findMany({
+      select: { sector: true, city: true },
+      distinct: ["sector", "city"],
+    });
+    if (opts.sector) sectorValues = [...new Set(rows.map((r) => r.sector).filter((v): v is string => !!v && matchesSectorFilter(v, opts.sector!)))];
+    if (opts.city) cityValues = [...new Set(rows.map((r) => r.city).filter((v): v is string => !!v && matchesCityFilter(v, opts.city!)))];
+  }
+  const where = buildCompanyWhere({ ...opts, sectorValues, cityValues });
 
   const orderBy: Prisma.CompanyOrderByWithRelationInput =
     opts.orderBy === "fit"
@@ -368,26 +393,6 @@ export async function searchCompanies(opts: {
 }
 
 /** Filter facets + tab counts for the companies directory. */
-/** Collapse near-duplicate facet values (trim + case-insensitive), ordered by
- *  frequency so the most common sectors/cities surface first. */
-function dedupFacet(values: (string | null)[]): string[] {
-  const map = new Map<string, { display: string; count: number }>();
-  for (const raw of values) {
-    const v = (raw ?? "").trim();
-    if (!v) continue;
-    const key = v.toLowerCase();
-    const cur = map.get(key);
-    if (cur) {
-      cur.count++;
-      if (v.length < cur.display.length) cur.display = v; // prefer the tightest form
-    } else {
-      map.set(key, { display: v, count: 1 });
-    }
-  }
-  return [...map.values()]
-    .sort((a, b) => b.count - a.count || a.display.localeCompare(b.display, "ar"))
-    .map((x) => x.display);
-}
 
 export async function getCompanyFacets() {
   const [rows, activeCount, qualifiedCount, archivedCount, missingCount, contactedCount, hasOppCount] = await Promise.all([
@@ -400,8 +405,8 @@ export async function getCompanyFacets() {
     prisma.company.count({ where: buildCompanyWhere({ hasOpportunity: true }) }),
   ]);
   return {
-    sectors: dedupFacet(rows.map((r) => r.sector)),
-    cities: dedupFacet(rows.map((r) => r.city)),
+    sectors: sectorFacets(rows.map((r) => r.sector)),
+    cities: cityFacets(rows.map((r) => r.city)),
     counts: { active: activeCount, qualified: qualifiedCount, archived: archivedCount, missing: missingCount, contacted: contactedCount, neverContacted: activeCount - contactedCount, hasOpportunity: hasOppCount },
   };
 }
@@ -497,4 +502,41 @@ function cleanContact(input: ContactInput) {
 
 export async function getCompanyContacts(companyId: string) {
   return prisma.contact.findMany({ where: { companyId }, orderBy: { createdAt: "desc" } });
+}
+
+/**
+ * Taxonomy backfill (owner 2026-12-31): canonicalize existing
+ * sector/city variants in place, raw preserved in sectorRaw/cityRaw.
+ * Dry-run by default; idempotent — a second run changes nothing.
+ * Returns the mapping report (raw -> canonical with counts) and the
+ * «أخرى» review list.
+ */
+export async function runTaxonomyBackfill(opts: { dryRun?: boolean } = {}) {
+  const rows = await prisma.company.findMany({
+    select: { id: true, sector: true, sectorRaw: true, city: true, cityRaw: true, activity: true },
+  });
+  const plan = planTaxonomyBackfill(rows);
+  if (!opts.dryRun) {
+    for (const u of plan.updates) {
+      await prisma.company.update({ where: { id: u.id }, data: u.data });
+    }
+    await logActivity({
+      type: "update",
+      summary: `توحيد القطاعات والمدن: ${plan.changed} عميل محتمل حُدّث، الخام محفوظ`,
+    }).catch(() => null);
+  }
+  const { updates: _updates, ...report } = plan;
+  return { dryRun: !!opts.dryRun, total: rows.length, ...report };
+}
+
+/** «أخرى» review list: unknown raw sectors/cities awaiting mapping. */
+export async function getTaxonomyReviewList(take = 100) {
+  const rows = await prisma.company.findMany({
+    where: { OR: [{ sector: OTHER }, { city: OTHER }] },
+    select: { id: true, nameAr: true, nameEn: true, sector: true, sectorRaw: true, city: true, cityRaw: true },
+    take: Math.min(take, 500),
+    orderBy: { updatedAt: "desc" },
+  });
+  const plan = planTaxonomyBackfill(rows.map((r) => ({ ...r, activity: null })));
+  return { count: rows.length, review: plan.review, companies: rows };
 }
