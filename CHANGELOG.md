@@ -4,6 +4,19 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Contact channels as icons
+
+### Changed
+- قنوات التواصل shown as clear icons everywhere (owner 2026-12-31),
+  never the words «بريد · موقع»: email envelope, WhatsApp glyph,
+  phone, website globe. Present channel = full-colour filled icon,
+  clickable (mailto/wa.me/tel/site in a new window) without opening
+  the card; absent = muted icon with a slash and a «ما فيه …»
+  tooltip. Tooltip + aria-label on every icon. One component
+  (`contact-channel-icons.tsx`, definition in
+  `src/lib/contact-channels.ts`) reused in the leads list,
+  opportunity cards and the lead page header.
+
 ## 2026-12-31 — Lead page: tab counts, message status strip, analysis for us
 
 ### Changed
