@@ -1,5 +1,6 @@
 import { Send, Inbox, ShieldCheck, Globe } from "lucide-react";
 import { CopyField } from "@/components/ui/copy-field";
+import { DomainVerify } from "./domain-verify";
 
 type Rec = {
   kind: string;
@@ -74,9 +75,17 @@ export function ResendDnsGuide({ sendingDomain, replyDomain }: { sendingDomain?:
         </span>
       </div>
 
+      <ol className="grid gap-2 text-[13px] sm:grid-cols-3">
+        {["الخطوة 1: افتح لوحة Resend ← Domains وأضف نطاقك، وانسخ سجلاته.",
+          "الخطوة 2: الصق السجلات تحت عند مزود نطاقك (DNS) بزر النسخ جنب كل قيمة.",
+          "الخطوة 3: انتظر انتشار DNS، غالباً لين 15 دقيقة، وبعدها تحقق تحت."].map((t) => (
+          <li key={t} className="rounded-[10px] border border-border/70 bg-muted/20 p-3 leading-relaxed">{t}</li>
+        ))}
+      </ol>
       <Group icon={<Send className="size-4" />} title={`الإرسال — توثيق النطاق ${sd}`} hint="تمنع رفض رسائلك وتضعها في البريد الوارد لا السبام (SPF + DKIM + DMARC)." records={sending} />
       <Group icon={<Inbox className="size-4" />} title={`الاستقبال — نطاق الردود ${rd}`} hint="يجعل ردود العملاء تصل للمنصة وتُربط بالفرصة تلقائياً." records={receiving} />
 
+      <DomainVerify defaultDomain={sendingDomain || ""} />
       <div className="flex items-start gap-2 rounded-xl border border-border/70 bg-muted/20 px-3.5 py-3 text-[13px] leading-relaxed text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" />
         <span>

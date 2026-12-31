@@ -91,3 +91,63 @@ export async function revokeApiKey(id: string) {
     k.id === id ? { ...k, revokedAt: new Date().toISOString() } : k);
   await saveMcpSettings({ apiKeys: keys });
 }
+
+/** In-platform AI message generation for the campaign wizard (owner
+ *  2026-12-31). Uses the first enabled provider with a saved key; disabled
+ *  state is honest and never fakes a draft. The draft is returned for the
+ *  user to edit and must pass the proofreading gate in the wizard. */
+export async function generateWizardMessage(input: {
+  product: string; targetDescription: string; objective: string; companyName: string;
+  tone?: "friendly" | "professional" | "direct";
+  lead?: import("@/lib/message-generation").LeadEvidence;
+}): Promise<{ ok: boolean; message: string; subject?: string; body?: string; provider?: string }> {
+  const providers = ((await mcpSettings()).aiProviders ?? {}) as Record<string, any>;
+  const states = parseAiProviders(providers);
+  const key = (Object.keys(states) as AiProviderKey[]).find((k) => states[k].enabled);
+  if (!key) {
+    return { ok: false, message: "ما فيه مزود ذكاء مربوط للحين. اربط Anthropic أو OpenAI من الإعدادات ← مزودو الذكاء الاصطناعي، أو اكتب الرسالة بنفسك أو اختر قالب." };
+  }
+  const apiKey = decryptSecret(String(providers[key]?.keyEncrypted ?? ""));
+  const model = states[key].model;
+  const { buildGenerationPrompt, sampleLeadPreview } = await import("@/lib/message-generation");
+  const { system, prompt } = buildGenerationPrompt({
+    offer: input.product, audience: input.targetDescription, goal: input.objective,
+    tone: input.tone ?? "friendly", companyName: input.companyName,
+    lead: input.lead ?? sampleLeadPreview({ product: input.product, audience: input.targetDescription }).lead,
+  });
+  try {
+    const res = key === "anthropic"
+      ? await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+          body: JSON.stringify({ model, max_tokens: 700, system, messages: [{ role: "user", content: prompt }] }),
+          signal: AbortSignal.timeout(30000),
+        })
+      : await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+          body: JSON.stringify({ model, messages: [{ role: "system", content: system }, { role: "user", content: prompt }] }),
+          signal: AbortSignal.timeout(30000),
+        });
+    if (!res.ok) return { ok: false, message: `مزود الذكاء رفض الطلب (HTTP ${res.status}). تأكد من المفتاح والرصيد، أو اكتب الرسالة بنفسك.` };
+    const data: any = await res.json();
+    const text = key === "anthropic"
+      ? (data.content ?? []).map((c: any) => c.text ?? "").join("")
+      : (data.choices?.[0]?.message?.content ?? "");
+    const parsed = JSON.parse(String(text).replace(/^```(?:json)?|```$/gm, "").trim());
+    const subject = String(parsed.subject ?? "").trim();
+    const body = String(parsed.body ?? "").trim();
+    if (!subject || !body) return { ok: false, message: "رجع الذكاء بمسودة ناقصة. جرّب مرة ثانية أو اكتبها بنفسك." };
+    const { evaluateProofreading } = await import("@/lib/proofreading");
+    const proof = evaluateProofreading({ subject, body });
+    const label = AI_PROVIDERS.find((p) => p.key === key)?.label ?? key;
+    return {
+      ok: true, subject, body, provider: key,
+      message: proof.ok
+        ? `كتبها لك ${label} ومرت ببوابة التدقيق اللغوي. راجعها وعدّلها قبل الإطلاق.`
+        : `كتبها لك ${label}، بس بوابة التدقيق وقفتها: ${proof.reasons.map((r) => r.replace(/^proofreading_\w+:\s*/, "")).join(" ")} عدّلها عشان تقدر تكمل.`,
+    };
+  } catch {
+    return { ok: false, message: "ما قدرنا نوصل لمزود الذكاء الحين. جرّب مرة ثانية، أو اكتب الرسالة بنفسك أو اختر قالب." };
+  }
+}

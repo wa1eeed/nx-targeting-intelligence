@@ -4,6 +4,36 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Wizard journey choice + ease gaps (AI writing, domain, import, help)
+
+### Added
+- Explicit journey choice first in wizard «الرسالة والرحلة»: «رسالة وحدة»
+  (no follow-up ever, confirmed in UI/review) vs «سلسلة متابعة (ننصح
+  فيها)» with visual timeline — first message, then editable steps
+  (clicked +18h, no-open +3d, closing +12d defaults; trigger/delay/on-off/
+  subject/body/preview per step, add/remove, max 5 in wizard), stop
+  conditions stated (reply/bounce/unsubscribe stops the sequence). Choice
+  persists into the campaign journey on save; templates set journey type.
+- In-platform AI message generation «اكتب لي الرسالة بالذكاء» via the
+  configured provider adapter (Anthropic/OpenAI, provider-agnostic):
+  formula pipeline — lead problem first from researched dated evidence,
+  one pain, max two solution lines, one easy question, details link,
+  fixed closing; tone choice; sample personalized preview with evidence
+  highlighted; missing evidence stated («ما عندنا معلومة مؤكدة») with
+  generic segment pain, never invented; output passes proofreading gate
+  or is flagged editable. Disabled state explains connecting a provider
+  or writing manually/from template; never fake generation.
+- Guided sending-domain setup: numbered steps, copy buttons per record,
+  verify button with real DNS per-record pass/fail in plain Arabic and
+  what to do next on failure.
+- Lead import: CSV upload or paste from Excel, column-mapping preview
+  (Arabic/English header guess), dedupe/already-in-platform/suppression
+  counts and human errors before importing; only valid rows import.
+  Binary .xlsx explained honestly (save as CSV / paste), direct xlsx
+  parsing documented phase 2.
+- Contextual «وش هذا؟» hints on wizard journey/target/limits, first-run
+  checklist next step highlighted «ابدأ من هنا».
+
 ## 2026-12-31 — Self-serve SaaS readiness phase 1 + provider-agnostic AI access
 
 ### Added

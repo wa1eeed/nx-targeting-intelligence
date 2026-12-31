@@ -216,3 +216,14 @@ Done (evidence in code/tests `tests/saas-self-serve-phase1.test.ts`):
 
 No claim beyond code: multi-tenancy, billing, English UI and the REST
 surface are NOT built; they are phase 2 as marked.
+
+
+## Ease gaps closed 2026-12-31 (phase 1)
+Wizard journey choice (single vs sequence, persisted), in-platform AI
+message generation with evidence formula, guided domain verify, lead
+import preview, contextual help. Remaining phase 2: tenancy isolation,
+auth/roles, billing/subscriptions, white-label identity per tenant,
+English UI + regional settings (12/24h, timezone, currencies), per-tenant
+MCP tokens, REST API surface, direct .xlsx parsing, per-lead generation
+at dispatch for every campaign path (wizard sample + approval-time
+generation is the phase-1 surface).

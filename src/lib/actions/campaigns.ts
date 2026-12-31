@@ -104,6 +104,24 @@ export async function saveCampaignAction(formData: FormData) {
     sendingPaused: formData.get("sendingPaused") === "on",
   };
   if (!data.name) { setFlash("اسم الحملة إلزامي", "error"); return; }
+  // Wizard journey choice (2026-12-31): only when the form sends it, so the
+  // campaign edit form never overwrites an existing journey by omission.
+  // Sanitized here: known triggers only, capped steps, plain text fields.
+  if (formData.get("journey") != null) {
+    try {
+      const raw = JSON.parse(String(formData.get("journey")));
+      const steps = (Array.isArray(raw?.steps) ? raw.steps : []).slice(0, 12)
+        .filter((x: any) => ["clicked", "opened", "no_open", "no_reply"].includes(x?.trigger?.on))
+        .map((x: any) => ({
+          id: String(x.id || `wz-${x.trigger.on}`), name: String(x.name || ""),
+          channel: "email", trigger: x.trigger,
+          ...(Number(x.delayMinutes) > 0 ? { delayMinutes: Number(x.delayMinutes) } : {}),
+          action: "queue", subject: String(x.subject || ""), body: String(x.body || ""),
+        }));
+      (data as any).journey = { enabled: raw?.enabled === true && steps.length > 0, steps };
+      data.followupEnabled = (data as any).journey.enabled;
+    } catch { /* malformed journey ignored; campaign saves without it */ }
+  }
   // Wave 6: intent buttons + readiness/validation gate. Draft always saves;
   // activation requires the required briefing fields.
   {

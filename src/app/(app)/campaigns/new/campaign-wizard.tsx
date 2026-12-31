@@ -1,15 +1,19 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Circle, ArrowLeft, ArrowRight } from "lucide-react";
+import { CheckCircle2, Circle, ArrowLeft, ArrowRight, Plus, Trash2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { WhatIsThis } from "@/components/ui/what-is-this";
+import { FORMULA_STEPS, TONE_OPTIONS, sampleLeadPreview, MISSING_EVIDENCE_NOTE } from "@/lib/message-generation";
 import { saveCampaignAction } from "@/lib/actions/campaigns";
 import { CAMPAIGN_MODE_COPY, CAMPAIGN_MODE_QUESTION } from "@/lib/campaign-mode-copy";
 import {
-  WIZARD_STEPS, WIZARD_DEFAULTS, MESSAGE_TEMPLATES,
+  WIZARD_STEPS, WIZARD_DEFAULTS, MESSAGE_TEMPLATES, DEFAULT_JOURNEY_STEPS,
+  JOURNEY_TRIGGER_COPY, MAX_WIZARD_FOLLOWUPS,
   validateWizardStep, wizardProgress, wizardExtraInstructions,
-  type CampaignWizardDraft, type WizardStepKey,
+  wizardJourney, wizardJourneySummary,
+  type CampaignWizardDraft, type WizardStepKey, type WizardJourneyStep,
 } from "@/lib/saas-readiness";
 import type { SchedulingConfig } from "@/lib/services/scheduling";
 
@@ -22,12 +26,15 @@ const DRAFT_KEY = "isales-campaign-wizard-draft";
  * confirms launch on the review step with limits/window/approval shown.
  */
 export function CampaignWizard({
-  scheduling, offerings, companyName,
+  scheduling, offerings, companyName, aiEnabled = false,
 }: {
   scheduling: SchedulingConfig;
   offerings: { name: string; description?: string }[];
   companyName: string;
+  aiEnabled?: boolean;
 }) {
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiNote, setAiNote] = useState("");
   const [step, setStep] = useState(0);
   const [touched, setTouched] = useState(false);
   const [d, setD] = useState<CampaignWizardDraft>({
@@ -57,7 +64,35 @@ export function CampaignWizard({
   const back = () => { setStep((s) => Math.max(s - 1, 0)); setTouched(false); };
   const pickTemplate = (key: string) => {
     const t = MESSAGE_TEMPLATES.find((x) => x.key === key);
-    if (t) set({ templateKey: key, firstSubject: t.subject, firstBody: t.body });
+    if (t) set({ templateKey: key, firstSubject: t.subject, firstBody: t.body,
+      journeyType: t.journeyType,
+      journeySteps: t.journeyType === "sequence" ? DEFAULT_JOURNEY_STEPS : d.journeySteps });
+  };
+  const setJourneyStep = (id: string, patch: Partial<WizardJourneyStep>) =>
+    set({ journeySteps: d.journeySteps.map((x) => x.id === id ? { ...x, ...patch } : x) });
+  const addJourneyStep = () => {
+    if (d.journeySteps.length >= MAX_WIZARD_FOLLOWUPS) return;
+    set({ journeySteps: [...d.journeySteps, {
+      id: `wz-step-${Date.now()}`, trigger: "no_reply", enabled: true,
+      delayValue: 7, delayUnit: "days",
+      subject: "متابعة قصيرة يا {{company}}",
+      body: "السلام عليكم،\nحبينا نتابع معكم بخصوص {{product}}. إذا يناسبكم، نرتب مكالمة قصيرة ونشرح التفاصيل.",
+    }] });
+  };
+  const writeWithAi = async () => {
+    setAiBusy(true); setAiNote("");
+    try {
+      const { generateWizardMessageAction } = await import("@/lib/actions/wizard-ai");
+      const r = await generateWizardMessageAction({
+        product: d.product, targetDescription: d.targetDescription,
+        objective: d.objective, companyName, tone: d.tone,
+      });
+      if (r.ok && r.subject && r.body) {
+        set({ firstSubject: r.subject, firstBody: r.body, templateKey: "custom" });
+        setAiNote(r.message);
+      } else setAiNote(r.message);
+    } catch { setAiNote("ما قدرنا نولد الرسالة الحين. اكتبها بنفسك أو اختر قالب، وجرّب مرة ثانية بعد شوي."); }
+    setAiBusy(false);
   };
   const preview = (d.firstBody || "")
     .replaceAll("{{company}}", "عميلنا المحتمل")
@@ -77,7 +112,8 @@ export function CampaignWizard({
       <input type="hidden" name="mode" value={d.mode} />
       <input type="hidden" name="status" value="Draft" />
       <input type="hidden" name="priority" value="Medium" />
-      <input type="hidden" name="followupEnabled" value="on" />
+      <input type="hidden" name="followupEnabled" value={d.journeyType === "sequence" ? "on" : ""} />
+      <input type="hidden" name="journey" value={JSON.stringify(wizardJourney(d))} />
       <input type="hidden" name="sched_campaignDailyLimit_mode" value="custom" />
       <input type="hidden" name="sched_campaignDailyLimit" value={d.dailyLimit} />
       <input type="hidden" name="sched_campaignHourlyLimit_mode" value="custom" />
@@ -125,7 +161,7 @@ export function CampaignWizard({
 
       {stepKey === "target" && (
         <Card>
-          <CardHeader><CardTitle>من نستهدف</CardTitle><CardDescription>اختر مصدر العملاء المحتملين، وبعدها معايير الاختيار.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>من نستهدف <WhatIsThis text="مصدر العملاء المحتملين: بحث ذكي يدور عليهم، أو قائمتك الخاصة، أو الموجودين عندك في المنصة أصلاً." /></CardTitle><CardDescription>اختر مصدر العملاء المحتملين، وبعدها معايير الاختيار.</CardDescription></CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="مصدر الاستهداف">
               {[
@@ -159,8 +195,59 @@ export function CampaignWizard({
       {stepKey === "message" && (
         <Card>
           <CardHeader><CardTitle>الرسالة والرحلة</CardTitle>
-            <CardDescription>اختر قالب، عدّل نصه، وشوف المعاينة. الرحلة بعدها: متابعة عند النقر، متابعة إذا ما انفتحت، ورسالة ختامية.</CardDescription></CardHeader>
-          <CardContent className="space-y-4">
+            <CardDescription>أول قرار: رسالة وحدة ولا سلسلة متابعة؟ وبعدها قالب الرسالة الأولى ونصها ومعاينتها.</CardDescription></CardHeader>
+          <CardContent className="space-y-5">
+            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="نوع الرحلة">
+              {[
+                { v: "single" as const, t: "رسالة وحدة", s: "تنرسل الرسالة الأولى بس، ما فيه أي متابعة بعدها." },
+                { v: "sequence" as const, t: "سلسلة متابعة (ننصح فيها)", s: "رسالة أولى وبعدها متابعات حسب تفاعل العميل المحتمل، وتوقف لحالها إذا رد." },
+              ].map((o) => (
+                <label key={o.v} className={`cursor-pointer rounded-[10px] border p-3.5 text-sm ${d.journeyType === o.v ? "border-primary bg-accent/60 ring-1 ring-primary/30" : "border-border hover:border-primary/40"}`}>
+                  <span className="flex items-center gap-2 font-bold">
+                    <input type="radio" name="wizard-journey-type" checked={d.journeyType === o.v}
+                      onChange={() => set({ journeyType: o.v })} className="size-4" />{o.t}
+                  </span>
+                  <span className="mt-1 block text-[13px] text-muted-foreground">{o.s}</span>
+                </label>
+              ))}
+            </div>
+
+            <div>
+              <p className="mb-2 text-sm font-bold">صيغة كل رسالة: مشكلته أولاً، بعدين الحل، بعدين سؤال سهل</p>
+              <ol className="grid gap-2 sm:grid-cols-3">
+                {FORMULA_STEPS.map((f, i) => (
+                  <li key={f.title} className="rounded-[10px] border border-border bg-muted/30 p-3">
+                    <p className="text-sm font-bold">{i + 1}. {f.title}</p>
+                    <p className="mt-1 text-[13px] text-muted-foreground">{f.desc}</p>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-2 text-[13px] text-muted-foreground">
+                كل عميل محتمل توصله صياغة تناسب وضعه من دليله المؤكد (نشاطه وحجمه وفروعه وملاحظة موثقة بمصدرها وتاريخها).
+                أنت تختار النبرة والهدف وتعتمد العينة، والمنصة تولد نسخة كل عميل وقت الاعتماد. {MISSING_EVIDENCE_NOTE}
+              </p>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="نبرة الرسالة">
+              {TONE_OPTIONS.map((t) => (
+                <label key={t.key} className={`cursor-pointer rounded-[10px] border p-3.5 text-sm ${d.tone === t.key ? "border-primary bg-accent/60 ring-1 ring-primary/30" : "border-border hover:border-primary/40"}`}>
+                  <span className="flex items-center gap-2 font-bold">
+                    <input type="radio" name="wizard-tone" checked={d.tone === t.key}
+                      onChange={() => set({ tone: t.key })} className="size-4" />{t.label}
+                  </span>
+                  <span className="mt-1 block text-[13px] text-muted-foreground">{t.desc}</span>
+                </label>
+              ))}
+            </div>
+            {(() => { const sample = sampleLeadPreview({ product: d.product, audience: d.targetDescription }); return (
+              <div className="rounded-[10px] border border-primary/25 bg-primary/[0.04] p-4" aria-label="عينة رسالة شخصية">
+                <p className="text-[13px] font-bold text-muted-foreground">عينة على عميل محتمل مثال — اعتمد الأسلوب والمنصة تطبقه على كل عميل بدليله</p>
+                <p className="mt-2 text-[13px]">
+                  الدليل: <mark className="rounded bg-amber-200/70 px-1 dark:bg-amber-800/60">{sample.lead.observation}</mark>
+                  {" "}({sample.lead.source}، {sample.lead.observedAt}) · {sample.lead.activity} · {sample.lead.branches}
+                </p>
+                <p className="mt-2 font-bold">{sample.subject}</p>
+                <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">{sample.body}</p>
+              </div> ); })()}
             <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="قالب الرسالة">
               {MESSAGE_TEMPLATES.map((t) => (
                 <label key={t.key} className={`cursor-pointer rounded-[10px] border p-3.5 text-sm ${d.templateKey === t.key ? "border-primary bg-accent/60 ring-1 ring-primary/30" : "border-border hover:border-primary/40"}`}>
@@ -171,6 +258,19 @@ export function CampaignWizard({
                 </label>
               ))}
             </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="outline" disabled={!aiEnabled || aiBusy} onClick={writeWithAi}>
+                <Sparkles className="size-4" />{aiBusy ? "يكتب الرسالة..." : "اكتب لي الرسالة بالذكاء"}
+              </Button>
+              <span className="text-[13px] text-muted-foreground">
+                {aiEnabled
+                  ? "يولد مسودة من وش تبيع ولمن، وتقدر تعدلها. تمر ببوابة التدقيق اللغوي قبل ما تكمل."
+                  : "ما فيه مزود ذكاء مربوط للحين: اربطه من الإعدادات ← مزودو الذكاء الاصطناعي، أو اكتب الرسالة بنفسك أو اختر قالب فوق."}
+              </span>
+            </div>
+            {aiNote && <p role="status" className="rounded-[10px] border border-border bg-muted/40 p-3 text-sm">{aiNote}</p>}
+
             <Field label="موضوع الرسالة الأولى"><Input value={d.firstSubject} onChange={(e) => set({ firstSubject: e.target.value })} /></Field>
             <Field label="نص الرسالة الأولى" hint="استخدم {{company}} لاسم العميل المحتمل و{{product}} لخدمتك. التدقيق اللغوي يفحصها قبل ما تكمل.">
               <Textarea value={d.firstBody} onChange={(e) => set({ firstBody: e.target.value })} rows={6} />
@@ -180,13 +280,94 @@ export function CampaignWizard({
               <p className="mt-2 font-bold">{d.firstSubject.replaceAll("{{company}}", "عميلنا المحتمل")}</p>
               <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">{preview}</p>
             </div>
+
+            <div aria-label="خط الرحلة">
+              <p className="mb-2 flex items-center gap-1.5 text-sm font-bold">
+                خط الرحلة
+<WhatIsThis text="كل خطوة تنرسل بس إذا تحقق شرطها، وكلها تمر ببوابة التدقيق اللغوي وطريقة الاعتماد اللي اخترتها في خطوة الحدود." />
+              </p>
+              <ol className="relative space-y-3 border-s-2 border-border ps-5">
+                <li className="relative">
+                  <span className="absolute -start-[27px] top-1 size-3 rounded-full bg-primary" aria-hidden />
+                  <p className="text-sm font-bold">الرسالة الأولى</p>
+                  <p className="text-[13px] text-muted-foreground">تنرسل أول ما يجي دور العميل المحتمل داخل حدودك ووقت الإرسال.</p>
+                </li>
+                {d.journeyType === "single" ? (
+                  <li className="relative">
+                    <span className="absolute -start-[27px] top-1 size-3 rounded-full bg-muted-foreground/50" aria-hidden />
+                    <p className="text-sm font-bold">خلاص، ما فيه أي متابعة بعدها</p>
+                    <p className="text-[13px] text-muted-foreground">إذا ما رد، ما نرسل له شيء ثاني من هالحملة.</p>
+                  </li>
+                ) : d.journeySteps.map((st) => (
+                  <li key={st.id} className="relative">
+                    <span className={`absolute -start-[27px] top-1 size-3 rounded-full ${st.enabled ? "bg-primary" : "bg-muted-foreground/40"}`} aria-hidden />
+                    <div className={`rounded-[10px] border p-3.5 ${st.enabled ? "border-border" : "border-border opacity-60"}`}>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold">
+                          <input type="checkbox" checked={st.enabled}
+                            onChange={(e) => setJourneyStep(st.id, { enabled: e.target.checked })}
+                            className="size-5 accent-[hsl(var(--primary))]" />
+                          {JOURNEY_TRIGGER_COPY[st.trigger]}
+                        </label>
+                        <span className="text-[13px] text-muted-foreground">بعد</span>
+                        <Input type="number" min={1} value={st.delayValue} aria-label="المدة"
+                          onChange={(e) => setJourneyStep(st.id, { delayValue: Number(e.target.value) })}
+                          className="w-20" disabled={!st.enabled} />
+                        <select value={st.delayUnit} aria-label="وحدة المدة" disabled={!st.enabled}
+                          onChange={(e) => setJourneyStep(st.id, { delayUnit: e.target.value as WizardJourneyStep["delayUnit"] })}
+                          className="min-h-11 rounded-[10px] border border-input bg-background px-2 text-sm">
+                          <option value="hours">ساعة</option>
+                          <option value="days">يوم</option>
+                        </select>
+                        <select value={st.trigger} aria-label="شرط الخطوة" disabled={!st.enabled}
+                          onChange={(e) => setJourneyStep(st.id, { trigger: e.target.value as WizardJourneyStep["trigger"] })}
+                          className="min-h-11 rounded-[10px] border border-input bg-background px-2 text-sm">
+                          {(Object.keys(JOURNEY_TRIGGER_COPY) as WizardJourneyStep["trigger"][]).map((k) => (
+                            <option key={k} value={k}>{JOURNEY_TRIGGER_COPY[k]}</option>
+                          ))}
+                        </select>
+                        <Button type="button" variant="ghost" size="sm" className="min-h-11"
+                          aria-label="احذف هالخطوة"
+                          onClick={() => set({ journeySteps: d.journeySteps.filter((x) => x.id !== st.id) })}>
+                          <Trash2 className="size-4" />احذف
+                        </Button>
+                      </div>
+                      {st.enabled && (
+                        <div className="mt-3 space-y-3">
+                          <Field label="موضوع هالخطوة">
+                            <Input value={st.subject} onChange={(e) => setJourneyStep(st.id, { subject: e.target.value })} />
+                          </Field>
+                          <Field label="نص هالخطوة">
+                            <Textarea value={st.body} rows={4} onChange={(e) => setJourneyStep(st.id, { body: e.target.value })} />
+                          </Field>
+                          <p className="whitespace-pre-wrap rounded-[10px] bg-muted/40 p-3 text-[13px] leading-relaxed text-muted-foreground">
+                            معاينة: {st.subject.replaceAll("{{company}}", "عميلنا المحتمل")} — {st.body.replaceAll("{{company}}", "عميلنا المحتمل").replaceAll("{{product}}", d.product || "خدمتنا")}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              {d.journeyType === "sequence" && (
+                <div className="mt-3 space-y-2">
+                  <Button type="button" variant="outline" disabled={d.journeySteps.length >= MAX_WIZARD_FOLLOWUPS} onClick={addJourneyStep}>
+                    <Plus className="size-4" />أضف خطوة متابعة
+                    {d.journeySteps.length >= MAX_WIZARD_FOLLOWUPS ? ` (الحد ${MAX_WIZARD_FOLLOWUPS} في المعالج)` : ""}
+                  </Button>
+                  <p className="rounded-[10px] border border-border bg-muted/40 p-3 text-[13px] leading-relaxed">
+                    إذا رد العميل المحتمل أو ارتدت رسالته أو ألغى الاشتراك، توقف السلسلة لحالها وما تنرسل أي خطوة بعدها.
+                  </p>
+                </div>
+              )}
+            </div>
           </CardContent>
         </Card>
       )}
 
       {stepKey === "limits" && (
         <Card>
-          <CardHeader><CardTitle>حدود الإرسال والاعتماد</CardTitle>
+          <CardHeader><CardTitle>حدود الإرسال والاعتماد <WhatIsThis text="الحدود تحمي نطاقك من الحظر والسبام: أقصى رسائل باليوم والساعة وداخل وقت الإرسال بس. وطريقة الاعتماد تحدد مين يوافق على الرسالة قبل ما تطلع." /></CardTitle>
             <CardDescription>قيم جاهزة وآمنة للبداية، عدّلها إذا تبغى. تقدر تغيرها بعدين من الحملة.</CardDescription></CardHeader>
           <CardContent className="space-y-4">
             <Field label={CAMPAIGN_MODE_QUESTION}>
@@ -223,6 +404,7 @@ export function CampaignWizard({
                 ["لمن", d.targetDescription || "—"],
                 ["مصدر الاستهداف", d.source === "smart_search" ? "بحث ذكي" : d.source === "upload_list" ? "قائمتك الخاصة" : "عملاؤك الحاليون"],
                 ["القالب", MESSAGE_TEMPLATES.find((t) => t.key === d.templateKey)?.label ?? "نصك الخاص"],
+                ["الرحلة", wizardJourneySummary(d)],
                 ["الاعتماد", CAMPAIGN_MODE_COPY[d.mode].title],
                 ["الحد اليومي", `${d.dailyLimit} رسالة`], ["الحد الساعي", `${d.hourlyLimit} رسالة`],
                 ["نافذة الإرسال", `${d.windowStart} إلى ${d.windowEnd}`],

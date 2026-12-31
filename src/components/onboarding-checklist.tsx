@@ -42,13 +42,13 @@ export function OnboardingChecklist({ steps }: { steps: SetupStep[] }) {
         </div>
         <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
           {steps.map((s) => (
-            <Link key={s.key} href={s.href} className="flex min-h-11 items-center gap-2.5 rounded-lg px-2 transition-colors hover:bg-muted">
+            <Link key={s.key} href={s.href} className={`flex min-h-11 items-center gap-2.5 rounded-lg px-2 transition-colors hover:bg-muted ${next?.key === s.key ? "ring-1 ring-primary/40 bg-accent/50" : ""}`}>
               {s.done
                 ? <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
                 : <Circle className="size-4 shrink-0 text-muted-foreground" />}
               <span className="min-w-0">
                 <span className={`text-sm ${s.done ? "text-muted-foreground line-through" : "font-medium"}`}>{s.label}</span>
-                {!s.done && <span className="block text-xs text-muted-foreground">{s.hint}</span>}
+                {!s.done && <span className="block text-xs text-muted-foreground">{next?.key === s.key ? "ابدأ من هنا: " : ""}{s.hint}</span>}
               </span>
             </Link>
           ))}
