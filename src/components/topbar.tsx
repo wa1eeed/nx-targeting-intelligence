@@ -1,4 +1,5 @@
 import { NxLogo } from "@/components/nx-logo";
+import { IsalesWordmark } from "@/components/isales-wordmark";
 import { AccountMenu } from "@/components/account-menu";
 import { CommandTrigger, MobileSearchButton } from "@/components/command-trigger";
 import { NotificationBell } from "@/components/notification-bell";
@@ -14,7 +15,8 @@ export async function Topbar() {
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-border bg-card px-4 sm:px-6">
       <div className="flex items-center gap-2 md:hidden">
         <NxLogo className="h-8 w-auto" />
-        <span className="hidden min-[420px]:inline text-sm font-extrabold" dir="ltr">iSales</span>
+        <IsalesWordmark className="hidden text-[17px] min-[420px]:inline-flex" />
+        <IsalesWordmark iconOnly className="text-[17px] min-[420px]:hidden" />
       </div>
       <CommandTrigger />
       <div className="flex items-center gap-1 sm:gap-1.5">

@@ -1,5 +1,6 @@
 import { LoginForm } from "./login-form";
 import { NxLogo } from "@/components/nx-logo";
+import { IsalesWordmark } from "@/components/isales-wordmark";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
@@ -18,9 +19,9 @@ export default async function LoginPage({
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-primary p-10 text-primary-foreground lg:flex">
         <NxLogo className="h-12 w-auto brightness-0 invert" />
         <div className="max-w-md">
-          <p className="text-[28px] font-extrabold leading-snug" dir="ltr">iSales</p>
+          <IsalesWordmark tone="light" className="text-[34px]" />
           <p className="mt-2 text-[17px] leading-relaxed text-white/85">
-            منصة NX Solutions لاكتشاف الشركات المؤهلة، ومراسلتها، ومتابعة الفرص حتى الصفقة.
+            منصة iSales لاكتشاف الشركات المؤهلة، ومراسلتها، ومتابعة الفرص حتى الصفقة.
           </p>
           <ul className="mt-6 space-y-2.5 text-[15px] text-white/85">
             {["قرار اليوم أولاً: وش يحتاجك الحين", "كل رسالة باعتمادك أو باعتماد الذكاء الاصطناعي، حسب اختيارك", "أرقام وحدة لكل سطح، بلا عدّادات متضاربة"].map((line) => (

@@ -73,9 +73,9 @@ export async function sendTestEmailAction(): Promise<{ ok: boolean; to?: string;
   const res = await provider.send({
     to,
     from,
-    subject: "NX Targeting — رسالة اختبار",
+    subject: "iSales — رسالة اختبار",
     html: `<div dir="rtl" style="font-family:Tajawal,Arial,sans-serif;line-height:1.7">
-      <p>هذه رسالة اختبار من منصة NX Targeting Intelligence.</p>
+      <p>هذه رسالة اختبار من منصة iSales.</p>
       <p>وصولها يؤكد أن إعداد Resend يعمل بشكل صحيح (المفتاح وعنوان المُرسِل).</p>
       <p style="color:#888;font-size:12px">${new Date().toISOString()}</p>
     </div>`,

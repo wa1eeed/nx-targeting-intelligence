@@ -69,7 +69,7 @@ export function metaCloudApiProvider(config: Record<string, any>, fetchFn: Whats
   return {
     kind: "meta",
     async testConnection() {
-      if (!configured) return { ok: false, detail: "بيانات Meta ناقصة: accessToken وphoneNumberId مطلوبان من حساب NX في Meta" };
+      if (!configured) return { ok: false, detail: "بيانات Meta ناقصة: accessToken وphoneNumberId مطلوبان من حساب شركتنا في Meta" };
       try {
         const res = await fetchFn(`${base}/${config.phoneNumberId}`, { method: "GET", headers });
         return res.ok
@@ -228,7 +228,7 @@ export async function saveWhatsAppSettings(patch: {
   const provider = next.provider === "dialog360" ? "dialog360" : "meta";
   if (mode === "live") {
     if (provider === "meta" && (!next.accessToken || !next.phoneNumberId)) {
-      return { ok: false as const, error: "الوضع الحي عبر Meta يحتاج accessToken وphoneNumberId من حساب NX — أو خله يدوي/تجريبي" };
+      return { ok: false as const, error: "الوضع الحي عبر Meta يحتاج accessToken وphoneNumberId من حساب شركتنا — أو خله يدوي/تجريبي" };
     }
     if (provider === "dialog360" && !next.apiKey360) {
       return { ok: false as const, error: "الوضع الحي عبر 360dialog يحتاج apiKey360 — أو خله يدوي/تجريبي" };

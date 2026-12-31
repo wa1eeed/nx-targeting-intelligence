@@ -40,7 +40,7 @@ function compile(guide: EditableGuide, noun: string, channel?: string): string {
     if (!applies(sec)) continue;
     for (const r of sec.rules) if (r.enabled && r.text.trim()) byType[r.type].push(`- ${r.text.trim()}  (${sec.title})`);
   }
-  const parts = [`# دليل ${noun} NX — الإصدار ${guide.version}`];
+  const parts = [`# دليل ${noun} — الإصدار ${guide.version}`];
   if (guide.intro.trim()) parts.push(guide.intro.trim());
   if (byType.mandatory.length) parts.push(`## إلزامي\n${byType.mandatory.join("\n")}`);
   if (byType.recommended.length) parts.push(`## موصى به\n${byType.recommended.join("\n")}`);

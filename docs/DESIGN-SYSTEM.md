@@ -170,3 +170,14 @@ approval mode named exactly as the campaign setting.
 - Three surface tests assert superseded copy/classes
   (`tests/queue-journey-clarity`, `tests/mobile-ux` card radius,
   companies-per-run label) and need updating to v3 wording.
+
+## iSales wordmark (2026-12-31)
+
+`src/components/isales-wordmark.tsx` is the one product mark in chrome
+(sidebar, mobile topbar, login brand panel): gradient teal-blue «i»
+(extrabold) against a quieter semibold «Sales», tight tracking, one small
+teal dot accent, accessible name «iSales». No tenant subtitle under it —
+the «NX Solutions» line was removed as redundant with the logo mark beside
+it. `iconOnly` (gradient «i» + dot) is the collapsed/narrow state;
+`tone="light"` is for dark brand panels. The tenant logo file itself is
+never redrawn.

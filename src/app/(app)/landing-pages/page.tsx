@@ -62,7 +62,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
       />
 
       <details className="mb-5 rounded-xl border border-border bg-card shadow-xs">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 text-sm font-extrabold text-primary [&::-webkit-details-marker]:hidden"><Plus className="size-4" />صفحة عرض جديدة<span aria-hidden className="ms-auto text-muted-foreground">▾</span></summary>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden"><span className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] bg-primary px-3.5 text-sm font-bold text-primary-foreground shadow-xs"><Plus className="size-4" aria-hidden />صفحة عرض جديدة</span><span aria-hidden className="ms-auto text-muted-foreground">▾</span></summary>
         <div className="border-t border-border px-4 py-4 sm:px-5">
           <form action={createLandingPageAction} className="flex flex-wrap items-end gap-3">
             <div className="flex-1 min-w-0 sm:min-w-[12rem]">

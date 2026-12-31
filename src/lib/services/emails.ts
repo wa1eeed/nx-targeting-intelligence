@@ -421,7 +421,7 @@ export function renderEmailHtml(
   const isEn = opts?.language === "en";
   const dir = isEn ? "ltr" : "rtl";
   const align = isEn ? "left" : "right";
-  const brand = opts?.signature?.brand || "NX Solutions";
+  const brand = opts?.signature?.brand || "";
   const unsub = opts?.unsubscribeUrl
     ? `<div style="max-width:600px;margin:10px auto 0;padding:0 16px;font-family:'Tajawal',Arial,Helvetica,sans-serif;font-size:11px;color:#9aa0a6;text-align:center;direction:${dir};">${
         isEn
@@ -434,7 +434,7 @@ export function renderEmailHtml(
   <div style="max-width:600px;margin:0 auto;padding:24px 16px;font-family:'Tajawal',Arial,Helvetica,sans-serif;color:#1f2933;direction:${dir};text-align:${align};">
     <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;">
       <div style="height:4px;background:linear-gradient(90deg,#4f46e5,#06b6d4);"></div>
-      <div style="padding:26px 28px 6px;font-size:18px;font-weight:700;color:#111827;">${esc(brand)}</div>
+      ${brand ? `<div style="padding:26px 28px 6px;font-size:18px;font-weight:700;color:#111827;">${esc(brand)}</div>` : ""}
       <div style="padding:4px 28px 28px;font-size:15px;line-height:1.9;">${inner}${signatureHtml(opts?.signature)}</div>
     </div>
   </div>

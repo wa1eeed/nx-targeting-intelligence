@@ -108,8 +108,8 @@ export function WhatsAppPanel({ settings, templates, optIns, messages, companies
           <ShieldAlert className="size-5" aria-hidden />التفعيل والإرسال الفعلي بقرارك وبيانات حسابك — مو افتراضي أبداً
         </p>
         <p className="mt-1">
-          الافتراضي معطّل ويدوي. ما فيه اشتراك وسيط ولا تفعيل رقم ولا إرسال فعلي إلا إذا فعّلت المزود هنا بنفسك وحطيت بيانات حساب NX.
-          الأساسي <b>Meta WhatsApp Cloud API</b> بحساب NX مباشرة (رسوم Meta فقط)، والبديل <b>360dialog</b> خلف نفس الواجهة.
+          الافتراضي معطّل ويدوي. ما فيه اشتراك وسيط ولا تفعيل رقم ولا إرسال فعلي إلا إذا فعّلت المزود هنا بنفسك وحطيت بيانات حساب شركتنا.
+          الأساسي <b>Meta WhatsApp Cloud API</b> بحساب شركتنا مباشرة (رسوم Meta فقط)، والبديل <b>360dialog</b> خلف نفس الواجهة.
         </p>
         <p className="mt-1.5 flex items-start gap-1.5">
           <Hand className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -143,7 +143,7 @@ export function WhatsAppPanel({ settings, templates, optIns, messages, companies
                 <option value="live">حي — عبر المزود</option>
               </Select>
             </Field>
-            <Field label="المزود" hint="Meta أساسي بحساب NX مباشرة؛ 360dialog بديل إن احتجته.">
+            <Field label="المزود" hint="Meta أساسي بحساب شركتنا مباشرة؛ 360dialog بديل إن احتجته.">
               <Select value={provider} onChange={(e) => setProvider(e.target.value)}>
                 <option value="meta">Meta WhatsApp Cloud API (أساسي)</option>
                 <option value="dialog360">360dialog (بديل)</option>
@@ -153,7 +153,7 @@ export function WhatsAppPanel({ settings, templates, optIns, messages, companies
 
           {provider === "meta" ? (
             <div className="space-y-3 rounded-2xl border border-border/70 p-4">
-              <p className="text-sm font-extrabold">بيانات حساب Meta (NX)</p>
+              <p className="text-sm font-extrabold">بيانات حساب Meta لشركتنا</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Phone Number ID" hint="من Meta for Developers ← WhatsApp ← API Setup.">
                   <Input value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value)} dir="ltr" placeholder="123456789012345" />
@@ -166,7 +166,7 @@ export function WhatsAppPanel({ settings, templates, optIns, messages, companies
                 </Field>
                 <SecretField label="Access Token" value={accessToken} onChange={setAccessToken}
                   configured={settings.accessToken.configured} masked={settings.accessToken.masked}
-                  hint="رمز دائم من System User في حساب NX. ينحفظ مشفراً وما يظهر بعد الحفظ." />
+                  hint="رمز دائم من System User في حساب شركتنا. ينحفظ مشفراً وما يظهر بعد الحفظ." />
                 <SecretField label="App Secret" value={appSecret} onChange={setAppSecret}
                   configured={settings.appSecret.configured} masked={settings.appSecret.masked}
                   hint="للتحقق من توقيع Webhook الوارد من Meta — بدونه الوارد يرفض كل شي." />

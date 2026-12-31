@@ -19,7 +19,7 @@ export function CampaignRunPath({
 }) {
   const [copied, setCopied] = useState(false);
 
-  const prompt = `شغّل حملة «${campaignName}» في NX Targeting عبر أدوات MCP:
+  const prompt = `شغّل حملة «${campaignName}» في iSales عبر أدوات MCP:
 1) اقرأ سياق العمل والحملة والمهام المعلّقة.
 2) اكتشف شركات جديدة مطابقة لمعايير هذه الحملة — لا تسجّل شركة بلا وسيلة تواصل، وسجّل كل القنوات (أرقام/إيميلات) في بطاقة الشركة.
 3) أهّل الفرص الحقيقية فقط (درجة التأهيل ≥ ${minQualification})، واضبط معيار التأهيل (الاحتياج/الاستبعاد) لكل شركة.

@@ -35,9 +35,9 @@ export function opportunityCriteria(input: QualInput): { items: QualItem[]; met:
     },
     {
       key: "need",
-      label: "احتياج مؤكّد لخدمة NX",
+      label: "احتياج مؤكد لخدماتنا ومنتجاتنا",
       met: need,
-      hint: need ? "مُثبت" : "لم يُؤكَّد بعد — يلزم تحقّق",
+      hint: need ? "مثبت" : "لسا ما تأكد — يحتاج تحقق",
     },
     {
       key: "notExcluded",

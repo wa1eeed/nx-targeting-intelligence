@@ -55,7 +55,7 @@ export function OfferingsEditor({ initial }: { initial: Offering[] }) {
         أضف خدمة أو منتج
       </Button>
       <p className="text-[13px] text-muted-foreground leading-relaxed">
-        قائمة مرنة لكل ما تقدّمه NX. اكتب كل خدمة أو منتج بوصفٍ حرّ يشمل السعر والفئة المناسبة. يقرأها
+        قائمة مرنة لكل خدماتنا ومنتجاتنا. اكتب كل خدمة أو منتج بوصفٍ حرّ يشمل السعر والفئة المناسبة. يقرأها
         Claude كمرجع عند الاستهداف وإعداد الرسائل.
       </p>
     </div>

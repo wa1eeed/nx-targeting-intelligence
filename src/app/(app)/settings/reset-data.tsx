@@ -17,7 +17,7 @@ export function ResetData() {
     <div className="space-y-3">
       <p className="text-[13px] text-muted-foreground leading-relaxed">
         يحذف نهائياً: <span className="text-foreground">الشركات والفرص والحملات والرسائل</span> وما يتبعها
-        (جهات الاتصال، النشاط، المهام، الموجزات). ويُبقي: الإعدادات ووش تبيع NX ولمن، ربط MCP وResend،
+        (جهات الاتصال، النشاط، المهام، الموجزات). ويُبقي: الإعدادات ووش نبيع ولمن، ربط MCP وResend،
         الممنوعين من المراسلة، وسجل العمليات. <span className="text-destructive font-medium">ما تقدر ترجعها.</span>
       </p>
       <div className="flex items-center gap-2">

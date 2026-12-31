@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
 import { Input, Field, Select } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/utils";
+import { getEmailSignature } from "@/lib/services/settings";
 
 
 /** Hot board (followups): ranked hot/warm companies with every score factor
@@ -56,6 +57,8 @@ function suggestedStep(factors: { key: string }[], level: string): string {
 }
 
 export async function HotBoard({ q = "", level = "", min = "" }: { q?: string; level?: string; min?: string }) {
+  const signature = await getEmailSignature().catch(() => null);
+  const senderName = signature?.team || signature?.brand || "فريقنا";
   const lvl = level === "hot" || level === "warm" ? level : undefined;
   const minScore = Math.max(25, Math.min(100, Number(min) || 25));
   const hot = await searchHotCompanies({ q, level: lvl, minScore, limit: 24 }).catch(() => []);
@@ -100,7 +103,7 @@ export async function HotBoard({ q = "", level = "", min = "" }: { q?: string; l
         <ul className="grid gap-2 lg:grid-cols-2">
           {hot.map((h) => {
             const ev = events.get(h.opportunityId);
-            const waText = `حياكم الله، معكم NX Solutions. لاحظنا اطلاعكم على تفاصيل نظامنا، ويسعدنا مكالمة قصيرة نعرضه فيها على نشاطكم. وش الوقت المناسب لكم؟`;
+            const waText = `حياكم الله، معكم ${senderName}. لاحظنا اطلاعكم على تفاصيل نظامنا، ويسعدنا مكالمة قصيرة نعرضه فيها على نشاطكم. وش الوقت المناسب لكم؟`;
             return (
               <li key={h.opportunityId} className="rounded-xl border border-border/70 p-3">
                 <div className="flex items-start gap-2">
@@ -142,7 +145,7 @@ export async function HotBoard({ q = "", level = "", min = "" }: { q?: string; l
                   ) : <span className="inline-flex min-h-11 items-center rounded-xl border border-dashed border-border px-3 text-xs text-muted-foreground">ما فيه رقم اتصال</span>}
                   {whatsappLink(h.whatsapp, waText) ? (
                     <a href={whatsappLink(h.whatsapp, waText)!} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-bold hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
-                      <MessageCircle className="size-4" aria-hidden /> واتساب يدوي
+                      <MessageCircle className="size-4 text-emerald-600" aria-hidden /> راسلهم واتساب
                     </a>
                   ) : null}
                   <Link href={`/opportunities/${h.opportunityId}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-bold hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">

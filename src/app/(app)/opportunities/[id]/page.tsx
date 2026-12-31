@@ -8,7 +8,6 @@ import {
   ListChecks,
   Activity as ActivityIcon,
   Sparkles,
-  CalendarClock,
   CheckCircle2,
   FileText,
   StickyNote,
@@ -49,6 +48,7 @@ import { buildWhatsappVariants } from "@/lib/services/whatsapp";
 import { OutreachControl, type OutreachStop } from "@/components/outreach/outreach-control";
 import { getScheduledSends } from "@/lib/services/outreach-journey";
 import { opportunityJourneyNextStep } from "@/lib/journey-next-step";
+import { NextStepCard } from "@/components/outreach/next-step-card";
 
 export const dynamic = "force-dynamic";
 
@@ -168,27 +168,19 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         evidenceCount={evidence.length}
       />
 
-      {/* Journey next step: what, when due, and under what condition */}
-      <div className={`mb-6 rounded-2xl border px-5 py-4 ${journeyStep.tone === "danger" ? "border-destructive/35 bg-destructive/[0.06]" : journeyStep.tone === "warning" ? "border-amber-500/35 bg-amber-500/[0.07]" : journeyStep.tone === "success" ? "border-emerald-500/35 bg-emerald-500/[0.06]" : "border-primary/25 bg-primary/[0.04]"}`}>
-        <div className="flex items-start gap-2.5">
-          <CalendarClock className="mt-0.5 size-5 shrink-0 text-primary" />
-          <div className="min-w-0 flex-1">
-            <div className="font-bold">الخطوة الجاية: {journeyStep.title}</div>
-            <div className="text-sm text-muted-foreground">{journeyStep.detail}</div>
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="inline-flex items-center gap-1 rounded-full bg-background/70 px-2 py-0.5 font-semibold">
-                الموعد: {journeyStep.whenLabel}{journeyStep.dueAt ? ` · ${formatDateTime(journeyStep.dueAt)}` : ""}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-background/70 px-2 py-0.5 text-muted-foreground">
-                الشرط: {journeyStep.conditionLabel}
-              </span>
-            </div>
-          </div>
-          {journeyStep.kind === "awaiting-approval" ? (
-            <Link href={`/messages${o.campaignId ? `?campaignId=${o.campaignId}` : ""}`} className="inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-primary hover:underline">افتح الطابور</Link>
-          ) : null}
-        </div>
-      </div>
+      {/* One situation, plain words: الوضع الحين / وش تسوي / متى */}
+      <NextStepCard step={journeyStep}>
+        {journeyStep.kind === "awaiting-approval" ? (
+          <Button asChild size="sm" className="min-h-11">
+            <Link href={`/messages${o.campaignId ? `?campaignId=${o.campaignId}` : ""}`}>افتح الرسائل واعتمدها</Link>
+          </Button>
+        ) : null}
+        {journeyStep.kind === "replied" ? (
+          <Button asChild size="sm" className="min-h-11">
+            <Link href="/inbox">افتح ردود العملاء</Link>
+          </Button>
+        ) : null}
+      </NextStepCard>
 
       {/* Company: separate section, secondary to the opportunity */}
       {o.company ? (
@@ -278,7 +270,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         const phone = o.company?.whatsapp || o.company?.mobile || o.company?.phone || "";
         const waNumber = o.company?.whatsapp || o.company?.mobile || o.company?.phone || "";
         const companyName = o.company?.nameAr || o.company?.nameEn || "";
-        const waText = `مرحباً${companyName ? ` ${companyName}` : ""}، معكم فريق NX Solutions.${o.product ? ` نوفّر ${o.product}.` : ""} هل يناسبكم التعرّف على التفاصيل؟`;
+        const waText = `مرحباً${companyName ? ` ${companyName}` : ""}، معكم ${signature.team || signature.brand || "فريقنا"}.${o.product ? ` نوفّر ${o.product}.` : ""} هل يناسبكم التعرّف على التفاصيل؟`;
         if (st === "draft" || st === "contacted") {
           const timing = outreachTiming(o.emails);
           const rec = followupRecommendation({ status: o.status, followupAt: o.followupAt, daysSince: timing.daysSince, awaitingReply: timing.awaitingReply });
