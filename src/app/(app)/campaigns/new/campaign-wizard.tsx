@@ -26,10 +26,9 @@ const DRAFT_KEY = "isales-campaign-wizard-draft";
  * confirms launch on the review step with limits/window/approval shown.
  */
 export function CampaignWizard({
-  scheduling, offerings, companyName, aiEnabled = false,
+  scheduling, companyName, aiEnabled = false,
 }: {
   scheduling: SchedulingConfig;
-  offerings: { name: string; description?: string }[];
   companyName: string;
   aiEnabled?: boolean;
 }) {
@@ -39,7 +38,6 @@ export function CampaignWizard({
   const [touched, setTouched] = useState(false);
   const [d, setD] = useState<CampaignWizardDraft>({
     ...WIZARD_DEFAULTS,
-    product: offerings[0]?.name ?? "",
     dailyLimit: scheduling.campaignDailyLimit || WIZARD_DEFAULTS.dailyLimit,
     hourlyLimit: scheduling.campaignHourlyLimit || WIZARD_DEFAULTS.hourlyLimit,
     windowStart: scheduling.windowStart, windowEnd: scheduling.windowEnd,
@@ -152,23 +150,12 @@ export function CampaignWizard({
       {stepKey === "offer" && (
         <Card>
           <CardHeader><CardTitle>وش تبيع في هذي الحملة؟</CardTitle>
-            <CardDescription>حددها هنا لهالحملة نفسها، وهذا يغلب كتالوج الخدمات في الإعدادات. الكتالوج اختياري ومو لازم تعبيه.</CardDescription></CardHeader>
+            <CardDescription>حددها هنا لهالحملة نفسها — ما فيه كتالوج خدمات في الإعدادات، كل حملة تقول وش تبيع.</CardDescription></CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
             <div className="md:col-span-2"><Field label="اسم الحملة"><Input value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="مثال: استهداف عملاء جدد" /></Field></div>
-            <Field label="وش تبيع في هذي الحملة؟" hint={offerings.length ? "اكتبها بنفسك، أو اختر من كتالوج خدماتك تحت" : "اكتب الخدمة أو المنتج اللي تسوقه هالحملة"}>
+            <Field label="وش تبيع في هذي الحملة؟" hint="اكتب الخدمة أو المنتج اللي تسوقه هالحملة">
               <Input value={d.product} onChange={(e) => set({ product: e.target.value })} placeholder="مثال: موقع ولوحة تحكم للفروع" />
-              {offerings.length > 0 && (
-                <span className="mt-2 flex flex-wrap gap-1.5">
-                  {offerings.map((o) => (
-                    <button key={o.name} type="button" onClick={() => set({ product: o.name })}
-                      aria-pressed={d.product === o.name}
-                      className={`min-h-11 rounded-full border px-3 text-[13px] font-bold ${d.product === o.name ? "border-primary bg-accent/60" : "border-border hover:border-primary/40"}`}>
-                      {o.name}
-                    </button>
-                  ))}
-                </span>
-              )}
-            </Field>
+                          </Field>
             <Field label="السوق الجغرافي"><Input value={d.geoMarket} onChange={(e) => set({ geoMarket: e.target.value })} placeholder="مثال: السعودية" /></Field>
             <Field label="لمن تبيع؟" hint="صِف العميل المحتمل المناسب بجملة وحدة">
               <Textarea value={d.targetDescription} onChange={(e) => set({ targetDescription: e.target.value })} rows={2} />

@@ -20,7 +20,6 @@ export async function OnboardingCard() {
   const cp = (settings.companyProfile ?? {}) as Record<string, string>;
   const state = {
     companyProfileDone: !!cp.legalName,
-    offerDone: Array.isArray(settings.offerings) && settings.offerings.length > 0,
     emailConnected: getEmailProvider().configured,
     campaignCount,
     reviewedMessageCount,

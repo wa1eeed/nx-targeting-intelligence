@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { splitCountdown, countdownLabel } from "@/lib/countdown";
+import { splitCountdown, countdownLabel, generationCountdownLabel } from "@/lib/countdown";
 
 /** Elegant segmented countdown (owner 2026-12-31): أيام/ساعات/دقائق/ثواني,
  *  tabular numerals, fixed-size segments so ticking never shifts layout,
@@ -11,11 +11,13 @@ export function CountdownTimer({
   label = "سيتم إرسالها خلال",
   size = "md",
   estimated = false,
+  kind = "send",
 }: {
   target: string;
   label?: string;
   size?: "sm" | "md" | "lg";
   estimated?: boolean;
+  kind?: "send" | "generation";
 }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -32,9 +34,9 @@ export function CountdownTimer({
   const box = size === "lg" ? "min-w-16 px-3 py-2" : size === "sm" ? "min-w-11 px-1.5 py-1" : "min-w-14 px-2 py-1.5";
   const num = size === "lg" ? "text-3xl" : size === "sm" ? "text-base" : "text-2xl";
   return (
-    <div role="timer" aria-label={countdownLabel(parts)} className="flex flex-wrap items-center gap-2">
+    <div role="timer" aria-label={kind === "generation" ? generationCountdownLabel(parts) : countdownLabel(parts)} className="flex flex-wrap items-center gap-2">
       <span className={`${size === "sm" ? "text-xs" : "text-sm"} font-bold text-muted-foreground`}>
-        {parts.done ? "حان موعدها" : label}
+        {parts.done ? (kind === "generation" ? "حان موعد توليد المحتوى" : "حان موعدها") : label}
         {estimated && !parts.done ? <span className="font-semibold"> (موعد تقديري)</span> : null}
       </span>
       {!parts.done ? (

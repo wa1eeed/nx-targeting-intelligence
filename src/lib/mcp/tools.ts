@@ -107,7 +107,7 @@ export const tools: McpTool[] = [
   {
     name: "get_workspace_context",
     description:
-      "اقرأ السياق التشغيلي: معلومات شركتنا والمنتجات والأسعار والسياسات وحدود العمليات والحملات النشطة. ابدأ كل مهمة بهذه الأداة.",
+      "اقرأ السياق التشغيلي: معلومات شركتنا والسياسات وحدود العمليات والحملات النشطة (كل حملة فيها وش تبيع). ابدأ كل مهمة بهذه الأداة.",
     schema: z.object({}),
     handler: async () => {
       const [settings, campaigns, limits] = await Promise.all([
@@ -117,7 +117,6 @@ export const tools: McpTool[] = [
       ]);
       return {
         company: settings.companyProfile,
-        offerings: settings.offerings,
         emailTemplates: settings.emailTemplates,
         policies: {
           general: settings.claudeGeneralInstructions,
@@ -658,14 +657,9 @@ export const tools: McpTool[] = [
   {
     name: "update_settings",
     description:
-      "حدّث المعرفة التجارية والسياسات (معلومات شركتنا، المنتجات، الأسعار، العملاء المثاليون، السياسات، حدود العمليات). يحدّث الحقول المُرسلة فقط ولا يمسح غيرها.",
+      "حدّث المعرفة التجارية والسياسات (معلومات شركتنا، السياسات، حدود العمليات). وش تبيع يتحدد داخل كل حملة. يحدّث الحقول المُرسلة فقط ولا يمسح غيرها.",
     schema: z.object({
       companyProfile: z.any().optional(),
-      // Flexible offerings list: [{ name, description }]; description is free text
-      // and may include pricing and ideal-customer notes.
-      offerings: z
-        .array(z.object({ name: z.string(), description: z.string() }))
-        .optional(),
       claudeGeneralInstructions: z.string().optional(),
       researchPolicy: z.string().optional(),
       marketingPolicy: z.string().optional(),

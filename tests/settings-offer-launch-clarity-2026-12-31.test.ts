@@ -6,45 +6,41 @@ import {
   resolveWizardOffer, wizardReviewSentence, wizardExtraInstructions,
 } from "../src/lib/saas-readiness";
 
-describe("optional offerings catalog (owner 2026-12-31)", () => {
-  it("empty catalog never makes business section incomplete", () => {
+describe("offerings catalog deleted (owner 2026-12-31)", () => {
+  it("no catalog: business completeness depends on company profile only", () => {
     const c = settingsCompleteness({
-      companyProfileDone: true, offeringsCount: 0, emailConnected: true,
+      companyProfileDone: true, emailConnected: true,
       senderDone: true, guideDone: true, templatesCount: 0,
       campaignCount: 0, mcpConnected: false, storageReady: false,
     });
     assert.equal(c.business.state, "complete");
   });
-  it("first-run offer step carries no penalty when catalog empty", () => {
+  it("first-run checklist has no catalog/offer step", () => {
     const steps = firstRunChecklist({
-      companyProfileDone: true, offerDone: false, emailConnected: true,
+      companyProfileDone: true, emailConnected: true,
       campaignCount: 1, reviewedMessageCount: 1,
     });
-    assert.equal(steps.find((s) => s.key === "offer")?.done, true);
-    assert.ok(steps.find((s) => s.key === "offer")?.hint.includes("اختياري"));
+    assert.ok(!steps.some((s) => s.key === "offer"));
   });
-  it("settings UI: catalog collapsed + optional explanation, ordered instructions", () => {
+  it("settings UI: no catalog at all, ordered instructions", () => {
     const form = readFileSync("src/app/(app)/settings/settings-form.tsx", "utf8");
-    assert.ok(form.includes("<details"), "catalog collapsed by default");
-    assert.ok(form.includes("إذا عندك أكثر من خدمة، الذكاء يختار المناسبة لكل عميل محتمل"));
-    assert.ok(form.includes("حددها في الحملة نفسها وما تحتاج تعبي هنا"));
+    assert.ok(!form.includes("خدماتنا ومنتجاتنا"), "catalog deleted from settings UI");
+    assert.ok(!form.includes("OfferingsEditor"));
+    const mcp = readFileSync("src/lib/mcp/tools.ts", "utf8");
+    assert.ok(!mcp.includes("settings.offerings"), "MCP context has no catalog dependence");
     const order = ["1. تعليمات عامة", "2. كيف نختار العميل المحتمل", "3. وش الممنوع", "4. نبرة الكلام"];
     const idx = order.map((x) => form.indexOf(x));
     assert.ok(idx.every((v, i) => v >= 0 && (i === 0 || v > idx[i - 1])), "ordered fields");
   });
 });
 
-describe("campaign offer override + launch clarity", () => {
-  const catalog = [{ name: "نظام إدارة الشحنات", description: "لللوجستيات" }];
-  it("free-text campaign offer overrides catalog", () => {
-    assert.deepEqual(resolveWizardOffer({ product: "موقع ولوحة تحكم" }, catalog),
-      { offer: "موقع ولوحة تحكم", fromCatalog: false, description: undefined });
-    assert.equal(resolveWizardOffer({ product: "نظام إدارة الشحنات" }, catalog).fromCatalog, true);
-    assert.equal(resolveWizardOffer({ product: "خدمة وحدة" }, []).offer, "خدمة وحدة");
+describe("campaign-defined offer + launch clarity", () => {
+  it("offer comes from the campaign wizard itself", () => {
+    assert.deepEqual(resolveWizardOffer({ product: "موقع ولوحة تحكم" }), { offer: "موقع ولوحة تحكم" });
   });
-  it("briefing states campaign offer beats catalog", () => {
+  it("briefing carries the campaign offer as source", () => {
     const d = { ...WIZARD_DEFAULTS, product: "موقع ولوحة تحكم" };
-    assert.ok(wizardExtraInstructions(d).includes("يغلب كتالوج الخدمات"));
+    assert.ok(wizardExtraInstructions(d).includes("وش تبيع هذي الحملة: موقع ولوحة تحكم"));
   });
   it("every wizard step has an outcome; review sentence is plain", () => {
     assert.equal(WIZARD_STEPS.length, 5);
@@ -61,5 +57,40 @@ describe("campaign offer override + launch clarity", () => {
     assert.ok(wiz.includes("وش تبيع في هذي الحملة؟"));
     assert.ok(wiz.includes("جرّب بلا إرسال (مسودة)"));
     assert.ok(wiz.includes("wizardReviewSentence"));
+  });
+});
+
+import { generationAtFor, isGenerationDue, generationCountdownLabel, splitCountdown, GENERATION_LEAD_HOURS } from "../src/lib/countdown";
+import { templateDueAt } from "../src/lib/services/template-generation";
+
+describe("template generation countdown + scheduling", () => {
+  const due = new Date("2027-01-02T15:39:40.000Z");
+  it("generation moment is due minus 12h, real target", () => {
+    assert.equal(GENERATION_LEAD_HOURS, 12);
+    assert.equal(generationAtFor(due).toISOString(), "2027-01-02T03:39:40.000Z");
+    assert.equal(isGenerationDue(due, new Date("2027-01-02T03:39:39Z")), false);
+    assert.equal(isGenerationDue(due, new Date("2027-01-02T03:39:40Z")), true);
+  });
+  it("due derivation: hold, journey action, else now", () => {
+    const now = new Date("2026-12-31T00:00:00Z");
+    assert.equal(templateDueAt({ holdUntil: due }, now).getTime(), due.getTime());
+    assert.equal(templateDueAt({ journeyActionDueAt: due }, now).getTime(), due.getTime());
+    assert.equal(templateDueAt({}, now).getTime(), now.getTime());
+  });
+  it("label says سيتم توليد المحتوى خلال with segments", () => {
+    const parts = splitCountdown(generationAtFor(due), new Date("2026-12-31T03:39:40Z"));
+    assert.ok(generationCountdownLabel(parts).startsWith("سيتم توليد المحتوى خلال"));
+    assert.ok(generationCountdownLabel(splitCountdown(due, due)).includes("حان موعد توليد المحتوى"));
+  });
+  it("dispatcher generates or creates executor task; card shows both timestamps", () => {
+    const svc = readFileSync("src/lib/services/template-generation.ts", "utf8");
+    assert.ok(svc.includes("generateWizardMessage") && svc.includes("evaluateProofreading"));
+    assert.ok(svc.includes("template-generation:") && svc.includes("createTask"));
+    const journey = readFileSync("src/lib/services/journey.ts", "utf8");
+    assert.ok(journey.includes("runDueTemplateGeneration"));
+    const page = readFileSync("src/app/(app)/messages/page.tsx", "utf8");
+    assert.ok(page.includes('label="سيتم توليد المحتوى خلال"'));
+    assert.ok(page.includes("موعد التوليد") && page.includes("موعد الخطوة"));
+    assert.ok(page.includes("earliestGeneration"));
   });
 });

@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field, Select } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { saveSettingsAction } from "@/lib/actions/settings";
-import { OfferingsEditor } from "./offerings-editor";
 
 function Save() {
   const { pending } = useFormStatus();
@@ -16,7 +15,6 @@ export function SettingsForm({ settings }: { settings: any }) {
   const [saved, setSaved] = useState(false);
   const cp = (settings.companyProfile ?? {}) as Record<string, string>;
   const lim = (settings.operationLimits ?? {}) as Record<string, any>;
-  const offerings = Array.isArray(settings.offerings) ? settings.offerings : [];
 
   return (
     <form
@@ -37,21 +35,6 @@ export function SettingsForm({ settings }: { settings: any }) {
               <Field label="البريد الأساسي"><Input name="company_email" defaultValue={cp.email ?? ""} dir="ltr" type="email" /></Field>
             </div>
           </div>
-
-          {/* Offerings — OPTIONAL catalog (owner 2026-12-31): a campaign
-              for one service defines it in the campaign itself. */}
-          <details className="group space-y-3 border-t border-border pt-5" open={offerings.length > 0}>
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-bold">
-              خدماتنا ومنتجاتنا
-              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">اختياري</span>
-              {offerings.length > 0 && <span className="text-xs font-semibold text-muted-foreground">{offerings.length} في الكتالوج</span>}
-            </summary>
-            <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground ring-1 ring-primary/10">
-              <b className="text-foreground">اختياري:</b> إذا عندك أكثر من خدمة، الذكاء يختار المناسبة لكل عميل محتمل.
-              إذا حملتك لخدمة وحدة، حددها في الحملة نفسها وما تحتاج تعبي هنا.
-            </p>
-            <OfferingsEditor initial={offerings} />
-          </details>
 
           {/* Policies — how the AI should act, ordered structured fields */}
           <div className="space-y-4 border-t border-border pt-5">

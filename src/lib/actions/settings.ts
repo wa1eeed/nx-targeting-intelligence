@@ -26,7 +26,6 @@ export async function saveSettingsAction(formData: FormData) {
   setStr("researchPolicy");
   setStr("marketingPolicy");
   setStr("followupPolicy");
-  setJson("offerings", []);
   setJson("emailTemplates", []);
 
   // Friendly company-profile form → JSON object.

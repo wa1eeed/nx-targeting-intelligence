@@ -52,19 +52,19 @@ describe("campaign launch wizard (SaaS phase 1)", () => {
 });
 
 describe("first-run checklist + settings completeness", () => {
-  const empty = { companyProfileDone: false, offerDone: false, emailConnected: false, campaignCount: 0, reviewedMessageCount: 0 };
-  it("five owner steps, exact links, real-state completion", () => {
+  const empty = { companyProfileDone: false, emailConnected: false, campaignCount: 0, reviewedMessageCount: 0 };
+  it("four owner steps, exact links, real-state completion", () => {
     const steps = firstRunChecklist(empty);
     assert.deepEqual(steps.map((s) => s.label),
-      ["أكمل ملف شركتك", "وش نبيع ولمن", "اربط بريد الإرسال", "أنشئ أول حملة", "راجع أول رسائل"]);
+      ["أكمل ملف شركتك", "اربط بريد الإرسال", "أنشئ أول حملة", "راجع أول رسائل"]);
     assert.ok(steps.every((s) => s.href.startsWith("/")));
     assert.equal(setupComplete(empty), false);
-    assert.equal(setupComplete({ companyProfileDone: true, offerDone: true, emailConnected: true, campaignCount: 1, reviewedMessageCount: 1 }), true);
+    assert.equal(setupComplete({ companyProfileDone: true, emailConnected: true, campaignCount: 1, reviewedMessageCount: 1 }), true);
   });
 
   it("settings sections report مكتمل/ناقص/اختياري with missing + why", () => {
     const c = settingsCompleteness({
-      companyProfileDone: false, offeringsCount: 0, emailConnected: false,
+      companyProfileDone: false, emailConnected: false,
       senderDone: false, guideDone: true, templatesCount: 0,
       campaignCount: 0, mcpConnected: false, storageReady: false,
     });

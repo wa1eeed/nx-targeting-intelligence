@@ -185,15 +185,11 @@ export function wizardJourneySummary(d: CampaignWizardDraft): string {
   return `سلسلة متابعة: رسالة أولى + ${on.length} ${on.length === 1 ? "خطوة" : "خطوات"} (${parts.join("، ")})`;
 }
 
-/** Campaign offer wins over the optional settings catalog: free text typed
- *  in the wizard is the offer; catalog is only a picker when it exists. */
-export function resolveWizardOffer(
-  d: Pick<CampaignWizardDraft, "product">,
-  catalog: { name: string; description?: string }[] = [],
-): { offer: string; fromCatalog: boolean; description?: string } {
-  const offer = d.product.trim();
-  const hit = catalog.find((o) => o.name.trim() === offer);
-  return { offer, fromCatalog: !!hit, description: hit?.description };
+/** The campaign offer is defined in the campaign wizard itself
+ *  («وش تبيع في هذي الحملة؟») — there is no settings catalog
+ *  (owner decision 2026-12-31, catalog deleted from UI). */
+export function resolveWizardOffer(d: Pick<CampaignWizardDraft, "product">): { offer: string } {
+  return { offer: d.product.trim() };
 }
 
 /** One plain summary sentence for the review screen. */
@@ -211,7 +207,7 @@ export function wizardExtraInstructions(d: CampaignWizardDraft): string {
       ? "مصدر الاستهداف: العملاء المحتملون الموجودون في المنصة."
       : "مصدر الاستهداف: بحث ذكي حسب معايير الاستهداف.";
   return [
-    d.product.trim() ? `وش تبيع هذي الحملة: ${d.product.trim()} — هذا يغلب كتالوج الخدمات في الإعدادات، فلا تستبدله بخدمة ثانية.` : "",
+    d.product.trim() ? `وش تبيع هذي الحملة: ${d.product.trim()} — هذا هو عرض الحملة، فلا تستبدله بخدمة ثانية.` : "",
     source,
     tpl ? `قالب الرسالة الأولى المختار: ${tpl.label}. الموضوع: ${d.firstSubject || tpl.subject}` : "",
     d.firstBody ? `نص الرسالة الأولى المعتمد من المستخدم:\n${d.firstBody}` : "",
@@ -222,7 +218,6 @@ export function wizardExtraInstructions(d: CampaignWizardDraft): string {
 // ── First-run checklist (home) ──────────────────────────────────────────────
 export type SetupState = {
   companyProfileDone: boolean;
-  offerDone: boolean;
   emailConnected: boolean;
   campaignCount: number;
   reviewedMessageCount: number;
@@ -232,7 +227,6 @@ export type SetupStep = { key: string; label: string; hint: string; done: boolea
 export function firstRunChecklist(s: SetupState): SetupStep[] {
   return [
     { key: "profile", label: "أكمل ملف شركتك", hint: "اسم شركتك ووش تسوي، تظهر في رسائلك", done: s.companyProfileDone, href: "/settings#business" },
-    { key: "offer", label: "وش نبيع ولمن", hint: "اختياري: كتالوج خدماتك إذا عندك أكثر من خدمة، أو حددها داخل كل حملة", done: true, href: "/settings#business" },
     { key: "email", label: "اربط بريد الإرسال", hint: "المرسل وعنوان الرد عشان تطلع رسائلك", done: s.emailConnected, href: "/settings#sending" },
     { key: "campaign", label: "أنشئ أول حملة", hint: "معالج قصير: وش تبيع، لمن، والرسالة", done: s.campaignCount > 0, href: "/campaigns/new" },
     { key: "review", label: "راجع أول رسائل", hint: "اعتمد أول رسالة قبل ما تطلع", done: s.reviewedMessageCount > 0, href: "/messages" },
@@ -247,7 +241,6 @@ export type SectionStatus = { state: "complete" | "incomplete" | "optional"; mis
 
 export function settingsCompleteness(input: {
   companyProfileDone: boolean;
-  offeringsCount: number;
   emailConnected: boolean;
   senderDone: boolean;
   guideDone: boolean;
