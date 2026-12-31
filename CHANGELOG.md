@@ -4,6 +4,14 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Sidebar: leads above opportunities
+
+### Changed
+- «العملاء المحتملون» moved above «فرص البيع» in the البيع sidebar
+  group (owner 2026-12-31). Order only — same pages, routes, labels,
+  and counters; the one nav definition feeds sidebar, bottom nav,
+  and command palette alike.
+
 ## 2026-12-31 — Task counters: sidebar badge + tab circles
 
 ### Changed
