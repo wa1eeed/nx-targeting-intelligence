@@ -1,3 +1,5 @@
+"use client";
+
 import { Globe, Mail, Phone } from "lucide-react";
 import { contactChannels, type ChannelSource, type ContactChannelKey } from "@/lib/contact-channels";
 import { cn } from "@/lib/utils";
