@@ -4,6 +4,28 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Settings audit: generic copy, no duplicate tabs, lessons approval gate
+
+### Changed
+- «وش نبيع ولمن» section: duplicate inner tabs (الشركة/وش نبيع/السياسات/
+  الحدود) removed — the side rail is the one navigation level; sections
+  stacked with human headings (معلومات شركتنا / خدماتنا ومنتجاتنا /
+  كيف نشتغل / حجم كل جولة بحث), each explaining what it feeds. Services/
+  products now state the AI uses them to choose the lead and write the
+  message, with an example. Zero NX-specific settings copy; tenant
+  identity comes from company profile fields only.
+- «القوالب والدروس» → «قوالب الرسائل والدروس»: templates labelled
+  reference-only (read before writing, never sent alone; journey steps
+  are the sending templates) with preview and count.
+- Lessons mechanism made transparent and gated: AI proposals carry
+  source + confidence and land as «اقتراح غير معتمد»; legacy sourceless
+  lessons are pending too. Only owner-approved lessons reach
+  `get_workspace_context`; pending count is reported, never applied.
+  Owner approves/rejects/edits in Settings; `save_business_learning`
+  now requires a source.
+- Dead fields products/pricing/idealCustomers (read nowhere): writes
+  closed, columns and data kept. Audit table in docs/CONFIGURATION.md.
+
 ## 2026-12-31 — Lead terminology: «عميل محتمل» everywhere
 
 ### Changed

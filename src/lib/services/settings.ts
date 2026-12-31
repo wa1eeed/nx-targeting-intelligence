@@ -23,9 +23,8 @@ export async function updateSettings(data: Record<string, unknown>) {
   const allowed = [
     "companyProfile",
     "offerings",
-    "products",
-    "pricing",
-    "idealCustomers",
+    // products/pricing/idealCustomers: dead legacy fields, read nowhere
+    // (settings audit 2026-12-31). Columns kept, writes closed, no data loss.
     "claudeGeneralInstructions",
     "researchPolicy",
     "marketingPolicy",
@@ -247,10 +246,24 @@ export async function getEmailSignature(): Promise<EmailSignature> {
   };
 }
 
-export async function appendLearning(note: string, context?: string) {
+export async function appendLearning(
+  note: string,
+  context?: string,
+  source?: string,
+  confidence?: number,
+) {
   const s = await getSettings();
   const learnings = Array.isArray(s.learnings) ? (s.learnings as unknown[]) : [];
-  learnings.unshift({ note, context: context ?? null, at: new Date().toISOString() });
+  // AI-proposed lessons start pending («اقتراح غير معتمد»): they reach the
+  // workspace context only after the owner approves them in Settings.
+  learnings.unshift({
+    note,
+    context: context ?? null,
+    at: new Date().toISOString(),
+    source: source ?? null,
+    confidence: typeof confidence === "number" ? confidence : null,
+    status: "pending",
+  });
   return prisma.setting.update({
     where: { id: "singleton" },
     data: { learnings: learnings.slice(0, 200) as any },

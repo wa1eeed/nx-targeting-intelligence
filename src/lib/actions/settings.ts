@@ -199,6 +199,11 @@ export async function saveLearningsAction(formData: FormData) {
       note: String(l.note).trim().slice(0, 2000),
       context: l.context ? String(l.context).slice(0, 500) : null,
       at: l.at ?? new Date().toISOString(),
+      source: l.source ? String(l.source).slice(0, 300) : null,
+      confidence: typeof l.confidence === "number" ? Math.max(0, Math.min(100, Math.round(l.confidence))) : null,
+      // Owner saving from Settings is the approval gate: status comes from
+      // his approve/reject buttons; anything else stays pending.
+      status: l.status === "approved" || l.status === "rejected" ? l.status : "pending",
     }))
     .slice(0, 200);
   await updateSettings({ learnings: list });

@@ -66,7 +66,7 @@ const SECTIONS = [
   { id: "business", label: "وش نبيع ولمن", group: "الأساس", icon: <Building2 /> },
   { id: "writing", label: "دليل الرسائل", group: "الأساس", icon: <PenLine /> },
   { id: "landing", label: "دليل صفحات العرض", group: "الأساس", icon: <Globe /> },
-  { id: "templates", label: "القوالب والدروس", group: "الأساس", icon: <LayoutTemplate /> },
+  { id: "templates", label: "قوالب الرسائل والدروس", group: "الأساس", icon: <LayoutTemplate /> },
   { id: "scheduling", label: "وقت الإرسال وحدوده", group: "الإرسال", icon: <CalendarClock /> },
   { id: "sending", label: "الإرسال والردود", group: "الإرسال", icon: <Mail /> },
   { id: "deliverability", label: "سلامة الإرسال", group: "الإرسال", icon: <ShieldCheckIcon /> },
@@ -246,7 +246,7 @@ export default async function SettingsPage() {
           {/* ── Readiness/health (Wave 5) — inside setup section ── */}
 
           {/* ── Business knowledge ───────────────────────────────── */}
-          <Section id="business" icon={<Building2 className="size-5" />} title="وش نبيع ولمن" desc="وش نبيع، ولمن، ووش الممنوع. الذكاء الاصطناعي يرجع لها قبل الاستهداف وكتابة الرسائل.">
+          <Section id="business" icon={<Building2 className="size-5" />} title="وش نبيع ولمن" desc="معلومات شركتنا وخدماتنا ومنتجاتنا وكيف نشتغل. الذكاء الاصطناعي يقرأها قبل اختيار العميل المحتمل وكتابة الرسالة.">
             <SettingsForm settings={settings} />
           </Section>
 
@@ -274,15 +274,15 @@ export default async function SettingsPage() {
             />
           </Section>
 
-          <Section id="templates" icon={<LayoutTemplate className="size-5" />} title="القوالب والدروس" desc="قوالب جاهزة للرسائل، وملاحظات تعلمناها من الشغل السابق.">
+          <Section id="templates" icon={<LayoutTemplate className="size-5" />} title="قوالب الرسائل والدروس" desc="قوالب مرجعية يقرأها الذكاء الاصطناعي قبل الكتابة، ودروس مقترحة من النتائج ما تنطبق إلا باعتمادك.">
             <Card>
-              <CardHeader><CardTitle>قوالب البريد</CardTitle></CardHeader>
+              <CardHeader><CardTitle>قوالب الرسائل المرجعية</CardTitle></CardHeader>
               <CardContent>
                 <TemplatesEditor initial={Array.isArray(settings.emailTemplates) ? (settings.emailTemplates as any[]) : []} />
               </CardContent>
             </Card>
             <Card>
-              <CardHeader><CardTitle>الدروس المتراكمة</CardTitle></CardHeader>
+              <CardHeader><CardTitle>الدروس المقترحة والمعتمدة</CardTitle></CardHeader>
               <CardContent>
                 <LessonsEditor initial={Array.isArray(settings.learnings) ? (settings.learnings as any[]) : []} />
               </CardContent>
