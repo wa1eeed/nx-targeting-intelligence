@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { searchCompanies, getCompanyFacets, type CompanyBucket } from "@/lib/services/companies";
 import { listCampaigns } from "@/lib/services/campaigns";
 import { AddCompany } from "./add-company";
+import { LeadImport } from "./lead-import";
 import { ExportButton } from "@/components/export-button";
 import { Pagination, parsePage } from "@/components/ui/pagination";
 import { TargetingList } from "./targeting-list";
@@ -79,6 +80,7 @@ export default async function TargetingPage({
           <div className="flex items-center gap-2">
             <ExportButton kind="companies" />
             <AddCompany campaigns={campaignsList} />
+            <LeadImport />
           </div>
         }
       />

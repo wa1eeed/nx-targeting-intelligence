@@ -15,6 +15,35 @@ export const WIZARD_STEPS = [
 ] as const;
 export type WizardStepKey = (typeof WIZARD_STEPS)[number]["key"];
 
+/** One follow-up step the user shapes in the wizard (plain Arabic UI). */
+export type WizardJourneyStep = {
+  id: string;
+  trigger: "clicked" | "no_open" | "no_reply";
+  enabled: boolean;
+  delayValue: number;
+  delayUnit: "hours" | "days";
+  subject: string;
+  body: string;
+};
+export const MAX_WIZARD_FOLLOWUPS = 5;
+export const JOURNEY_TRIGGER_COPY: Record<WizardJourneyStep["trigger"], string> = {
+  clicked: "ضغط الرابط في الرسالة",
+  no_open: "ما انفتحت الرسالة",
+  no_reply: "ما جاء رد (ختامية)",
+};
+/** Recommended sequence (owner journey, 2026-12-30): click 18h, no-open 3d, closing 12d. */
+export const DEFAULT_JOURNEY_STEPS: WizardJourneyStep[] = [
+  { id: "wz-clicked", trigger: "clicked", enabled: true, delayValue: 18, delayUnit: "hours",
+    subject: "شكرا لاهتمامكم يا {{company}}",
+    body: "السلام عليكم،\nشكرا لاطلاعكم على التفاصيل. إذا حبيتوا، نرتب مكالمة قصيرة نشرح فيها {{product}} على وضعكم نفسه.\nيناسبكم هالأسبوع؟" },
+  { id: "wz-no-open", trigger: "no_open", enabled: true, delayValue: 3, delayUnit: "days",
+    subject: "فكرة ثانية ل{{company}}",
+    body: "السلام عليكم،\nيمكن رسالتنا الأولى ما وصلتكم في وقت مناسب. {{product}} يساعدكم تختصرون الوقت وترتبون شغلكم من مكان واحد.\nهل نرسل لكم التفاصيل؟" },
+  { id: "wz-final", trigger: "no_reply", enabled: true, delayValue: 12, delayUnit: "days",
+    subject: "آخر متابعة منا يا {{company}}",
+    body: "السلام عليكم،\nهذي آخر متابعة منا بخصوص {{product}}. إذا الموضوع ما يناسبكم الحين، علمونا وما عاد نراسلكم.\nوإذا حبيتوا التفاصيل، ردوا علينا ونتشرف بخدمتكم." },
+];
+
 export type CampaignWizardDraft = {
   name: string;
   product: string;
@@ -28,6 +57,9 @@ export type CampaignWizardDraft = {
   templateKey: string;
   firstSubject: string;
   firstBody: string;
+  journeyType: "single" | "sequence";
+  tone: "friendly" | "professional" | "direct";
+  journeySteps: WizardJourneyStep[];
   mode: "ManualApproval" | "RestrictedAutoSend" | "ResearchOnly";
   dailyLimit: number;
   hourlyLimit: number;
@@ -40,6 +72,7 @@ export const WIZARD_DEFAULTS: CampaignWizardDraft = {
   name: "", product: "", objective: "", targetDescription: "", geoMarket: "",
   source: "smart_search", uploadList: "", targetingCriteria: "", exclusionCriteria: "",
   templateKey: "short_direct", firstSubject: "", firstBody: "",
+  journeyType: "sequence", journeySteps: DEFAULT_JOURNEY_STEPS, tone: "friendly",
   mode: "ManualApproval", dailyLimit: 50, hourlyLimit: 20,
   windowStart: "07:00", windowEnd: "15:00", confirmed: false,
 };
@@ -47,20 +80,20 @@ export const WIZARD_DEFAULTS: CampaignWizardDraft = {
 /** Built-in first-message templates a new tenant can pick without MCP. */
 export const MESSAGE_TEMPLATES = [
   {
-    key: "short_direct", label: "قصيرة ومباشرة",
+    key: "short_direct", journeyType: "sequence", label: "قصيرة ومباشرة",
     desc: "تعريف سريع، ألم واحد، وسؤال سهل الرد. الأفضل للبداية.",
     subject: "فكرة قصيرة ل{{company}}",
     body: "السلام عليكم،\nلاحظنا نشاطكم وحبينا نعرض عليكم {{product}} باختصار: يساعدكم تختصرون الوقت وترفعون المبيعات بدون تعقيد.\nهل يناسبكم نشرحها في مكالمة قصيرة؟",
   },
   {
-    key: "value_intro", label: "تعريفية بالقيمة",
+    key: "value_intro", journeyType: "sequence", label: "تعريفية بالقيمة",
     desc: "تشرح وش تقدمون وليش يفرق، بدون إطالة.",
     subject: "{{product}} ل{{company}}",
     body: "السلام عليكم،\nنقدم {{product}} لمن يبغى نتيجة واضحة بدون ما تزود فريقها.\nإذا حبيتوا، نرسل لكم التفاصيل ونرتب مكالمة قصيرة.",
   },
   {
-    key: "question_first", label: "سؤال أولاً",
-    desc: "تبدأ بسؤال عن وضع العميل المحتمل الحالي، أخف نبرة.",
+    key: "question_first", journeyType: "single", label: "سؤال أولاً",
+    desc: "تبدأ بسؤال عن وضع العميل المحتمل الحالي، أخف نبرة. رسالة وحدة بدون متابعة.",
     subject: "سؤال سريع يا {{company}}",
     body: "السلام عليكم،\nكيف تديرون طلباتكم الحين؟ عندنا {{product}} يرتبها من مكان واحد.\nإذا الموضوع يهمكم، ردوا علينا ونشرح لكم.",
   },
@@ -87,6 +120,23 @@ export function validateWizardStep(step: WizardStepKey, d: CampaignWizardDraft):
       errors.push("اختر قالب رسالة أو اكتب رسالتك الأولى.");
     const proof = evaluateProofreading({ subject: d.firstSubject, body: d.firstBody });
     if (!proof.ok) errors.push(...proof.reasons.map((r) => r.replace(/^proofreading_\w+:\s*/, "")));
+    if (d.journeyType === "sequence") {
+      const steps = d.journeySteps ?? [];
+      const on = steps.filter((x) => x.enabled);
+      if (!on.length) errors.push("اخترت سلسلة متابعة: فعّل خطوة متابعة وحدة على الأقل، أو اختر «رسالة وحدة».");
+      if (steps.length > MAX_WIZARD_FOLLOWUPS)
+        errors.push(`أقصى خطوات متابعة في المعالج ${MAX_WIZARD_FOLLOWUPS}، عشان ما نزعج العميل المحتمل. تقدر تضيف أكثر من صفحة الحملة بعدين.`);
+      for (const st of on) {
+        const label = JOURNEY_TRIGGER_COPY[st.trigger];
+        const max = st.delayUnit === "hours" ? 720 : 90;
+        if (!(st.delayValue >= 1 && st.delayValue <= max))
+          errors.push(`خطوة «${label}»: المدة لازم تكون بين 1 و${max} ${st.delayUnit === "hours" ? "ساعة" : "يوم"}.`);
+        if (!has(st.subject) || !has(st.body))
+          errors.push(`خطوة «${label}»: اكتب موضوعها ونصها، أو طفّها.`);
+        const p2 = evaluateProofreading({ subject: st.subject, body: st.body });
+        if (!p2.ok) errors.push(...p2.reasons.map((r) => `خطوة «${label}»: ` + r.replace(/^proofreading_\w+:\s*/, "")));
+      }
+    }
   }
   if (step === "limits") {
     if (!(d.dailyLimit >= 1 && d.dailyLimit <= 500)) errors.push("الحد اليومي لازم يكون بين 1 و500 رسالة.");
@@ -107,6 +157,34 @@ export function wizardProgress(d: CampaignWizardDraft): { done: number; total: n
   return { done, total: 4 };
 }
 
+/** Map the wizard journey choice onto the campaign journey the engine runs.
+ *  Single = journey disabled, no steps, no follow-up ever. Sequence = only
+ *  enabled steps, queued through the same approval/proofreading gates. */
+export function wizardJourney(d: CampaignWizardDraft) {
+  if (d.journeyType === "single") return { enabled: false, steps: [] as unknown[] };
+  const steps = (d.journeySteps ?? []).filter((x) => x.enabled).slice(0, MAX_WIZARD_FOLLOWUPS).map((x) => ({
+    id: x.id,
+    name: JOURNEY_TRIGGER_COPY[x.trigger],
+    channel: "email" as const,
+    trigger: x.trigger === "clicked"
+      ? { on: x.trigger }
+      : { on: x.trigger, afterDays: x.delayUnit === "days" ? x.delayValue : Math.max(1, Math.ceil(x.delayValue / 24)) },
+    ...(x.trigger === "clicked"
+      ? { delayMinutes: x.delayValue * (x.delayUnit === "hours" ? 60 : 1440) }
+      : {}),
+    action: "queue" as const,
+    subject: x.subject, body: x.body,
+  }));
+  return { enabled: steps.length > 0, steps };
+}
+
+export function wizardJourneySummary(d: CampaignWizardDraft): string {
+  if (d.journeyType === "single") return "رسالة وحدة، ما فيه أي متابعة بعدها";
+  const on = (d.journeySteps ?? []).filter((x) => x.enabled);
+  const parts = on.map((x) => `${JOURNEY_TRIGGER_COPY[x.trigger]} بعد ${x.delayValue} ${x.delayUnit === "hours" ? "ساعة" : "يوم"}`);
+  return `سلسلة متابعة: رسالة أولى + ${on.length} ${on.length === 1 ? "خطوة" : "خطوات"} (${parts.join("، ")})`;
+}
+
 /** Compose the campaign briefing the platform/AI reads, from wizard answers. */
 export function wizardExtraInstructions(d: CampaignWizardDraft): string {
   const tpl = MESSAGE_TEMPLATES.find((t) => t.key === d.templateKey);
@@ -119,7 +197,7 @@ export function wizardExtraInstructions(d: CampaignWizardDraft): string {
     source,
     tpl ? `قالب الرسالة الأولى المختار: ${tpl.label}. الموضوع: ${d.firstSubject || tpl.subject}` : "",
     d.firstBody ? `نص الرسالة الأولى المعتمد من المستخدم:\n${d.firstBody}` : "",
-    "الرحلة: رسالة أولى، متابعة إذا انضغط الرابط، متابعة إذا ما انفتحت، ورسالة ختامية. كل رسالة تمر ببوابة التدقيق اللغوي قبل الاعتماد.",
+    `الرحلة اللي اختارها المستخدم: ${wizardJourneySummary(d)}. إذا رد العميل المحتمل أو ارتدت رسالته أو ألغى الاشتراك توقف السلسلة لحالها. كل رسالة تمر ببوابة التدقيق اللغوي قبل الاعتماد.`,
   ].filter(Boolean).join("\n\n");
 }
 
