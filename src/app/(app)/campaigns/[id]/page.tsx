@@ -16,7 +16,8 @@ import {
 import { timeAgo, formatDate } from "@/lib/utils";
 import { getCampaignDetails, getCampaignMetrics } from "@/lib/services/campaigns";
 import { funnelSteps } from "@/lib/countdown";
-import { CampaignToggle, DeleteCampaign } from "../campaign-actions";
+import { CampaignToggle, DeleteCampaign, ArchiveCampaign } from "../campaign-actions";
+import { getCampaignDeleteImpact } from "@/lib/services/campaign-lifecycle";
 import { ResumePreviewButton } from "../resume-preview";
 import { CampaignRunPath } from "./run-path";
 import { CampaignAssetsEditor } from "./assets-editor";
@@ -61,7 +62,7 @@ function Spec({ label, value }: { label: string; value?: string | null }) {
 
 export default async function CampaignDetail({ params, searchParams }: { params: { id: string }; searchParams: { tab?: string } }) {
   const tab = resolveTab(searchParams.tab, ["performance", "messages", "settings"], "performance");
-  const [c, metrics, signature, briefing, rounds, landingLinked, landingLinkable, briefingBounds, scheduled] = await Promise.all([
+  const [c, metrics, signature, briefing, rounds, landingLinked, landingLinkable, briefingBounds, scheduled, deleteImpact] = await Promise.all([
     getCampaignDetails(params.id),
     getCampaignMetrics(params.id),
     getEmailSignature(),
@@ -71,6 +72,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
     listLinkableLandingPages(),
     getBriefingBounds(),
     getScheduledSends({ campaignId: params.id }),
+    getCampaignDeleteImpact(params.id).catch(() => null),
   ]);
   if (!c) notFound();
 
@@ -480,7 +482,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
           <Button asChild variant="outline">
             <Link href={`/campaigns/${c.id}/edit`}><Pencil className="size-4" />تعديل</Link>
           </Button>
-          <span className="ms-auto"><DeleteCampaign id={c.id} /></span>
+          <span className="ms-auto flex items-center gap-2"><ArchiveCampaign id={c.id} status={c.status} /><DeleteCampaign id={c.id} impact={deleteImpact} /></span>
         </div>
       </div>
 

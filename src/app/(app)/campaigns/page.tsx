@@ -21,8 +21,9 @@ const priorityAccent: Record<string, string> = {
  * in the end zone. No counters on the filter.
  */
 export default async function CampaignsPage({ searchParams }: { searchParams: { status?: string; page?: string } }) {
-  const all = await listCampaigns();
   const status = ["Draft", "Active", "Paused", "Archived"].includes(searchParams.status ?? "") ? searchParams.status : undefined;
+  // Archived campaigns hide from the default list; only the مؤرشفة filter shows them.
+  const all = await listCampaigns({ includeArchived: status === "Archived" });
   const filtered = status ? all.filter((c: any) => c.status === status) : all;
   const { pageItems: campaigns, page, total } = paginate(filtered, parsePage(searchParams.page), 12);
   return (

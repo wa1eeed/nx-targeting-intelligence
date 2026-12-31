@@ -278,6 +278,10 @@ function buildCompanyWhere(opts: {
   country?: string;
   fitRating?: string;
   campaignId?: string;
+  /** Filter by provenance snapshot name (survives campaign deletion). */
+  sourceCampaignName?: string;
+  contacted?: "yes" | "no";
+  hasOpportunity?: boolean;
   bucket?: CompanyBucket;
   discoveredToday?: boolean;
   /** Test companies are excluded by default; includeTest shows them too,
@@ -302,6 +306,10 @@ function buildCompanyWhere(opts: {
   if (opts.country) and.push({ country: opts.country });
   if (opts.fitRating) and.push({ fitRating: opts.fitRating as any });
   if (opts.campaignId) and.push({ campaigns: { some: { id: opts.campaignId } } });
+  if (opts.sourceCampaignName) and.push({ sourceCampaignNames: { array_contains: [opts.sourceCampaignName] } } as any);
+  if (opts.contacted === "yes") and.push({ OR: [{ lastContactedAt: { not: null } }, { emails: { some: { direction: "Outbound", status: { in: ["Sent", "Delivered", "Opened", "Clicked", "Bounced", "Complained"] } } } }] } as any);
+  if (opts.contacted === "no") and.push({ lastContactedAt: null, emails: { none: { direction: "Outbound", status: { in: ["Sent", "Delivered", "Opened", "Clicked", "Bounced", "Complained"] } } } } as any);
+  if (opts.hasOpportunity !== undefined) and.push(opts.hasOpportunity ? { opportunities: { some: {} } } : { opportunities: { none: {} } });
   if (opts.discoveredToday) {
     const start = new Date(); start.setHours(0, 0, 0, 0);
     and.push({ discoveredAt: { gte: start } });
@@ -322,6 +330,9 @@ export async function searchCompanies(opts: {
   country?: string;
   fitRating?: string;
   campaignId?: string;
+  sourceCampaignName?: string;
+  contacted?: "yes" | "no";
+  hasOpportunity?: boolean;
   bucket?: CompanyBucket;
   discoveredToday?: boolean;
   includeTest?: boolean;
@@ -379,17 +390,19 @@ function dedupFacet(values: (string | null)[]): string[] {
 }
 
 export async function getCompanyFacets() {
-  const [rows, activeCount, qualifiedCount, archivedCount, missingCount] = await Promise.all([
+  const [rows, activeCount, qualifiedCount, archivedCount, missingCount, contactedCount, hasOppCount] = await Promise.all([
     prisma.company.findMany({ where: { archived: false, ...NOT_TEST_COMPANY } as any, select: { sector: true, city: true } }),
     prisma.company.count({ where: { archived: false, ...NOT_TEST_COMPANY } as any }),
     prisma.company.count({ where: { AND: [{ archived: false }, NOT_TEST_COMPANY, qualifiedWhere()] } as any }),
     prisma.company.count({ where: { archived: true, ...NOT_TEST_COMPANY } as any }),
     prisma.company.count({ where: { AND: [{ archived: false }, NOT_TEST_COMPANY, missingContactWhere()] } as any }),
+    prisma.company.count({ where: buildCompanyWhere({ contacted: "yes" }) }),
+    prisma.company.count({ where: buildCompanyWhere({ hasOpportunity: true }) }),
   ]);
   return {
     sectors: dedupFacet(rows.map((r) => r.sector)),
     cities: dedupFacet(rows.map((r) => r.city)),
-    counts: { active: activeCount, qualified: qualifiedCount, archived: archivedCount, missing: missingCount },
+    counts: { active: activeCount, qualified: qualifiedCount, archived: archivedCount, missing: missingCount, contacted: contactedCount, neverContacted: activeCount - contactedCount, hasOpportunity: hasOppCount },
   };
 }
 

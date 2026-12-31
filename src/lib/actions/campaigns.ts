@@ -51,12 +51,27 @@ export async function toggleCampaignAction(formData: FormData) {
   revalidatePath(`/campaigns/${id}`);
 }
 
+export async function archiveCampaignAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const { archiveCampaign, unarchiveCampaign } = await import("@/lib/services/campaign-lifecycle");
+  const by = (await getSession())?.email;
+  const unarchive = formData.get("unarchive") === "1";
+  const c = unarchive ? await unarchiveCampaign(id, by) : await archiveCampaign(id, by);
+  setFlash(unarchive ? "رجعت الحملة من الأرشيف موقوفة — شغّلها بنفسك متى بغيت" : "أُرشفت الحملة — توقف كل شغلها وانحفظ تاريخها، وتقدر ترجعها من فلتر المؤرشفة", "info");
+  revalidatePath("/campaigns"); revalidatePath(`/campaigns/${id}`);
+}
+
 export async function deleteCampaignAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) return;
-  const c = await deleteCampaign(id);
+  const c = await deleteCampaign(id, {
+    hardDeleteCompanies: formData.get("hardDeleteCompanies") === "on",
+    hardDeleteOpportunities: formData.get("hardDeleteOpportunities") === "on",
+    by: (await getSession())?.email,
+  });
   await logOperation({ tool: "ui.delete_campaign", source: "ui", summary: `حذف حملة: ${c?.name ?? id}` });
-  setFlash("حُذفت الحملة", "info");
+  setFlash("انحذفت الحملة — الشركات بقيت موسومة بمصدرها والفرص أُرشفت بسبب «انحذفت الحملة»", "info");
   revalidatePath("/campaigns");
   redirect("/campaigns");
 }

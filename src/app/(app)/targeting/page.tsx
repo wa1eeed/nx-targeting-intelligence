@@ -30,7 +30,7 @@ const BUCKETS: { key: CompanyBucket; label: string }[] = [
 export default async function TargetingPage({
   searchParams,
 }: {
-  searchParams: { q?: string; fit?: string; order?: string; bucket?: string; sector?: string; city?: string; discovered?: string; page?: string };
+  searchParams: { q?: string; fit?: string; order?: string; bucket?: string; sector?: string; city?: string; discovered?: string; campaignId?: string; contacted?: string; hasOpp?: string; page?: string };
 }) {
   const bucket: CompanyBucket = (["active", "qualified", "archived", "missing"].includes(searchParams.bucket || "")
     ? searchParams.bucket
@@ -44,6 +44,9 @@ export default async function TargetingPage({
       sector: searchParams.sector,
       city: searchParams.city,
       bucket,
+      campaignId: searchParams.campaignId,
+      contacted: searchParams.contacted === "yes" || searchParams.contacted === "no" ? searchParams.contacted : undefined,
+      hasOpportunity: searchParams.hasOpp === "yes" ? true : searchParams.hasOpp === "no" ? false : undefined,
       discoveredToday: searchParams.discovered === "today",
       orderBy: (searchParams.order as any) || "recent",
       take: PAGE_SIZE,
@@ -53,7 +56,7 @@ export default async function TargetingPage({
     listCampaigns().then((cs) => cs.map((c) => ({ id: c.id, name: c.name }))),
   ]);
 
-  const hasFilter = Boolean(searchParams.q || searchParams.fit || searchParams.sector || searchParams.city || searchParams.discovered);
+  const hasFilter = Boolean(searchParams.q || searchParams.fit || searchParams.sector || searchParams.city || searchParams.discovered || searchParams.campaignId || searchParams.contacted || searchParams.hasOpp);
   const bucketHref = (b: CompanyBucket) => {
     const p = new URLSearchParams();
     if (b !== "active") p.set("bucket", b);
@@ -122,6 +125,20 @@ export default async function TargetingPage({
           <option value="Low">ملاءمة منخفضة</option>
           <option value="Unknown">غير محددة</option>
         </Select>
+        <Select name="campaignId" defaultValue={searchParams.campaignId ?? ""} aria-label="حملة المصدر" className="min-h-11 w-auto max-w-full">
+          <option value="">كل حملات المصدر</option>
+          {campaignsList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </Select>
+        <Select name="contacted" defaultValue={searchParams.contacted ?? ""} aria-label="انراسلت قبل" className="min-h-11 w-auto">
+          <option value="">انراسلت أو لا: الكل</option>
+          <option value="yes">انراسلت قبل ({facets.counts.contacted})</option>
+          <option value="no">ما انراسلت أبداً ({facets.counts.neverContacted})</option>
+        </Select>
+        <Select name="hasOpp" defaultValue={searchParams.hasOpp ?? ""} aria-label="عندها فرصة" className="min-h-11 w-auto">
+          <option value="">الفرص: الكل</option>
+          <option value="yes">عندها فرصة ({facets.counts.hasOpportunity})</option>
+          <option value="no">ما عندها فرصة</option>
+        </Select>
         <Select name="order" defaultValue={searchParams.order ?? "recent"} aria-label="الترتيب" className="min-h-11 w-auto">
           <option value="recent">الأحدث</option>
           <option value="fit">الأعلى ملاءمة</option>
@@ -150,7 +167,7 @@ export default async function TargetingPage({
             page={page}
             pageSize={PAGE_SIZE}
             basePath="/targeting"
-            params={{ q: searchParams.q, fit: searchParams.fit, sector: searchParams.sector, city: searchParams.city, order: searchParams.order, bucket: searchParams.bucket }}
+            params={{ q: searchParams.q, fit: searchParams.fit, sector: searchParams.sector, city: searchParams.city, order: searchParams.order, bucket: searchParams.bucket, campaignId: searchParams.campaignId, contacted: searchParams.contacted, hasOpp: searchParams.hasOpp }}
           />
         </>
       ) : bucket === "missing" && !hasFilter ? (

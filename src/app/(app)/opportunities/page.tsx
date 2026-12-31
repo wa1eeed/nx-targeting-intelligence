@@ -28,7 +28,7 @@ const PAGE_SIZE = 50;
 export default async function OpportunitiesPage({
   searchParams,
 }: {
-  searchParams: { q?: string; status?: string; priority?: string; campaignId?: string; companyId?: string; followupDue?: string; stage?: string; awaiting?: string; sort?: string; page?: string };
+  searchParams: { q?: string; status?: string; priority?: string; campaignId?: string; companyId?: string; followupDue?: string; stage?: string; awaiting?: string; sort?: string; archived?: string; page?: string };
 }) {
   const page = parsePage(searchParams.page);
   const [{ items, total }, campaigns, company, cardCounts] = await Promise.all([
@@ -41,6 +41,7 @@ export default async function OpportunitiesPage({
       campaignId: searchParams.campaignId,
       companyId: searchParams.companyId,
       followupDue: searchParams.followupDue === "1",
+      includeArchived: searchParams.archived === "1",
       orderBy: (searchParams.sort as any) || "priority",
       take: PAGE_SIZE,
       skip: (page - 1) * PAGE_SIZE,
@@ -157,6 +158,10 @@ export default async function OpportunitiesPage({
           <option value="">كل الحملات</option>
           {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
+        <label className="flex min-h-11 items-center gap-2 px-1 text-sm font-semibold">
+          <input type="checkbox" name="archived" value="1" defaultChecked={searchParams.archived === "1"} className="size-4" />
+          أظهر المؤرشفة والمغلقة
+        </label>
         <Select name="sort" defaultValue={searchParams.sort ?? "priority"} aria-label="الترتيب" className="min-h-11 w-auto">
           <option value="priority">الأولوية أولاً</option>
           <option value="score">الأعلى تأهيلاً</option>

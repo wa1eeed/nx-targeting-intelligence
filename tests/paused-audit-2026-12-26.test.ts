@@ -44,8 +44,10 @@ test("send claim is atomic (CAS Approved/Failed to Queued)", () => {
 });
 
 test("campaign deletion refuses to orphan pending work", () => {
-  const s = read("src/lib/services/campaigns.ts");
-  assert.match(s, /campaign_has_pending_work/);
+  // 2026-12-31 wizard: pending work is cancelled, never orphaned sendable.
+  const s = read("src/lib/services/campaign-lifecycle.ts");
+  assert.match(s, /status: "Cancelled"/);
+  assert.match(s, /campaign_deleted/);
 });
 
 test("closings and journey due respect followupEnabled and ResearchOnly", () => {
