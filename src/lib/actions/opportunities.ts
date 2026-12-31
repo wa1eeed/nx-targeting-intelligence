@@ -277,7 +277,7 @@ export async function unparkOpportunityAction(formData: FormData) {
 
 // ── Re-targeting ─────────────────────────────────────────────────────────────
 // Three concrete ways to re-engage an opportunity, all human-reviewable (no
-// silent sending): hand it to Claude to draft, drop in a ready template draft,
+// silent sending): hand it to the AI to draft, drop in a ready template draft,
 // or re-activate the campaign journey so the engine takes over.
 
 function revalidateRetarget(companyId?: string | null) {
@@ -293,7 +293,7 @@ const RETARGET_TEMPLATE = (companyName: string) =>
 <p>نعود إليكم بخصوص ما سبق وتواصلنا حوله. لا نزال مهتمّين بخدمتكم، ويسعدنا تزويدكم بعرض محدّث يناسب احتياجكم الحالي.</p>
 <p>هل يناسبكم اتصال قصير هذا الأسبوع لمناقشة التفاصيل؟</p>`;
 
-/** Re-target by asking Claude to draft a tailored re-engagement email (review queue). */
+/** Re-target by asking the AI to draft a tailored re-engagement email (review queue). */
 export async function retargetViaClaudeAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) return;
@@ -308,9 +308,9 @@ export async function retargetViaClaudeAction(formData: FormData) {
     campaignId: opp.campaignId,
     createdBy: "ui",
   }).catch(() => {});
-  await logActivity({ type: "followup", summary: "طلب إعادة استهداف — صياغة بواسطة Claude", opportunityId: id, companyId: opp.companyId, source: "ui" });
-  await logOperation({ tool: "ui.retarget_claude", source: "ui", summary: `إعادة استهداف (Claude) لفرصة ${id}` });
-  setFlash("أُرسلت لـ Claude لصياغة رسالة إعادة استهداف");
+  await logActivity({ type: "followup", summary: "طلب إعادة استهداف — صياغة بواسطة الذكاء الاصطناعي", opportunityId: id, companyId: opp.companyId, source: "ui" });
+  await logOperation({ tool: "ui.retarget_claude", source: "ui", summary: `إعادة استهداف (ذكاء اصطناعي) لفرصة ${id}` });
+  setFlash("أُرسلت للذكاء الاصطناعي لصياغة رسالة إعادة استهداف");
   revalidateRetarget(opp.companyId);
 }
 
@@ -323,7 +323,7 @@ export async function retargetViaTemplateAction(formData: FormData) {
   const name = opp.company?.nameAr || opp.company?.nameEn || "";
   const toEmail = opp.company?.email || opp.company?.salesEmail || opp.company?.procurementEmail || opp.company?.adminEmail || "";
   if (!toEmail) {
-    // No confirmed address — hand it to Claude instead of a dead draft.
+    // No confirmed address — hand it to the AI instead of a dead draft.
     await createTask({
       instructions: `إعادة استهداف فرصة «${name || id}»: لا يوجد بريد مؤكّد — ابحث عن بريد مناسب ثم جهّز مسودة متابعة.`,
       type: "Followup" as TaskType,
@@ -332,8 +332,8 @@ export async function retargetViaTemplateAction(formData: FormData) {
       campaignId: opp.campaignId,
       createdBy: "ui",
     }).catch(() => {});
-    await logActivity({ type: "followup", summary: "إعادة استهداف — لا بريد مؤكّد، أُحيلت لـ Claude", opportunityId: id, companyId: opp.companyId, source: "ui" });
-    setFlash("لا بريد مؤكّد لهالعميل المحتمل — أُحيلت المهمة لـ Claude", "info");
+    await logActivity({ type: "followup", summary: "إعادة استهداف — لا بريد مؤكّد، أُحيلت للذكاء الاصطناعي", opportunityId: id, companyId: opp.companyId, source: "ui" });
+    setFlash("لا بريد مؤكّد لهالعميل المحتمل — أُحيلت المهمة للذكاء الاصطناعي", "info");
     revalidateRetarget(opp.companyId);
     return;
   }
@@ -379,7 +379,7 @@ export async function retargetViaJourneyAction(formData: FormData) {
   revalidateRetarget(opp.companyId);
 }
 
-/** Fast bulk: queue Claude re-engagement drafts. Wave 5: the server itself
+/** Fast bulk: queue AI re-engagement drafts. Wave 5: the server itself
  *  excludes recent-contact (<3d awaiting) and journey-due opportunities —
  *  the confirm dialog's count/exclusions are enforced, not just displayed. */
 export async function retargetAllViaClaudeAction(formData: FormData) {
@@ -411,10 +411,10 @@ export async function retargetAllViaClaudeAction(formData: FormData) {
       campaignId: opp.campaignId,
       createdBy: "ui",
     }).catch(() => {});
-    await logActivity({ type: "followup", summary: "إعادة استهداف جماعي — صياغة بواسطة Claude", opportunityId: opp.id, companyId: opp.companyId, source: "ui" }).catch(() => {});
+    await logActivity({ type: "followup", summary: "إعادة استهداف جماعي — صياغة بواسطة الذكاء الاصطناعي", opportunityId: opp.id, companyId: opp.companyId, source: "ui" }).catch(() => {});
   }
   await logOperation({ tool: "ui.retarget_bulk", source: "ui", summary: `إعادة استهداف جماعي لـ ${opps.length} فرصة (استُبعدت ${excluded} حديثة/مسار مستحق)` });
-  setFlash(`أُطلقت إعادة الاستهداف لـ ${opps.length} فرصة عبر Claude${excluded ? ` — واستُبعدت ${excluded} (تواصل حديث أو خطوة مسار مستحقة)` : ""}`);
+  setFlash(`أُطلقت إعادة الاستهداف لـ ${opps.length} فرصة عبر الذكاء الاصطناعي${excluded ? ` — واستُبعدت ${excluded} (تواصل حديث أو خطوة مسار مستحقة)` : ""}`);
   revalidateRetarget();
 }
 

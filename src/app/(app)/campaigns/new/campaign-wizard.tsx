@@ -1,0 +1,270 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { CheckCircle2, Circle, ArrowLeft, ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input, Textarea, Field } from "@/components/ui/input";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { saveCampaignAction } from "@/lib/actions/campaigns";
+import { CAMPAIGN_MODE_COPY, CAMPAIGN_MODE_QUESTION } from "@/lib/campaign-mode-copy";
+import {
+  WIZARD_STEPS, WIZARD_DEFAULTS, MESSAGE_TEMPLATES,
+  validateWizardStep, wizardProgress, wizardExtraInstructions,
+  type CampaignWizardDraft, type WizardStepKey,
+} from "@/lib/saas-readiness";
+import type { SchedulingConfig } from "@/lib/services/scheduling";
+
+const DRAFT_KEY = "isales-campaign-wizard-draft";
+
+/**
+ * Guided campaign launch (SaaS phase 1): a new tenant launches from the
+ * platform alone — offer, target, message, limits, review. Draft autosaves
+ * locally; the campaign is created stopped/draft unless the owner explicitly
+ * confirms launch on the review step with limits/window/approval shown.
+ */
+export function CampaignWizard({
+  scheduling, offerings, companyName,
+}: {
+  scheduling: SchedulingConfig;
+  offerings: { name: string; description?: string }[];
+  companyName: string;
+}) {
+  const [step, setStep] = useState(0);
+  const [touched, setTouched] = useState(false);
+  const [d, setD] = useState<CampaignWizardDraft>({
+    ...WIZARD_DEFAULTS,
+    product: offerings[0]?.name ?? "",
+    dailyLimit: scheduling.campaignDailyLimit || WIZARD_DEFAULTS.dailyLimit,
+    hourlyLimit: scheduling.campaignHourlyLimit || WIZARD_DEFAULTS.hourlyLimit,
+    windowStart: scheduling.windowStart, windowEnd: scheduling.windowEnd,
+    firstSubject: MESSAGE_TEMPLATES[0].subject, firstBody: MESSAGE_TEMPLATES[0].body,
+  });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (raw) setD((prev) => ({ ...prev, ...JSON.parse(raw) }));
+    } catch { /* fresh draft */ }
+  }, []);
+  useEffect(() => {
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch { /* ignore */ }
+  }, [d]);
+
+  const set = (patch: Partial<CampaignWizardDraft>) => setD((p) => ({ ...p, ...patch }));
+  const stepKey = WIZARD_STEPS[step].key as WizardStepKey;
+  const errors = useMemo(() => validateWizardStep(stepKey, d), [stepKey, d]);
+  const progress = wizardProgress(d);
+  const next = () => { setTouched(true); if (!errors.length) { setStep((s) => Math.min(s + 1, 4)); setTouched(false); } };
+  const back = () => { setStep((s) => Math.max(s - 1, 0)); setTouched(false); };
+  const pickTemplate = (key: string) => {
+    const t = MESSAGE_TEMPLATES.find((x) => x.key === key);
+    if (t) set({ templateKey: key, firstSubject: t.subject, firstBody: t.body });
+  };
+  const preview = (d.firstBody || "")
+    .replaceAll("{{company}}", "عميلنا المحتمل")
+    .replaceAll("{{product}}", d.product || "خدمتنا");
+
+  return (
+    <form action={saveCampaignAction} className="space-y-5">
+      {/* Hidden mapping into the existing campaign save action. */}
+      <input type="hidden" name="name" value={d.name} />
+      <input type="hidden" name="product" value={d.product} />
+      <input type="hidden" name="objective" value={d.objective} />
+      <input type="hidden" name="targetDescription" value={d.targetDescription} />
+      <input type="hidden" name="geoMarket" value={d.geoMarket} />
+      <input type="hidden" name="targetingCriteria" value={d.targetingCriteria} />
+      <input type="hidden" name="exclusionCriteria" value={d.exclusionCriteria} />
+      <input type="hidden" name="extraInstructions" value={wizardExtraInstructions(d)} />
+      <input type="hidden" name="mode" value={d.mode} />
+      <input type="hidden" name="status" value="Draft" />
+      <input type="hidden" name="priority" value="Medium" />
+      <input type="hidden" name="followupEnabled" value="on" />
+      <input type="hidden" name="sched_campaignDailyLimit_mode" value="custom" />
+      <input type="hidden" name="sched_campaignDailyLimit" value={d.dailyLimit} />
+      <input type="hidden" name="sched_campaignHourlyLimit_mode" value="custom" />
+      <input type="hidden" name="sched_campaignHourlyLimit" value={d.hourlyLimit} />
+      <input type="hidden" name="sched_windowStart_mode" value="custom" />
+      <input type="hidden" name="sched_windowStart" value={d.windowStart} />
+      <input type="hidden" name="sched_windowEnd_mode" value="custom" />
+      <input type="hidden" name="sched_windowEnd" value={d.windowEnd} />
+
+      <ol className="flex flex-wrap gap-2" aria-label="خطوات إطلاق الحملة">
+        {WIZARD_STEPS.map((s, i) => {
+          const done = i < 4 && validateWizardStep(s.key, d).length === 0;
+          return (
+            <li key={s.key}>
+              <button type="button" onClick={() => { setStep(i); setTouched(false); }}
+                aria-current={i === step ? "step" : undefined}
+                className={`flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-bold ${i === step ? "border-primary bg-accent/60" : "border-border hover:border-primary/40"}`}>
+                {done ? <CheckCircle2 className="size-4 text-emerald-600" /> : <Circle className="size-4 text-muted-foreground" />}
+                {i + 1}. {s.label}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="text-[13px] text-muted-foreground">اكتمل {progress.done} من {progress.total} خطوات. مسودتك تنحفظ تلقائياً في متصفحك، وتقدر ترجع لها أي وقت.</p>
+
+      {stepKey === "offer" && (
+        <Card>
+          <CardHeader><CardTitle>وش تبيع ولمن</CardTitle>
+            <CardDescription>من إعدادات {companyName || "شركتك"}، وتقدر تعدلها هنا لهالحملة بس.</CardDescription></CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-2">
+            <div className="md:col-span-2"><Field label="اسم الحملة"><Input value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="مثال: استهداف عملاء جدد" /></Field></div>
+            <Field label="وش تبيع؟" hint={offerings.length ? "اختر من خدماتك أو اكتب غيرها" : "اكتب الخدمة أو المنتج"}>
+              <Input value={d.product} onChange={(e) => set({ product: e.target.value })} list="wizard-offerings" />
+              <datalist id="wizard-offerings">{offerings.map((o) => <option key={o.name} value={o.name} />)}</datalist>
+            </Field>
+            <Field label="السوق الجغرافي"><Input value={d.geoMarket} onChange={(e) => set({ geoMarket: e.target.value })} placeholder="مثال: السعودية" /></Field>
+            <Field label="لمن تبيع؟" hint="صِف العميل المحتمل المناسب بجملة وحدة">
+              <Textarea value={d.targetDescription} onChange={(e) => set({ targetDescription: e.target.value })} rows={2} />
+            </Field>
+            <Field label="هدف الحملة"><Textarea value={d.objective} onChange={(e) => set({ objective: e.target.value })} rows={2} placeholder="مثال: اجتماعات مع عملاء مهتمين" /></Field>
+          </CardContent>
+        </Card>
+      )}
+
+      {stepKey === "target" && (
+        <Card>
+          <CardHeader><CardTitle>من نستهدف</CardTitle><CardDescription>اختر مصدر العملاء المحتملين، وبعدها معايير الاختيار.</CardDescription></CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="مصدر الاستهداف">
+              {[
+                { v: "smart_search", t: "بحث ذكي", s: "المنصة تدور على عملاء محتملين يناسبون معاييرك" },
+                { v: "upload_list", t: "قائمتي الخاصة", s: "الصق أسماء أو بريد عملاء تعرفهم" },
+                { v: "existing_leads", t: "عملائي الحاليون", s: "من العملاء المحتملين الموجودين في المنصة" },
+              ].map((o) => (
+                <label key={o.v} className={`cursor-pointer rounded-[10px] border p-3.5 text-sm ${d.source === o.v ? "border-primary bg-accent/60 ring-1 ring-primary/30" : "border-border hover:border-primary/40"}`}>
+                  <span className="flex items-center gap-2 font-bold">
+                    <input type="radio" name="wizard-source" checked={d.source === o.v} onChange={() => set({ source: o.v as CampaignWizardDraft["source"] })} className="size-4" />{o.t}
+                  </span>
+                  <span className="mt-1 block text-[13px] text-muted-foreground">{o.s}</span>
+                </label>
+              ))}
+            </div>
+            {d.source === "upload_list" && (
+              <Field label="قائمتك" hint="اسم أو بريد في كل سطر">
+                <Textarea value={d.uploadList} onChange={(e) => set({ uploadList: e.target.value })} rows={5} dir="auto" />
+              </Field>
+            )}
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field label="معايير الاستهداف" hint="وش العلامات اللي تدل إنه يحتاجك؟">
+                <Textarea value={d.targetingCriteria} onChange={(e) => set({ targetingCriteria: e.target.value })} rows={3} />
+              </Field>
+              <Field label="وش نستبعد؟"><Textarea value={d.exclusionCriteria} onChange={(e) => set({ exclusionCriteria: e.target.value })} rows={3} /></Field>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {stepKey === "message" && (
+        <Card>
+          <CardHeader><CardTitle>الرسالة والرحلة</CardTitle>
+            <CardDescription>اختر قالب، عدّل نصه، وشوف المعاينة. الرحلة بعدها: متابعة عند النقر، متابعة إذا ما انفتحت، ورسالة ختامية.</CardDescription></CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="قالب الرسالة">
+              {MESSAGE_TEMPLATES.map((t) => (
+                <label key={t.key} className={`cursor-pointer rounded-[10px] border p-3.5 text-sm ${d.templateKey === t.key ? "border-primary bg-accent/60 ring-1 ring-primary/30" : "border-border hover:border-primary/40"}`}>
+                  <span className="flex items-center gap-2 font-bold">
+                    <input type="radio" name="wizard-template" checked={d.templateKey === t.key} onChange={() => pickTemplate(t.key)} className="size-4" />{t.label}
+                  </span>
+                  <span className="mt-1 block text-[13px] text-muted-foreground">{t.desc}</span>
+                </label>
+              ))}
+            </div>
+            <Field label="موضوع الرسالة الأولى"><Input value={d.firstSubject} onChange={(e) => set({ firstSubject: e.target.value })} /></Field>
+            <Field label="نص الرسالة الأولى" hint="استخدم {{company}} لاسم العميل المحتمل و{{product}} لخدمتك. التدقيق اللغوي يفحصها قبل ما تكمل.">
+              <Textarea value={d.firstBody} onChange={(e) => set({ firstBody: e.target.value })} rows={6} />
+            </Field>
+            <div className="rounded-[10px] border border-border bg-muted/40 p-4" aria-label="معاينة الرسالة">
+              <p className="text-[13px] font-bold text-muted-foreground">معاينة مثل ما توصل العميل المحتمل</p>
+              <p className="mt-2 font-bold">{d.firstSubject.replaceAll("{{company}}", "عميلنا المحتمل")}</p>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">{preview}</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {stepKey === "limits" && (
+        <Card>
+          <CardHeader><CardTitle>حدود الإرسال والاعتماد</CardTitle>
+            <CardDescription>قيم جاهزة وآمنة للبداية، عدّلها إذا تبغى. تقدر تغيرها بعدين من الحملة.</CardDescription></CardHeader>
+          <CardContent className="space-y-4">
+            <Field label={CAMPAIGN_MODE_QUESTION}>
+              <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={CAMPAIGN_MODE_QUESTION}>
+                {(Object.keys(CAMPAIGN_MODE_COPY) as CampaignWizardDraft["mode"][]).map((m) => (
+                  <label key={m} className={`cursor-pointer rounded-[10px] border p-3.5 text-sm ${d.mode === m ? "border-primary bg-accent/60 ring-1 ring-primary/30" : "border-border hover:border-primary/40"}`}>
+                    <span className="flex items-center gap-2 font-bold">
+                      <input type="radio" name="wizard-mode" checked={d.mode === m} onChange={() => set({ mode: m })} className="size-4" />
+                      {CAMPAIGN_MODE_COPY[m].title}
+                    </span>
+                    <span className="mt-1 block text-[13px] text-muted-foreground">{CAMPAIGN_MODE_COPY[m].desc}</span>
+                  </label>
+                ))}
+              </div>
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Field label="أقصى رسائل باليوم"><Input type="number" min={1} max={500} value={d.dailyLimit} onChange={(e) => set({ dailyLimit: Number(e.target.value) })} /></Field>
+              <Field label="أقصى رسائل بالساعة"><Input type="number" min={1} max={100} value={d.hourlyLimit} onChange={(e) => set({ hourlyLimit: Number(e.target.value) })} /></Field>
+              <Field label="نبدأ الإرسال من"><Input type="time" value={d.windowStart} onChange={(e) => set({ windowStart: e.target.value })} /></Field>
+              <Field label="نوقف الإرسال عند"><Input type="time" value={d.windowEnd} onChange={(e) => set({ windowEnd: e.target.value })} /></Field>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {stepKey === "review" && (
+        <Card>
+          <CardHeader><CardTitle>مراجعة وإطلاق</CardTitle>
+            <CardDescription>الحملة تنشأ موقوفة كمسودة. ما يطلع أي رسالة إلا إذا أكدت الإطلاق هنا، وبعدها داخل الحدود والوقت اللي اخترتها.</CardDescription></CardHeader>
+          <CardContent className="space-y-4">
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              {[
+                ["الحملة", d.name || "—"], ["وش تبيع", d.product || "—"],
+                ["لمن", d.targetDescription || "—"],
+                ["مصدر الاستهداف", d.source === "smart_search" ? "بحث ذكي" : d.source === "upload_list" ? "قائمتك الخاصة" : "عملاؤك الحاليون"],
+                ["القالب", MESSAGE_TEMPLATES.find((t) => t.key === d.templateKey)?.label ?? "نصك الخاص"],
+                ["الاعتماد", CAMPAIGN_MODE_COPY[d.mode].title],
+                ["الحد اليومي", `${d.dailyLimit} رسالة`], ["الحد الساعي", `${d.hourlyLimit} رسالة`],
+                ["نافذة الإرسال", `${d.windowStart} إلى ${d.windowEnd}`],
+              ].map(([k, v]) => (
+                <div key={k} className="rounded-[10px] border border-border p-3">
+                  <dt className="text-[13px] font-bold text-muted-foreground">{k}</dt>
+                  <dd className="mt-0.5 font-medium">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-[10px] border border-border p-3.5 text-sm">
+              <input type="checkbox" checked={d.confirmed} onChange={(e) => set({ confirmed: e.target.checked })} className="mt-0.5 size-5 accent-[hsl(var(--primary))]" />
+              <span>راجعت الحدود ونافذة الإرسال وطريقة الاعتماد، وأوافق على إطلاق الحملة داخلها.</span>
+            </label>
+          </CardContent>
+        </Card>
+      )}
+
+      {touched && errors.length > 0 && (
+        <div role="alert" className="rounded-[10px] border border-amber-300 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+          <ul className="list-disc space-y-1 ps-5">{errors.map((e) => <li key={e}>{e}</li>)}</ul>
+        </div>
+      )}
+
+      <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3 shadow-md md:bottom-4">
+        {step > 0 && (
+          <Button type="button" variant="outline" onClick={back}><ArrowRight className="size-4" />رجوع</Button>
+        )}
+        {step < 4 && (
+          <Button type="button" onClick={next}>التالي: {WIZARD_STEPS[step + 1].label}<ArrowLeft className="size-4" /></Button>
+        )}
+        {step === 4 && (
+          <>
+            <Button type="submit" name="intent" value="draft" variant="outline">احفظها مسودة موقوفة</Button>
+            <Button type="submit" name="intent" value="activate" disabled={!d.confirmed || errors.length > 0}
+              onClick={() => { try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ } }}>
+              أكّد وأطلق الحملة
+            </Button>
+          </>
+        )}
+        <span className="text-[13px] text-muted-foreground">ما يطلع شيء من المعالج بدون تأكيدك في خطوة المراجعة.</span>
+      </div>
+    </form>
+  );
+}

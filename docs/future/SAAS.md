@@ -158,3 +158,61 @@ same isolation as the rest of the platform:
   `Setting`, which becomes per-workspace with the rest of settings).
 - Per-tenant view/attribution analytics; custom domains per tenant.
 - The public render already sanitises HTML, which matters more in a shared-hosting model.
+
+## Self-serve readiness phase 1 (owner 2026-12-31) — done in code
+
+White-label SaaS sold by subscription: a company must run everything from
+the platform itself, easy/flexible/smooth. MCP is a power layer from ANY
+AI client, never a requirement. Single-tenant still; patterns SaaS-ready.
+
+Done (evidence in code/tests `tests/saas-self-serve-phase1.test.ts`):
+- Guided campaign launch wizard `/campaigns/new`: وش تبيع ولمن (prefilled
+  from settings offerings, editable inline) → من نستهدف (smart search /
+  upload list / existing leads) → الرسالة والرحلة (template library +
+  preview + proofreading gate) → حدود الإرسال والاعتماد (plain defaults)
+  → مراجعة وإطلاق. Draft autosaves locally, back/next + progress, human
+  Arabic validation. Campaign created stopped/draft; launch only on
+  explicit review confirmation showing limits/window/approval mode.
+- First-run checklist on home: أكمل ملف شركتك، وش نبيع ولمن، اربط بريد
+  الإرسال، أنشئ أول حملة، راجع أول رسائل — exact links, real-state
+  completion, dismissible, disappears when done. No MCP step.
+- Settings guided completeness: every section shows مكتمل/ناقص/اختياري;
+  incomplete sections name what is missing and why it matters, fixed in
+  the same section. No dead ends.
+- Provider-agnostic MCP: «ربط الذكاء الاصطناعي (MCP)» — any MCP client
+  (Claude, ChatGPT, others) same server URL/tools/permissions; per-client
+  instructions; permission groups قراءة/كتابة/إرسال in plain Arabic;
+  connection test + last activity. Token is server-env managed today
+  (rotate/revoke = change/remove MCP_TOKEN); per-tenant tokens phase 2.
+- AI provider API scaffold «مزودو الذكاء الاصطناعي»: Anthropic/OpenAI,
+  AES-256-GCM encrypted keys (secret-box), model selection, enable/disable,
+  owner-clicked connection test. Disabled by default, no key required,
+  platform works without. Adapter interface `AiProviderAdapter` in
+  `src/lib/ai-providers.ts`; providers added gradually behind it.
+- Public API readiness «مفاتيح API»: create (shown once, SHA-256 hash
+  stored), revoke, قراءة/كتابة/إرسال permissions, plain rate limit
+  (60/min per key, enforced at API layer in phase 2). Signed webhooks
+  already exist. REST surface itself is phase 2.
+- White-label: tenant identity (name/logo/color/sender) from settings
+  only; platform copy generic «عميل محتمل», no NX in UI (grep-gated).
+
+## SaaS conversion audit checklist
+
+| Area | Status | Evidence / phase 2 work |
+|---|---|---|
+| Self-serve campaign launch | Done phase 1 | Wizard above, no MCP needed |
+| First-run onboarding | Done phase 1 | Checklist above |
+| Settings completeness | Done phase 1 | مكتمل/ناقص/اختياري per section |
+| Provider-agnostic MCP | Done phase 1 | Any MCP client, same tools/permissions |
+| AI provider APIs | Scaffold phase 1 | Anthropic/OpenAI encrypted keys, adapter interface; in-platform AI features consume it gradually |
+| Public API keys | Scaffold phase 1 | Hash storage, permissions, rate-limit label; REST endpoints + enforcement phase 2 |
+| White-label identity | Done phase 1 | Settings-only identity, generic copy gate |
+| Tenancy isolation | Phase 2 | workspaceId on tenant models + query scoping (§4 phases 1–4) |
+| Auth/roles | Phase 2 | User/Workspace/Membership, invite teammates |
+| Billing hooks | Phase 2 | Tap/Stripe tiers, per-plan operationLimits (§4 phase 6) |
+| i18n/regional | Phase 2 | English UI, 12/24h, timezone, currencies (recorded task) |
+| Per-tenant secrets/tokens | Phase 2 | Encrypted per workspace; MCP token per workspace |
+| Super-admin | Phase 2 | Tenant list/plans/usage (§4 phase 7) |
+
+No claim beyond code: multi-tenancy, billing, English UI and the REST
+surface are NOT built; they are phase 2 as marked.

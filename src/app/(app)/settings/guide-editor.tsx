@@ -125,7 +125,7 @@ export function GuideEditor({
           </div>
         </div>
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-          هذا الدليل هو المرجع الوحيد. أي محادثة Claude متصلة بالمنصة تقرؤه قبل العمل؛ والإنشاء/التعديل مرفوض قبل قراءته. أي تعديل تحفظه يصل لـ Claude فوراً مع رقم إصدار جديد.
+          هذا الدليل هو المرجع الوحيد. أي محادثة ذكاء اصطناعي متصلة بالمنصة تقرؤه قبل العمل؛ والإنشاء/التعديل مرفوض قبل قراءته. أي تعديل تحفظه يصل للذكاء الاصطناعي فوراً مع رقم إصدار جديد.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
           <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary"><span className="size-2 rounded-full bg-primary" />إلزامي: يمشي دايم</span>
@@ -156,7 +156,7 @@ export function GuideEditor({
                 <div className="flex items-center gap-1">
                   <IconBtn title="أعلى" onClick={() => moveSection(si, -1)} disabled={si === 0}><ChevronUp className="size-4" /></IconBtn>
                   <IconBtn title="أسفل" onClick={() => moveSection(si, 1)} disabled={si === sections.length - 1}><ChevronDown className="size-4" /></IconBtn>
-                  <IconBtn title="حذف القسم" danger onClick={() => setConfirm({ title: `حذف قسم «${sec.title}»`, consequence: `يُحذف القسم وقواعده (${sec.rules.length}) من المسودة. لا يصل الحذف إلى Claude حتى تحفظ إصداراً جديداً، ويمكنك التراجع قبل الحفظ بإعادة تحميل الصفحة.`, run: () => removeSection(si) })}><Trash2 className="size-4" /></IconBtn>
+                  <IconBtn title="حذف القسم" danger onClick={() => setConfirm({ title: `حذف قسم «${sec.title}»`, consequence: `يُحذف القسم وقواعده (${sec.rules.length}) من المسودة. لا يصل الحذف إلى الذكاء الاصطناعي حتى تحفظ إصداراً جديداً، ويمكنك التراجع قبل الحفظ بإعادة تحميل الصفحة.`, run: () => removeSection(si) })}><Trash2 className="size-4" /></IconBtn>
                 </div>
               </div>
               <Input value={sec.intro ?? ""} onChange={(e) => setSection(si, { intro: e.target.value })} className="text-[13px] text-muted-foreground" placeholder="وصف قصير للقسم (اختياري)" />
@@ -183,7 +183,7 @@ export function GuideEditor({
                     </button>
                     <IconBtn title="أعلى" onClick={() => moveRule(si, ri, -1)} disabled={ri === 0}><ChevronUp className="size-4" /></IconBtn>
                     <IconBtn title="أسفل" onClick={() => moveRule(si, ri, 1)} disabled={ri === sec.rules.length - 1}><ChevronDown className="size-4" /></IconBtn>
-                    <IconBtn title="حذف القاعدة" danger onClick={() => setConfirm({ title: "حذف القاعدة", consequence: "تُحذف القاعدة من المسودة. لا يصل الحذف إلى Claude حتى تحفظ إصداراً جديداً.", run: () => removeRule(si, ri) })}><Trash2 className="size-4" /></IconBtn>
+                    <IconBtn title="حذف القاعدة" danger onClick={() => setConfirm({ title: "حذف القاعدة", consequence: "تُحذف القاعدة من المسودة. لا يصل الحذف إلى الذكاء الاصطناعي حتى تحفظ إصداراً جديداً.", run: () => removeRule(si, ri) })}><Trash2 className="size-4" /></IconBtn>
                   </div>
                 </div>
                 <Textarea value={rule.text} onChange={(e) => setRule(si, ri, { text: e.target.value })} rows={2} dir="auto" className={cn("text-[13px]", !rule.enabled && "opacity-60")} placeholder="نصّ القاعدة…" />
@@ -203,13 +203,13 @@ export function GuideEditor({
           <input type="checkbox" checked={enforceRead} onChange={(e) => { setEnforceRead(e.target.checked); touch(); }} className="mt-0.5 size-4 accent-[hsl(var(--primary))]" />
           <span className="text-[13px] leading-relaxed">
             <b>منع الإنشاء أو التعديل عبر MCP قبل قراءة الإصدار الحالي من الدليل.</b>
-            <br />إن حاول Claude العمل دون قراءته يُرفض الطلب برسالة تطلب قراءته أولاً. يُنصح بإبقائه مفعّلاً.
+            <br />إن حاول الذكاء الاصطناعي العمل دون قراءته يُرفض الطلب برسالة تطلب قراءته أولاً. يُنصح بإبقائه مفعّلاً.
           </span>
         </label>
         <label className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
           <span className="font-semibold">صلاحية القراءة (بالساعات)</span>
           <Input type="number" min={1} max={168} value={readHours} onChange={(e) => { setReadHours(Number(e.target.value) || 24); touch(); }} className="w-20" />
-          <span className="text-muted-foreground">بعدها يقرأ Claude الدليل من جديد. الافتراضي 24، من 1 إلى 168.</span>
+          <span className="text-muted-foreground">بعدها يقرأ الذكاء الاصطناعي الدليل من جديد. الافتراضي 24، من 1 إلى 168.</span>
         </label>
       </div>
 
@@ -223,7 +223,7 @@ export function GuideEditor({
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>شوف وش يقرا</DialogTitle>
-              <DialogDescription>النصّ المُجمّع من القواعد المفعّلة، كما تصل إلى Claude عبر <code className="font-mono">{toolName}</code>.</DialogDescription>
+              <DialogDescription>النصّ المُجمّع من القواعد المفعّلة، كما تصل إلى الذكاء الاصطناعي عبر <code className="font-mono">{toolName}</code>.</DialogDescription>
             </DialogHeader>
             {previewTabs ? (
               <TabsLite tabs={previewTabs.map((t) => ({ key: t.key, label: t.label, content: <PreviewText text={compile(previewGuide, noun, t.channel)} /> }))} />
@@ -232,7 +232,7 @@ export function GuideEditor({
             )}
           </DialogContent>
         </Dialog>
-        {dirty ? <span className="text-[13px] text-amber-800 dark:text-amber-300">تغييرات غير محفوظة — المعاينة تعكسها، لكن Claude لا يراها حتى تحفظ.</span> : null}
+        {dirty ? <span className="text-[13px] text-amber-800 dark:text-amber-300">تغييرات غير محفوظة — المعاينة تعكسها، لكن الذكاء الاصطناعي لا يراها حتى تحفظ.</span> : null}
       </div>
 
       {/* Version history */}
@@ -247,7 +247,7 @@ export function GuideEditor({
                   <span className="text-muted-foreground">{formatDateTime(h.savedAt)}</span>
                   {h.savedBy ? <span className="text-muted-foreground" dir="ltr">· {h.savedBy}</span> : null}
                 </div>
-                <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setConfirm({ title: `استرجاع الإصدار ${h.version}`, consequence: "يصبح محتوى هذا الإصدار هو الدليل المعتمد كإصدار جديد فوراً، ويقرؤه Claude من الآن. الإصدار الحالي يبقى في السجل.", run: () => start(() => restore(h.version)) })} className="min-h-11 text-primary"><RotateCcw className="size-3.5" />استرجاع</Button>
+                <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setConfirm({ title: `استرجاع الإصدار ${h.version}`, consequence: "يصبح محتوى هذا الإصدار هو الدليل المعتمد كإصدار جديد فوراً، ويقرؤه الذكاء الاصطناعي من الآن. الإصدار الحالي يبقى في السجل.", run: () => start(() => restore(h.version)) })} className="min-h-11 text-primary"><RotateCcw className="size-3.5" />استرجاع</Button>
               </li>
             ))}
           </ul>

@@ -234,3 +234,46 @@ export async function removeActivityImageFormAction(formData: FormData) {
   setFlash("أزيلت الصورة من سجل الاعتماد");
   revalidatePath("/settings");
 }
+
+/** AI provider API layer (SaaS phase 1): optional, disabled by default. */
+export async function saveAiProviderAction(formData: FormData) {
+  const { saveAiProvider } = await import("@/lib/services/ai-access");
+  const provider = String(formData.get("provider") ?? "") as "anthropic" | "openai";
+  if (!["anthropic", "openai"].includes(provider)) return;
+  const state = await saveAiProvider({
+    provider,
+    enabled: formData.get("enabled") === "on",
+    model: String(formData.get("model") ?? ""),
+    apiKey: String(formData.get("apiKey") ?? ""),
+  });
+  await logOperation({ tool: "ui.ai_provider", source: "ui", summary: `مزود ذكاء اصطناعي ${provider}: ${state.enabled ? "مفعّل" : "معطّل"} (${state.model})` });
+  setFlash(state.hasKey ? "حُفظ المزود ومفتاحه مشفراً" : "حُفظ المزود — ما فيه مفتاح للحين، والمنصة تشتغل بدونه");
+  revalidatePath("/settings");
+}
+
+export async function testAiProviderAction(formData: FormData) {
+  const { testAiProvider } = await import("@/lib/services/ai-access");
+  const provider = String(formData.get("provider") ?? "") as "anthropic" | "openai";
+  if (!["anthropic", "openai"].includes(provider)) return;
+  const r = await testAiProvider(provider);
+  setFlash(r.message, r.ok ? "success" : "error");
+  revalidatePath("/settings");
+}
+
+/** Public API keys: plain key shown once via flash, hash stored only. */
+export async function createApiKeyAction(formData: FormData) {
+  const { createApiKey } = await import("@/lib/services/ai-access");
+  const perms = ["read", "write", "send"].filter((p) => formData.get(`perm_${p}`) === "on") as ("read" | "write" | "send")[];
+  const { plain } = await createApiKey(String(formData.get("name") ?? ""), perms);
+  await logOperation({ tool: "ui.api_key_create", source: "ui", summary: "إنشاء مفتاح API عام" });
+  setFlash(`مفتاحك الجديد — انسخه الحين، ما بيظهر مرة ثانية: ${plain}`, "info");
+  revalidatePath("/settings");
+}
+
+export async function revokeApiKeyAction(formData: FormData) {
+  const { revokeApiKey } = await import("@/lib/services/ai-access");
+  await revokeApiKey(String(formData.get("id") ?? ""));
+  await logOperation({ tool: "ui.api_key_revoke", source: "ui", summary: "إلغاء مفتاح API عام" });
+  setFlash("أُلغي المفتاح — أي نظام يستخدمه بيوقف فوراً", "info");
+  revalidatePath("/settings");
+}

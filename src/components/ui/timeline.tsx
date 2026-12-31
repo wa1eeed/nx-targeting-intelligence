@@ -61,7 +61,7 @@ export function Timeline({
                 <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
                   <Timestamp value={a.createdAt} />
                   {a.source && a.source !== "ui" ? (
-                    <span className="rounded-full bg-muted px-1.5 py-px">{a.source === "mcp" ? "Claude" : a.source === "system" ? "آلي" : a.source}</span>
+                    <span className="rounded-full bg-muted px-1.5 py-px">{a.source === "mcp" ? "ذكاء اصطناعي" : a.source === "system" ? "آلي" : a.source}</span>
                   ) : null}
                 </div>
               </div>
