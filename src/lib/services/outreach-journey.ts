@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { parseJourney, JOURNEY_TRIGGER_LABEL, type JourneyStep } from "./journey";
+import { plannedJourneyTotal } from "@/lib/message-journey-position";
 import { effectiveEmailAssets, type MediaItem, type AttachmentItem } from "./emails";
 
 /**
@@ -274,7 +275,7 @@ export async function getEmailJourney(opts: { opportunityId?: string; campaignId
     ]);
     if (opp) {
       const steps = parseJourney(opp.campaign?.journey).steps ?? [];
-      const total = steps.length + 1; // initial message + each journey step
+      const total = plannedJourneyTotal(steps); // first + one follow-up slot + closing
       const replied = opp.status === "Replied" || !!inbound;
       // Number sent messages oldest-first as 1..N for "الرسالة N من M".
       const sentOrdered = [...buckets.sent]

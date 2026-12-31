@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { stopOutreachAction, resumeOutreachAction, stopCompanyOutreachAction, resumeCompanyOutreachAction } from "@/lib/actions/opportunities";
 import { formatDateTime } from "@/lib/utils";
+import { ReplyStoppedSticker } from "@/components/outreach/reply-stopped-sticker";
 
 type Scope = "opportunity" | "company";
 const REASONS: { v: string; label: string }[] = [
@@ -46,11 +47,15 @@ export function OutreachControl({
   companyId,
   stop,
   compact,
+  replyStopped,
 }: {
   opportunityId?: string;
   companyId?: string;
   stop?: OutreachStop;
   compact?: boolean;
+  /** Customer replied: follow-up already auto-stopped — show the sticker,
+   *  never a stop button implying sending is still active. */
+  replyStopped?: boolean;
 }) {
   const [pending, start] = useTransition();
   const [open, setOpen] = useState(false);
@@ -68,6 +73,10 @@ export function OutreachControl({
     });
   const doResume = (s: Scope) =>
     start(() => (companyMode ? resumeCompanyOutreachAction(companyId!) : resumeOutreachAction(opportunityId!, s)).then(() => {}));
+
+  if (replyStopped && !stop) {
+    return <ReplyStoppedSticker />;
+  }
 
   if (stop) {
     const scopeLabel = stop.scope === "company" ? "كل حملات العميل المحتمل" : "هذه الفرصة";

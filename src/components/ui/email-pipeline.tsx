@@ -24,11 +24,15 @@ export function EmailPipeline({
   events,
   sentAt,
   className,
+  replyStopped,
 }: {
   status: string;
   events?: unknown;
   sentAt?: Date | string | null;
   className?: string;
+  /** Customer replied and follow-up auto-stopped: unreached stages are
+   *  cancelled («لن تُرسل — رد العميل»), never pending. */
+  replyStopped?: boolean;
 }) {
   if (["Draft", "Approved", "Queued"].includes(status)) {
     const map: Record<string, { label: string; icon: any; cls: string }> = {
@@ -63,7 +67,8 @@ export function EmailPipeline({
   };
 
   return (
-    <div className={cn("grid grid-cols-4 items-start gap-1", className)} dir="rtl">
+    <div className={className}>
+    <div className="grid grid-cols-4 items-start gap-1" dir="rtl">
       {STAGES.map((st, i) => {
         const on = i <= reached;
         const t = on ? timeFor(st.event, i === 0) : null;
@@ -79,7 +84,7 @@ export function EmailPipeline({
               >
                 <Icon className="size-3.5" />
               </span>
-              <span className={cn("text-xs font-semibold leading-none", on ? "text-foreground" : "text-muted-foreground")}>{st.label}{(() => { const n = evList.filter((e) => e.type === st.event).length; return n > 1 ? ` ×${n}` : ""; })()}</span>
+              <span className={cn("text-xs font-semibold leading-none", on ? "text-foreground" : "text-muted-foreground", !on && replyStopped && "line-through decoration-destructive/60 decoration-2")}>{st.label}{(() => { const n = evList.filter((e) => e.type === st.event).length; return n > 1 ? ` ×${n}` : ""; })()}</span>
               <span
                 className="text-xs leading-tight text-muted-foreground tabular-nums"
                 dir="ltr"
@@ -94,6 +99,10 @@ export function EmailPipeline({
           </div>
         );
       })}
+    </div>
+    {replyStopped && reached < STAGES.length - 1 ? (
+      <p className="mt-1.5 text-xs font-semibold text-muted-foreground">المراحل المشطوبة لن تُرسل — رد العميل.</p>
+    ) : null}
     </div>
   );
 }

@@ -49,6 +49,8 @@ import { OutreachControl, type OutreachStop } from "@/components/outreach/outrea
 import { getScheduledSends } from "@/lib/services/outreach-journey";
 import { opportunityJourneyNextStep } from "@/lib/journey-next-step";
 import { NextStepCard } from "@/components/outreach/next-step-card";
+import { ReplyStoppedSticker } from "@/components/outreach/reply-stopped-sticker";
+import { isReplyStopped } from "@/lib/reply-stopped";
 
 export const dynamic = "force-dynamic";
 
@@ -118,13 +120,19 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
   const timeline = [
     ...o.activities.map((a) => ({ at: a.createdAt, type: a.type, summary: a.summary, source: a.source as string | null })),
     ...o.emails.map((e) => ({
-      at: e.createdAt,
+      // Sent/received date, never the draft creation date (2027-01-01).
+      at: e.direction === "Inbound" ? ((e as any).receivedAt ?? e.createdAt) : ((e as any).sentAt ?? e.createdAt),
       type: e.direction === "Inbound" ? "inbound" : "email",
       summary: `${e.direction === "Inbound" ? "رسالة واردة" : "رسالة صادرة"}: ${e.subject}`,
       source: null as string | null,
     })),
     ...emailEvents,
-  ].sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime());
+  ].sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime())
+    // Dedupe: the inbound email and its «ردّ وارد» activity are one event.
+    .filter((item, i, arr) => !(
+      item.summary.startsWith("ردّ وارد") &&
+      arr.some((x, j) => j !== i && x.type === "inbound" && Math.abs(new Date(x.at).getTime() - new Date(item.at).getTime()) < 120000)
+    ));
 
   return (
     <div className="animate-in">
@@ -148,6 +156,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
       {/* Stage + the few facts that belong to the opportunity itself */}
       <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
         <OpportunityStatusBadge status={o.status} />
+        {isReplyStopped({ status: o.status, journeyStatus: (o as any).journeyStatus, hasInboundReply: o.emails.some((e) => e.direction === "Inbound") }) ? <ReplyStoppedSticker /> : null}
         <span className="text-muted-foreground">أولوية {priorityLabel[o.priority] ?? o.priority}</span>
         {o.estimatedValue ? <span className="money font-semibold">{formatMoney(o.estimatedValue, o.currency)}</span> : null}
         <span className="text-muted-foreground tabular-nums">تأهيل {o.qualificationScore}% · ثقة {o.confidence}%</span>
@@ -217,7 +226,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
               : (o as any).outreachStoppedAt
                 ? { reason: (o as any).outreachStoppedReason, at: (o as any).outreachStoppedAt, by: (o as any).outreachStoppedBy, scope: "opportunity" }
                 : null;
-            return <OutreachControl opportunityId={o.id} stop={stop} />;
+            return <OutreachControl opportunityId={o.id} stop={stop} replyStopped={isReplyStopped({ status: o.status, journeyStatus: (o as any).journeyStatus, hasInboundReply: o.emails.some((e) => e.direction === "Inbound") })} />;
           })()}
         </span>
       </div>

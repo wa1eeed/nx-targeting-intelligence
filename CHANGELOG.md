@@ -4,6 +4,33 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2027-01-01 — «وقفت المتابعة آلياً — رد العميل» sticker everywhere
+
+### Added
+- One shared `ReplyStoppedSticker` («وقفت المتابعة آلياً — رد العميل»)
+  wherever the customer appears: opportunity list card, opportunity
+  detail header, company profile header + messages tab, sent-message
+  cards (messages queue + company messages), reply inbox card, hot
+  board. «إيقاف الإرسال» is replaced by the sticker when follow-up
+  already auto-stopped by reply.
+- Sending-stage strips mark upcoming steps cancelled when stopped by
+  reply: struck/muted with «لن تُرسل — رد العميل», never pending.
+
+### Fixed
+- Stage dots read «رد وارد» (one stage source, same as the status badge).
+- One journey denominator = planned steps (first + one follow-up slot +
+  closing) on message cards and the opportunity panel; stopped-early
+  steps labelled cancelled.
+- Polite deferral («حفظ بياناتكم… سنتواصل عند الحاجة») classifies
+  `not_now`, never «يريد مكالمة أو اجتماعاً»; classification reads the
+  reply body only, and a deferral body overrides a saved meeting guess.
+- Duplicate reply timeline entries deduped; outbound dates show the
+  sent date, not draft creation. «رد المؤسس» reads «يحتاج ردك».
+- /followups: a replied customer never appears in «كل اللي بيطلع»,
+  «إعادة الاستهداف» groups/counts/draft generation, or «المواعيد» due
+  counts; on the hot board the sticker shows and next contact is the
+  owner's manual decision.
+
 ## 2026-12-31 — Fix opportunities/campaign load error
 
 ### Fixed

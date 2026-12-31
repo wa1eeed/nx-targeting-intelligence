@@ -60,6 +60,11 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
   const executableEmail = {
     OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
   };
+  // A customer who replied never appears in «كل اللي بيطلع» (2027-01-01):
+  // follow-up auto-stopped, next contact is the owner's manual decision.
+  const notRepliedEmail = {
+    OR: [{ opportunityId: null }, { opportunity: { is: { status: { not: "Replied" }, journeyStatus: "active" } } }],
+  };
 
   const [actions, approved, retries, structural, timeDue, sentTodayGlobal, sentTodayCampaign, sentHourGlobal, sentHourCampaign, lastSent] =
     await Promise.all([
@@ -73,12 +78,12 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
         orderBy: { dueAt: "asc" }, take: 200,
       }).catch(() => []),
       prisma.emailMessage.findMany({
-        where: { direction: "Outbound", status: "Approved", contentGenerated: true, sendHoldReason: null, OR: [{ holdUntil: null }, { holdUntil: { lte: now } }], AND: [executableEmail, NOT_TEST_EMAIL], ...scopeWhere } as any,
+        where: { direction: "Outbound", status: "Approved", contentGenerated: true, sendHoldReason: null, OR: [{ holdUntil: null }, { holdUntil: { lte: now } }], AND: [executableEmail, notRepliedEmail, NOT_TEST_EMAIL], ...scopeWhere } as any,
         orderBy: { approvedAt: "asc" }, take: 100,
         include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true, status: true, sendingPaused: true } } },
       }).catch(() => []),
       prisma.emailMessage.findMany({
-        where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", AND: [executableEmail, NOT_TEST_EMAIL], ...scopeWhere } as any,
+        where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", AND: [executableEmail, notRepliedEmail, NOT_TEST_EMAIL], ...scopeWhere } as any,
         orderBy: { holdUntil: "asc" }, take: 100,
         include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true, status: true, sendingPaused: true } } },
       }).catch(() => []),
@@ -86,7 +91,7 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
       // waiting on an explicit requeue after the cause is fixed. Includes
       // pre-classification rows via their recorded provider error.
       prisma.emailMessage.findMany({
-        where: { direction: "Outbound", status: "Failed", sentAt: null, AND: [executableEmail, NOT_TEST_EMAIL], ...scopeWhere } as any,
+        where: { direction: "Outbound", status: "Failed", sentAt: null, AND: [executableEmail, notRepliedEmail, NOT_TEST_EMAIL], ...scopeWhere } as any,
         orderBy: { updatedAt: "asc" }, take: 200,
         include: { company: { select: { nameAr: true, nameEn: true } }, campaign: { select: { name: true, status: true, sendingPaused: true } } },
       }).catch(() => []),
@@ -132,6 +137,7 @@ export async function getUnifiedQueue(campaignId?: string): Promise<UnifiedQueue
     if (a.campaignId && !activeCampaignIds.has(a.campaignId)) continue;
     if (opp?.campaign && isSendingBlocked(opp.campaign)) continue;
     if (opp?.company?.isTest) continue; // test data never enters the queue
+    if (opp?.status === "Replied" || opp?.journeyStatus === "stopped") continue; // replied: auto-stopped
     const held = a.status === "held";
     const planned = plannedSendAt({ dueAt: a.dueAt, capReadyAt: cap?.at, spacingReadyAt, eff, now });
     items.push({
@@ -233,6 +239,9 @@ export async function countUnifiedQueue(): Promise<number> {
       { campaign: { is: { status: "Active", sendingPaused: false } } },
     ],
   };
+  const notRepliedEmail = {
+    OR: [{ opportunityId: null }, { opportunity: { is: { status: { not: "Replied" }, journeyStatus: "active" } } }],
+  };
   const [actions, approved, retries, structuralCount, timeDue] = await Promise.all([
     // JourneyAction has no campaign relation (scalar campaignId only), so
     // resolve executable campaign ids and count in memory.
@@ -248,29 +257,33 @@ export async function countUnifiedQueue(): Promise<number> {
       ]);
       const activeIds = new Set(active.map((c: any) => c.id));
       // Actions without a campaignId inherit their opportunity's campaign.
-      const orphanOppIds = [...new Set(rows.filter((r: any) => !r.campaignId).map((r: any) => r.opportunityId))];
-      const orphanOpps = orphanOppIds.length
+      const actionOppIds = [...new Set(rows.map((r: any) => r.opportunityId))];
+      const actionOpps = actionOppIds.length
         ? await prisma.opportunity.findMany({
-            where: { id: { in: orphanOppIds } },
-            select: { id: true, campaign: { select: { status: true, sendingPaused: true } } },
+            where: { id: { in: actionOppIds } },
+            select: { id: true, status: true, journeyStatus: true, campaign: { select: { status: true, sendingPaused: true } } },
           }).catch(() => [])
         : [];
+      const repliedOppIds = new Set(
+        actionOpps.filter((o: any) => o.status === "Replied" || o.journeyStatus === "stopped").map((o: any) => o.id),
+      );
       const orphanBlocked = new Set(
-        orphanOpps.filter((o: any) => o.campaign && isSendingBlocked(o.campaign)).map((o: any) => o.id),
+        actionOpps.filter((o: any) => o.campaign && isSendingBlocked(o.campaign)).map((o: any) => o.id),
       );
       const kept = rows.filter((r: any) =>
-        r.campaignId ? activeIds.has(r.campaignId) : !orphanBlocked.has(r.opportunityId),
+        !repliedOppIds.has(r.opportunityId) &&
+        (r.campaignId ? activeIds.has(r.campaignId) : !orphanBlocked.has(r.opportunityId)),
       );
       return {
         count: kept.length,
         pendingKeys: new Set(kept.filter((r: any) => r.status === "pending").map((r: any) => `${r.opportunityId}:${r.stepId}`)),
       };
     })(),
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Approved", contentGenerated: true, sendHoldReason: null, OR: [{ holdUntil: null }, { holdUntil: { lte: new Date() } }], AND: [executableCampaign, NOT_TEST_EMAIL] } as any }).catch(() => 0),
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", AND: [executableCampaign, NOT_TEST_EMAIL] } as any }).catch(() => 0),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Approved", contentGenerated: true, sendHoldReason: null, OR: [{ holdUntil: null }, { holdUntil: { lte: new Date() } }], AND: [executableCampaign, notRepliedEmail, NOT_TEST_EMAIL] } as any }).catch(() => 0),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: "Failed", sendHoldReason: "temporary_failure", AND: [executableCampaign, notRepliedEmail, NOT_TEST_EMAIL] } as any }).catch(() => 0),
     (async () => {
       const rows = await prisma.emailMessage.findMany({
-        where: { direction: "Outbound", status: "Failed", sentAt: null, AND: [executableCampaign, NOT_TEST_EMAIL] } as any,
+        where: { direction: "Outbound", status: "Failed", sentAt: null, AND: [executableCampaign, notRepliedEmail, NOT_TEST_EMAIL] } as any,
         select: { deliveryEvents: true, originalFailure: true, failureKind: true }, take: 500,
       }).catch(() => [] as any[]);
       return rows.filter((r: any) => classifyProviderError(recordedFailureError(r) ?? "").kind === "structural").length;

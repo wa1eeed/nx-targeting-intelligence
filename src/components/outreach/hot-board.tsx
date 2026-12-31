@@ -8,6 +8,8 @@ import { Input, Field, Select } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/utils";
 import { getEmailSignature } from "@/lib/services/settings";
 import { AutoFilterForm } from "@/components/auto-filter-form";
+import { ReplyStoppedSticker } from "@/components/outreach/reply-stopped-sticker";
+import { isReplyStopped } from "@/lib/reply-stopped";
 
 
 /** Hot board (followups): ranked hot/warm companies with every score factor
@@ -114,6 +116,12 @@ export async function HotBoard({ q = "", level = "", min = "" }: { q?: string; l
                     {h.interest.score}/100 · {INTEREST_LABEL[h.interest.level]}
                   </span>
                 </div>
+                {isReplyStopped({ status: h.status }) ? (
+                  <p className="mt-2 flex flex-wrap items-center gap-2 text-[13px] font-semibold text-muted-foreground">
+                    <ReplyStoppedSticker />
+                    التواصل الجاي قرارك اليدوي، ما فيه متابعة آلية.
+                  </p>
+                ) : null}
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`درجة الاهتمام ${h.interest.score} من 100`}>
                   <div className={`h-full rounded-full ${h.interest.level === "hot" ? "bg-amber-500" : "bg-primary"}`} style={{ width: `${h.interest.score}%` }} />
                 </div>

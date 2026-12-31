@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { displayNextAction, isReplyStopped } from "@/lib/reply-stopped";
+import { ReplyStoppedSticker } from "@/components/outreach/reply-stopped-sticker";
 import { notFound } from "next/navigation";
 import {
   ArrowRight,
@@ -184,6 +186,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
   // Earliest inbound reply per outbound message (threaded, else first reply
   // received after it was sent) for the status strip's «ردّ» step.
   const inboundReplies = c.emails.filter((e: any) => e.direction === "Inbound");
+  const companyReplyStopped = c.opportunities.some((o: any) => isReplyStopped({ status: o.status, journeyStatus: o.journeyStatus, hasInboundReply: inboundReplies.length > 0 }));
   const repliedAtFor = (e: any): Date | null => {
     const threaded = inboundReplies.find((r: any) => r.inReplyToId === e.id);
     if (threaded) return new Date(threaded.receivedAt ?? threaded.createdAt);
@@ -218,6 +221,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-extrabold leading-tight sm:text-2xl">{c.nameAr || c.nameEn}</h1>
               <FitBadge rating={c.fitRating} />
+              {companyReplyStopped ? <ReplyStoppedSticker /> : null}
               {c.archived ? <Badge variant="muted"><Archive className="size-3 ml-1" />مؤرشفة</Badge> : null}
             </div>
             {c.nameAr && c.nameEn ? <p className="mt-0.5 truncate text-sm text-muted-foreground" dir="ltr">{c.nameEn}</p> : null}
@@ -303,6 +307,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
       <div className="mb-5 flex items-center gap-2 flex-wrap">
         <OutreachControl
           companyId={c.id}
+          replyStopped={companyReplyStopped}
           stop={(c as any).outreachStoppedAt ? { reason: (c as any).outreachStoppedReason, at: (c as any).outreachStoppedAt, by: (c as any).outreachStoppedBy, scope: "company" } : null}
         />
       </div>
@@ -411,7 +416,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                                 o={o as any}
                                 hideCompany
                                 meta={o.campaign ? [o.campaign.name] : undefined}
-                                nextStep={o.nextAction ? <>{o.nextAction}{o.followupAt ? ` · ${formatDate(o.followupAt)}` : ""}</> : "ما حددت خطوة جاية"}
+                                nextStep={o.nextAction ? <>{displayNextAction(o.nextAction)}{o.followupAt ? ` · ${formatDate(o.followupAt)}` : ""}</> : "ما حددت خطوة جاية"}
                               />
                             ))}
                           </div>
@@ -461,10 +466,13 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                                   <div className="min-w-0 flex-1">
                                     <div className="text-sm font-medium truncate">{applyMergeTags(e.subject, mergeCtx)}</div>
                                     <div className="text-xs text-muted-foreground truncate" dir="ltr">
-                                      {e.direction === "Inbound" ? `وارد من ${(e as any).fromEmail || "—"}` : `إلى ${e.toEmail}`} · {formatDateTime(e.createdAt)}
+                                      {e.direction === "Inbound" ? `وارد من ${(e as any).fromEmail || "—"}` : `إلى ${e.toEmail}`} · {e.direction === "Outbound" && (e as any).sentAt ? `أُرسلت ${formatDateTime((e as any).sentAt)}` : formatDateTime((e as any).receivedAt ?? e.createdAt)}
                                     </div>
                                     {e.direction === "Inbound" && e.body ? (
                                       <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground" dir="auto">{e.body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180)}</p>
+                                    ) : null}
+                                    {e.direction === "Outbound" && repliedAtFor(e) ? (
+                                      <div className="mt-1.5"><ReplyStoppedSticker /></div>
                                     ) : null}
                                     {e.direction === "Outbound" ? (
                                       <MessageStatusStrip email={{ ...(e as any), repliedAt: repliedAtFor(e) }} />
@@ -500,9 +508,16 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                     count: tabCounts.scheduled,
                     content: (
                       <div className="space-y-3">
-                        <p className="text-xs text-muted-foreground">
-                          ما سيرسله محرّك المسار تلقائياً لهالعميل المحتمل — مع عدّاد تنازلي ومعاينة للرسالة كما ستصل.
-                        </p>
+                        {companyReplyStopped ? (
+                          <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
+                            <ReplyStoppedSticker />
+                            ما فيه إرسال آلي قادم لهالعميل المحتمل — التواصل الجاي قرارك اليدوي.
+                          </p>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">
+                            ما سيرسله محرّك المسار تلقائياً لهالعميل المحتمل — مع عدّاد تنازلي ومعاينة للرسالة كما ستصل.
+                          </p>
+                        )}
                         <ScheduledSends items={scheduledSends} signature={signature} showCampaign runNow />
                       </div>
                     ),
@@ -608,7 +623,12 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                   detail: b.notes || null,
                   at: new Date(b.startsAt).toISOString(),
                 })),
-              ].sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime()).slice(0, 120);
+              ].sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime())
+                .filter((item, i, arr) => !(
+                  item.summary.startsWith("ردّ وارد") && !item.id.startsWith("e-") &&
+                  arr.some((x) => x.id.startsWith("e-") && x.kind === "reply" && Math.abs(new Date(x.at).getTime() - new Date(item.at).getTime()) < 120000)
+                ))
+                .slice(0, 120);
               return items.length ? <CompanyTimeline items={items} />
                 : <p className="text-sm text-muted-foreground leading-relaxed">ما صار شي مع هالعميل المحتمل للحين. أول رسالة أو مكالمة أو حدث بيظهر هنا.</p>;
             })()}

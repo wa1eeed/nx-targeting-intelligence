@@ -30,6 +30,9 @@ export type MessageStripStep = {
   label: string;
   reached: boolean;
   at: Date | null;
+  /** Will never happen because the customer replied and follow-up
+   *  auto-stopped (owner 2027-01-01): render struck-through. */
+  cancelledByReply?: boolean;
 };
 export type MessageStrip = {
   steps: MessageStripStep[];
@@ -110,14 +113,19 @@ export function messageStatusStrip(e: MessageStripInput): MessageStrip {
   const stage = statusStage[e.status] ?? -1;
   const ats: (Date | null)[] = [sent, delivered, opened, clicked, replied];
   const keys: MessageStripStepKey[] = ["sent", "delivered", "opened", "clicked", "replied"];
-  const steps = keys.map((key, i) => ({
+  const steps: MessageStripStep[] = keys.map((key, i) => ({
     key,
     label: STEP_LABELS[key],
     reached: ats[i] !== null || i <= stage || (key === "replied" && replied !== null),
     at: ats[i],
   }));
   // A reply proves delivery at minimum; a click proves open+delivery.
-  if (steps[4].reached) { steps[0].reached = true; steps[1].reached = true; }
+  if (steps[4].reached) {
+    steps[0].reached = true; steps[1].reached = true;
+    // Unreached tracking stages after a reply are cancelled, not pending:
+    // follow-up already auto-stopped because the customer replied.
+    for (const s of steps) if (!s.reached) s.cancelledByReply = true;
+  }
   if (steps[3].reached) { steps[0].reached = true; steps[1].reached = true; steps[2].reached = true; }
   if (steps[2].reached) { steps[0].reached = true; steps[1].reached = true; }
 

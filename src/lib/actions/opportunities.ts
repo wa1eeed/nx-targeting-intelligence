@@ -395,6 +395,8 @@ export async function retargetAllViaClaudeAction(formData: FormData) {
     include: { company: true, emails: { select: { status: true, direction: true, sentAt: true, createdAt: true } } },
   });
   const opps = all.filter((o: any) => {
+    // Replied customers never get retarget drafts (owner 2027-01-01).
+    if (o.status === "Replied" || o.journeyStatus === "stopped") return false;
     if (journeyDueIds.has(o.id)) return false;
     const t = outreachTiming(o.emails);
     const recent = t.awaitingReply && t.daysSince !== null && t.daysSince < 3 && !(o.followupAt && new Date(o.followupAt) <= new Date());

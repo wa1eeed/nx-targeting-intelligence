@@ -1066,7 +1066,7 @@ export async function recordInbound(input: {
       body,
       attachments: inboundAttachments as any,
       receivedAt: input.receivedAt ?? new Date(),
-      replyIntent: classifyReplyIntent(`${subject}\n${textForClass}`),
+      replyIntent: classifyReplyIntent(textForClass),
       replyIntentSource: "rule",
       raw: { ...(receivedRaw && typeof receivedRaw === "object" ? (receivedRaw as object) : {}), _classification: replyClass } as any,
       companyId: company?.id,
@@ -1104,7 +1104,7 @@ export async function recordInbound(input: {
       // /unsubscribe) or a spam complaint — never guessed from reply text (that produced
       // false positives, e.g. our own "إلغاء الاشتراك" footer quoted back in a reply).
       if (opp && ["New", "Qualified", "Contacted"].includes(opp.status)) {
-        const nextAction = replyClass === "requested_stop" ? "مراجعة — قد يطلب إيقاف المراسلة" : "رد المؤسس";
+        const nextAction = replyClass === "requested_stop" ? "مراجعة — قد يطلب إيقاف المراسلة" : "يحتاج ردك";
         await prisma.opportunity.update({ where: { id: opp.id }, data: { status: "Replied", nextAction } }).catch(() => {});
       }
       // One human reply stops automated chasing of the WHOLE company

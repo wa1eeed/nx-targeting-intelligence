@@ -33,7 +33,7 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
     countRetargetAttention().catch(() => 0),
     prisma.opportunity.count({
       where: {
-        followupAt: { not: null, lte: new Date() }, status: { in: [...ACTIVE_STATUSES] as any },
+        followupAt: { not: null, lte: new Date() }, status: { in: ACTIVE_STATUSES.filter((s) => s !== "Replied") as any },
         OR: [{ campaignId: null }, { campaign: { is: { status: "Active", sendingPaused: false } } }],
       } as any,
     }).catch(() => 0),

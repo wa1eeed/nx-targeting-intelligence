@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ReplyStoppedSticker } from "@/components/outreach/reply-stopped-sticker";
+import { isReplyStopped } from "@/lib/reply-stopped";
 import { redirect } from "next/navigation";
 import { Mail, ShieldOff, Languages, Building2, Type, Lightbulb, Paperclip, Megaphone, Layers, ArrowRight, MailOpen, MousePointerClick, FileEdit, Activity, X, ChevronDown, Pencil } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -193,6 +195,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       steps: journey.steps ?? [],
       journeyEnabled: !!journey.enabled,
       journeyStopped: e.opportunity?.journeyStatus === "stopped" || e.opportunity?.journeyStatus === "done",
+      stoppedByReply: e.opportunity?.status === "Replied",
     })] as const;
   }));
   // Unwritten templates: generation moment = step due − 12h (real, the
@@ -511,7 +514,10 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                         {frozen ? (
                           <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-bold text-muted-foreground">واقفة — الحملة موقوفة</span>
                         ) : tab === "sent" ? (
-                          <span className="shrink-0"><EmailStatusBadge status={e.status} /></span>
+                          <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                            {isReplyStopped({ status: e.opportunity?.status, journeyStatus: e.opportunity?.journeyStatus }) ? <ReplyStoppedSticker /> : null}
+                            <EmailStatusBadge status={e.status} />
+                          </span>
                         ) : null}
                       </div>
                       <p className="pointer-events-none mt-0.5 truncate text-sm font-semibold text-foreground/90">{subject}</p>
@@ -612,7 +618,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                     <div className="space-y-3 pb-1 pt-1">
                       <MessageJourneyPositionStrip pos={pos} />
                       <MessageDates email={e} />
-                      <EmailPipeline status={e.status} events={e.deliveryEvents} sentAt={e.sentAt} />
+                      <EmailPipeline status={e.status} events={e.deliveryEvents} sentAt={e.sentAt} replyStopped={isReplyStopped({ status: e.opportunity?.status, journeyStatus: e.opportunity?.journeyStatus })} />
                       {media.length ? (
                         <div className="flex flex-wrap gap-2">
                           {media.map((m, i) =>

@@ -1,6 +1,7 @@
 import { Check, X } from "lucide-react";
 import { cn, formatFullTimestamp } from "@/lib/utils";
 import { messageStatusStrip, type MessageStripInput } from "@/lib/lead-page";
+import { CANCELLED_STEP_TEXT } from "@/lib/reply-stopped";
 
 /**
  * أُرسلت ← وصلت ← فُتحت ← نُقر الرابط ← ردّ (owner 2026-12-31 06:20):
@@ -23,7 +24,7 @@ export function MessageStatusStrip({ email }: { email: MessageStripInput }) {
               <span aria-hidden className={cn("mx-1 h-px w-4 sm:w-6", s.reached ? "bg-primary" : "bg-border")} />
             ) : null}
             <span
-              title={s.at ? `${s.label}: ${formatFullTimestamp(s.at)} (الرياض)` : s.reached ? s.label : `لسا ما ${s.label}`}
+              title={s.at ? `${s.label}: ${formatFullTimestamp(s.at)} (الرياض)` : s.reached ? s.label : s.cancelledByReply ? `${s.label} — ${CANCELLED_STEP_TEXT}` : `لسا ما ${s.label}`}
               className={cn(
                 "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold",
                 s.reached
@@ -31,8 +32,8 @@ export function MessageStatusStrip({ email }: { email: MessageStripInput }) {
                   : "bg-muted text-muted-foreground/70",
               )}
             >
-              {s.reached ? <Check className="size-3" aria-hidden /> : null}
-              {s.label}
+              {s.reached ? <Check className="size-3" aria-hidden /> : s.cancelledByReply ? <X className="size-3" aria-hidden /> : null}
+              <span className={s.cancelledByReply ? "line-through decoration-destructive/60 decoration-2" : undefined}>{s.label}</span>
             </span>
           </li>
         ))}
@@ -49,6 +50,9 @@ export function MessageStatusStrip({ email }: { email: MessageStripInput }) {
           </li>
         ) : null}
       </ol>
+      {strip.steps.some((s) => s.cancelledByReply) ? (
+        <p className="mt-1 text-xs font-semibold text-muted-foreground">المراحل المشطوبة {CANCELLED_STEP_TEXT}.</p>
+      ) : null}
       {reachedWithTime.length || strip.terminal?.at ? (
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground tabular-nums">
           {[
