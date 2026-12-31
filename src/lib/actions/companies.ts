@@ -118,7 +118,7 @@ export async function addCompanyAndStartAction(formData: FormData): Promise<{ ok
       const firstBody = s("firstBody");
       if (firstBody) {
         await createEmailDraft(
-          { toEmail: email, subject: s("firstSubject") || `تواصل من NX Solutions`, body: firstBody, companyId, opportunityId, campaignId, targetingReason: "إضافة يدوية مع رسالة أولى" },
+          { toEmail: email, subject: s("firstSubject") || `تواصل من فريقنا`, body: firstBody, companyId, opportunityId, campaignId, targetingReason: "إضافة يدوية مع رسالة أولى" },
           "ui",
         );
       } else {

@@ -34,7 +34,7 @@ export function defaultLandingGuide(): LandingGuide {
   });
   return {
     version: 0,
-    intro: "هذا الدليل هو المرجع الوحيد لتصميم وكتابة صفحات هبوط NX. اقرأه قبل إنشاء أو تعديل أي صفحة، والتزم بالإلزامي، وطبّق الموصى به إلا لسبب تذكره، ولا تفعل الممنوع أبداً.",
+    intro: "هذا الدليل هو المرجع الوحيد لتصميم وكتابة صفحات هبوط شركتنا. اقرأه قبل إنشاء أو تعديل أي صفحة، والتزم بالإلزامي، وطبّق الموصى به إلا لسبب تذكره، ولا تفعل الممنوع أبداً.",
     enforceRead: true,
     readValidityHours: 24,
     history: [],
@@ -51,8 +51,8 @@ export function defaultLandingGuide(): LandingGuide {
         ["لا تخترع أرقاماً أو شعارات عملاء أو جوائز غير حقيقية.", "forbidden"],
         ["لا تنسخ نصوصاً من مواقع أخرى.", "forbidden"],
       ]),
-      S("الهوية البصرية", "التصميم المتّسق مع NX.", [
-        ["التزم بهوية NX: الكحلي الأساسي والتركوازي، خطوط عربية واضحة، RTL.", "mandatory"],
+      S("الهوية البصرية", "التصميم المتسق مع هوية شركتنا.", [
+        ["التزم بهوية شركتنا البصرية من الإعدادات: ألوانها وخطوط عربية واضحة، RTL.", "mandatory"],
         ["تصميم متجاوب يعمل على 360px كأنه تطبيق جوال.", "mandatory"],
         ["صور عالية الجودة ذات صلة؛ تجنّب الصور النمطية المبتذلة.", "recommended"],
       ]),
@@ -127,7 +127,7 @@ export function compileLandingGuide(guide: LandingGuide): string {
     if (!r.enabled || !r.text.trim()) continue;
     byType[r.type].push(`- ${r.text.trim()}  (${sec.title})`);
   }
-  const parts: string[] = [`# دليل تصميم صفحات هبوط NX — الإصدار ${guide.version} (اقرأه كاملاً قبل أي صفحة)`];
+  const parts: string[] = [`# دليل تصميم صفحات هبوط شركتنا — الإصدار ${guide.version} (اقرأه كاملاً قبل أي صفحة)`];
   if (guide.intro.trim()) parts.push(guide.intro.trim());
   if (byType.mandatory.length) parts.push(`## إلزامي (طبّقه في كل صفحة)\n${byType.mandatory.join("\n")}`);
   if (byType.recommended.length) parts.push(`## موصى به (طبّقه إلا لسبب تذكره)\n${byType.recommended.join("\n")}`);

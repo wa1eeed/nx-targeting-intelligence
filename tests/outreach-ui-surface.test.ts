@@ -17,7 +17,7 @@ test("followups: hot board explains factors, last event, next step, manual links
   assert.match(hot, /interest\.factors/);
   assert.match(hot, /آخر حدث/);
   assert.match(hot, /الخطوة المقترحة/);
-  assert.match(hot, /واتساب يدوي/);
+  assert.match(hot, /راسلهم واتساب/);
   const tasks = read("src/components/outreach/channel-tasks.tsx");
   for (const a of ["completeChannelTaskAction", "snoozeChannelTaskAction", "cancelChannelTaskAction"])
     assert.match(tasks, new RegExp(a));
@@ -66,7 +66,7 @@ test("company: interest factors, unified timeline kinds, log call", () => {
   const summary = read("src/components/outreach/company-summary.tsx");
   assert.match(summary, /interest\.factors/);
   assert.match(summary, /logCallAction/);
-  assert.match(summary, /واتساب يدوي/);
+  assert.match(summary, /راسلهم واتساب/);
   const timeline = read("src/components/outreach/company-timeline.tsx");
   for (const k of ["call", "whatsapp", "booking", "reply"]) assert.match(timeline, new RegExp(`"${k}"`));
   const page = read("src/app/(app)/targeting/[id]/page.tsx");

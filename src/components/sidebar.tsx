@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { NAV_ITEMS, isNavActive } from "@/components/nav-items";
 import { cn } from "@/lib/utils";
 import { NxLogo } from "@/components/nx-logo";
+import { IsalesWordmark } from "@/components/isales-wordmark";
 
 const NAV_GROUPS = ["شغل اليوم", "البيع", "النمو والأدوات"] as const;
 
@@ -16,10 +17,7 @@ export function Sidebar({ badges = {} }: { badges?: Record<string, number> }) {
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-l border-border bg-card md:flex">
       <div className="flex h-14 items-center gap-2.5 border-b border-border px-5">
         <NxLogo className="h-8 w-auto" />
-        <div className="leading-tight">
-          <div className="text-[15px] font-extrabold leading-[1.3]" dir="ltr">iSales</div>
-          <div className="text-xs leading-[1.3] text-muted-foreground">NX Solutions</div>
-        </div>
+        <IsalesWordmark className="text-[19px]" />
       </div>
       <nav aria-label="التنقل الرئيسي" className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
         {NAV_GROUPS.map((group) => (

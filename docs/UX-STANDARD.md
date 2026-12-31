@@ -93,6 +93,36 @@ No dead empty half in RTL; balance comes from columns, not filler.
   work must show, in one place, whether it is on, its current numbers, what
   exactly it stops, every editable value with an example, and the next step.
   No duplicate settings for the same rule in another section.
+- **Situation card, human lines (owner 2026-12-31).** Company/opportunity
+  status is one card in plain Saudi lines — «الوضع الحين: …» / what
+  happened / «وش تسوي: …» / «متى: …» with the full timestamp and the last
+  message sent — never label chips («الموعد: … الشرط: …») and never
+  internal jargon («التهدئة», «محفّز», «مسار منتهٍ»). Every state
+  (awaiting reply, scheduled, replied, meeting, bounced, suppressed,
+  closed) follows the same pattern; no-action states say «ما عليك شيء»
+  explicitly, and a send button never sits next to «لا ترسل لهم شي جديد».
+  Shared component: `src/components/outreach/next-step-card.tsx`.
+- **Action affordance (owner 2026-12-31).** Anything that acts must look
+  like a button: filled surface, icon + verb label, hover, visible
+  keyboard focus, pointer cursor, 44px. A wide outlined banner is never
+  an action («سجّل مكالمة صارت» as a full-width outline was unreadable as
+  a button); helper text sits outside the button, small. Disclosures
+  (details/summary) carry a chevron and focus ring and say they expand;
+  information that does nothing must not look clickable. The shared
+  `Button` carries cursor + focus ring so no page re-invents it.
+- **Platform copy is generic, SaaS-ready (owner 2026-12-31).** iSales is
+  the foundation for any company, not only NX: platform strings say
+  «خدماتنا/منتجاتنا/شركتنا/فريقنا» («احتياج مؤكد لخدماتنا ومنتجاتنا —
+  مثبت», never «احتياج مؤكّد لخدمة NX»). Tenant identity appears only
+  where it truly belongs and only from settings: logo/header product
+  name (iSales wordmark, no tenant subtitle under it), sender identity
+  and signature fields, company profile/legal data, and actual
+  campaign/message/landing content the tenant wrote. Ready-made message
+  texts take the sender name from signature settings with a generic
+  «فريقنا» fallback. A grep-gate test
+  (`tests/platform-generic-copy.test.ts`) fails on NX-specific platform
+  copy outside the allowlist (logo, comments, NXDOMAIN, public tenant
+  pages).
 - Elegance from restraint: clear type hierarchy, breathing spacing,
   consistent icon meaning, quiet micro-interactions (hover/press/skeleton),
   no ornament. Distinctiveness = precision and consistency.

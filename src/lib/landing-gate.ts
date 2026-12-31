@@ -5,7 +5,7 @@
 
 /** Starter-template placeholder phrases (from landing-template.ts). */
 export const LANDING_PLACEHOLDERS = [
-  "اكتب هنا جملة واحدة تلخّص القيمة",
+  "اكتب هنا جملة واحدة تلخص القيمة",
   "استبدل هذه النقاط بفوائد حقيقية",
   "الفائدة الأولى",
   "الفائدة الثانية",
@@ -23,7 +23,7 @@ export const LANDING_PLACEHOLDERS = [
 /** The WhatsApp number baked into the starter template. Publishing a page
  *  that still points at it would send prospects to a number nobody chose
  *  for this page, so it blocks until replaced/confirmed in real content. */
-export const TEMPLATE_WHATSAPP = "966570009449";
+export const TEMPLATE_WHATSAPP = "9665xxxxxxxx";
 
 export type LandingGateResult = { ok: boolean; blockers: string[] };
 

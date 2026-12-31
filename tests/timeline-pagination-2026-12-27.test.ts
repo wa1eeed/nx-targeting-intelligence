@@ -68,7 +68,7 @@ test("sidebar order is decision flow and type scale is readable", () => {
   assert.ok(nav.indexOf("/messages") < nav.indexOf("/opportunities"));
   assert.ok(nav.indexOf("/followups") < nav.indexOf("/campaigns"));
   const sidebar = read("src/components/sidebar.tsx");
-  assert.match(sidebar, /text-\[15px\]/);
+  assert.match(sidebar, /IsalesWordmark className="text-\[19px\]"/);
   assert.match(sidebar, /aria-current/);
   assert.doesNotMatch(read("src/app/globals.css"), /letter-spacing: -/);
 });

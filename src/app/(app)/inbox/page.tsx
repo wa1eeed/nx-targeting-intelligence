@@ -206,7 +206,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
       {/* Intent is the finer filter: on demand, not a second chip wall.
           Opens itself when an intent filter is active (deep links). */}
       <details className="mb-5" open={intent !== "all"}>
-        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-[10px] bg-secondary px-3 text-sm font-bold text-secondary-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden">
           تصفية بالنية{intent !== "all" ? `: ${REPLY_INTENT_LABEL[intent as ReplyIntent]}` : ""}
           <span aria-hidden className="text-muted-foreground">▾</span>
         </summary>

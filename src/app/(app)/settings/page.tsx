@@ -63,7 +63,7 @@ export const dynamic = "force-dynamic";
 
 const SECTIONS = [
   { id: "setup", label: "الربط والإعداد", group: "الأساس", icon: <SettingsIcon /> },
-  { id: "business", label: "وش تبيع NX ولمن", group: "الأساس", icon: <Building2 /> },
+  { id: "business", label: "وش نبيع ولمن", group: "الأساس", icon: <Building2 /> },
   { id: "writing", label: "دليل الرسائل", group: "الأساس", icon: <PenLine /> },
   { id: "landing", label: "دليل صفحات العرض", group: "الأساس", icon: <Globe /> },
   { id: "templates", label: "القوالب والدروس", group: "الأساس", icon: <LayoutTemplate /> },
@@ -246,7 +246,7 @@ export default async function SettingsPage() {
           {/* ── Readiness/health (Wave 5) — inside setup section ── */}
 
           {/* ── Business knowledge ───────────────────────────────── */}
-          <Section id="business" icon={<Building2 className="size-5" />} title="وش تبيع NX ولمن" desc="وش تبيع NX، ولمن، ووش الممنوع. الذكاء الاصطناعي يرجع لها قبل الاستهداف وكتابة الرسائل.">
+          <Section id="business" icon={<Building2 className="size-5" />} title="وش نبيع ولمن" desc="وش نبيع، ولمن، ووش الممنوع. الذكاء الاصطناعي يرجع لها قبل الاستهداف وكتابة الرسائل.">
             <SettingsForm settings={settings} />
           </Section>
 
@@ -320,26 +320,26 @@ export default async function SettingsPage() {
                   <form action={saveResendFromAction} className="space-y-2">
                     <div className="space-y-1">
                       <label className="text-[13px] text-muted-foreground">بريد الإرسال</label>
-                      <Input name="from" defaultValue={rs.from ?? ""} dir="ltr" placeholder="NX <sales@nx.sa>" disabled={!!env.resendFrom} className="text-[13px]" />
+                      <Input name="from" defaultValue={rs.from ?? ""} dir="ltr" placeholder="شركتنا <sales@example.com>" disabled={!!env.resendFrom} className="text-[13px]" />
                       {env.resendFrom ? <p className="text-[13px] text-muted-foreground">محطوط من إعدادات الخادم (RESEND_FROM)، ما يتغير من هنا.</p> : null}
                     </div>
                     <div className="space-y-1">
                       <label className="text-[13px] text-muted-foreground">بريد الردود — ردود العملاء توصل هنا</label>
-                      <Input name="replyTo" defaultValue={rs.replyTo ?? ""} dir="ltr" placeholder="sales@nx.sa" disabled={!!env.resendReplyTo} className="text-[13px]" />
+                      <Input name="replyTo" defaultValue={rs.replyTo ?? ""} dir="ltr" placeholder="sales@example.com" disabled={!!env.resendReplyTo} className="text-[13px]" />
                       {env.resendReplyTo ? <p className="text-[13px] text-muted-foreground">مضبوط من RESEND_REPLY_TO.</p> : null}
                     </div>
                     <div className="space-y-1">
                       <label className="text-[13px] text-muted-foreground">نطاق الإرسال الموثق في Resend</label>
-                      <Input name="sendingDomain" defaultValue={(rs as any).sendingDomain ?? ""} dir="ltr" placeholder="nx.sa" className="text-[13px]" />
+                      <Input name="sendingDomain" defaultValue={(rs as any).sendingDomain ?? ""} dir="ltr" placeholder="example.com" className="text-[13px]" />
                     </div>
                     <div className="space-y-1">
                       <label className="text-[13px] text-muted-foreground">نطاق استقبال الردود</label>
-                      <Input name="replyDomain" defaultValue={(rs as any).replyDomain ?? ""} dir="ltr" placeholder="reply.nx.sa" className="text-[13px]" />
-                      <p className="text-[13px] text-muted-foreground">عند ضبطه، كل رسالة تحصل على عنوان ردّ فريد <code className="font-mono">r-…@{(rs as any).replyDomain || "reply.nx.sa"}</code> يربط الردّ بالفرصة.</p>
+                      <Input name="replyDomain" defaultValue={(rs as any).replyDomain ?? ""} dir="ltr" placeholder="reply.example.com" className="text-[13px]" />
+                      <p className="text-[13px] text-muted-foreground">عند ضبطه، كل رسالة تحصل على عنوان ردّ فريد <code className="font-mono">r-…@{(rs as any).replyDomain || "reply.example.com"}</code> يربط الردّ بالفرصة.</p>
                     </div>
                     <div className="space-y-1">
                       <label className="text-[13px] text-muted-foreground">ارسل نسخة من كل رد إلى</label>
-                      <Input name="forwardEmail" defaultValue={(rs as any).forwardEmail ?? ""} dir="ltr" placeholder="founder@nx.sa" className="text-[13px]" />
+                      <Input name="forwardEmail" defaultValue={(rs as any).forwardEmail ?? ""} dir="ltr" placeholder="founder@example.com" className="text-[13px]" />
                     </div>
                     <Button type="submit" size="sm" variant="secondary">حفظ</Button>
                   </form>
@@ -359,15 +359,15 @@ export default async function SettingsPage() {
                       تفعيل التوقيع التلقائي
                     </label>
                     <div className="space-y-1"><label className="text-[13px] text-muted-foreground">الختام</label><Input name="closing" defaultValue={signature.closing} placeholder="مع التحية،" className="text-[13px]" /></div>
-                    <div className="space-y-1"><label className="text-[13px] text-muted-foreground">اسم الفريق</label><Input name="team" defaultValue={signature.team} placeholder="فريق إن إكس سولوشنز" className="text-[13px]" /></div>
+                    <div className="space-y-1"><label className="text-[13px] text-muted-foreground">اسم الفريق</label><Input name="team" defaultValue={signature.team} placeholder="فريق شركتنا" className="text-[13px]" /></div>
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1"><label className="text-[13px] text-muted-foreground">كلمة قبل رقم التواصل</label><Input name="contactLabel" defaultValue={signature.contactLabel} placeholder="للاستفسار والتواصل" className="text-[13px]" /></div>
-                      <div className="space-y-1"><label className="text-[13px] text-muted-foreground">رقم التواصل</label><Input name="phone" defaultValue={signature.phone} dir="ltr" placeholder="0570009449" className="text-[13px]" /></div>
+                      <div className="space-y-1"><label className="text-[13px] text-muted-foreground">رقم التواصل</label><Input name="phone" defaultValue={signature.phone} dir="ltr" placeholder="05xxxxxxxx" className="text-[13px]" /></div>
                     </div>
-                    <div className="space-y-1"><label className="text-[13px] text-muted-foreground">الاسم التجاري</label><Input name="brand" defaultValue={signature.brand} dir="ltr" placeholder="NX Solutions" className="text-[13px]" /></div>
+                    <div className="space-y-1"><label className="text-[13px] text-muted-foreground">الاسم التجاري</label><Input name="brand" defaultValue={signature.brand} dir="ltr" placeholder="اسم شركتنا التجاري" className="text-[13px]" /></div>
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1"><label className="text-[13px] text-muted-foreground">البريد</label><Input name="email" defaultValue={signature.email} dir="ltr" placeholder="info@nx.sa" className="text-[13px]" /></div>
-                      <div className="space-y-1"><label className="text-[13px] text-muted-foreground">الموقع</label><Input name="website" defaultValue={signature.website} dir="ltr" placeholder="www.nx.sa" className="text-[13px]" /></div>
+                      <div className="space-y-1"><label className="text-[13px] text-muted-foreground">البريد</label><Input name="email" defaultValue={signature.email} dir="ltr" placeholder="info@example.com" className="text-[13px]" /></div>
+                      <div className="space-y-1"><label className="text-[13px] text-muted-foreground">الموقع</label><Input name="website" defaultValue={signature.website} dir="ltr" placeholder="www.example.com" className="text-[13px]" /></div>
                     </div>
                     <Button type="submit" size="sm" variant="secondary">حفظ التوقيع</Button>
                   </form>
@@ -418,7 +418,7 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── WhatsApp ──────────────────────────────────────────── */}
-          <Section id="whatsapp" icon={<MessageCircle className="size-5" />} title="واتساب" desc="يدوي افتراضياً بمهمة ونص جاهز ورابط wa.me يعمل الآن. المزود (Meta أساسي بحساب NX، و360dialog بديل) معطّل ولا يتفعل إلا بقرارك وبيانات حسابك.">
+          <Section id="whatsapp" icon={<MessageCircle className="size-5" />} title="واتساب" desc="يدوي افتراضياً بمهمة ونص جاهز ورابط wa.me يعمل الآن. المزود (Meta أساسي بحساب شركتنا، و360dialog بديل) معطّل ولا يتفعل إلا بقرارك وبيانات حسابك.">
             <WhatsAppActivationGuide enabled={!!(waSettings as any)?.enabled} mode={String((waSettings as any)?.mode ?? "manual")} appUrl={base} />
             {waSettings ? (
               <WhatsAppPanel
@@ -467,7 +467,7 @@ export default async function SettingsPage() {
                   <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">كيف تربطه خطوة بخطوة<span aria-hidden className="text-muted-foreground">▾</span></summary>
                   <ol className="text-[13px] text-muted-foreground space-y-1.5 leading-relaxed list-decimal pr-4">
                     <li>في Claude: <span className="text-foreground">Settings → Connectors → Add custom connector</span>.</li>
-                    <li>الاسم: <span className="text-foreground">NX Targeting</span>، والرابط: الصق الرابط أعلاه كاملاً.</li>
+                    <li>الاسم: <span className="text-foreground">iSales</span>، والرابط: الصق الرابط أعلاه كاملاً.</li>
                     <li><span className="text-foreground">بدون</span> إضافة أي Header و<span className="text-foreground">بدون</span> OAuth.</li>
                     <li>اضغط Add. إن ظهر «Couldn't determine sign-in» فاضغط <span className="text-foreground">Continue anyway</span>.</li>
                     <li>لا تضغط زر Connect الأسود. المفروض يطلع مربوط على طول.</li>

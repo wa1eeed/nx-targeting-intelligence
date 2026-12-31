@@ -404,9 +404,9 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         </CardHeader>
         <CardContent>
           <details className="mb-3">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-primary">كيف تشتغل المتابعات التلقائية؟</summary>
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-primary hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden">كيف تشتغل المتابعات التلقائية؟<span aria-hidden className="text-muted-foreground">▾</span></summary>
             <p className="pb-2 text-[13px] leading-relaxed text-muted-foreground">
-              كل خطوة لها محفّز (فتح/نقر/لم تُفتح/لم يُرد) ومهلة قبل الإرسال وإجراء (إرسال آلي أو مسودة للمراجعة) ونص. الإرسال محكوم بنافذة الإرسال والحد اليومي والتهدئة، وإطفاء «المتابعة» في إعدادات الحملة يوقف الخطوات. رد العميل أو الارتداد يوقف المسار من نفسه.
+              كل متابعة تنرسل لسبب واضح: فتحوا الرسالة، ضغطوا الرابط، ما فتحوها، أو ما ردوا. وكل وحدة لها وقت انتظار قبل ما تطلع، وإما تطلع لحالها أو توصلك مسودة تراجعها. الإرسال يمشي على وقت الإرسال والحد اليومي، وإذا طفيت «المتابعة» من إعدادات الحملة وقفت كلها. وإذا رد العميل أو ارتدت رسالته، توقف المتابعة من نفسها.
             </p>
           </details>
           <JourneyEditor

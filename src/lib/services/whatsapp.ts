@@ -40,7 +40,7 @@ export function buildWhatsappDraft(opts: {
 }): WhatsappDraft {
   const companyName = opts.company?.nameAr || opts.company?.nameEn || "";
   const greeting = `مرحباً${companyName ? ` ${companyName}` : ""}،`;
-  const team = opts.signature?.team || "فريق NX Solutions";
+  const team = opts.signature?.team || "فريقنا";
 
   // Prefer the latest outbound email that has a body (draft or sent).
   const outbound = (opts.emails || [])
@@ -102,7 +102,7 @@ export function buildWhatsappVariants(opts: {
 }): WhatsappVariants {
   const companyName = opts.company?.nameAr || opts.company?.nameEn || "";
   const greeting = `مرحباً${companyName ? ` ${companyName}` : ""}،`;
-  const team = opts.signature?.team || "فريق NX Solutions";
+  const team = opts.signature?.team || "فريقنا";
   const subject = (opts.product || opts.need || "").trim();
 
   // The full "from the email" tone reuses buildWhatsappDraft (media included).

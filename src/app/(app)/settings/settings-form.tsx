@@ -59,15 +59,15 @@ export function SettingsForm({ settings }: { settings: any }) {
             <Field label="اسم الشركة الرسمي"><Input name="company_legalName" defaultValue={cp.legalName ?? ""} /></Field>
             <Field label="وش تسوي الشركة"><Textarea name="company_about" defaultValue={cp.about ?? ""} rows={3} /></Field>
             <div className="grid sm:grid-cols-2 gap-4">
-              <Field label="الموقع الإلكتروني"><Input name="company_website" defaultValue={cp.website ?? ""} dir="ltr" placeholder="https://nx.sa" /></Field>
+              <Field label="الموقع الإلكتروني"><Input name="company_website" defaultValue={cp.website ?? ""} dir="ltr" placeholder="https://example.com" /></Field>
               <Field label="البريد الأساسي"><Input name="company_email" defaultValue={cp.email ?? ""} dir="ltr" type="email" /></Field>
             </div>
           </div>
 
-          {/* Offerings — what NX sells */}
+          {/* Offerings — what we sell */}
           <div className={cn(tab === "offerings" ? "space-y-3" : "hidden")}>
             <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground ring-1 ring-primary/10">
-              <b className="text-foreground">ما تقدّمه NX من منتجات وخدمات.</b> يراها Claude ضمن سياق العمل فيبني عليها الاستهداف والرسائل، وتُقترَح تلقائياً عند تحديد
+              <b className="text-foreground">خدماتنا ومنتجاتنا اللي نبيعها.</b> يراها Claude ضمن سياق العمل فيبني عليها الاستهداف والرسائل، وتُقترَح تلقائياً عند تحديد
               «المنتج/الخدمة» لأي فرصة. أبقِها محدّثة ومختصرة.
             </p>
             <OfferingsEditor initial={offerings} />

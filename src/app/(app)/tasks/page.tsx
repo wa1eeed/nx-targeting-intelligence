@@ -75,7 +75,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
       />
 
       <details className="mb-4 rounded-[10px] border border-border bg-card px-3.5 py-1">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg text-sm font-bold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden">
           <span className="inline-flex items-center gap-2"><Info className="size-4" />كيف تشتغل المهام؟</span>
           <span aria-hidden className="text-muted-foreground">▾</span>
         </summary>
@@ -105,8 +105,8 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
 
       {cleanup.length ? (
         <details className="mb-5 rounded-xl border border-border bg-card px-4 py-1 shadow-xs">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">
-            تنظيف الطابور
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg text-sm font-bold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden">
+            <span className="inline-flex min-h-11 items-center rounded-[10px] bg-secondary px-3 font-bold text-secondary-foreground">نظّف الطابور</span>
             <span aria-hidden className="text-muted-foreground">▾</span>
           </summary>
           <div className="pb-4"><CleanupPanel candidates={cleanup} scanned={openTasks.length + doneTasks.length} /></div>

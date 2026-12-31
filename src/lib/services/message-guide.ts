@@ -49,7 +49,7 @@ export function defaultMessageGuide(): MessageGuide {
   });
   return {
     version: 0,
-    intro: "هذا الدليل هو المرجع الوحيد لصياغة رسائل حملات NX. تقرؤه قبل كتابة أي مسودة، وتلتزم بالإلزامي، وتطبّق الموصى به إلا لسبب تذكره، ولا تفعل الممنوع أبداً.",
+    intro: "هذا الدليل هو المرجع الوحيد لصياغة رسائل حملات شركتنا. تقرؤه قبل كتابة أي مسودة، وتلتزم بالإلزامي، وتطبّق الموصى به إلا لسبب تذكره، ولا تفعل الممنوع أبداً.",
     enforceRead: true,
     readValidityHours: 24,
     history: [],
@@ -117,7 +117,7 @@ export function defaultMessageGuide(): MessageGuide {
       S("صيغة الواتساب", "قواعد خاصة برسائل الواتساب (للإرسال اليدوي).", "whatsapp", [
         ["رسالة أقصر وأكثر مباشرةً من البريد: 3 إلى 5 أسطر.", "mandatory"],
         ["نبرة ودّية مهنية، وسؤال مباشر عن موعد أو اهتمام في النهاية.", "recommended"],
-        ["اختم بـ \"NX Solutions | www.nx.sa\" دون شعارات أو أسعار.", "recommended"],
+        ["اختم باسم شركتنا وموقعها من إعدادات التوقيع، دون شعارات أو أسعار.", "recommended"],
       ]),
     ],
   };
@@ -210,7 +210,7 @@ export function compileGuide(guide: MessageGuide, channel?: "email" | "whatsapp"
       byType[r.type].push(`- ${r.text.trim()}  (${sec.title})`);
     }
   }
-  const parts: string[] = [`# دليل صياغة رسائل NX — الإصدار ${guide.version} (اقرأه كاملاً قبل أي مسودة)`];
+  const parts: string[] = [`# دليل صياغة رسائل شركتنا — الإصدار ${guide.version} (اقرأه كاملاً قبل أي مسودة)`];
   if (guide.intro.trim()) parts.push(guide.intro.trim());
   if (byType.mandatory.length) parts.push(`## إلزامي (طبّقه في كل رسالة)\n${byType.mandatory.join("\n")}`);
   if (byType.recommended.length) parts.push(`## موصى به (طبّقه إلا لسبب تذكره في formatRationale)\n${byType.recommended.join("\n")}`);

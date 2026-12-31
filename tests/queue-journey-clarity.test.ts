@@ -86,8 +86,8 @@ test("journey next step: awaiting draft, scheduled step, held closing, reply", (
     emails: [{ status: "Draft", contentGenerated: true, subject: "عرض" }],
   });
   assert.equal(awaiting.kind, "awaiting-approval");
-  assert.match(awaiting.whenLabel, /الآن/);
-  assert.match(awaiting.conditionLabel, /نافذة الإرسال/);
+  assert.match(awaiting.timing, /القرار عندك/);
+  assert.match(awaiting.action, /اعتمدها أو عدلها أو ارفضها/);
 
   const scheduled = opportunityJourneyNextStep({
     status: "Contacted", now,
@@ -96,7 +96,8 @@ test("journey next step: awaiting draft, scheduled step, held closing, reply", (
   });
   assert.equal(scheduled.kind, "scheduled");
   assert.equal(scheduled.dueAt, "2026-12-29T07:00:00.000Z");
-  assert.match(scheduled.conditionLabel, /لم يصل رد/);
+  assert.match(scheduled.detail, /ما ردوا على الرسالة اللي قبلها/);
+  assert.match(scheduled.action, /ما عليك شيء/);
 
   const held = opportunityJourneyNextStep({
     status: "Contacted", now,
@@ -104,7 +105,7 @@ test("journey next step: awaiting draft, scheduled step, held closing, reply", (
   });
   assert.equal(held.kind, "held");
   assert.equal(held.dueAt, "2027-01-05T07:00:00.000Z");
-  assert.match(held.conditionLabel, /بتطلع لحالها في وقتها إذا العميل ما رد/);
+  assert.match(held.action, /بتطلع لحالها في موعدها إذا ما ردوا/);
 
   const replied = opportunityJourneyNextStep({
     status: "Contacted", now,
@@ -112,18 +113,19 @@ test("journey next step: awaiting draft, scheduled step, held closing, reply", (
     scheduled: [{ dueAt: "2026-12-29T07:00:00Z", subject: "متابعة", action: "auto_send" }],
   });
   assert.equal(replied.kind, "replied");
-  assert.match(replied.conditionLabel, /لا إرسال تلقائي بعد الرد/);
+  assert.match(replied.detail, /وقفت المتابعات التلقائية/);
 
   // Company strip picks the decision-needed step over a future scheduled one.
   assert.equal(mostUrgentJourneyStep([scheduled, awaiting])?.kind, "awaiting-approval");
 });
 
-test("company and opportunity pages show الموعد + الشرط chips", () => {
+test("company and opportunity pages show الوضع/وش تسوي/متى, no label chips", () => {
   for (const p of ["src/app/(app)/targeting/[id]/page.tsx", "src/app/(app)/opportunities/[id]/page.tsx"]) {
     const s = read(p);
     assert.match(s, /opportunityJourneyNextStep/);
-    assert.match(s, /الموعد: \{journeyStep\.whenLabel\}/);
-    assert.match(s, /الشرط: \{journeyStep\.conditionLabel\}/);
+    assert.match(s, /NextStepCard/);
+    assert.doesNotMatch(s, /الموعد: \{journeyStep/);
+    assert.doesNotMatch(s, /الشرط: \{journeyStep/);
   }
 });
 

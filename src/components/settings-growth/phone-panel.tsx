@@ -135,7 +135,7 @@ export function PhonePanel({ connector, calls, companies }: {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Plus className="size-5 text-primary" aria-hidden />سجّل مكالمة صارت</CardTitle>
+          <CardTitle className="flex items-center gap-2"><PhoneCall className="size-5 text-primary" aria-hidden />سجّل مكالمة</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={submitCall} className="space-y-3">

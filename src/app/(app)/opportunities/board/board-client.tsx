@@ -180,7 +180,7 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
                         );
                       })() : <p className="pointer-events-none mt-0.5 text-[13px] font-semibold text-amber-800 dark:text-amber-300">ما فيه موعد متابعة</p>}
                       <details className="relative z-10 mt-2" onClick={(e) => e.stopPropagation()}>
-                        <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold text-primary">حدّث الخطوة الجاية والموعد</summary>
+                        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-[10px] bg-secondary px-3 text-xs font-bold text-secondary-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden">حدّث الخطوة الجاية والموعد<span aria-hidden className="text-muted-foreground">▾</span></summary>
                         <NextStepForm card={c} status={col.key} />
                       </details>
                       <label className="relative z-10 mt-2 block">

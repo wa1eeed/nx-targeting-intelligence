@@ -261,7 +261,7 @@ export function EditOpportunity({ opp, campaigns, offerings = [] }: { opp: any; 
           <Field label="الثقة (0-100)"><Input name="confidence" type="number" min={0} max={100} defaultValue={opp.confidence} /></Field>
           <Field label="القيمة التقديرية"><Input name="estimatedValue" type="number" defaultValue={opp.estimatedValue ?? ""} dir="ltr" /></Field>
           <Field label="العملة"><Input name="currency" defaultValue={opp.currency ?? "SAR"} dir="ltr" /></Field>
-          <Field label="المنتج/الخدمة" hint="اختر من عروض NX أو اكتب بنفسك.">
+          <Field label="المنتج/الخدمة" hint="اختر من خدماتنا ومنتجاتنا أو اكتب بنفسك.">
             <Input name="product" defaultValue={opp.product ?? ""} list="nx-offerings" />
             <datalist id="nx-offerings">
               {offerings.map((o) => <option key={o} value={o} />)}

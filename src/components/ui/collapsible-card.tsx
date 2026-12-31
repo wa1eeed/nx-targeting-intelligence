@@ -18,7 +18,7 @@ export function CollapsibleCard({
   return (
     <Card className="overflow-hidden">
       <details open={defaultOpen} className="group">
-        <summary className="flex items-center justify-between gap-2 p-5 cursor-pointer list-none select-none hover:bg-accent/30 transition-colors">
+        <summary className="flex min-h-11 items-center justify-between gap-2 p-5 cursor-pointer list-none select-none hover:bg-accent/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50">
           <span className="flex items-center gap-2 text-base font-semibold leading-tight">{icon}{title}</span>
           <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
         </summary>

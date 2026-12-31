@@ -70,7 +70,7 @@ import { DeleteCompany } from "./delete-company";
 import { archiveCompanyAction } from "@/lib/actions/companies";
 import { companyNextStep } from "@/lib/company-next-step";
 import { opportunityJourneyNextStep, mostUrgentJourneyStep } from "@/lib/journey-next-step";
-import { AlertTriangle, ArrowLeft } from "lucide-react";
+import { NextStepCard } from "@/components/outreach/next-step-card";
 
 const actIcon: Record<string, React.ReactNode> = {
   created: <Sparkles className="size-3.5" />,
@@ -163,8 +163,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
     opportunities: c.opportunities.map((o: any) => ({ status: o.status, nextAction: o.nextAction, followupAt: o.followupAt })),
   });
   const blocked = nextStep.kind === "archived" || nextStep.kind === "stopped";
-  // Journey clarity: the most urgent opportunity step, with its due moment
-  // and trigger/block condition — not just a generic «الخطوة التالية» label.
+  // Situation card: the most urgent opportunity step in plain human lines.
   const journeyStep = blocked ? null : mostUrgentJourneyStep(
     c.opportunities.map((o: any) => opportunityJourneyNextStep({
       status: o.status, nextAction: o.nextAction, followupAt: o.followupAt,
@@ -253,36 +252,31 @@ export default async function CompanyProfile({ params }: { params: { id: string 
         ) : null}
       </div>
 
-      {/* Wave 6: one next step by state — owns the email/WhatsApp actions */}
-      <div role={blocked ? "alert" : undefined} className={`mb-5 flex flex-wrap items-center gap-3 rounded-2xl border px-5 py-4 ${nextStep.tone === "danger" ? "border-destructive/35 bg-destructive/[0.06]" : nextStep.tone === "warning" ? "border-amber-500/35 bg-amber-500/[0.07]" : nextStep.tone === "success" ? "border-emerald-500/35 bg-emerald-500/[0.06]" : "border-primary/25 bg-primary/[0.04]"}`}>
-        {blocked ? <AlertTriangle className="size-5 shrink-0 text-destructive" /> : <ArrowLeft className="size-5 shrink-0 text-primary" />}
-        <div className="min-w-0 flex-1">
-          <div className="font-bold">الخطوة التالية: {journeyStep?.title ?? nextStep.title}</div>
-          <div className="text-sm text-muted-foreground">{journeyStep?.detail ?? nextStep.detail}</div>
-          {journeyStep ? (
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="inline-flex items-center gap-1 rounded-full bg-background/70 px-2 py-0.5 font-semibold">
-                الموعد: {journeyStep.whenLabel}{journeyStep.dueAt ? ` · ${formatDateTime(journeyStep.dueAt)}` : ""}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-background/70 px-2 py-0.5 text-muted-foreground">
-                الشرط: {journeyStep.conditionLabel}
-              </span>
-            </div>
-          ) : null}
-        </div>
-        {!blocked && companyEmail ? (
-          <DraftEditor mode="create" initial={{ companyId: c.id, toEmail: companyEmail }}
-            trigger={<Button size="sm" className="min-h-11"><Mail className="size-4" />راسِل بريد</Button>} />
-        ) : null}
-        {!blocked && !companyEmail ? (
-          <EditCompany company={c} trigger={<Button size="sm" className="min-h-11"><Mail className="size-4" />أضف بريداً</Button>} />
-        ) : null}
-        {!blocked && waHref ? (
-          <a href={waHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-white transition-all hover:brightness-110" style={{ background: "#25D366" }}>
-            <MessageCircle className="size-4" />واتساب
-          </a>
-        ) : null}
-      </div>
+      {/* One situation, plain words: الوضع الحين / وش تسوي / متى.
+          The email button only shows when sending is actually the next
+          action — never next to «لا ترسل لهم شي جديد الحين». */}
+      {(() => {
+        const step = journeyStep ?? nextStep;
+        const sendIsNext = !blocked && ["create-draft", "draft", "replied", "meeting", "followup"].includes(step.kind);
+        return (
+          <NextStepCard step={step} alert={blocked}>
+            {sendIsNext && companyEmail ? (
+              <DraftEditor mode="create" initial={{ companyId: c.id, toEmail: companyEmail }}
+                trigger={<Button size="sm" className="min-h-11"><Mail className="size-4" />راسلهم بريد</Button>} />
+            ) : null}
+            {!blocked && !companyEmail ? (
+              <EditCompany company={c} trigger={<Button size="sm" className="min-h-11"><Mail className="size-4" />أضف بريد الشركة</Button>} />
+            ) : null}
+            {!blocked && waHref && sendIsNext ? (
+              <Button asChild variant="secondary" size="sm" className="min-h-11">
+                <a href={waHref} target="_blank" rel="noreferrer">
+                  <MessageCircle className="size-4 text-emerald-600" aria-hidden />واتساب
+                </a>
+              </Button>
+            ) : null}
+          </NextStepCard>
+        );
+      })()}
 
       {/* Company-wide outreach stop/resume */}
       <div className="mb-5 flex items-center gap-2 flex-wrap">
@@ -425,7 +419,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                             <div className="text-sm font-semibold mb-2 flex items-center gap-2"><MessageCircle className="size-4" style={{ color: "#25D366" }} />رسالة واتساب</div>
                             <WhatsAppComposer
                               number={waNumber}
-                              defaultText={`مرحباً${(c.nameAr || c.nameEn) ? ` ${c.nameAr || c.nameEn}` : ""}، معكم فريق NX Solutions.`}
+                              defaultText={`مرحباً${(c.nameAr || c.nameEn) ? ` ${c.nameAr || c.nameEn}` : ""}، معكم ${signature.team || signature.brand || "فريقنا"}.`}
                             />
                           </div>
                         </div>
@@ -564,7 +558,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                 ...(callLogs as any[]).map((l: any) => ({
                   id: `call-${l.id}`, kind: "call",
                   summary: `مكالمة ${l.direction === "inbound" ? "واردة" : "صادرة"}${l.outcome ? ` — ${l.outcomeLabel ?? CALL_OUTCOME_LABEL[l.outcome] ?? l.outcome}` : ""}${l.durationSec ? ` (${Math.round(l.durationSec / 60)} دقيقة)` : ""}`,
-                  detail: [l.summary, l.nextAction ? `الخطوة الجاية: ${l.nextAction}` : null].filter(Boolean).join(" · ") || null,
+                  detail: [l.summary, l.nextAction ? `وش بعدها: ${l.nextAction}` : null].filter(Boolean).join(" · ") || null,
                   at: new Date(l.startedAt ?? l.createdAt).toISOString(),
                 })),
                 ...(waMessages as any[]).map((w: any) => ({

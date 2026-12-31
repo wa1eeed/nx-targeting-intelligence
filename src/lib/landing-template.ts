@@ -31,15 +31,15 @@ export function defaultLandingHtml(title: string): string {
   <header class="nx-hero">
     <div class="nx-wrap">
       <h1>${safe}</h1>
-      <p>اكتب هنا جملة واحدة تلخّص القيمة التي تقدّمها NX لهذا العميل — واضحة وصادقة.</p>
-      <a class="nx-cta" href="https://wa.me/966570009449">تواصل عبر واتساب</a>
-      <a class="nx-cta ghost" href="https://nx.sa">تعرّف أكثر</a>
+      <p>اكتب هنا جملة واحدة تلخّص القيمة اللي نقدمها لهذا العميل — واضحة وصادقة.</p>
+      <a class="nx-cta" href="https://wa.me/9665xxxxxxxx">تواصل عبر واتساب</a>
+      <a class="nx-cta ghost" href="https://example.com">تعرّف أكثر</a>
     </div>
   </header>
 
   <section class="nx-section">
     <div class="nx-wrap">
-      <h2>لماذا NX</h2>
+      <h2>ليش تختارنا</h2>
       <p class="sub">استبدل هذه النقاط بفوائد حقيقية وموثّقة تهمّ هذا القطاع.</p>
       <div class="nx-grid">
         <div class="nx-card"><div class="ic">1</div><h3>الفائدة الأولى</h3><p>وصف موجز للفائدة وكيف تحلّ مشكلة فعلية للعميل.</p></div>
@@ -54,13 +54,13 @@ export function defaultLandingHtml(title: string): string {
       <div class="nx-band">
         <h2>جاهزون للبدء؟</h2>
         <p style="color:rgba(255,255,255,.85); max-width:520px; margin:8px auto 24px;">دعوة واضحة لخطوة واحدة — موعد، مكالمة، أو طلب عرض.</p>
-        <a class="nx-cta" href="https://wa.me/966570009449">احجز مكالمة</a>
+        <a class="nx-cta" href="https://wa.me/9665xxxxxxxx">احجز مكالمة</a>
       </div>
     </div>
   </section>
 
   <footer class="nx-foot">
-    <div class="nx-wrap">NX Solutions · <a href="https://nx.sa" style="color:#1e3a5f; text-decoration:none;">www.nx.sa</a></div>
+    <div class="nx-wrap">اسم شركتنا · <a href="https://example.com" style="color:#1e3a5f; text-decoration:none;">www.example.com</a></div>
   </footer>
 </div>`;
 }

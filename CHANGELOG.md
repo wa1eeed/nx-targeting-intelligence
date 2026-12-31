@@ -4,6 +4,63 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Generic SaaS-ready platform copy; iSales wordmark
+
+### Changed
+- Platform copy genericized everywhere (owner: iSales is the SaaS
+  foundation for any company, not only NX). «احتياج مؤكّد لخدمة NX —
+  مُثبت» is now «احتياج مؤكد لخدماتنا ومنتجاتنا — مثبت»; settings,
+  guides, MCP tool descriptions, WhatsApp activation/panel, offerings,
+  qualification, landing template, diagnostics and layout metadata say
+  «خدماتنا/منتجاتنا/شركتنا» or iSales instead of NX. Tenant identity
+  stays only where it belongs: logo/header, sender/signature settings
+  fields, company profile, and actual campaign/message/landing content.
+  Ready WhatsApp texts and email brand now take the sender name from
+  signature settings with a generic «فريقنا» fallback (email brand header
+  renders only when configured). A grep-gate test fails on NX-specific
+  platform copy outside the allowlist (logo, comments, NXDOMAIN, public
+  tenant pages).
+- iSales logo developed in the sidebar: the redundant «NX Solutions»
+  subtitle under iSales is removed, and «iSales» is now an elegant
+  wordmark (`isales-wordmark.tsx`) — teal-blue gradient extrabold «i»,
+  quieter semibold «Sales», tight tracking, small teal dot accent,
+  balanced with the existing logo mark, dark/light aware. Same wordmark
+  in the mobile topbar (icon-only «i» + dot on narrow screens, the
+  collapsed state) and the login brand panel; accessible name «iSales»
+  preserved. Screenshot evidence deferred: no browser/screenshot tooling
+  in the repo environment; owner visual verdict after deploy.
+
+## 2026-12-31 — Company situation in human words; actions look like buttons
+
+### Changed
+- Company/opportunity next-step card rewritten (owner screenshot): the
+  non-human «الخطوة التالية: بانتظار الرد… الموعد: عند وصول الرد / الشرط:
+  رد العميل يوقف…» label chips are gone. One shared situation card
+  (`next-step-card.tsx`) in plain Saudi lines — «الوضع الحين: ننتظر رد
+  الشركة» / what happened / «وش تسوي: لا ترسل لهم شي جديد الحين…» /
+  «متى: …» with the full timestamp, the next scheduled date or «ما فيه
+  خطوة مجدولة», and «آخر رسالة طلعت» with its full timestamp. All states
+  audited to the same pattern: awaiting reply, scheduled, replied,
+  meeting/quote, bounced, complained/unsubscribed/suppressed (new
+  address-decision states), approved, ungenerated, held/closing, frozen,
+  follow-up, closed, stopped. No-action states say «ما عليك شيء»
+  explicitly, and the company page no longer shows a «راسلهم بريد» button
+  next to «لا ترسل لهم شي جديد الحين» — it appears only when sending is
+  actually the next action.
+- «سجّل مكالمة صارت» wide outlined banner replaced with a real filled
+  «سجّل مكالمة» button (phone icon, aria-expanded) that opens the form
+  panel; helper text sits outside the button. Call/WhatsApp links are
+  filled secondary buttons; the no-phone note is plain muted text, not
+  clickable-looking. Interest row labels humanized: «رسائل طلعت /
+  انفتحت / انضغطت / مهام تواصل مفتوحة».
+- Action-affordance audit (company, opportunity, replies, tasks,
+  campaigns, landing pages): shared `Button` now carries pointer cursor
+  and a visible focus ring everywhere; collapsible-card headers are 44px
+  with focus ring; board «حدّث الخطوة الجاية والموعد», replies intent
+  filter, tasks cleanup, and landing «صفحة عرض جديدة» disclosures look
+  like the buttons they are; campaign follow-ups explainer rewritten in
+  plain words with a chevron disclosure.
+
 ## 2026-12-31 — Campaign lifecycle: archive by default, delete wizard, organized pool
 
 ### Added

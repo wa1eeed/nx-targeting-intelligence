@@ -11,13 +11,13 @@ const tajawal = Tajawal({
 });
 
 export const metadata: Metadata = {
-  title: { default: "NX Targeting Intelligence", template: "%s · NX Targeting" },
-  description: "منصة الاستهداف والتسويق والمبيعات الذكية لشركة NX Solutions — بحث وتأهيل ومراسلات وأتمتة.",
-  applicationName: "NX Targeting",
+  title: { default: "iSales", template: "%s · iSales" },
+  description: "منصة الاستهداف والتسويق والمبيعات الذكية — بحث وتأهيل ومراسلات وأتمتة.",
+  applicationName: "iSales",
   icons: { icon: "/nx-logo.png", apple: "/nx-logo.png" },
   openGraph: {
-    title: "NX Targeting Intelligence",
-    description: "منصة الاستهداف والتسويق والمبيعات الذكية لشركة NX Solutions.",
+    title: "iSales",
+    description: "منصة الاستهداف والتسويق والمبيعات الذكية.",
     type: "website",
   },
 };
