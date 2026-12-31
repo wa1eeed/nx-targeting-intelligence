@@ -35,7 +35,7 @@ export function EditTask({ task }: { task: Task }) {
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>تعديل المهمة</DialogTitle>
-          <DialogDescription>عدّل التكليف قبل أن يلتقطه Claude في جولته القادمة.</DialogDescription>
+          <DialogDescription>عدّل التكليف قبل أن يلتقطه الذكاء الاصطناعي في جولته القادمة.</DialogDescription>
         </DialogHeader>
         <form action={async (fd) => { await editTaskAction(fd); setOpen(false); }} className="space-y-3">
           <input type="hidden" name="id" value={task.id} />

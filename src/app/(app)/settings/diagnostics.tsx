@@ -32,7 +32,7 @@ export function Diagnostics() {
               const r = await testMcpAction();
               setMcp(
                 r.ok
-                  ? { ok: true, msg: `الاتصال سليم — ${r.tools} أداة متاحة لـ Claude.` }
+                  ? { ok: true, msg: `الاتصال سليم — ${r.tools} أداة متاحة لأي عميل MCP.` }
                   : { ok: false, msg: r.error ? `فشل: ${r.error}` : !r.tokenSet ? "الرمز (MCP_TOKEN) غير مُعد." : "لم تُرجَع أدوات." },
               );
             })

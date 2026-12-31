@@ -19,7 +19,7 @@ function CopyBtn({ text, label, icon }: { text: string; label: string; icon: Rea
   );
 }
 
-/** Wave 6: copy public link, copy Claude request (with id), duplicate,
+/** Wave 6: copy public link, copy AI request (with id), duplicate,
  *  SEO editor, publish (gate-enforced server-side)/unpublish/delete. */
 export function LandingRowActions({ id, status, title, slug, publicUrl, claudeRequest, seoTitle, seoDescription, ogImage, blockers }: {
   id: string; status: string; title: string; slug: string; publicUrl: string;

@@ -47,7 +47,7 @@ export function SettingsForm({ settings }: { settings: any }) {
             <OfferingsEditor initial={offerings} />
           </div>
 
-          {/* Policies — how Claude should act */}
+          {/* Policies — how the AI should act */}
           <div className="space-y-4 border-t border-border pt-5">
             <h3 className="text-sm font-bold">كيف نشتغل</h3>
             <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground ring-1 ring-primary/10">

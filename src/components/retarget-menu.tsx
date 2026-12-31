@@ -64,7 +64,7 @@ export function RetargetMenu({ id, hasJourney }: { id: string; hasJourney?: bool
             action={retargetViaClaudeAction}
             id={id}
             icon={<Sparkles className="size-4" />}
-            title="صياغة بواسطة Claude"
+            title="صياغة بواسطة الذكاء الاصطناعي"
             hint="يكتب رسالة مخصّصة حسب سياق العميل المحتمل، تظهر كمسودة للمراجعة."
           />
           <FormItem

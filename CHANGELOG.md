@@ -4,6 +4,34 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Self-serve SaaS readiness phase 1 + provider-agnostic AI access
+
+### Added
+- Guided campaign launch wizard (وش تبيع ولمن → من نستهدف → الرسالة
+  والرحلة → حدود الإرسال والاعتماد → مراجعة وإطلاق): settings-prefilled
+  offer, smart-search/upload/existing-leads source, template library with
+  preview and proofreading gate, plain limit defaults, local draft
+  autosave, progress + human Arabic validation. Campaign created
+  stopped/draft; launch only on explicit review confirmation showing
+  limits/window/approval mode. No MCP needed to launch.
+- First-run checklist on home (ملف شركتك، وش نبيع ولمن، بريد الإرسال،
+  أول حملة، مراجعة أول رسائل): exact links, real-state completion,
+  dismissible, disappears when done.
+- Settings guided completeness: every section مكتمل/ناقص/اختياري with
+  what is missing and why it matters, fixed in the same section.
+- Provider-agnostic MCP: «ربط الذكاء الاصطناعي (MCP)» for any MCP client
+  (Claude, ChatGPT, others), same tools/permissions, per-client
+  instructions, قراءة/كتابة/إرسال permission groups, connection test.
+  Claude-specific UI copy renamed platform-wide.
+- AI provider API scaffold «مزودو الذكاء الاصطناعي» (Anthropic/OpenAI):
+  AES-256-GCM encrypted keys, model selection, enable/disable, connection
+  test; disabled by default, platform works without. Adapter interface
+  provider-swappable.
+- Public API keys «مفاتيح API»: shown once, SHA-256 hash stored, revoke,
+  قراءة/كتابة/إرسال permissions, plain rate limit. REST surface phase 2.
+- SaaS conversion audit checklist in docs/future/SAAS.md: done vs phase 2
+  with evidence; multi-tenancy/billing/English not built, marked phase 2.
+
 ## 2026-12-31 — Settings audit: generic copy, no duplicate tabs, lessons approval gate
 
 ### Changed

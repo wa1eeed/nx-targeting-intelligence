@@ -682,7 +682,7 @@ export const tools: McpTool[] = [
   {
     name: "upsert_campaign",
     description:
-      "أنشئ أو حدّث حملة استهداف (مرّر id للتحديث). الحملة مجموعة تعليمات وأهداف يقرأها Claude في كل تشغيل. يمكن ضبط نافذة الإرسال المفضّلة (sendWindowStart/sendWindowEnd بصيغة HH:MM 24 ساعة) والحد اليومي للرسائل وإيقاف الإرسال مؤقتاً (sendingPaused) وتفعيل المتابعة (followupEnabled). ويمكن ضبط مرفقات افتراضية للحملة: defaultMedia (صور/فيديو) وdefaultAttachments (ملفات مثل البروشور) تُرفَق تلقائياً بكل رسالة في الحملة ما لم تُلغِ المسودة الوراثة. ملاحظة صلاحيات: تغيير حالة/وضع الحملة أو حدود الجدولة أو قواعد المسار ممنوع عبر MCP افتراضياً ما لم يفعّله المالك في الإعدادات. ويمكن ضبط مسار تسويق (journey): خطوات متتابعة لكل منها محفّز (on: clicked/opened/no_open/no_reply مع afterDays للزمنية) وإجراء (auto_send يرسل آلياً عند RestrictedAutoSend، أو queue يضع مسودة/مهمة للمراجعة) ونص الرسالة.",
+      "أنشئ أو حدّث حملة استهداف (مرّر id للتحديث). الحملة مجموعة تعليمات وأهداف يقرأها الذكاء الاصطناعي في كل تشغيل. يمكن ضبط نافذة الإرسال المفضّلة (sendWindowStart/sendWindowEnd بصيغة HH:MM 24 ساعة) والحد اليومي للرسائل وإيقاف الإرسال مؤقتاً (sendingPaused) وتفعيل المتابعة (followupEnabled). ويمكن ضبط مرفقات افتراضية للحملة: defaultMedia (صور/فيديو) وdefaultAttachments (ملفات مثل البروشور) تُرفَق تلقائياً بكل رسالة في الحملة ما لم تُلغِ المسودة الوراثة. ملاحظة صلاحيات: تغيير حالة/وضع الحملة أو حدود الجدولة أو قواعد المسار ممنوع عبر MCP افتراضياً ما لم يفعّله المالك في الإعدادات. ويمكن ضبط مسار تسويق (journey): خطوات متتابعة لكل منها محفّز (on: clicked/opened/no_open/no_reply مع afterDays للزمنية) وإجراء (auto_send يرسل آلياً عند RestrictedAutoSend، أو queue يضع مسودة/مهمة للمراجعة) ونص الرسالة.",
     schema: z.object({
       id: z.string().optional(),
       name: z.string().optional(),
@@ -1005,7 +1005,7 @@ export const tools: McpTool[] = [
       if (!a.dryRun) {
         const perms = await getMcpPermissions();
         if (!perms.allowGrowthWrites) {
-          throw new Error("ممنوع عبر MCP افتراضياً: إعادة إدراج رسائل فاشلة. فعّل إذن «كتابة أدوات النمو» من الإعدادات ← ربط Claude، أو نفّذها من الواجهة. لم يُحفظ أي تغيير.");
+          throw new Error("ممنوع عبر MCP افتراضياً: إعادة إدراج رسائل فاشلة. فعّل إذن «كتابة أدوات النمو» من الإعدادات ← ربط الذكاء الاصطناعي، أو نفّذها من الواجهة. لم يُحفظ أي تغيير.");
         }
       }
       return (await import("@/lib/services/requeue")).requeueStructuralFailures({ ...a, by: "mcp" });
@@ -1018,7 +1018,7 @@ export const tools: McpTool[] = [
     handler: async (a) => {
       const perms = await getMcpPermissions();
       if (!perms.allowGrowthWrites) {
-        throw new Error("ممنوع عبر MCP افتراضياً: تغيير وسم بيانات الاختبار. فعّل إذن «كتابة أدوات النمو» من الإعدادات ← ربط Claude، أو نفّذه من الواجهة.");
+        throw new Error("ممنوع عبر MCP افتراضياً: تغيير وسم بيانات الاختبار. فعّل إذن «كتابة أدوات النمو» من الإعدادات ← ربط الذكاء الاصطناعي، أو نفّذه من الواجهة.");
       }
       const c = await (await import("@/lib/services/test-data")).setCompanyTestFlag(a.companyId, a.isTest, "mcp", a.reason);
       return { id: c.id, isTest: (c as any).isTest, isTestReason: (c as any).isTestReason };
@@ -1052,7 +1052,7 @@ export const tools: McpTool[] = [
       if (a.enabled) {
         const perms = await getMcpPermissions();
         if (!perms.allowSchedulingLimits) {
-          throw new Error("ممنوع عبر MCP افتراضياً: تشغيل الإرسال التلقائي. فعّل إذن «تغيير وقت الإرسال وحدوده» من الإعدادات ← ربط Claude، أو شغّله بنفسك من الواجهة. الإيقاف مسموح دائماً.");
+          throw new Error("ممنوع عبر MCP افتراضياً: تشغيل الإرسال التلقائي. فعّل إذن «تغيير وقت الإرسال وحدوده» من الإعدادات ← ربط الذكاء الاصطناعي، أو شغّله بنفسك من الواجهة. الإيقاف مسموح دائماً.");
         }
       }
       return setDispatcherEnabled(a.enabled, "mcp");

@@ -58,6 +58,10 @@ import { LayoutTemplate, Images } from "lucide-react";
 import { collectActivityImages } from "@/lib/activity-images";
 import { getActivityImageRegistry } from "@/lib/services/settings";
 import { approveActivityImageFormAction, removeActivityImageFormAction } from "@/lib/actions/settings";
+import { settingsCompleteness, type SectionStatus } from "@/lib/saas-readiness";
+import { AiProvidersPanel, ApiKeysPanel } from "./ai-access-panels";
+import { getAiProviderStates, listApiKeys } from "@/lib/services/ai-access";
+import { MCP_PERMISSION_GROUPS } from "@/lib/ai-providers";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +78,9 @@ const SECTIONS = [
   { id: "whatsapp", label: "واتساب", group: "التواصل", icon: <MessageCircle /> },
   { id: "phone", label: "الهاتف", group: "التواصل", icon: <Phone /> },
   { id: "triggers", label: "المحفزات السعودية", group: "التواصل", icon: <Zap /> },
-  { id: "connect", label: "ربط Claude", group: "الربط الخارجي", icon: <Plug /> },
+  { id: "connect", label: "ربط الذكاء الاصطناعي (MCP)", group: "الربط الخارجي", icon: <Plug /> },
+  { id: "providers", label: "مزودو الذكاء الاصطناعي", group: "الربط الخارجي", icon: <Plug /> },
+  { id: "apikeys", label: "مفاتيح API", group: "الربط الخارجي", icon: <Plug /> },
   { id: "connectors", label: "موصلات CRM", group: "الربط الخارجي", icon: <Blocks /> },
   { id: "webhooks", label: "Webhooks", group: "الربط الخارجي", icon: <Webhook /> },
   { id: "storage", label: "التخزين وصور الأنشطة", group: "الربط الخارجي", icon: <HardDrive /> },
@@ -91,6 +97,7 @@ function Section({
   desc,
   children,
   tone = "primary",
+  status,
 }: {
   id: string;
   icon: React.ReactNode;
@@ -98,6 +105,7 @@ function Section({
   desc: string;
   children: React.ReactNode;
   tone?: "primary" | "danger";
+  status?: SectionStatus;
 }) {
   return (
     <section data-section={id} aria-label={title} className="scroll-mt-36">
@@ -113,8 +121,24 @@ function Section({
           {icon}
         </span>
         <div className="min-w-0">
-          <h2 className="text-lg font-bold leading-tight">{title}</h2>
+          <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold leading-tight">
+            {title}
+            {status && status.state !== "optional" ? (
+              <span className={"rounded-full px-2.5 py-0.5 text-[11px] font-extrabold " + (status.state === "complete"
+                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300")}>
+                {status.state === "complete" ? "مكتمل" : "ناقص"}
+              </span>
+            ) : null}
+          </h2>
           <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">{desc}</p>
+          {status?.state === "incomplete" ? (
+            <p role="note" className="mt-1.5 rounded-[10px] border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+              الناقص: {status.missing}. ليش يهم: {status.why}. كمّله من نفس هالقسم تحت.
+            </p>
+          ) : status?.state === "optional" && status.why ? (
+            <p className="mt-1 text-[13px] text-muted-foreground">{status.why}.</p>
+          ) : null}
         </div>
       </div>
       <div className="space-y-5">{children}</div>
@@ -147,6 +171,7 @@ export default async function SettingsPage() {
   const companyOptions = (companyRows as any[]).map((c) => ({ id: c.id, name: c.nameAr || c.nameEn || "عميل محتمل" }));
   const companyName = (id: string | null | undefined) => companyOptions.find((c) => c.id === id)?.name ?? null;
   const approvedImages = await getActivityImageRegistry().catch(() => []);
+  const [aiProviderStates, apiKeys] = await Promise.all([getAiProviderStates().catch(() => null), listApiKeys().catch(() => [])]);
   const activityImages = collectActivityImages(await prisma.emailMessage.findMany({ where: { direction: "Outbound" }, select: { media: true, status: true, sentAt: true }, orderBy: { createdAt: "desc" }, take: 500 }));
   const r2Ready = r2Configured();
   const r2Missing = r2MissingKeys();
@@ -162,9 +187,20 @@ export default async function SettingsPage() {
   const checklist = [
     { label: "معلومات الشركة", done: !!cp.legalName, href: "#business" },
     { label: "عرض/خدمة واحدة على الأقل", done: offeringsCount > 0, href: "#business" },
-    { label: "ربط Claude عبر MCP", done: !!env.mcpToken, href: "#connect" },
+    { label: "ربط الذكاء الاصطناعي عبر MCP", done: !!env.mcpToken, href: "#connect" },
     { label: "أول حملة استهداف", done: campaignCount > 0, href: "/campaigns/new" },
   ];
+  const completeness = settingsCompleteness({
+    companyProfileDone: !!cp.legalName,
+    offeringsCount,
+    emailConnected: providerReady,
+    senderDone: !!effectiveFrom && !!effectiveReplyTo,
+    guideDone: !!(guide as any)?.intro,
+    templatesCount: Array.isArray(settings.emailTemplates) ? settings.emailTemplates.length : 0,
+    campaignCount,
+    mcpConnected: !!env.mcpToken,
+    storageReady: r2Ready,
+  });
   const doneCount = checklist.filter((i) => i.done).length;
   const pct = Math.round((doneCount / checklist.length) * 100);
 
@@ -177,9 +213,9 @@ export default async function SettingsPage() {
       />
 
       {/* Settings shell: NX Admin Hub-style pill nav, one section at a time */}
-      <SettingsShell sections={SECTIONS} initialId="setup">
+      <SettingsShell sections={SECTIONS.map((s) => ({ ...s, status: completeness[s.id] }))} initialId="setup">
           {/* ── Setup & integrations ─────────────────────────────── */}
-          <Section id="setup" icon={<Plug className="size-5" />} title="الربط والإعداد" desc="وش مربوط عندك، ووش باقي يحتاج إعداد.">
+          <Section id="setup" status={completeness.setup} icon={<Plug className="size-5" />} title="الربط والإعداد" desc="وش مربوط عندك، ووش باقي يحتاج إعداد.">
             {doneCount < checklist.length ? (
               <Card className="border-primary/20 bg-primary/[0.02]">
                 <CardContent className="pt-5 sm:pt-6">
@@ -218,7 +254,7 @@ export default async function SettingsPage() {
                     { name: "بريد الإرسال (Resend)", icon: Mail, color: "text-primary", badge: providerReady ? { v: "success", t: "متّصل" } : { v: "danger", t: "ما انضبط للحين" }, detail: providerReady ? effectiveFrom || "جاهز للإرسال" : "أضف RESEND_API_KEY" },
                     { name: "تيك توك", icon: Music2, wa: false, badge: tiktok.connected ? { v: "success", t: "مربوط" } : { v: "muted", t: tiktok.configured ? "غير مربوط" : "ما انضبط للحين" }, detail: tiktok.connected ? tiktok.nickname || "حساب مربوط" : "اربط من صفحة TikTok", href: "/social" },
                     { name: "واتساب", icon: MessageCircle, wa: true, badge: { v: "info", t: "يدوي افتراضياً" }, detail: "يدوي الحين: مهمة ونص جاهز ورابط wa.me", href: "/settings#whatsapp" },
-                    { name: "ربط Claude (MCP)", icon: Plug, color: "text-primary", badge: env.mcpToken ? { v: "success", t: "جاهز" } : { v: "danger", t: "غير مُعد" }, detail: "الموصّل في بطاقة «ربط Claude»" },
+                    { name: "ربط الذكاء الاصطناعي (MCP)", icon: Plug, color: "text-primary", badge: env.mcpToken ? { v: "success", t: "جاهز" } : { v: "danger", t: "غير مُعد" }, detail: "الموصّل في بطاقة «ربط الذكاء الاصطناعي»" },
                     { name: "حفظ الصور والمرفقات", icon: HardDrive, badge: r2Ready ? { v: "success", t: "متّصل" } : { v: "muted", t: "ما انضبط للحين" }, detail: r2Ready ? "جاهز للصور والمرفقات" : "أضف مفاتيح R2" },
                   ].map((it: any) => {
                     const Icon = it.icon;
@@ -246,12 +282,12 @@ export default async function SettingsPage() {
           {/* ── Readiness/health (Wave 5) — inside setup section ── */}
 
           {/* ── Business knowledge ───────────────────────────────── */}
-          <Section id="business" icon={<Building2 className="size-5" />} title="وش نبيع ولمن" desc="معلومات شركتنا وخدماتنا ومنتجاتنا وكيف نشتغل. الذكاء الاصطناعي يقرأها قبل اختيار العميل المحتمل وكتابة الرسالة.">
+          <Section id="business" status={completeness.business} icon={<Building2 className="size-5" />} title="وش نبيع ولمن" desc="معلومات شركتنا وخدماتنا ومنتجاتنا وكيف نشتغل. الذكاء الاصطناعي يقرأها قبل اختيار العميل المحتمل وكتابة الرسالة.">
             <SettingsForm settings={settings} />
           </Section>
 
           {/* ── Message writing guide (MCP-enforced rules engine) ──────── */}
-          <Section id="writing" icon={<PenLine className="size-5" />} title="دليل الرسائل" desc="القواعد اللي يمشي عليها الذكاء الاصطناعي قبل ما يكتب أي رسالة.">
+          <Section id="writing" status={completeness.writing} icon={<PenLine className="size-5" />} title="دليل الرسائل" desc="القواعد اللي يمشي عليها الذكاء الاصطناعي قبل ما يكتب أي رسالة.">
             <GuideEditor
               initial={guide}
               save={saveMessageGuideAction}
@@ -264,7 +300,7 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Landing page design guide (MCP-enforced rules engine) ───── */}
-          <Section id="landing" icon={<Globe className="size-5" />} title="دليل تصميم صفحات العرض" desc="القواعد اللي يمشي عليها الذكاء الاصطناعي قبل ما يصمم أو ينشر صفحة هبوط.">
+          <Section id="landing" status={completeness.landing} icon={<Globe className="size-5" />} title="دليل تصميم صفحات العرض" desc="القواعد اللي يمشي عليها الذكاء الاصطناعي قبل ما يصمم أو ينشر صفحة هبوط.">
             <GuideEditor
               initial={landingGuide}
               save={saveLandingGuideAction}
@@ -274,7 +310,7 @@ export default async function SettingsPage() {
             />
           </Section>
 
-          <Section id="templates" icon={<LayoutTemplate className="size-5" />} title="قوالب الرسائل والدروس" desc="قوالب مرجعية يقرأها الذكاء الاصطناعي قبل الكتابة، ودروس مقترحة من النتائج ما تنطبق إلا باعتمادك.">
+          <Section id="templates" status={completeness.templates} icon={<LayoutTemplate className="size-5" />} title="قوالب الرسائل والدروس" desc="قوالب مرجعية يقرأها الذكاء الاصطناعي قبل الكتابة، ودروس مقترحة من النتائج ما تنطبق إلا باعتمادك.">
             <Card>
               <CardHeader><CardTitle>قوالب الرسائل المرجعية</CardTitle></CardHeader>
               <CardContent>
@@ -290,13 +326,13 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Scheduling & auto-send (Wave 2) ──────────────────── */}
-          <Section id="scheduling" icon={<CalendarClock className="size-5" />} title="وقت الإرسال وحدوده" desc="هذي الإعدادات تمشي على كل الحملات، إلا إذا غيرتها داخل حملة معينة.">
+          <Section id="scheduling" status={completeness.scheduling} icon={<CalendarClock className="size-5" />} title="وقت الإرسال وحدوده" desc="هذي الإعدادات تمشي على كل الحملات، إلا إذا غيرتها داخل حملة معينة.">
             <DispatcherStatusPanel />
             <SchedulingForm cfg={scheduling} />
           </Section>
 
           {/* ── Sending & replies ────────────────────────────────── */}
-          <Section id="sending" icon={<Mail className="size-5" />} title="الإرسال والردود" desc="من أي بريد نرسل، ووين توصل الردود، وشكل التوقيع.">
+          <Section id="sending" status={completeness.sending} icon={<Mail className="size-5" />} title="الإرسال والردود" desc="من أي بريد نرسل، ووين توصل الردود، وشكل التوقيع.">
             <div className="grid gap-5 xl:grid-cols-2">
               <Card>
                 <CardHeader>
@@ -385,7 +421,7 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Deliverability center ─────────────────────────────── */}
-          <Section id="deliverability" icon={<ShieldCheckIcon className="size-5" />} title="سلامة الإرسال" desc="إعدادات إيقاف الإرسال إذا ارتفعت الرسائل المرتدة أو الشكاوى، وأرقام التسليم، وفحص نطاق الإرسال.">
+          <Section id="deliverability" status={completeness.deliverability} icon={<ShieldCheckIcon className="size-5" />} title="سلامة الإرسال" desc="إعدادات إيقاف الإرسال إذا ارتفعت الرسائل المرتدة أو الشكاوى، وأرقام التسليم، وفحص نطاق الإرسال.">
             <DeliveryStopPanel cfg={scheduling} />
             <TestDataPanel />
             {deliverability ? (
@@ -409,7 +445,7 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Booking ───────────────────────────────────────────── */}
-          <Section id="booking" icon={<CalendarClockIcon className="size-5" />} title="حجز الاجتماعات" desc="صفحة حجز عامة بمواعيد حقيقية من دوامك — الحجز ينشئ مهمة تذكير وإشعاراً، وبدون بريد تأكيد تلقائي.">
+          <Section id="booking" status={completeness.booking} icon={<CalendarClockIcon className="size-5" />} title="حجز الاجتماعات" desc="صفحة حجز عامة بمواعيد حقيقية من دوامك — الحجز ينشئ مهمة تذكير وإشعاراً، وبدون بريد تأكيد تلقائي.">
             {bookingSettings ? (
               <BookingSettingsPanel settings={plain(bookingSettings)} bookings={plain(bookings)} appUrl={base} />
             ) : (
@@ -418,7 +454,7 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── WhatsApp ──────────────────────────────────────────── */}
-          <Section id="whatsapp" icon={<MessageCircle className="size-5" />} title="واتساب" desc="يدوي افتراضياً بمهمة ونص جاهز ورابط wa.me يعمل الآن. المزود (Meta أساسي بحساب شركتنا، و360dialog بديل) معطّل ولا يتفعل إلا بقرارك وبيانات حسابك.">
+          <Section id="whatsapp" status={completeness.whatsapp} icon={<MessageCircle className="size-5" />} title="واتساب" desc="يدوي افتراضياً بمهمة ونص جاهز ورابط wa.me يعمل الآن. المزود (Meta أساسي بحساب شركتنا، و360dialog بديل) معطّل ولا يتفعل إلا بقرارك وبيانات حسابك.">
             <WhatsAppActivationGuide enabled={!!(waSettings as any)?.enabled} mode={String((waSettings as any)?.mode ?? "manual")} appUrl={base} />
             {waSettings ? (
               <WhatsAppPanel
@@ -435,7 +471,7 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Phone ─────────────────────────────────────────────── */}
-          <Section id="phone" icon={<Phone className="size-5" />} title="الهاتف" desc="إعدادات مزود الهاتف واختباره، وتسجيل مكالماتك بنتيجتها ومتابعتها وملخصها وتفريغها على الخط الزمني.">
+          <Section id="phone" status={completeness.phone} icon={<Phone className="size-5" />} title="الهاتف" desc="إعدادات مزود الهاتف واختباره، وتسجيل مكالماتك بنتيجتها ومتابعتها وملخصها وتفريغها على الخط الزمني.">
             <PhonePanel
               connector={plain((connectors as any[]).find((c) => c.provider === "phone") ?? null)}
               calls={plain((callLogs as any[]).map((c) => ({ ...c, companyName: companyName(c.companyId) })))}
@@ -444,7 +480,7 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Saudi triggers ────────────────────────────────────── */}
-          <Section id="triggers" icon={<Zap className="size-5" />} title="المحفزات السعودية" desc="قواعد تراقب انتهاء سجل أو ترخيص أو فرعاً جديداً على حقائق محفوظة عندنا — مصدر كل قاعدة وحدث مكتوب صراحة: موجودة في المنصة، إدخال يدوي، أو Webhook وارد.">
+          <Section id="triggers" status={completeness.triggers} icon={<Zap className="size-5" />} title="المحفزات السعودية" desc="قواعد تراقب انتهاء سجل أو ترخيص أو فرعاً جديداً على حقائق محفوظة عندنا — مصدر كل قاعدة وحدث مكتوب صراحة: موجودة في المنصة، إدخال يدوي، أو Webhook وارد.">
             <TriggersPanel
               rules={plain(triggerRules)}
               events={plain((triggerEvents as any[]).map((e) => ({ ...e, companyName: companyName(e.companyId) ?? "عميل محتمل" })))}
@@ -453,7 +489,7 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Connect Claude (MCP) ─────────────────────────────── */}
-          <Section id="connect" icon={<Plug className="size-5" />} title="ربط Claude (MCP)" desc="انسخ الرابط وحطه في Claude عشان يقدر يشتغل على المنصة.">
+          <Section id="connect" status={completeness.connect} icon={<Plug className="size-5" />} title="ربط الذكاء الاصطناعي (MCP)" desc="اربط أي مساعد ذكاء اصطناعي يدعم MCP — Claude أو ChatGPT أو غيرهما — بنفس الأدوات والصلاحيات. المنصة تشتغل كاملة بدونه.">
             <Card>
               <CardContent className="space-y-4 pt-5 sm:pt-6 text-sm">
                 <div>
@@ -463,16 +499,28 @@ export default async function SettingsPage() {
                   </div>
                   <MaskedCopyField value={connectorUrl} masked={maskedConnectorUrl} />
                 </div>
-                <details>
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">كيف تربطه خطوة بخطوة<span aria-hidden className="text-muted-foreground">▾</span></summary>
-                  <ol className="text-[13px] text-muted-foreground space-y-1.5 leading-relaxed list-decimal pr-4">
-                    <li>في Claude: <span className="text-foreground">Settings → Connectors → Add custom connector</span>.</li>
-                    <li>الاسم: <span className="text-foreground">iSales</span>، والرابط: الصق الرابط أعلاه كاملاً.</li>
-                    <li><span className="text-foreground">بدون</span> إضافة أي Header و<span className="text-foreground">بدون</span> OAuth.</li>
-                    <li>اضغط Add. إن ظهر «Couldn't determine sign-in» فاضغط <span className="text-foreground">Continue anyway</span>.</li>
-                    <li>لا تضغط زر Connect الأسود. المفروض يطلع مربوط على طول.</li>
-                  </ol>
-                </details>
+                <div className="space-y-3">
+                  <p className="text-[13px] leading-relaxed text-muted-foreground">
+                    أي عميل MCP يشتغل بنفس الرابط والأدوات والصلاحيات، مهما كان المزود.
+                    الصق رابط الخادم في إعدادات الموصلات عند عميلك، بدون Header وبدون OAuth.
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {MCP_PERMISSION_GROUPS.map((g) => (
+                      <div key={g.key} className="rounded-[10px] border border-border p-3">
+                        <b className="text-sm">{g.label}</b>
+                        <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">{g.desc}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <details>
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">تعليمات الربط لكل عميل<span aria-hidden className="text-muted-foreground">▾</span></summary>
+                    <div className="space-y-3 text-[13px] leading-relaxed text-muted-foreground">
+                      <p><b className="text-foreground">Claude:</b> Settings ← Connectors ← Add custom connector، الاسم iSales، والصق الرابط كاملاً. إن ظهر «Couldn&apos;t determine sign-in» اضغط Continue anyway، ولا تضغط زر Connect الأسود.</p>
+                      <p><b className="text-foreground">ChatGPT:</b> الإعدادات ← الموصلات ← إضافة خادم MCP، والصق نفس الرابط. الأدوات والصلاحيات نفسها بالضبط.</p>
+                      <p><b className="text-foreground">أي عميل MCP ثاني:</b> أضف خادم MCP برابط HTTP والصق الرابط. ما يحتاج أي إعداد إضافي من المنصة.</p>
+                    </div>
+                  </details>
+                </div>
                 <div className="border-t border-border pt-3 text-[13px] leading-relaxed text-muted-foreground">
                   <p>
                     الرمز مقنّع أعلاه ({maskToken(env.mcpToken)}) — الإظهار والنسخ بضغطك فقط.
@@ -484,7 +532,7 @@ export default async function SettingsPage() {
                   <div>
                     <div className="text-sm font-bold">وش يقدر الذكاء الاصطناعي يغير</div>
                     <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
-                      افتراضياً ممنوع على Claude تغيير ما يلي — المنع يُفرض على الخادم وكل محاولة تُسجَّل. فعّل فقط ما تريده، ويمكنك إيقافه أي وقت.
+                      افتراضياً ممنوع على الذكاء الاصطناعي تغيير ما يلي — المنع يُفرض على الخادم وكل محاولة تُسجَّل. فعّل فقط ما تريده، ويمكنك إيقافه أي وقت.
                     </p>
                   </div>
                   {(Object.keys(MCP_PERMISSION_LABELS) as (keyof typeof MCP_PERMISSION_LABELS)[]).map((key) => (
@@ -513,18 +561,26 @@ export default async function SettingsPage() {
             </Card>
           </Section>
 
+          <Section id="providers" status={completeness.providers} icon={<Plug className="size-5" />} title="مزودو الذكاء الاصطناعي" desc="مفاتيح Anthropic وOpenAI من حسابك، اختيارية ومعطلة افتراضياً. المنصة تشتغل بدونها.">
+            {aiProviderStates ? <AiProvidersPanel states={aiProviderStates} /> : null}
+          </Section>
+
+          <Section id="apikeys" status={completeness.apikeys} icon={<Plug className="size-5" />} title="مفاتيح API" desc="مفاتيح لأنظمتك الثانية توصل للمنصة برمجياً، بصلاحيات قراءة وكتابة وإرسال وحد طلبات واضح.">
+            <ApiKeysPanel keys={apiKeys as any[]} />
+          </Section>
+
           {/* ── CRM connectors ────────────────────────────────────── */}
-          <Section id="connectors" icon={<Blocks className="size-5" />} title="موصلات CRM" desc="Brevo وHubSpot وZoho — وضع تجريبي واضح بلا مفاتيح، ومزامنة للمهتمين فقط (ساخن ودافئ) عند التفعيل بمفتاحك.">
+          <Section id="connectors" status={completeness.connectors} icon={<Blocks className="size-5" />} title="موصلات CRM" desc="Brevo وHubSpot وZoho — وضع تجريبي واضح بلا مفاتيح، ومزامنة للمهتمين فقط (ساخن ودافئ) عند التفعيل بمفتاحك.">
             <ConnectorsPanel connectors={plain(connectors)} />
           </Section>
 
           {/* ── Webhooks ──────────────────────────────────────────── */}
-          <Section id="webhooks" icon={<Webhook className="size-5" />} title="Webhooks" desc="نقاط صادرة موقّعة بسجل تسليم وإعادة محاولة، وWebhook وارد موقّع موثق بأمثلة جاهزة للنسخ.">
+          <Section id="webhooks" status={completeness.webhooks} icon={<Webhook className="size-5" />} title="Webhooks" desc="نقاط صادرة موقّعة بسجل تسليم وإعادة محاولة، وWebhook وارد موقّع موثق بأمثلة جاهزة للنسخ.">
             <WebhooksPanel endpoints={plain(webhookEndpoints)} deliveries={plain(webhookDeliveries)} appUrl={base} />
           </Section>
 
           {/* ── Storage (R2) ─────────────────────────────────────── */}
-          <Section id="storage" icon={<HardDrive className="size-5" />} title="التخزين وصور الأنشطة" desc="مكان حفظ صور الرسائل ومرفقاتها وروابطها.">
+          <Section id="storage" status={completeness.storage} icon={<HardDrive className="size-5" />} title="التخزين وصور الأنشطة" desc="مكان حفظ صور الرسائل ومرفقاتها وروابطها.">
             <Card>
               <CardContent className="space-y-3 pt-5 sm:pt-6 text-sm">
                 <div className="flex items-center gap-2">
@@ -594,7 +650,7 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Diagnostics & security ───────────────────────────── */}
-          <Section id="tools" icon={<Stethoscope className="size-5" />} title="الاختبار والصلاحيات" desc="اختبر الربط، وشوف وش يقدر الذكاء الاصطناعي يسوي ووش ما يقدر.">
+          <Section id="tools" status={completeness.tools} icon={<Stethoscope className="size-5" />} title="الاختبار والصلاحيات" desc="اختبر الربط، وشوف وش يقدر الذكاء الاصطناعي يسوي ووش ما يقدر.">
             <div className="grid gap-5 xl:grid-cols-2">
               <Card>
                 <CardHeader><CardTitle className="flex items-center gap-2"><Stethoscope className="size-4 text-primary" />اختبار الربط</CardTitle></CardHeader>
@@ -615,11 +671,11 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Danger zone ──────────────────────────────────────── */}
-          <Section id="sounds" icon={<Volume2 className="size-5" />} title="الأصوات والتنبيهات" desc="صوت خفيف عند الإرسال ووصول رد، وتقدر تكتمه.">
+          <Section id="sounds" status={completeness.sounds} icon={<Volume2 className="size-5" />} title="الأصوات والتنبيهات" desc="صوت خفيف عند الإرسال ووصول رد، وتقدر تكتمه.">
             <Card><CardContent className="pt-5 sm:pt-6"><SoundSettings /></CardContent></Card>
           </Section>
 
-          <Section id="danger" icon={<Trash2 className="size-5" />} title="حذف كل البيانات" desc="حذف كل بيانات المنصة. ما تقدر ترجعها بعد الحذف." tone="danger">
+          <Section id="danger" status={completeness.danger} icon={<Trash2 className="size-5" />} title="حذف كل البيانات" desc="حذف كل بيانات المنصة. ما تقدر ترجعها بعد الحذف." tone="danger">
             <Card className="border-destructive/30">
               <CardContent className="pt-5 sm:pt-6"><ResetData /></CardContent>
             </Card>

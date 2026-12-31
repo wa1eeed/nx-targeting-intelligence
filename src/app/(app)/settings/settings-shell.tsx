@@ -4,7 +4,11 @@ import { Children, isValidElement, useCallback, useEffect, useRef, useState } fr
 import { cn } from "@/lib/utils";
 import { resolvePanelId } from "./panel-id";
 
-export type ShellSection = { id: string; label: string; group: string; icon: React.ReactNode };
+export type ShellSection = {
+  id: string; label: string; group: string; icon: React.ReactNode;
+  /** Guided completeness (SaaS phase 1): مكتمل / ناقص / اختياري. */
+  status?: { state: "complete" | "incomplete" | "optional"; missing?: string; why?: string };
+};
 
 /**
  * Settings shell — one section at a time, inactive panels stay mounted so
@@ -188,7 +192,19 @@ export function SettingsShell({
                       )}
                     >
                       <span className={cn("shrink-0", !on && (danger ? "text-destructive/70" : "text-primary/70"))} aria-hidden="true">{sec.icon}</span>
-                      {sec.label}
+                      <span className="min-w-0 flex-1">{sec.label}</span>
+                      {sec.status && sec.status.state !== "optional" ? (
+                        <span className={cn(
+                          "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold",
+                          on
+                            ? "bg-primary-foreground/20 text-primary-foreground"
+                            : sec.status.state === "complete"
+                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                              : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300",
+                        )}>
+                          {sec.status.state === "complete" ? "مكتمل" : "ناقص"}
+                        </span>
+                      ) : null}
                     </button>
                   );
                 })}

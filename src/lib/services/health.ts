@@ -156,14 +156,14 @@ export async function getReadiness(): Promise<{ items: HealthItem[]; checkedAt: 
         : "تحقق أن عامل الجدولة (cron كل دقيقة) يعمل في Coolify — بدونه لا تُرسل المتابعات.",
     },
     {
-      key: "mcp", label: "ربط Claude (MCP)",
+      key: "mcp", label: "ربط الذكاء الاصطناعي (MCP)",
       state: !env.mcpToken ? "missing" : lastMcp ? "ok" : "missing",
       detail: !env.mcpToken ? "MCP_TOKEN غير مضبوط" : lastMcp ? `آخر نشاط ${ago(lastMcp.createdAt)} (${lastMcp.tool})` : "الرمز مضبوط لكن Claude لم يستخدمه بعد",
       action: !env.mcpToken
         ? "اضبط MCP_TOKEN في البيئة ثم أضف رابط الموصّل في Claude."
         : lastMcp
           ? "لا شيء — Claude متصل ونشط."
-          : "أضف رابط الموصّل في Claude (الإعدادات ← ربط Claude) وجرّب أداة.",
+          : "أضف رابط الموصّل في Claude (الإعدادات ← ربط الذكاء الاصطناعي) وجرّب أداة.",
       href: "/settings#connect",
     },
     {
