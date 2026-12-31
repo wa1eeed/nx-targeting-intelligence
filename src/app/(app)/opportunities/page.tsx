@@ -14,6 +14,7 @@ import { getCompany } from "@/lib/services/companies";
 import { outreachTiming, followupRecommendation } from "@/lib/outreach";
 import { formatDate } from "@/lib/utils";
 import { OpportunityCard } from "./opportunity-card";
+import { AutoFilterForm } from "@/components/auto-filter-form";
 import { DeleteOpportunity } from "./[id]/opportunity-actions";
 
 export const dynamic = "force-dynamic";
@@ -134,7 +135,7 @@ export default async function OpportunitiesPage({
       ) : null}
 
       {/* Compact filter toolbar — one row, labels are aria-only */}
-      <form method="get" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-2 shadow-xs">
+      <AutoFilterForm className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-2 shadow-xs">
         {searchParams.companyId ? <input type="hidden" name="companyId" value={searchParams.companyId} /> : null}
         {searchParams.stage ? <input type="hidden" name="stage" value={searchParams.stage} /> : null}
         {searchParams.awaiting ? <input type="hidden" name="awaiting" value={searchParams.awaiting} /> : null}
@@ -168,11 +169,10 @@ export default async function OpportunitiesPage({
           <option value="value">الأعلى قيمة</option>
           <option value="recent">الأحدث</option>
         </Select>
-        <Button type="submit" variant="secondary" className="min-h-11">تطبيق</Button>
         {hasFilter ? (
           <Button asChild variant="ghost" className="min-h-11"><Link href="/opportunities">مسح الفلاتر</Link></Button>
         ) : null}
-      </form>
+      </AutoFilterForm>
 
       {rows.length ? (
         <div className="space-y-2">

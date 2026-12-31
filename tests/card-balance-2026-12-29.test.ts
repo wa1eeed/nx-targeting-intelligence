@@ -32,7 +32,9 @@ test("opportunity/company/campaign lists carry data as stats, not meta lines", (
   assert.match(opp, /badge=\{<OpportunityStatusBadge/);
   const co = read("src/app/(app)/targeting/targeting-list.tsx");
   assert.match(co, /label: "قنوات التواصل"/);
-  assert.match(co, /label: "المصدر"/);
+  assert.match(co, /label: "الحملة"/);
+  // full campaign name in tooltip, truncation visual only
+  assert.match(co, /title=\{source \|\| undefined\}/);
   const ca = read("src/app/(app)/campaigns/page.tsx");
   assert.match(ca, /label: "من يقرر إن الرسالة تطلع"/);
   assert.match(ca, /label: "العملاء المحتملون"/);

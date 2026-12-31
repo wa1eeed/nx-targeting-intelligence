@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Field, Select } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/utils";
 import { getEmailSignature } from "@/lib/services/settings";
+import { AutoFilterForm } from "@/components/auto-filter-form";
 
 
 /** Hot board (followups): ranked hot/warm companies with every score factor
@@ -75,7 +76,7 @@ export async function HotBoard({ q = "", level = "", min = "" }: { q?: string; l
         مرتبين بالدرجة. ما نرسل لهم شيئاً من نفسنا — الاتصال والواتساب منك أنت.
       </p>
 
-      <form method="get" role="search" className="mb-3 flex flex-wrap items-end gap-2">
+      <AutoFilterForm role="search" className="mb-3 flex flex-wrap items-end gap-2">
         <input type="hidden" name="tab" value="queue" />
         <div className="min-w-0 flex-1 sm:min-w-[12rem]">
           <Field label="ابحث بالاسم" htmlFor="hot-q">
@@ -89,9 +90,8 @@ export async function HotBoard({ q = "", level = "", min = "" }: { q?: string; l
             <option value="warm">مهتم شوي (25–49)</option>
           </Select>
         </Field>
-        <Button type="submit" variant="outline" className="min-h-11"><Search className="size-4" aria-hidden />صفِّ</Button>
         {filtered ? <Button asChild variant="ghost" className="min-h-11"><Link href="/followups">مسح</Link></Button> : null}
-      </form>
+      </AutoFilterForm>
 
       {hot.length === 0 ? (
         <p className="rounded-xl bg-muted/40 px-4 py-3 text-sm leading-relaxed" role="status">

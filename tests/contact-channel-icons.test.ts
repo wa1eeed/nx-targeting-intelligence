@@ -32,3 +32,15 @@ test("one icon component reused in leads list, opportunity card, lead header; no
   assert.match(comp, /aria-label=\{ch\.tooltip\}/);
   assert.match(comp, /rotate-45/);
 });
+
+test("icons: unified colour, small line glyphs in 32px chip, 44px touch", () => {
+  const comp = readFileSync("src/components/outreach/contact-channel-icons.tsx", "utf8");
+  // no multi-colour filled circles (owner correction)
+  assert.doesNotMatch(comp, /25D366|bg-blue|bg-violet|bg-amber|PRESENT_STYLE/);
+  assert.match(comp, /size-\[18px\]/); // glyph ~18px
+  assert.match(comp, /size-8/); // 32px neutral chip
+  assert.match(comp, /bg-primary\/10 text-primary/); // unified colour
+  assert.match(comp, /text-muted-foreground\/45/); // absent muted gray
+  assert.match(comp, /size-11/); // 44px touch via padding
+  assert.match(comp, /strokeWidth=\{1\.8\}/); // elegant line icons
+});

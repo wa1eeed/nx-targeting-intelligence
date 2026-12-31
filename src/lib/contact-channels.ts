@@ -1,8 +1,9 @@
 /**
  * Contact channels definition (owner 2026-12-31): channels are shown as
  * clear icons everywhere — email envelope, WhatsApp glyph, phone,
- * website globe — never as the words «بريد · موقع». Present = full
- * colour + clickable action; absent = muted with a slash and a
+ * website globe — never as the words «بريد · موقع». Present =
+ * unified platform colour + clickable action; absent = muted gray
+ * with a slash and a
  * «ما فيه …» tooltip. One definition feeds the leads list, opportunity
  * cards and the lead page header.
  */

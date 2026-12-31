@@ -11,6 +11,7 @@ import { getLandingGuide } from "@/lib/services/landing-guide";
 import { createLandingPageAction } from "@/lib/actions/landing-pages";
 import { landingPublishGate, claudeLandingRequest, landingThumbnail } from "@/lib/landing-gate";
 import { formatDate } from "@/lib/utils";
+import { AutoFilterForm } from "@/components/auto-filter-form";
 import { env } from "@/lib/env";
 import { LandingRowActions } from "./landing-row-actions";
 import { trackedLandingUrl } from "@/lib/landing-sections";
@@ -84,7 +85,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
         </div>
       </details>
 
-      <form method="get" className="mb-4 flex flex-wrap items-center gap-2" role="search">
+      <AutoFilterForm className="mb-4 flex flex-wrap items-center gap-2" role="search">
         <div className="min-w-0 sm:min-w-[14rem] flex-1">
           <Input id="lp-q" name="q" defaultValue={q} placeholder="ابحث بالعنوان أو الرابط…" aria-label="بحث بالعنوان أو الرابط" />
         </div>
@@ -93,9 +94,8 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
             <option value="draft">مسودات</option>
             <option value="published">منشورة</option>
           </Select>
-        <Button type="submit" variant="outline">ابحث</Button>
         {q || status !== "all" ? <Button asChild variant="ghost"><Link href="/landing-pages">مسح الكل</Link></Button> : null}
-      </form>
+      </AutoFilterForm>
 
       {leadsFor ? (
         <Card className="mb-5 border-primary/25">

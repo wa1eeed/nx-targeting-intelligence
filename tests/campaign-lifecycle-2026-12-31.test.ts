@@ -70,7 +70,7 @@ test("companies filters and opportunities archived toggle exist", () => {
   const page = read("src/app/(app)/opportunities/page.tsx");
   assert.ok(page.includes("أظهر المؤرشفة والمغلقة"));
   const targeting = read("src/app/(app)/targeting/page.tsx");
-  for (const label of ["كل حملات المصدر", "انراسلت قبل", "ما انراسلت أبداً", "عندها فرصة"]) {
+  for (const label of ["كل الحملات", "انراسلت قبل", "ما انراسلت أبداً", "عندها فرصة"]) {
     assert.ok(targeting.includes(label), label);
   }
 });

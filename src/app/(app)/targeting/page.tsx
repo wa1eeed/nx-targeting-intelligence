@@ -11,6 +11,7 @@ import { LeadImport } from "./lead-import";
 import { ExportButton } from "@/components/export-button";
 import { Pagination, parsePage } from "@/components/ui/pagination";
 import { TargetingList } from "./targeting-list";
+import { AutoFilterForm } from "@/components/auto-filter-form";
 
 export const dynamic = "force-dynamic";
 
@@ -105,7 +106,7 @@ export default async function TargetingPage({
         })}
       </nav>
 
-      <form method="get" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-2 shadow-xs">
+      <AutoFilterForm className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-2 shadow-xs">
         {bucket !== "active" ? <input type="hidden" name="bucket" value={bucket} /> : null}
         {searchParams.discovered ? <input type="hidden" name="discovered" value={searchParams.discovered} /> : null}
         <div className="relative min-w-0 flex-1 basis-56">
@@ -127,8 +128,8 @@ export default async function TargetingPage({
           <option value="Low">ملاءمة منخفضة</option>
           <option value="Unknown">غير محددة</option>
         </Select>
-        <Select name="campaignId" defaultValue={searchParams.campaignId ?? ""} aria-label="حملة المصدر" className="min-h-11 w-auto max-w-full">
-          <option value="">كل حملات المصدر</option>
+        <Select name="campaignId" defaultValue={searchParams.campaignId ?? ""} aria-label="الحملة" className="min-h-11 w-auto max-w-full">
+          <option value="">كل الحملات</option>
           {campaignsList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
         <Select name="contacted" defaultValue={searchParams.contacted ?? ""} aria-label="انراسلت قبل" className="min-h-11 w-auto">
@@ -146,13 +147,12 @@ export default async function TargetingPage({
           <option value="fit">الأعلى ملاءمة</option>
           <option value="completeness">الأنقص بيانات</option>
         </Select>
-        <Button type="submit" variant="secondary" className="min-h-11">تطبيق</Button>
         {hasFilter ? (
           <Button asChild variant="ghost" className="min-h-11">
             <Link href={bucket === "active" ? "/targeting" : `/targeting?bucket=${bucket}`}>مسح الفلاتر</Link>
           </Button>
         ) : null}
-      </form>
+      </AutoFilterForm>
 
       {bucket === "missing" && items.length ? (
         <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-[13px] leading-relaxed text-amber-800 dark:text-amber-300">
