@@ -25,7 +25,7 @@ export function MessageStatusStrip({ email }: { email: MessageStripInput }) {
             <span
               title={s.at ? `${s.label}: ${formatFullTimestamp(s.at)} (الرياض)` : s.reached ? s.label : `لسا ما ${s.label}`}
               className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold",
+                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold",
                 s.reached
                   ? "bg-primary/10 text-primary"
                   : "bg-muted text-muted-foreground/70",
@@ -41,7 +41,7 @@ export function MessageStatusStrip({ email }: { email: MessageStripInput }) {
             <span aria-hidden className="mx-1 h-px w-4 bg-destructive/60 sm:w-6" />
             <span
               title={strip.terminal.at ? `${strip.terminal.label}: ${formatFullTimestamp(strip.terminal.at)} (الرياض)` : strip.terminal.label}
-              className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-bold text-destructive"
+              className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-bold text-destructive"
             >
               <X className="size-3" aria-hidden />
               {strip.terminal.label}
@@ -50,7 +50,7 @@ export function MessageStatusStrip({ email }: { email: MessageStripInput }) {
         ) : null}
       </ol>
       {reachedWithTime.length || strip.terminal?.at ? (
-        <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground tabular-nums">
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground tabular-nums">
           {[
             ...reachedWithTime.map((s) => `${s.label} ${formatFullTimestamp(s.at)}`),
             ...(strip.terminal?.at ? [`${strip.terminal.label} ${formatFullTimestamp(strip.terminal.at)}`] : []),

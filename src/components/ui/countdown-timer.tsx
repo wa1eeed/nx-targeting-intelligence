@@ -49,7 +49,7 @@ export function CountdownTimer({
               <span className={`${num} font-extrabold leading-none tabular-nums text-foreground`}>
                 {String(seg.value).padStart(2, "0")}
               </span>
-              <span className="mt-1 text-[11px] font-bold leading-none text-muted-foreground">{seg.unit}</span>
+              <span className="mt-1 text-xs font-bold leading-none text-muted-foreground">{seg.unit}</span>
             </span>
           ))}
         </span>

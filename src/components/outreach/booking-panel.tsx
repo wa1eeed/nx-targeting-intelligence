@@ -223,7 +223,7 @@ export function BookingPanel({ settings, bookings, publicPath }: {
               <li key={b.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border/60 px-3 py-2 text-sm">
                 <span className="font-bold">{b.name}</span>
                 <span className="text-muted-foreground tabular-nums">{fmt(b.startsAt)}</span>
-                <span className={cn("ms-auto rounded-full px-2 py-0.5 text-[11px] font-extrabold", b.status === "cancelled" ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground")}>
+                <span className={cn("ms-auto rounded-full px-2 py-0.5 text-xs font-extrabold", b.status === "cancelled" ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground")}>
                   {b.status === "cancelled" ? "ملغي" : "انتهى"}
                 </span>
               </li>

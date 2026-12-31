@@ -126,7 +126,7 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
           <HelpCircle className="size-4 text-primary" />كيف تعمل إعادة الاستهداف؟
           <ChevronDown className="size-4 ms-auto text-muted-foreground transition-transform group-open:rotate-180" />
         </summary>
-        <div className="space-y-3 px-4 pb-4 text-[12px] leading-relaxed text-muted-foreground">
+        <div className="space-y-3 px-4 pb-4 text-xs leading-relaxed text-muted-foreground">
           <div>
             <div className="font-semibold text-foreground mb-1">متى تظهر الفرصة هنا؟</div>
             فرصة نشطة (جديدة/مؤهّلة/تم التواصل/ردّ) ليست ضمن «متابعات جاء وقتها»، ولها موعد متابعة مضى، أو أرسلنا لها ولم يردّوا. تُرتَّب: الباردة أولاً، فالمستحقّة، فالمنتظِرة.

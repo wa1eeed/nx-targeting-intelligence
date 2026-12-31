@@ -43,9 +43,9 @@
     --surface-1: var(--card);
     --surface-2: 216 27% 98%;         /* inset wells inside cards */
     --surface-3: 214 22% 94%;         /* tracks, table head */
-    --text-display: clamp(1.375rem, 1.6vw, 1.5rem); /* page title 22–24px */
-    --text-title: 0.9375rem;          /* section/card title 15px */
-    --text-body: 0.9375rem;
+    --text-display: clamp(1.5rem, 1.8vw, 1.75rem); /* page title 24–28px */
+    --text-title: 1rem;               /* section/card title 16px */
+    --text-body: 0.9375rem;           /* reading body 15px; UI text-sm 14px */
     --text-caption: 0.8125rem;        /* 13px, never smaller for meaning */
     --touch: 2.75rem;                 /* 44px minimum target */
     --ease: cubic-bezier(0.22, 1, 0.36, 1);

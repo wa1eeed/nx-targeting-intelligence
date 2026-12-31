@@ -19,7 +19,7 @@ function Unit({ value, label, dim }: { value: string; label: string; dim?: boole
       >
         {value}
       </span>
-      <span className="mt-0.5 text-[9px] text-muted-foreground">{label}</span>
+      <span className="mt-0.5 text-xs text-muted-foreground">{label}</span>
     </span>
   );
 }

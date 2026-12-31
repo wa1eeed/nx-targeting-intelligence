@@ -76,7 +76,7 @@ function JourneySummary({ j }: { j: any }) {
         <Icon className="mt-0.5 size-5 shrink-0" />
         <div className="min-w-0 flex-1">
           <div className="text-sm font-bold">{title}</div>
-          {note ? <div className="mt-0.5 text-[12px] leading-relaxed opacity-90">{note}</div> : null}
+          {note ? <div className="mt-0.5 text-xs leading-relaxed opacity-90">{note}</div> : null}
           {!jr.replied && nextDue ? (
             <div className="mt-1 text-xs opacity-90">الرسالة القادمة: <span className="font-semibold">{formatDateTime(nextDue)}</span></div>
           ) : null}

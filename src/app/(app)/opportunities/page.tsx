@@ -144,18 +144,18 @@ export default async function OpportunitiesPage({
           <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input name="q" defaultValue={searchParams.q} placeholder="ابحث بالاحتياج أو اسم العميل المحتمل" aria-label="بحث" className="min-h-11 pr-9" />
         </div>
-        <Select name="status" defaultValue={searchParams.status ?? ""} aria-label="الحالة" className="min-h-11 w-auto">
+        <Select name="status" defaultValue={searchParams.status ?? ""} aria-label="الحالة" className="min-h-11 w-40 max-w-full shrink-0 truncate">
           <option value="">كل الحالات</option>
           {OPPORTUNITY_STATUSES.map((v) => <option key={v} value={v}>{OPPORTUNITY_STATUS_LABEL[v]}</option>)}
         </Select>
-        <Select name="priority" defaultValue={searchParams.priority ?? ""} aria-label="الأولوية" className="min-h-11 w-auto">
+        <Select name="priority" defaultValue={searchParams.priority ?? ""} aria-label="الأولوية" className="min-h-11 w-40 max-w-full shrink-0 truncate">
           <option value="">كل الأولويات</option>
           <option value="Urgent">عاجلة</option>
           <option value="High">عالية</option>
           <option value="Medium">متوسطة</option>
           <option value="Low">منخفضة</option>
         </Select>
-        <Select name="campaignId" defaultValue={searchParams.campaignId ?? ""} aria-label="الحملة" className="min-h-11 w-auto max-w-full">
+        <Select name="campaignId" defaultValue={searchParams.campaignId ?? ""} aria-label="الحملة" className="min-h-11 w-44 max-w-full shrink-0 truncate">
           <option value="">كل الحملات</option>
           {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
@@ -163,7 +163,7 @@ export default async function OpportunitiesPage({
           <input type="checkbox" name="archived" value="1" defaultChecked={searchParams.archived === "1"} className="size-4" />
           أظهر المؤرشفة والمغلقة
         </label>
-        <Select name="sort" defaultValue={searchParams.sort ?? "priority"} aria-label="الترتيب" className="min-h-11 w-auto">
+        <Select name="sort" defaultValue={searchParams.sort ?? "priority"} aria-label="الترتيب" className="min-h-11 w-40 max-w-full shrink-0 truncate">
           <option value="priority">الأولوية أولاً</option>
           <option value="score">الأعلى تأهيلاً</option>
           <option value="value">الأعلى قيمة</option>

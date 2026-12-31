@@ -123,7 +123,7 @@ function Section({
           <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold leading-tight">
             {title}
             {status && status.state !== "optional" ? (
-              <span className={"rounded-full px-2.5 py-0.5 text-[11px] font-extrabold " + (status.state === "complete"
+              <span className={"rounded-full px-2.5 py-0.5 text-xs font-extrabold " + (status.state === "complete"
                 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                 : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300")}>
                 {status.state === "complete" ? "مكتمل" : "ناقص"}

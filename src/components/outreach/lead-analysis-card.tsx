@@ -41,7 +41,7 @@ export function LeadAnalysisCard({
               <blockquote className="mt-2 whitespace-pre-wrap rounded-lg border border-border bg-muted/40 p-3 text-sm leading-relaxed text-muted-foreground">
                 {view.legacyText}
               </blockquote>
-              <p className="mt-1 text-[11px] text-muted-foreground">المصدر: نص التحليل المحفوظ عند اكتشاف العميل المحتمل، كما هو بدون تعديل.</p>
+              <p className="mt-1 text-xs text-muted-foreground">المصدر: نص التحليل المحفوظ عند اكتشاف العميل المحتمل، كما هو بدون تعديل.</p>
             </section>
             {sources.length ? (
               <section>

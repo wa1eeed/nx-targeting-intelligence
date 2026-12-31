@@ -34,7 +34,7 @@ export function CampaignLandingPages({ campaignId, linked, linkable }: { campaig
                 <span className="truncate font-semibold">{p.title}</span>
                 <Badge variant={p.status === "published" ? "success" : "muted"}>{p.status === "published" ? "منشورة" : "مسودة"}</Badge>
               </div>
-              <div className="mt-0.5 flex items-center gap-3 text-[12px] text-muted-foreground">
+              <div className="mt-0.5 flex items-center gap-3 text-xs text-muted-foreground">
                 <Link href={`/landing/${p.slug}`} target="_blank" dir="ltr" className="inline-flex items-center gap-1 font-mono text-primary hover:underline">
                   /landing/{p.slug}<ExternalLink className="size-3" />
                 </Link>
@@ -64,9 +64,9 @@ export function CampaignLandingPages({ campaignId, linked, linkable }: { campaig
             <Button size="sm" disabled={pending || !pick} onClick={attach}><Link2 className="size-4" />ربط</Button>
           </>
         ) : (
-          <span className="text-[12px] text-muted-foreground">ما فيه صفحات فاضية للربط.</span>
+          <span className="text-xs text-muted-foreground">ما فيه صفحات فاضية للربط.</span>
         )}
-        <Link href="/landing-pages" className="inline-flex items-center gap-1 text-[12px] text-primary hover:underline"><Plus className="size-3.5" />إنشاء صفحة جديدة</Link>
+        <Link href="/landing-pages" className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><Plus className="size-3.5" />إنشاء صفحة جديدة</Link>
       </div>
     </div>
   );

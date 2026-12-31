@@ -80,7 +80,7 @@ export function NotificationBell({ groups, total }: { groups: NotifGroup[]; tota
                               className="flex items-start gap-2 ps-14 pe-4 py-1.5 hover:bg-accent/40 transition-colors"
                             >
                               <div className="min-w-0 flex-1">
-                                <div className="truncate text-[12px] font-medium">{it.title}</div>
+                                <div className="truncate text-xs font-medium">{it.title}</div>
                                 {it.subtitle ? <div className="truncate text-xs text-muted-foreground">{it.subtitle}</div> : null}
                               </div>
                               {it.ago ? <span className="shrink-0 text-xs text-muted-foreground">{it.ago}</span> : null}
@@ -106,7 +106,7 @@ export function NotificationBell({ groups, total }: { groups: NotifGroup[]; tota
           <Link
             href="/"
             onClick={() => setOpen(false)}
-            className="flex items-center justify-center gap-1.5 border-t border-border px-4 py-2.5 text-[12px] font-medium text-primary hover:bg-accent/50 transition-colors"
+            className="flex items-center justify-center gap-1.5 border-t border-border px-4 py-2.5 text-xs font-medium text-primary hover:bg-accent/50 transition-colors"
           >
             الرئيسية<ArrowLeft className="size-3.5" />
           </Link>

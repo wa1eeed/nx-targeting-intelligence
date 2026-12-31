@@ -65,7 +65,7 @@ function StepResult({ campaignId, step }: { campaignId: string; step: AbStepResu
     <div className="rounded-xl border border-border/70 p-3 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-extrabold">{step.stepName}</span>
-        <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-extrabold", step.abEnabled ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>
+        <span className={cn("rounded-full px-2 py-0.5 text-xs font-extrabold", step.abEnabled ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>
           {step.abEnabled ? `الاختبار شغال — النسخة B تأخذ ${step.splitPercentB}%` : "الاختبار موقوف"}
         </span>
         <span className="ms-auto text-xs font-bold tabular-nums text-muted-foreground">

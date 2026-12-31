@@ -113,40 +113,45 @@ export default async function TargetingPage({
           <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input name="q" defaultValue={searchParams.q} placeholder="ابحث بالاسم أو النطاق أو القطاع أو المدينة" aria-label="بحث" className="min-h-11 pr-9" />
         </div>
-        <Select name="sector" defaultValue={searchParams.sector ?? ""} aria-label="القطاع" className="min-h-11 w-auto max-w-full">
+        <Select name="sector" defaultValue={searchParams.sector ?? ""} aria-label="القطاع" className="min-h-11 w-36 max-w-full shrink-0 truncate">
           <option value="">كل القطاعات</option>
           {facets.sectors.map((s) => <option key={s} value={s}>{s}</option>)}
         </Select>
-        <Select name="city" defaultValue={searchParams.city ?? ""} aria-label="المدينة" className="min-h-11 w-auto max-w-full">
+        <Select name="city" defaultValue={searchParams.city ?? ""} aria-label="المدينة" className="min-h-11 w-36 max-w-full shrink-0 truncate">
           <option value="">كل المدن</option>
           {facets.cities.map((c) => <option key={c} value={c}>{c}</option>)}
         </Select>
-        <Select name="fit" defaultValue={searchParams.fit ?? ""} aria-label="الملاءمة" className="min-h-11 w-auto">
+        <details className="group relative" {...((searchParams.fit || searchParams.contacted || searchParams.hasOpp || (searchParams.order && searchParams.order !== "recent")) ? { open: true } : {})}>
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-[10px] border border-input bg-card px-3.5 text-sm font-bold shadow-xs [&::-webkit-details-marker]:hidden">فلاتر إضافية</summary>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+        <Select name="fit" defaultValue={searchParams.fit ?? ""} aria-label="الملاءمة" className="min-h-11 w-36 max-w-full shrink-0 truncate">
           <option value="">كل الملاءمات</option>
           <option value="High">ملاءمة عالية</option>
           <option value="Medium">ملاءمة متوسطة</option>
           <option value="Low">ملاءمة منخفضة</option>
           <option value="Unknown">غير محددة</option>
         </Select>
-        <Select name="campaignId" defaultValue={searchParams.campaignId ?? ""} aria-label="الحملة" className="min-h-11 w-auto max-w-full">
+        <Select name="campaignId" defaultValue={searchParams.campaignId ?? ""} aria-label="الحملة" className="min-h-11 w-36 max-w-full shrink-0 truncate">
           <option value="">كل الحملات</option>
           {campaignsList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
-        <Select name="contacted" defaultValue={searchParams.contacted ?? ""} aria-label="انراسلت قبل" className="min-h-11 w-auto">
+        <Select name="contacted" defaultValue={searchParams.contacted ?? ""} aria-label="انراسلت قبل" className="min-h-11 w-36 max-w-full shrink-0 truncate">
           <option value="">انراسلت أو لا: الكل</option>
           <option value="yes">انراسلت قبل ({facets.counts.contacted})</option>
           <option value="no">ما انراسلت أبداً ({facets.counts.neverContacted})</option>
         </Select>
-        <Select name="hasOpp" defaultValue={searchParams.hasOpp ?? ""} aria-label="عندها فرصة" className="min-h-11 w-auto">
+        <Select name="hasOpp" defaultValue={searchParams.hasOpp ?? ""} aria-label="عندها فرصة" className="min-h-11 w-36 max-w-full shrink-0 truncate">
           <option value="">الفرص: الكل</option>
           <option value="yes">عندها فرصة ({facets.counts.hasOpportunity})</option>
           <option value="no">ما عندها فرصة</option>
         </Select>
-        <Select name="order" defaultValue={searchParams.order ?? "recent"} aria-label="الترتيب" className="min-h-11 w-auto">
+        <Select name="order" defaultValue={searchParams.order ?? "recent"} aria-label="الترتيب" className="min-h-11 w-36 max-w-full shrink-0 truncate">
           <option value="recent">الأحدث</option>
           <option value="fit">الأعلى ملاءمة</option>
           <option value="completeness">الأنقص بيانات</option>
         </Select>
+          </div>
+        </details>
         {hasFilter ? (
           <Button asChild variant="ghost" className="min-h-11">
             <Link href={bucket === "active" ? "/targeting" : `/targeting?bucket=${bucket}`}>مسح الفلاتر</Link>
