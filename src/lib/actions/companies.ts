@@ -51,7 +51,7 @@ export async function saveCompanyAction(formData: FormData) {
     discoverySource: str(formData, "discoverySource") ?? "إدخال يدوي",
     notes: str(formData, "notes"),
   });
-  await logOperation({ tool: "ui.save_company", source: "ui", summary: `حفظ شركة: ${r.company.nameEn}` });
+  await logOperation({ tool: "ui.save_company", source: "ui", summary: `حفظ عميل محتمل: ${r.company.nameEn}` });
   revalidatePath("/targeting");
   revalidatePath(`/targeting/${r.company.id}`);
   return { id: r.company.id };
@@ -135,8 +135,8 @@ export async function addCompanyAndStartAction(formData: FormData): Promise<{ ok
     return { ok: false, error: "save_failed" };
   }
 
-  await logOperation({ tool: "ui.add_company_and_start", source: "ui", summary: `إضافة شركة يدوياً${campaignId ? " وجدولة بدء التواصل" : ""}: ${nameAr || nameEn}` });
-  setFlash(campaignId ? "أُضيفت الشركة وجُدول بدء التواصل" : "أُضيفت الشركة", "success");
+  await logOperation({ tool: "ui.add_company_and_start", source: "ui", summary: `إضافة عميل محتمل يدوياً${campaignId ? " وجدولة بدء التواصل" : ""}: ${nameAr || nameEn}` });
+  setFlash(campaignId ? "أُضيف العميل المحتمل وجُدول بدء التواصل" : "أُضيف العميل المحتمل", "success");
   revalidatePath("/targeting");
   revalidatePath("/opportunities");
   revalidatePath("/followups");
@@ -148,8 +148,8 @@ export async function deleteCompanyAction(formData: FormData) {
   const redirectTo = String(formData.get("redirectTo") ?? "");
   if (!id) return;
   const c = await deleteCompany(id);
-  await logOperation({ tool: "ui.delete_company", source: "ui", summary: `حذف شركة: ${c?.nameEn ?? id}` });
-  setFlash("حُذفت الشركة", "info");
+  await logOperation({ tool: "ui.delete_company", source: "ui", summary: `حذف عميل محتمل: ${c?.nameEn ?? id}` });
+  setFlash("حُذف العميل المحتمل", "info");
   revalidatePath("/targeting");
   if (redirectTo) redirect(redirectTo);
 }
@@ -160,8 +160,8 @@ export async function archiveCompanyAction(formData: FormData) {
   const reason = String(formData.get("reason") ?? "").trim() || undefined;
   if (!id) return;
   const c = await setCompanyArchived(id, archived, reason);
-  await logOperation({ tool: "ui.archive_company", source: "ui", summary: `${archived ? "أرشفة" : "استعادة"} شركة: ${c?.nameEn ?? id}` });
-  setFlash(archived ? "أُرشفت الشركة" : "أُعيدت الشركة للنشاط", "info");
+  await logOperation({ tool: "ui.archive_company", source: "ui", summary: `${archived ? "أرشفة" : "استعادة"} عميل محتمل: ${c?.nameEn ?? id}` });
+  setFlash(archived ? "أُرشف العميل المحتمل" : "أُعيد العميل المحتمل للنشاط", "info");
   revalidatePath("/targeting");
   revalidatePath(`/targeting/${id}`);
 }
@@ -170,8 +170,8 @@ export async function bulkArchiveCompaniesAction(ids: string[], archived: boolea
   const clean = Array.from(new Set((ids || []).filter(Boolean)));
   if (!clean.length) return { count: 0 };
   for (const id of clean) await setCompanyArchived(id, archived);
-  await logOperation({ tool: "ui.bulk_archive_company", source: "ui", summary: `${archived ? "أرشفة" : "استعادة"} ${clean.length} شركة (جماعي)` });
-  setFlash(`${archived ? "أُرشفت" : "أُعيدت"} ${clean.length} شركة`, "info");
+  await logOperation({ tool: "ui.bulk_archive_company", source: "ui", summary: `${archived ? "أرشفة" : "استعادة"} ${clean.length} عميل محتمل (جماعي)` });
+  setFlash(`${archived ? "أُرشفت" : "أُعيدت"} ${clean.length} عميل محتمل`, "info");
   revalidatePath("/targeting");
   return { count: clean.length };
 }
@@ -183,8 +183,8 @@ export async function bulkAddCompaniesToCampaignAction(ids: string[], campaignId
     where: { id: campaignId },
     data: { companies: { connect: clean.map((id) => ({ id })) } },
   });
-  await logOperation({ tool: "ui.bulk_add_to_campaign", source: "ui", summary: `إضافة ${clean.length} شركة لحملة (جماعي)` });
-  setFlash(`أُضيفت ${clean.length} شركة للحملة`, "success");
+  await logOperation({ tool: "ui.bulk_add_to_campaign", source: "ui", summary: `إضافة ${clean.length} عميل محتمل لحملة (جماعي)` });
+  setFlash(`أُضيفت ${clean.length} عميل محتمل للحملة`, "success");
   revalidatePath("/targeting");
   return { count: clean.length };
 }
@@ -205,7 +205,7 @@ export async function saveContactAction(formData: FormData) {
     profileUrl: str(formData, "profileUrl"),
     source: str(formData, "source") ?? "إدخال يدوي",
   });
-  await logOperation({ tool: "ui.save_contact", source: "ui", summary: `حفظ جهة اتصال لشركة ${companyId}` });
+  await logOperation({ tool: "ui.save_contact", source: "ui", summary: `حفظ جهة اتصال لعميل محتمل ${companyId}` });
   setFlash("حُفظت جهة الاتصال");
   revalidatePath(`/targeting/${companyId}`);
 }
@@ -227,7 +227,7 @@ export async function saveOpportunityAction(formData: FormData) {
     status: String(formData.get("status") ?? "New"),
     campaignId: str(formData, "campaignId") ?? null,
   });
-  await logOperation({ tool: "ui.save_opportunity", source: "ui", summary: `حفظ فرصة لشركة ${companyId}` });
+  await logOperation({ tool: "ui.save_opportunity", source: "ui", summary: `حفظ فرصة لعميل محتمل ${companyId}` });
   revalidatePath(`/targeting/${companyId}`);
   revalidatePath("/targeting");
 }

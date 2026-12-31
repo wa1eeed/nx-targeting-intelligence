@@ -318,7 +318,7 @@ export function closedReason(
 // ── The send-time equation ─────────────────────────────────────────────────
 
 export const SEND_TIME_EQUATION =
-  "موعد الإرسال = الأبعد بين: موعد استحقاق الخطوة، وآخر رسالة لنفس الشركة + فترة التهدئة، ونبدأ الإرسال من التالية في يوم مسموح، ودور الحد اليومي/الساعي، وآخر إرسال آلي + التباعد.";
+  "موعد الإرسال = الأبعد بين: موعد استحقاق الخطوة، وآخر رسالة لنفس العميل المحتمل + فترة الانتظار، ونبدأ الإرسال من التالية في يوم مسموح، ودور الحد اليومي/الساعي، وآخر إرسال آلي + التباعد.";
 
 export type PlannedSend = { at: Date; deferReason: string | null };
 
@@ -477,7 +477,7 @@ export type SentenceInput = {
   dailyCap: number;
   capFull: boolean;
   needsDecision: number;
-  nextLabel: string | null; // "«الشركة» — اليوم 10:30"
+  nextLabel: string | null; // "«العميل المحتمل» — اليوم 10:30"
   scheduled: number;
 };
 
@@ -499,7 +499,7 @@ export function buildStatusSentence(i: SentenceInput): { sentence: string; tone:
     };
   }
   if (i.campaignMode === "ResearchOnly") {
-    return { sentence: "هذي الحملة بحث بس، بدون رسائل: نجمع الشركات ونجهز الفرص، وما نرسل شيء.", tone: "idle" };
+    return { sentence: "هذي الحملة بحث بس، بدون رسائل: نجمع العملاء المحتملين ونجهز الفرص، وما نرسل شيء.", tone: "idle" };
   }
   if (!i.masterAutoSend) {
     return {

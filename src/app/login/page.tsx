@@ -21,7 +21,7 @@ export default async function LoginPage({
         <div className="max-w-md">
           <IsalesWordmark tone="light" className="text-[34px]" />
           <p className="mt-2 text-[17px] leading-relaxed text-white/85">
-            منصة iSales لاكتشاف الشركات المؤهلة، ومراسلتها، ومتابعة الفرص حتى الصفقة.
+            منصة iSales لاكتشاف العملاء المحتملين المؤهلين، ومراسلتها، ومتابعة الفرص حتى الصفقة.
           </p>
           <ul className="mt-6 space-y-2.5 text-[15px] text-white/85">
             {["قرار اليوم أولاً: وش يحتاجك الحين", "كل رسالة باعتمادك أو باعتماد الذكاء الاصطناعي، حسب اختيارك", "أرقام وحدة لكل سطح، بلا عدّادات متضاربة"].map((line) => (

@@ -283,7 +283,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Building2 className="size-4 text-primary" />الشركات المرتبطة{sliceLabel(c.companies.length, c._count.companies) ? <span className="text-xs font-medium text-muted-foreground">{sliceLabel(c.companies.length, c._count.companies)}</span> : null}</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Building2 className="size-4 text-primary" />العملاء المحتملون المرتبطون{sliceLabel(c.companies.length, c._count.companies) ? <span className="text-xs font-medium text-muted-foreground">{sliceLabel(c.companies.length, c._count.companies)}</span> : null}</CardTitle></CardHeader>
           <CardContent>
             {c.companies.length ? (
               <div className="max-h-[30rem] space-y-2 overflow-y-auto pe-1">
@@ -291,7 +291,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
                   <EntityCard
                     key={co.id}
                     href={`/targeting/${co.id}`}
-                    ariaLabel={`فتح الشركة: ${co.nameAr || co.nameEn}`}
+                    ariaLabel={`فتح ملف العميل المحتمل: ${co.nameAr || co.nameEn}`}
                     title={co.nameAr || co.nameEn}
                     badge={<FitBadge rating={co.fitRating} />}
                     context={[co.sector, co.city].filter(Boolean).join(" · ") || undefined}
@@ -299,7 +299,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">ما فيه شركات مرتبطة للحين.</p>
+              <p className="text-sm text-muted-foreground">ما فيه عملاء محتملون مرتبطون للحين.</p>
             )}
           </CardContent>
         </Card>
@@ -335,8 +335,8 @@ export default async function CampaignDetail({ params, searchParams }: { params:
             ["الحد اليومي لهالحملة", `${eff.campaignDailyLimit} رسالة/يوم`, srcLabel("campaignDailyLimit")],
             ["أقصى ما تطلعه فعلياً باليوم", `${Math.min(eff.campaignDailyLimit, eff.globalDailyLimit)} رسالة/يوم`, eff.globalDailyLimit < eff.campaignDailyLimit ? `مجموع كل الحملات ${eff.globalDailyLimit} هو الأصغر` : "الأصغر بين حد الحملة ومجموع كل الحملات"],
             ["الحد الساعي", eff.campaignHourlyLimit ? `${eff.campaignHourlyLimit} رسالة/ساعة` : "بدون حد", srcLabel("campaignHourlyLimit")],
-            ["شركات البحث في كل جولة", `${c.companiesPerRun} شركة`, "بحث، مو حد إرسال"],
-            ["التهدئة لنفس الشركة", `${eff.cooldownHours} ساعة`, srcLabel("cooldownHours")],
+            ["العملاء المحتملون في كل جولة بحث", `${c.companiesPerRun} عميل محتمل`, "بحث، مو حد إرسال"],
+            ["الانتظار لنفس العميل المحتمل", `${eff.cooldownHours} ساعة`, srcLabel("cooldownHours")],
             ["التباعد الآلي", `${eff.spacingMinutes} دقائق`, srcLabel("spacingMinutes")],
             ["الإرسال", c.sendingPaused ? "متوقف مؤقتاً" : "مفعّل", ""],
             ["المتابعة", c.followupEnabled ? "مفعّلة" : "متوقفة", ""],
@@ -365,7 +365,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
 
       {c.mode === "ResearchOnly" ? (
         <div className="rounded-lg border border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground leading-relaxed">
-          اختيارك في هذي الحملة «بحث بس، بدون رسائل»: نجمع الشركات ونجهز الفرص بس. ما نكتب رسائل، وما نرسل شيء.
+          اختيارك في هذي الحملة «بحث بس، بدون رسائل»: نجمع العملاء المحتملين ونجهز الفرص بس. ما نكتب رسائل، وما نرسل شيء.
         </div>
       ) : null}
       {c.mode === "ManualApproval" ? (
@@ -438,7 +438,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />التعليمات اللي يقرأها الذكاء الاصطناعي</CardTitle></CardHeader>
         <CardContent className="divide-y divide-border/60">
           <Spec label="المنتج/الخدمة" value={c.product} />
-          <Spec label="الشركات المستهدفة" value={c.targetDescription} />
+          <Spec label="العملاء المحتملون المستهدفون" value={c.targetDescription} />
           <Spec label="السوق الجغرافي" value={c.geoMarket} />
           <Spec label="معايير الاستهداف" value={c.targetingCriteria} />
           <Spec label="مؤشرات الاحتياج" value={c.needSignals} />
@@ -503,7 +503,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       ) : null}
 
       <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StatCard label="الشركات" value={c._count.companies} icon={<Building2 className="size-4" />} />
+        <StatCard label="العملاء المحتملون" value={c._count.companies} icon={<Building2 className="size-4" />} />
         <StatCard label="الفرص" value={c._count.opportunities} icon={<Target className="size-4" />} tone="primary" hint={`قيمة المفتوحة ${Math.round(metrics.pipelineValue).toLocaleString("en")} ر.س`} />
         <StatCard label="رسائل مُرسلة" value={metrics.sent} icon={<Mail className="size-4" />} />
         <StatCard label="نسبة الرد" value={`${metrics.replyRate}%`} icon={<TrendingUp className="size-4" />} tone="success" hint={`${metrics.winRate}% فوز من كل فرص الحملة`} />

@@ -177,7 +177,7 @@ export function DraftEditor({
             <summary className="text-sm font-medium cursor-pointer">ليش اخترنا هالرسالة؟ (يظهر تحتها)</summary>
             <div className="space-y-3 mt-3">
               <Field label="ليش هاللغة؟"><Textarea name="languageReason" defaultValue={e.languageReason ?? ""} rows={2} /></Field>
-              <Field label="وضع الشركة"><Textarea name="companyAnalysis" defaultValue={e.companyAnalysis ?? ""} rows={2} /></Field>
+              <Field label="وضع العميل المحتمل"><Textarea name="companyAnalysis" defaultValue={e.companyAnalysis ?? ""} rows={2} /></Field>
               <Field label="ليش هالصياغة؟/النبرة"><Textarea name="formatRationale" defaultValue={e.formatRationale ?? ""} rows={2} /></Field>
               <Field label="نصايح الاستهداف"><Textarea name="targetingAdvice" defaultValue={e.targetingAdvice ?? ""} rows={2} /></Field>
               <Field label="سبب الاستهداف"><Input name="targetingReason" defaultValue={e.targetingReason ?? ""} /></Field>

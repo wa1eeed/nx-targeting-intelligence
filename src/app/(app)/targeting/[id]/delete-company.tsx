@@ -18,8 +18,8 @@ export function DeleteCompany({ id, redirectTo, trigger }: { id: string; redirec
       </DialogTrigger>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>حذف الشركة</DialogTitle>
-          <DialogDescription>تنحذف الشركة وجهات اتصالها وفرصها نهائي. ما تقدر ترجع بعد الحذف.</DialogDescription>
+          <DialogTitle>حذف العميل المحتمل</DialogTitle>
+          <DialogDescription>ينحذف العميل المحتمل وجهات اتصاله وفرصه نهائياً. ما تقدر ترجع بعد الحذف.</DialogDescription>
         </DialogHeader>
         <form action={deleteCompanyAction} className="flex gap-2 justify-start">
           <input type="hidden" name="id" value={id} />

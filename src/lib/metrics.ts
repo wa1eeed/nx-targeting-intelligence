@@ -140,7 +140,7 @@ export type MetricDef = {
   href: string;
 };
 export const METRIC_DICTIONARY: MetricDef[] = [
-  { key: "companies", label: "الشركات المكتشفة", definition: "كل الشركات المسجلة في المنصة.", scope: "كل الوقت", href: "/targeting" },
+  { key: "companies", label: "العملاء المحتملون المكتشفون", definition: "كل العملاء المحتملين المسجلين في المنصة.", scope: "كل الوقت", href: "/targeting" },
   { key: "qualifiedActive", label: "الفرص المؤهلة النشطة", definition: "فرص بحالة مؤهلة/تم التواصل/ردّ وارد/اجتماع/عرض سعر — مؤهلة وما زالت تُتابَع.", scope: "الحالة الحالية", href: "/opportunities?stage=qualifiedActive" },
   { key: "qualifiedPlus", label: "وصلت للتأهيل أو بعدها", definition: "كل فرصة وصلت لمرحلة التأهيل أو تعدتها، ومنها اللي كسبناها.", scope: "كل الوقت، تراكمي", href: "/opportunities?stage=qualified" },
   { key: "pipeline", label: "قيمة الـ pipeline المفتوح", definition: "مجموع القيم التقديرية للفرص غير المحسومة (ليست رابحة ولا خاسرة). تقديرية، ليست إيراداً.", scope: "الحالة الحالية", href: "/opportunities?stage=open" },
@@ -201,7 +201,7 @@ export function taskQueueHealth(tasks: TaskLike[], now = new Date()) {
 
 // ── Unified search scope (⌘K and /search share this + services/search) ─────
 export const SEARCH_SCOPE_LABEL =
-  "يبحث في: الشركات، الفرص، الحملات، الرسائل، صفحات العرض، منشورات التواصل، المهام، وأقسام الإعدادات. لا يبحث داخل نصوص الرسائل الكاملة ولا المرفقات.";
+  "يبحث في: العملاء المحتملين، الفرص، الحملات، الرسائل، صفحات العرض، منشورات التواصل، المهام، وأقسام الإعدادات. لا يبحث داخل نصوص الرسائل الكاملة ولا المرفقات.";
 
 export type SettingsSearchEntry = { title: string; href: string; keywords: string };
 export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [

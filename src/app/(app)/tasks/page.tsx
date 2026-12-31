@@ -16,10 +16,10 @@ import { CleanupPanel, cleanupCandidates, triageReason, SORTS, type SortKey } fr
 export const dynamic = "force-dynamic";
 
 const typeLabel: Record<string, string> = {
-  Research: "بحث عن شركات",
+  Research: "بحث عن عملاء محتملين",
   Marketing: "كتابة وإرسال رسائل",
   Followup: "متابعة وقراءة نتائج",
-  Enrichment: "تكملة بيانات الشركات",
+  Enrichment: "تكملة بيانات العملاء المحتملين",
   Custom: "مخصص",
 };
 

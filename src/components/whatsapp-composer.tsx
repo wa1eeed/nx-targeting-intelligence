@@ -21,7 +21,7 @@ export function WhatsAppComposer({ number, defaultText = "" }: { number?: string
   const digits = toWaDigits(number);
 
   if (!digits) {
-    return <p className="text-sm text-muted-foreground">لا يوجد رقم واتساب/جوال مسجّل لهذه الشركة.</p>;
+    return <p className="text-sm text-muted-foreground">لا يوجد رقم واتساب/جوال مسجّل لهالعميل المحتمل.</p>;
   }
 
   const open = () => {

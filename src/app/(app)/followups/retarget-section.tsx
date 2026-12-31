@@ -178,7 +178,7 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
               ))}
             </div>
           ) : (
-            <EmptyState icon={<PlayCircle className="size-6" />} title="ما فيه متابعة حان وقتها" description="إذا حان وقت متابعة شركة ما فتحت الرسالة أو ما ردت، تظهر هنا." />
+            <EmptyState icon={<PlayCircle className="size-6" />} title="ما فيه متابعة حان وقتها" description="إذا حان وقت متابعة عميل محتمل ما فتح الرسالة أو ما رد، تظهر هنا." />
           )}
           <Pagination total={journeyPage.total} page={journeyPage.page} pageSize={10} basePath="/followups" params={{ ...pagerParams, journeyPage: undefined }} paramName="journeyPage" />
         </CardContent>

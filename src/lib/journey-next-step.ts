@@ -110,7 +110,7 @@ export function opportunityJourneyNextStep(input: {
   if (input.outreachStoppedAt) {
     return step({
       kind: "stopped", rank: 0, tone: "danger",
-      title: "التواصل موقوف مع هذي الشركة",
+      title: "التواصل موقوف مع هالعميل المحتمل",
       detail: input.outreachStoppedReason || "أنت وقفت التواصل معهم، فما بتطلع لهم أي رسالة.",
       action: "لا تراسلهم. إذا تبغى ترجع تتواصل، شغّل التواصل من زر الإيقاف تحت أول.",
       timing: "موقوف الحين، وبيبقى موقوف لين ترجعه بنفسك",
@@ -130,7 +130,7 @@ export function opportunityJourneyNextStep(input: {
   if (input.status === "Meeting" || input.status === "Quote") {
     return step({
       kind: "meeting", rank: 1, tone: "success",
-      title: input.status === "Meeting" ? "عندك اجتماع مع الشركة" : "الشركة عندها عرض منك",
+      title: input.status === "Meeting" ? "عندك اجتماع مع العميل المحتمل" : "العميل المحتمل عنده عرض منك",
       detail: input.nextAction || "المتابعات التلقائية واقفة، والكلام صار بينك وبينهم مباشرة.",
       action: "تابعهم بنفسك وجهز للخطوة الجاية معهم.",
       timing: input.followupAt ? "موعد المتابعة موضح تحت" : "الحين، بدون موعد متابعة مسجل",
@@ -140,7 +140,7 @@ export function opportunityJourneyNextStep(input: {
   if (inbound || input.status === "Replied") {
     return step({
       kind: "replied", rank: 1, tone: "success",
-      title: "الشركة ردت عليك",
+      title: "العميل المحتمل رد عليك",
       detail: input.nextAction || "أول ما ردوا وقفت المتابعات التلقائية، والرد عندك في ردود العملاء.",
       action: "رد عليهم بنفسك وكمل معهم، لا تعتمد على رسائل تلقائية بعد الرد.",
       timing: "الحين، كل ما رديت أسرع كان أفضل",
@@ -162,16 +162,16 @@ export function opportunityJourneyNextStep(input: {
     return step({
       kind: complained || unsubscribed ? "suppressed" : "bounced", rank: 2, tone: "danger",
       title: unsubscribed
-        ? "الشركة ألغت الاشتراك"
+        ? "العميل المحتمل ألغى الاشتراك"
         : complained
-          ? "الشركة اشتكت على الرسالة"
+          ? "العميل المحتمل اشتكى على الرسالة"
           : "رسالتنا ما وصلت، ارتدت",
       detail: unsubscribed
         ? "طلبوا ما عاد توصلهم رسائل، والعنوان صار في الممنوعين من المراسلة."
         : complained
           ? "العنوان صار في الممنوعين من المراسلة، والمتابعة وقفت من نفسها."
           : "البريد اللي راسلناه ما يستقبل، فالمتابعة وقفت والعنوان صار في الممنوعين من المراسلة.",
-      action: "لا تراسل هالعنوان مرة ثانية. إذا عندهم بريد ثاني صحيح، حدثه في بيانات الشركة وراسل عليه.",
+      action: "لا تراسل هالعنوان مرة ثانية. إذا عندهم بريد ثاني صحيح، حدثه في بيانات العميل المحتمل وراسل عليه.",
       timing: "واقفة الحين، وما بترجع لحالها",
       dueAt: null,
     });
@@ -220,7 +220,7 @@ export function opportunityJourneyNextStep(input: {
     return step({
       kind: "ungenerated", rank: 3, tone: "warning",
       title: "الرسالة الجاية لسا ما انكتبت",
-      detail: "الموجود الحين قالب مؤقت، والنظام بيكتب نصها الحقيقي لهذي الشركة قبل موعدها.",
+      detail: "الموجود الحين قالب مؤقت، والنظام بيكتب نصها الحقيقي لهالعميل المحتمل قبل موعدها.",
       action: "ما عليك شيء، ولا تعتمد القالب مثل ما هو.",
       timing: "تنكتب قبل موعد إرسالها",
       dueAt: null,
@@ -296,7 +296,7 @@ export function opportunityJourneyNextStep(input: {
   if (sent || input.status === "Contacted") {
     return step({
       kind: "awaiting-reply", rank: 9, tone: "primary",
-      title: "ننتظر رد الشركة",
+      title: "ننتظر رد العميل المحتمل",
       detail: input.nextAction || "انرسلت لهم رسالة وما جاء رد للحين، وما فيه خطوة مجدولة بعدها.",
       action: "لا ترسل لهم شي جديد الحين. إذا ردوا بتوقف المتابعات التلقائية وبيوصلك الرد في ردود العملاء.",
       timing: lastSentAt ? "آخر رسالة طلعت لهم موضحة تحت، وما فيه خطوة مجدولة" : "ما فيه خطوة مجدولة",
@@ -306,7 +306,7 @@ export function opportunityJourneyNextStep(input: {
   if (["Qualified", "New"].includes(input.status)) {
     return step({
       kind: "create-draft", rank: 10, tone: "primary",
-      title: "لسا ما راسلنا الشركة",
+      title: "لسا ما راسلنا العميل المحتمل",
       detail: input.nextAction || "الفرصة جاهزة، بس ما فيه رسالة مكتوبة لها للحين.",
       action: "جهز أول رسالة وراجعها قبل ما تطلع.",
       timing: "الحين",

@@ -45,7 +45,7 @@ export function CompanySummary({ companyId, phone, whatsappHref, data }: {
       const r: any = await logCallAction(fd);
       if (r?.ok === false) setMsg({ ok: false, text: r.error ?? "ما تسجلت المكالمة." });
       else {
-        setMsg({ ok: true, text: "انحفظت المكالمة على سجل الشركة." });
+        setMsg({ ok: true, text: "انحفظت المكالمة على سجل العميل المحتمل." });
         setSummary(""); setNextAction(""); setFollowupAt("");
         router.refresh();
       }
@@ -53,10 +53,10 @@ export function CompanySummary({ companyId, phone, whatsappHref, data }: {
   });
 
   return (
-    <section aria-label="ملخص الشركة والاهتمام" className="mb-5 rounded-2xl border border-border/70 bg-card p-4 card-elev">
+    <section aria-label="ملخص العميل المحتمل والاهتمام" className="mb-5 rounded-2xl border border-border/70 bg-card p-4 card-elev">
       <div className="flex flex-wrap items-center gap-2">
         <Flame className="size-5 text-amber-700 dark:text-amber-300" aria-hidden />
-        <h2 className="text-base font-extrabold">اهتمام الشركة وملخصها</h2>
+        <h2 className="text-base font-extrabold">اهتمام العميل المحتمل وملخصه</h2>
         <span className={`ms-auto rounded-full px-2.5 py-1 text-xs font-extrabold tabular-nums ${interest.level === "hot" ? "bg-amber-500/15 text-amber-800 dark:text-amber-200" : interest.level === "warm" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
           {interest.score}/100 · {INTEREST_LABEL[interest.level as keyof typeof INTEREST_LABEL] ?? interest.level}
         </span>
@@ -99,7 +99,7 @@ export function CompanySummary({ companyId, phone, whatsappHref, data }: {
           <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[10px] bg-secondary px-3.5 text-sm font-bold text-secondary-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
             <Phone className="size-4" aria-hidden /> اتصل فيهم <span dir="ltr" className="tabular-nums">{phone}</span>
           </a>
-        ) : <span className="inline-flex min-h-11 items-center px-1 text-xs text-muted-foreground">ما فيه رقم اتصال مسجل للشركة</span>}
+        ) : <span className="inline-flex min-h-11 items-center px-1 text-xs text-muted-foreground">ما فيه رقم اتصال مسجل للعميل المحتمل</span>}
         {whatsappHref ? (
           <a href={whatsappHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[10px] bg-secondary px-3.5 text-sm font-bold text-secondary-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
             <MessageCircle className="size-4 text-emerald-600" aria-hidden /> راسلهم واتساب
@@ -112,7 +112,7 @@ export function CompanySummary({ companyId, phone, whatsappHref, data }: {
           onClick={() => setCallFormOpen((v) => !v)}>
           <Phone className="size-4" aria-hidden />سجّل مكالمة
         </Button>
-        <span className="text-xs text-muted-foreground">كلمتهم؟ احفظ وش صار، وبتنحفظ على سجل الشركة وقد تنشئ مهمة متابعة.</span>
+        <span className="text-xs text-muted-foreground">كلمتهم؟ احفظ وش صار، وبتنحفظ على سجل العميل المحتمل وقد تنشئ مهمة متابعة.</span>
       </div>
       {callFormOpen ? (
         <div className="mt-3 rounded-xl border border-border/70 bg-muted/20 p-3">
@@ -141,7 +141,7 @@ export function CompanySummary({ companyId, phone, whatsappHref, data }: {
         <Button type="button" size="sm" className="mt-2 min-h-11" disabled={pending || !phone} onClick={logCall}>
           احفظ المكالمة
         </Button>
-        {!phone ? <p className="mt-1 text-xs text-muted-foreground">أضف رقم اتصال للشركة أول عشان تقدر تحفظ مكالمة.</p> : null}
+        {!phone ? <p className="mt-1 text-xs text-muted-foreground">أضف رقم اتصال للعميل المحتمل أول عشان تقدر تحفظ مكالمة.</p> : null}
               </div>
       ) : null}
     </section>

@@ -79,7 +79,7 @@ export function SettingsForm({ settings }: { settings: any }) {
               <b className="text-foreground">سياسات العمل التي يلتزم بها Claude</b> في كل جولة — توجيه نوعي عام. (قواعد صياغة الرسائل مكانها «دليل الرسائل»، والأرقام التشغيلية في «الحدود».)
             </p>
             <Field label="تعليمات عامة" hint="تمشي على كل شغله."><Textarea name="claudeGeneralInstructions" defaultValue={settings.claudeGeneralInstructions} rows={3} dir="auto" /></Field>
-            <Field label="كيف نختار الشركات" hint="كيف يدور على الشركات ويقرر مين يناسبنا."><Textarea name="researchPolicy" defaultValue={settings.researchPolicy} rows={3} dir="auto" /></Field>
+            <Field label="كيف نختار العملاء المحتملين" hint="كيف يدور على العملاء المحتملين ويقرر مين يناسبنا."><Textarea name="researchPolicy" defaultValue={settings.researchPolicy} rows={3} dir="auto" /></Field>
             <Field label="كيف نتواصل" hint="متى نرسل وكيف، ووش نتجنب."><Textarea name="marketingPolicy" defaultValue={settings.marketingPolicy} rows={3} dir="auto" /></Field>
             <Field label="المتابعة وقراءة النتائج" hint="كل كم نتابع، وكيف نحكم على النتائج."><Textarea name="followupPolicy" defaultValue={settings.followupPolicy} rows={3} dir="auto" /></Field>
           </div>
@@ -87,10 +87,10 @@ export function SettingsForm({ settings }: { settings: any }) {
           {/* Limits — operational guardrails */}
           <div className={cn(tab === "limits" ? "space-y-4" : "hidden")}>
             <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground ring-1 ring-primary/10">
-              <b className="text-foreground">حدود تشغيلية.</b> عدد الشركات بالجولة وكم ندقق في البحث <b className="text-foreground">تعليمات لـ Claude يقرأها ويلتزم بها، مو حدود برمجية مفروضة</b>.
+              <b className="text-foreground">حدود تشغيلية.</b> عدد العملاء المحتملين بالجولة وكم ندقق في البحث <b className="text-foreground">تعليمات لـ Claude يقرأها ويلتزم بها، مو حدود برمجية مفروضة</b>.
             </p>
             <div className="grid sm:grid-cols-2 gap-4">
-              <Field label="كم شركة في كل جولة" hint="تعليمات لـ Claude (مو مفروض برمجياً). قلّله لتوفير استهلاك اشتراك Max.">
+              <Field label="كم عميل محتمل في كل جولة" hint="تعليمات لـ Claude (مو مفروض برمجياً). قلّله لتوفير استهلاك اشتراك Max.">
                 <Input name="limit_maxCompaniesPerRun" type="number" min={1} max={100} defaultValue={lim.maxCompaniesPerRun ?? 15} />
               </Field>
               <div className="rounded-xl border border-border/70 bg-background px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground">

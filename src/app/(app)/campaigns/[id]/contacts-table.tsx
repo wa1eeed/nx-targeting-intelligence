@@ -48,7 +48,7 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
   }, [rows, filter, q]);
 
   if (!rows.length) {
-    return <p className="text-sm text-muted-foreground">ما فيه شركات في هالحملة للحين.</p>;
+    return <p className="text-sm text-muted-foreground">ما فيه عملاء محتملون في هالحملة للحين.</p>;
   }
 
   return (
@@ -77,8 +77,8 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="بحث باسم الشركة…"
-            aria-label="بحث باسم الشركة" className="min-h-11 w-44 rounded-lg border bg-background pe-7 ps-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+            placeholder="بحث بالاسم…"
+            aria-label="بحث بالاسم" className="min-h-11 w-44 rounded-lg border bg-background pe-7 ps-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           />
         </div>
       </div>
@@ -93,7 +93,7 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
         <table className="w-full min-w-[680px] border-collapse text-sm">
           <thead>
             <tr className="border-b text-xs font-medium text-muted-foreground">
-              <th className="py-2 pe-3 text-start">الفرصة · الشركة</th>
+              <th className="py-2 pe-3 text-start">الفرصة · العميل المحتمل</th>
               <th className="px-2 text-center">الحالة</th>
               <th className="px-2 text-center">الجولة</th>
               <th className="px-2 text-center"><span className="inline-flex items-center gap-1"><Send className="size-3" />مُرسل</span></th>
@@ -172,7 +172,7 @@ function Metric({ icon, label, value, tone }: { icon: React.ReactNode; label: st
 function NextSend({ next, hasEmail }: { next: ContactRow["next"]; hasEmail: boolean }) {
   if (!next && !hasEmail) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/12 px-2 py-1 text-xs font-medium text-amber-800 dark:text-amber-300" title="ما عندنا بريد لهذي الشركة، فما نقدر نرسل لها">
+      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/12 px-2 py-1 text-xs font-medium text-amber-800 dark:text-amber-300" title="ما عندنا بريد لهالعميل المحتمل، فما نقدر نرسل له">
         <MailWarning className="size-3" />بلا بريد
       </span>
     );

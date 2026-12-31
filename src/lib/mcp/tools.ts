@@ -141,19 +141,19 @@ export const tools: McpTool[] = [
   },
   {
     name: "get_active_campaigns",
-    description: "قائمة الحملات النشطة مع عدد الشركات والفرص والمراسلات.",
+    description: "قائمة الحملات النشطة مع عدد العملاء المحتملين والفرص والمراسلات.",
     schema: z.object({}),
     handler: async () => getActiveCampaigns(),
   },
   {
     name: "get_campaign_details",
-    description: "تفاصيل حملة محددة مع الشركات والفرص المرتبطة.",
+    description: "تفاصيل حملة محددة مع العملاء المحتملين والفرص المرتبطة.",
     schema: z.object({ campaignId: z.string() }),
     handler: async (a) => getCampaignDetails(a.campaignId),
   },
   {
     name: "get_writing_guidelines",
-    description: "دليل صياغة رسائلنا الملزم (نهج المالك المعتمد: وضع العميل الفعلي الموثق وكلفة مشكلته بأسلوب لبق، عربي كامل ثم إنجليزي كامل، صورة تناسب نشاط الشركة، رابط تتبع UTM، امتثال ومناقصات منفصلان، بلا سعر + تعليمات الحملة). اقرأه قبل كتابة أي مسودة؛ إنشاء/تعديل المسودة مرفوض قبل قراءته. مرّر campaignId دائماً عند الكتابة لحملة حتى تصلك تعليماتها، وchannel=email.",
+    description: "دليل صياغة رسائلنا الملزم (نهج المالك المعتمد: وضع العميل الفعلي الموثق وكلفة مشكلته بأسلوب لبق، عربي كامل ثم إنجليزي كامل، صورة تناسب نشاط العميل المحتمل، رابط تتبع UTM، امتثال ومناقصات منفصلان، بلا سعر + تعليمات الحملة). اقرأه قبل كتابة أي مسودة؛ إنشاء/تعديل المسودة مرفوض قبل قراءته. مرّر campaignId دائماً عند الكتابة لحملة حتى تصلك تعليماتها، وchannel=email.",
     schema: z.object({
       campaignId: z.string().optional(),
       channel: z.enum(["email", "whatsapp", "call"]).optional(),
@@ -170,7 +170,7 @@ export const tools: McpTool[] = [
   },
   {
     name: "list_activity_images",
-    description: "صور الأنشطة: approved هي المعتمدة من المالك فقط (كل صورة موسومة بنشاطها) وهي وحدها القابلة للاختيار الحر؛ candidates صور استُخدمت فعلاً في رسائل مرسلة وتنتظر اعتماد المالك لنشاطها. اختر صورة تناسب نشاط الشركة تحديداً؛ إن لم توجد صورة معتمدة لنشاطها فلا تفرض صورة نشاط آخر — ولّد صورة بهوية الحملة واعرضها على المالك قبل أول استعمال.",
+    description: "صور الأنشطة: approved هي المعتمدة من المالك فقط (كل صورة موسومة بنشاطها) وهي وحدها القابلة للاختيار الحر؛ candidates صور استُخدمت فعلاً في رسائل مرسلة وتنتظر اعتماد المالك لنشاطها. اختر صورة تناسب نشاط العميل المحتمل تحديداً؛ إن لم توجد صورة معتمدة لنشاطه فلا تفرض صورة نشاط آخر — ولّد صورة بهوية الحملة واعرضها على المالك قبل أول استعمال.",
     schema: z.object({ activity: z.string().optional() }),
     handler: async (a) => {
       const catalog = await getActivityImagesCatalog(a.activity);
@@ -201,7 +201,7 @@ export const tools: McpTool[] = [
   },
   {
     name: "search_companies",
-    description: "ابحث وصفِّ الشركات. يدعم البحث النصي والتصفية والترقيم.",
+    description: "ابحث وصفِّ العملاء المحتملين. يدعم البحث النصي والتصفية والترقيم.",
     schema: z.object({
       query: z.string().optional(),
       sector: z.string().optional(),
@@ -218,14 +218,14 @@ export const tools: McpTool[] = [
   },
   {
     name: "get_company_details",
-    description: "ملف شركة شامل: البيانات وجهات الاتصال والفرص والمراسلات.",
+    description: "ملف عميل محتمل شامل: البيانات وجهات الاتصال والفرص والمراسلات.",
     schema: z.object({ companyId: z.string() }),
     handler: async (a) => getCompany(a.companyId),
   },
   {
     name: "upsert_company",
     description:
-      "أنشئ أو حدّث شركة. يمنع التكرار عبر النطاق أو الاسم. لا يمسح القيم الموجودة عند إرسال حقول ناقصة. سجّل مصادر البيانات. مهم: لكل شركة سجّل كل وسائل التواصل المكتشفة لا واحدة فقط — ضع الأرقام والإيميلات الإضافية في contactPhones/contactEmails (كل عنصر {value, label, source}). ولا تُنشئ شركة بلا وسيلة تواصل واحدة على الأقل (بريد/هاتف/جوال/واتساب/نموذج/حساب تواصل) — فالشركة التي لا يمكن مراسلتها لا تُرصد. اضبط qualification لتوضيح تأهيل الفرصة: need=true عند تأكيد احتياج ملموس لخدماتنا ومنتجاتنا، excluded=true مع excludeReason إن كانت خارج النطاق أو تملك الحل أو منافساً (تظهر كشريط «X من ٣» للمستخدم؛ معيار الملاءمة يُشتق تلقائياً من fitScore).",
+      "أنشئ أو حدّث عميلاً محتملاً (عميل محتمل أو فرد). يمنع التكرار عبر النطاق أو الاسم. لا يمسح القيم الموجودة عند إرسال حقول ناقصة. سجّل مصادر البيانات. مهم: لكل عميل محتمل سجّل كل وسائل التواصل المكتشفة لا واحدة فقط — ضع الأرقام والإيميلات الإضافية في contactPhones/contactEmails (كل عنصر {value, label, source}). ولا تُنشئ عميلاً محتملاً بلا وسيلة تواصل واحدة على الأقل (بريد/هاتف/جوال/واتساب/نموذج/حساب تواصل) — فالعميل المحتمل الذي لا يمكن مراسلته لا يُرصد. اضبط qualification لتوضيح تأهيل الفرصة: need=true عند تأكيد احتياج ملموس لخدماتنا ومنتجاتنا، excluded=true مع excludeReason إن كان خارج النطاق أو يملك الحل أو منافساً (تظهر كشريط «X من ٣» للمستخدم؛ معيار الملاءمة يُشتق تلقائياً من fitScore).",
     schema: z.object(companyShape),
     handler: async (a) => {
       const r = await upsertCompany(a);
@@ -235,7 +235,7 @@ export const tools: McpTool[] = [
   {
     name: "update_company_contact_data",
     description:
-      "حدّث بيانات التواصل لشركة موجودة (بريد المبيعات/الإدارة، الهاتف، الجوال، الواتساب، روابط التواصل). مرّر companyId.",
+      "حدّث بيانات التواصل لعميل محتمل موجود (بريد المبيعات/الإدارة، الهاتف، الجوال، الواتساب، روابط التواصل). مرّر companyId.",
     schema: z.object({
       companyId: z.string(),
       email: z.string().optional(),
@@ -262,13 +262,13 @@ export const tools: McpTool[] = [
   },
   {
     name: "get_companies_with_missing_data",
-    description: "الشركات ذات البيانات الناقصة (الأقل اكتمالاً أولاً) — قائمة عمل الإثراء.",
+    description: "العملاء المحتملون ذوو البيانات الناقصة (الأقل اكتمالاً أولاً) — قائمة عمل الإثراء.",
     schema: z.object({ take: z.number().int().min(1).max(100).optional() }),
     handler: async (a) => getCompaniesWithMissingData(a.take ?? 25),
   },
   {
     name: "upsert_contact",
-    description: "أضف أو حدّث جهة اتصال مرتبطة بشركة، مع أهلية كل قناة تواصل.",
+    description: "أضف أو حدّث جهة اتصال مرتبطة بعميل محتمل، مع أهلية كل قناة تواصل.",
     schema: z.object({
       id: z.string().optional(),
       companyId: z.string(),
@@ -294,13 +294,13 @@ export const tools: McpTool[] = [
   },
   {
     name: "get_company_contacts",
-    description: "جهات الاتصال المسجلة لشركة.",
+    description: "جهات الاتصال المسجلة لعميل محتمل.",
     schema: z.object({ companyId: z.string() }),
     handler: async (a) => getCompanyContacts(a.companyId),
   },
   {
     name: "list_opportunities",
-    description: "قائمة الفرص مع التصفية حسب الحالة والأولوية والحملة والشركة.",
+    description: "قائمة الفرص مع التصفية حسب الحالة والأولوية والحملة والعميل المحتمل.",
     schema: z.object({
       status: z.string().optional(),
       priority: z.string().optional(),
@@ -317,7 +317,7 @@ export const tools: McpTool[] = [
   {
     name: "upsert_opportunity",
     description:
-      "سجّل فرصة مؤهلة. يتطلب companyId والاحتياج need. أرفق الأدلة evidence (نص، رابط، تاريخ) ودرجة التأهيل. شرط: يجب أن تملك الشركة وسيلة تواصل واحدة على الأقل، وإلا رُفض الإنشاء — أضف وسيلة تواصل للشركة أولاً. الحالة Won تتطلب dealValueSar (قيمة الصفقة بالريال) والحالة Lost تتطلب outcomeReason من ليش خسرنا المعرفة، وإلا رُفض التحديث.",
+      "سجّل فرصة مؤهلة. يتطلب companyId والاحتياج need. أرفق الأدلة evidence (نص، رابط، تاريخ) ودرجة التأهيل. شرط: يجب أن يملك العميل المحتمل وسيلة تواصل واحدة على الأقل، وإلا رُفض الإنشاء — أضف وسيلة تواصل للعميل المحتمل أولاً. الحالة Won تتطلب dealValueSar (قيمة الصفقة بالريال) والحالة Lost تتطلب outcomeReason من ليش خسرنا المعرفة، وإلا رُفض التحديث.",
     schema: z.object({
       id: z.string().optional(),
       companyId: z.string().optional(),
@@ -393,7 +393,7 @@ export const tools: McpTool[] = [
   {
     name: "create_email_draft",
     description:
-      "أنشئ مسودة رسالة مخصصة (لا تُرسل). اربطها بالشركة والفرصة والحملة. أرفق دائماً: ليش هاللغة؟ (languageReason)، وضع الشركة (companyAnalysis)، ليش هالصياغة؟/النبرة (formatRationale)، ونصايح الاستهداف (targetingAdvice). يمكن إضافة وسائط (صور/فيديو عبر رابط) ومرفقات (attachments: [{filename,url}]). ملاحظة: إذا كانت للحملة مرفقات افتراضية (مثل البروشور) فهي تُرفَق تلقائياً بكل رسالة — لا تكرّرها هنا؛ واضبط inheritCampaignAssets=false فقط إذا أردت هذه الرسالة دون مرفقات الحملة. اكتب نصّاً احترافياً مرتّباً: فقرات قصيرة يفصل بينها سطر فارغ، تحيّة في أول سطر، ودعوة واضحة في النهاية؛ المنصة تحوّل الأسطر إلى فقرات تلقائياً فلا حاجة لكتابة HTML. لا تكتب توقيعاً أو خاتمة (اسم/هاتف/بريد/شعار) في نص الرسالة — المنصة تضيف توقيعاً موحّداً تلقائياً في النهاية. الإرسال يحتاج اعتماداً. بوابات صارمة: حملة موقفة ترفض احفظ كمسودة أصلاً؛ وإذا كان النص قالباً مؤقتاً بانتظار توليد حقيقي مرّر contentGenerated=false — رسالة غير مولّدة لا تُعتمد ولا تُرسل أبداً حتى بعد استئناف الحملة.",
+      "أنشئ مسودة رسالة مخصصة (لا تُرسل). اربطها بالعميل المحتمل والفرصة والحملة. أرفق دائماً: ليش هاللغة؟ (languageReason)، وضع العميل المحتمل (companyAnalysis)، ليش هالصياغة؟/النبرة (formatRationale)، ونصايح الاستهداف (targetingAdvice). يمكن إضافة وسائط (صور/فيديو عبر رابط) ومرفقات (attachments: [{filename,url}]). ملاحظة: إذا كانت للحملة مرفقات افتراضية (مثل البروشور) فهي تُرفَق تلقائياً بكل رسالة — لا تكرّرها هنا؛ واضبط inheritCampaignAssets=false فقط إذا أردت هذه الرسالة دون مرفقات الحملة. اكتب نصّاً احترافياً مرتّباً: فقرات قصيرة يفصل بينها سطر فارغ، تحيّة في أول سطر، ودعوة واضحة في النهاية؛ المنصة تحوّل الأسطر إلى فقرات تلقائياً فلا حاجة لكتابة HTML. لا تكتب توقيعاً أو خاتمة (اسم/هاتف/بريد/شعار) في نص الرسالة — المنصة تضيف توقيعاً موحّداً تلقائياً في النهاية. الإرسال يحتاج اعتماداً. بوابات صارمة: حملة موقفة ترفض احفظ كمسودة أصلاً؛ وإذا كان النص قالباً مؤقتاً بانتظار توليد حقيقي مرّر contentGenerated=false — رسالة غير مولّدة لا تُعتمد ولا تُرسل أبداً حتى بعد استئناف الحملة.",
     schema: z.object({
       toEmail: z.string(),
       subject: z.string(),
@@ -623,7 +623,7 @@ export const tools: McpTool[] = [
   },
   {
     name: "get_hot_companies",
-    description: "العملاء السخنين الآن بدرجة الاهتمام وأسبابها، مع رقم الهاتف/واتساب مكتملاً من الشركة وجهات اتصالها (contact) والناقص صراحة: needsNumberSearch=true يعني لا رقم أصلاً ومهمة بحث الرقم تسبق أي اتصال. بيانات الاختبار مستبعدة افتراضياً. قراءة فقط — المتابعة مهمة للمالك، لا إرسال تلقائي.",
+    description: "العملاء السخنين الآن بدرجة الاهتمام وأسبابها، مع رقم الهاتف/واتساب مكتملاً من العميل المحتمل وجهات اتصاله (contact) والناقص صراحة: needsNumberSearch=true يعني لا رقم أصلاً ومهمة بحث الرقم تسبق أي اتصال. بيانات الاختبار مستبعدة افتراضياً. قراءة فقط — المتابعة مهمة للمالك، لا إرسال تلقائي.",
     schema: z.object({ limit: z.number().int().min(1).max(50).optional(), includeTest: z.boolean().optional() }),
     handler: async (a) => getHotCompanies(a.limit ?? 10, { includeTest: a.includeTest }),
   },
@@ -795,13 +795,13 @@ export const tools: McpTool[] = [
   },
   {
     name: "search_hot_companies",
-    description: "بحث/فلترة الشركات الساخنة والمهتمة مع عوامل الدرجة المفسرة بالعربي.",
+    description: "بحث/فلترة العملاء المحتملين المهتمين مع عوامل الدرجة المفسرة بالعربي.",
     schema: z.object({ q: z.string().optional(), level: z.enum(["hot", "warm"]).optional(), minScore: z.number().optional(), campaignId: z.string().optional(), limit: z.number().int().min(1).max(100).optional(), includeTest: z.boolean().optional() }),
     handler: async (a) => (await import("@/lib/services/growth")).searchHotCompanies(a),
   },
   {
     name: "get_company_summary",
-    description: "ملخص شركة: درجة اهتمام بعواملها، فرص، تفاعل بريد، حالة إيقاف، مهام قنوات، حجوزات ومكالمات.",
+    description: "ملخص عميل محتمل: درجة اهتمام بعواملها، فرص، تفاعل بريد، حالة إيقاف، مهام قنوات، حجوزات ومكالمات.",
     schema: z.object({ companyId: z.string() }),
     handler: async (a) => (await import("@/lib/services/growth")).getCompanySummary(a.companyId),
   },
@@ -888,7 +888,7 @@ export const tools: McpTool[] = [
   },
   {
     name: "validate_journey",
-    description: "تحقق كامل من مسار قبل الحفظ برسائل عربية لكل خطأ، ومحاكاة شركة افتراضية اختيارياً عبر events.",
+    description: "تحقق كامل من مسار قبل الحفظ برسائل عربية لكل خطأ، ومحاكاة عميل محتمل افتراضي اختيارياً عبر events.",
     schema: z.object({ journey: z.object({ enabled: z.boolean().optional(), steps: z.array(z.any()).optional() }), events: z.array(z.enum(["opened", "clicked", "replied", "bounced", "booked", "none"])).optional() }),
     handler: async (a) => {
       const { validateJourney, simulateJourney } = await import("@/lib/growth-complete");
@@ -984,7 +984,7 @@ export const tools: McpTool[] = [
   },
   {
     name: "requeue_structural_failures",
-    description: "إعادة إدراج الرسائل الفاشلة بنيوياً إلى معتمدة ليرسلها الإرسال التلقائي ضمن حدود المالك ونافذته — بلا حذف، بلا تكرار خطوة/شركة، وبلا احتساب الفشل الأصلي ضمن حد اليوم أو التهدئة. dryRun=true للمعاينة. يحتاج إذن كتابة النمو.",
+    description: "إعادة إدراج الرسائل الفاشلة بنيوياً إلى معتمدة ليرسلها الإرسال التلقائي ضمن حدود المالك ونافذته — بلا حذف، بلا تكرار خطوة/عميل محتمل، وبلا احتساب الفشل الأصلي ضمن حد اليوم أو التهدئة. dryRun=true للمعاينة. يحتاج إذن كتابة النمو.",
     schema: z.object({
       emailIds: z.array(z.string()).max(500).optional(),
       campaignId: z.string().optional(),
@@ -1003,7 +1003,7 @@ export const tools: McpTool[] = [
   },
   {
     name: "set_company_test_flag",
-    description: "وسم شركة كبيانات اختبار أو إزالة الوسم يدوياً. الموسومة تخرج من الإحصائيات والعدّادات والساخنين والتقارير والمتابعات والطوابير افتراضياً (فرصها ورسائلها ترث الوسم عبرها) بلا حذف. يحتاج إذن كتابة النمو.",
+    description: "وسم عميل محتمل كبيانات اختبار أو إزالة الوسم يدوياً. الموسوم يخرج من الإحصائيات والعدّادات والساخنين والتقارير والمتابعات والطوابير افتراضياً (فرصه ورسائله ترث الوسم عبره) بلا حذف. يحتاج إذن كتابة النمو.",
     schema: z.object({ companyId: z.string(), isTest: z.boolean(), reason: z.string().optional() }),
     handler: async (a) => {
       const perms = await getMcpPermissions();
@@ -1016,7 +1016,7 @@ export const tools: McpTool[] = [
   },
   {
     name: "tag_known_test_data",
-    description: "وسم محافظ للبيانات القائمة المعروفة كاختبار: اسم فيه اختبار/test، أو بريد مالك معروف في بيانات الشركة أو ردودها. بلا حذف، ولا يعيد وسم ما أزال المالك وسمه يدوياً. dryRun=true للمعاينة. الكتابة تحتاج إذن كتابة النمو.",
+    description: "وسم محافظ للبيانات القائمة المعروفة كاختبار: اسم فيه اختبار/test، أو بريد مالك معروف في بيانات العميل المحتمل أو ردوده. بلا حذف، ولا يعيد وسم ما أزال المالك وسمه يدوياً. dryRun=true للمعاينة. الكتابة تحتاج إذن كتابة النمو.",
     schema: z.object({ dryRun: z.boolean().optional() }),
     handler: async (a) => {
       if (!a.dryRun) {

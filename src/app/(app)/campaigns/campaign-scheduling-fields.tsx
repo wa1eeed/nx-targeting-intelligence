@@ -21,7 +21,7 @@ const ROWS: RowDef[] = [
   { key: "windowStart", label: "نبدأ الإرسال من", hint: "بتوقيت الرياض.", type: "time" },
   { key: "windowEnd", label: "نوقف الإرسال عند", hint: "بعدها تنتظر الرسائل لبكرة.", type: "time" },
   { key: "spacingMinutes", label: "التباعد الآلي (دقائق)", hint: "بين الإرسالات الآلية لهالحملة.", type: "number", min: 0, max: 1440 },
-  { key: "cooldownHours", label: "التهدئة لنفس الشركة (ساعات)", hint: "بين رسالتين لنفس الشركة.", type: "number", min: 0, max: 1440 },
+  { key: "cooldownHours", label: "الانتظار لنفس العميل المحتمل (ساعات)", hint: "بين رسالتين لنفس العميل المحتمل.", type: "number", min: 0, max: 1440 },
   { key: "bulkBatchSize", label: "حجم دفعة الجماعي", hint: "أقصى رسائل بضغطة جماعية وحدة.", type: "number", min: 1, max: 500 },
 ];
 
@@ -47,7 +47,7 @@ export function CampaignSchedulingFields({
     <div className="space-y-4">
       <p className="rounded-[10px] bg-accent/60 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground">
         <b className="text-foreground">إعدادات جدولة الإرسال</b> — حدود مفروضة فعلياً على خروج الرسائل (رسالة/يوم وساعة ونافذة وتباعد).
-        لا تخلطها مع <b className="text-foreground">«شركات البحث في كل جولة تشغيل»</b> في معايير الاستهداف: ذاك عدد شركات تُبحث بالتشغيل الواحد، ولا يقيّد الإرسال.
+        لا تخلطها مع <b className="text-foreground">«عدد العملاء المحتملين في كل جولة تشغيل»</b> في معايير الاستهداف: ذاك عدد عملاء محتملين يُبحثون بالتشغيل الواحد، ولا يقيّد الإرسال.
         كل قيمة هنا <b className="text-foreground">ترث العام</b> من إعدادات الجدولة أو <b className="text-foreground">تخصصها</b> لهالحملة، والقيمة الفعلية ظاهرة جنب كل حقل.
       </p>
       <div className="grid md:grid-cols-2 gap-4">

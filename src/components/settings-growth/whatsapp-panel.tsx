@@ -295,7 +295,7 @@ export function WhatsAppPanel({ settings, templates, optIns, messages, companies
               setOptPhone("");
             }}>
             <Field label="رقم واتساب"><Input value={optPhone} onChange={(e) => setOptPhone(e.target.value)} required dir="ltr" placeholder="+9665xxxxxxxx" /></Field>
-            <Field label="الشركة (اختياري)">
+            <Field label="العميل المحتمل (اختياري)">
               <Select value={optCompany} onChange={(e) => setOptCompany(e.target.value)}>
                 <option value="">— بدون ربط —</option>
                 {companies.slice(0, 200).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

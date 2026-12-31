@@ -100,7 +100,7 @@ export async function recordManualTriggerFact(companyId: string, fact: {
   if (fact.tenderMatches !== undefined) data.tenderMatches = Math.max(0, Math.floor(fact.tenderMatches));
   if (fact.newBranchAt !== undefined) data.newBranchAt = fact.newBranchAt ? new Date(fact.newBranchAt) : null;
   const company = await prisma.company.update({ where: { id: companyId }, data }).catch(() => null);
-  if (!company) return { ok: false as const, error: "الشركة غير موجودة" };
+  if (!company) return { ok: false as const, error: "العميل المحتمل غير موجود" };
   await logActivity({ type: "update", summary: "حقيقة محفز أُدخلت يدوياً (المصدر: إدخال يدوي)", companyId, source: "ui", meta: { triggerSource: "manual", fact } }).catch(() => {});
   return { ok: true as const, source: "manual" as const };
 }
@@ -124,7 +124,7 @@ export async function evaluateTriggerRule(ruleId: string, now = new Date(), adap
       }).catch(() => null);
       if (!event) continue;
       created++;
-      const name = company.nameAr || company.nameEn || "شركة";
+      const name = company.nameAr || company.nameEn || "عميل محتمل";
       let taskId: string | null = null;
       let opportunityId: string | null = null;
       if (rule.action === "opportunity") {

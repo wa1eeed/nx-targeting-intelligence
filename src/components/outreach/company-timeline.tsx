@@ -77,7 +77,7 @@ export function CompanyTimeline({ items }: { items: TimelineItem[] }) {
         </ol>
       ) : (
         <p className="rounded-xl bg-muted/40 px-4 py-3 text-sm leading-relaxed" role="status">
-          ما فيه أحداث من هذا النوع مع الشركة للحين. أول حدث بيظهر هنا بتاريخه.
+          ما فيه أحداث من هذا النوع مع العميل المحتمل للحين. أول حدث بيظهر هنا بتاريخه.
         </p>
       )}
     </div>

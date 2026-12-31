@@ -264,7 +264,7 @@ x-isales-signature: sha256=<HMAC-SHA256(body, ISALES_WEBHOOK_SECRET)>
 
 {
   "type": "saudi_trigger",
-  "companyId": "<معرف الشركة في iSales>",
+  "companyId": "<معرف العميل المحتمل في iSales>",
   "commercialRegExpiresAt": "2027-03-01",
   "licenseExpiresAt": "2027-05-15",
   "tenderMatches": 2,
@@ -276,7 +276,7 @@ x-isales-signature: sha256=<HMAC-SHA256(body, ISALES_WEBHOOK_SECRET)>
             <ul className="list-disc space-y-1 ps-5">
               <li><code className="font-mono" dir="ltr">saudi_trigger</code> — حقائق محفز على شركة (انتهاء سجل/ترخيص، مطابقات، فرع جديد) بمصدر Webhook وارد.</li>
               <li><code className="font-mono" dir="ltr">call_completed</code> — نتيجة مكالمة (<code className="font-mono" dir="ltr">phone, outcome, summary, transcript</code>) تنسجل في سجل المكالمات والخط الزمني.</li>
-              <li><code className="font-mono" dir="ltr">whatsapp_reply</code> و<code className="font-mono" dir="ltr">crm_update</code> — تنسجل على الخط الزمني للشركة.</li>
+              <li><code className="font-mono" dir="ltr">whatsapp_reply</code> و<code className="font-mono" dir="ltr">crm_update</code> — تنسجل على الخط الزمني للعميل المحتمل.</li>
             </ul>
           </div>
           <div>

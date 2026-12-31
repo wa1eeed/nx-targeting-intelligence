@@ -9,10 +9,10 @@ import { editTaskAction, deleteTaskAction, cancelTaskAction, retryTaskAction, re
 type Task = { id: string; instructions: string; type: string; priority: string; status: string };
 
 const TYPES = [
-  { v: "Research", l: "بحث عن شركات" },
+  { v: "Research", l: "بحث عن عملاء محتملين" },
   { v: "Marketing", l: "كتابة وإرسال رسائل" },
   { v: "Followup", l: "متابعة وقراءة نتائج" },
-  { v: "Enrichment", l: "تكملة بيانات الشركات" },
+  { v: "Enrichment", l: "تكملة بيانات العملاء المحتملين" },
   { v: "Custom", l: "مخصص" },
 ];
 const PRIORITIES = [

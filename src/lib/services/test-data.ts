@@ -162,7 +162,7 @@ export async function tagKnownTestData(opts: { dryRun?: boolean; by?: string } =
   if (!opts.dryRun && tagged.length) {
     await logOperation({
       tool: "company.tag_known_test_data", source: "system",
-      summary: `وُسمت ${tagged.length} شركة كبيانات اختبار (اسم اختبار/بريد مالك معروف) — بلا حذف، وتخرج من الإحصائيات افتراضياً`,
+      summary: `وُسم ${tagged.length} سجل كبيانات اختبار (اسم اختبار/بريد مالك معروف) — بلا حذف، وتخرج من الإحصائيات افتراضياً`,
       detail: { tagged, by: opts.by ?? "system" },
     }).catch(() => {});
   }

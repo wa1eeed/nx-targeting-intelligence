@@ -71,7 +71,7 @@ export async function deleteCampaignAction(formData: FormData) {
     by: (await getSession())?.email,
   });
   await logOperation({ tool: "ui.delete_campaign", source: "ui", summary: `حذف حملة: ${c?.name ?? id}` });
-  setFlash("انحذفت الحملة — الشركات بقيت موسومة بمصدرها والفرص أُرشفت بسبب «انحذفت الحملة»", "info");
+  setFlash("انحذفت الحملة — العملاء المحتملون بقوا موسومين بمصدرهم والفرص أُرشفت بسبب «انحذفت الحملة»", "info");
   revalidatePath("/campaigns");
   redirect("/campaigns");
 }

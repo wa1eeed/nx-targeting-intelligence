@@ -24,7 +24,7 @@ test("awaiting reply: plain situation, do-not-send action, last sent shown", () 
     emails: [{ status: "Delivered", contentGenerated: true, sentAt: "2026-12-30T05:00:00Z" }],
   });
   assert.equal(s.kind, "awaiting-reply");
-  assert.equal(s.title, "ننتظر رد الشركة");
+  assert.equal(s.title, "ننتظر رد العميل المحتمل");
   assert.match(s.detail, /انرسلت لهم رسالة وما جاء رد للحين، وما فيه خطوة مجدولة بعدها/);
   assert.match(s.action, /لا ترسل لهم شي جديد الحين/);
   assert.match(s.action, /ردود العملاء/);
@@ -94,7 +94,7 @@ test("bounced, complained and unsubscribed are address decisions, not waiting", 
     emails: [{ status: "Draft", contentGenerated: true, sendHoldReason: "journey_stopped_unsubscribed" }],
   });
   assert.equal(unsub.kind, "suppressed");
-  assert.match(unsub.title, /ألغت الاشتراك/);
+  assert.match(unsub.title, /ألغى الاشتراك/);
   assertHuman(unsub);
 
   const complained = opportunityJourneyNextStep({
@@ -117,7 +117,7 @@ test("company fallback states use the same human pattern", () => {
     companyNextStep({ ...base, opportunities: [{ status: "Lost" }] }),
   ];
   for (const s of states) assertHuman(s);
-  assert.equal(states[3].title, "ننتظر رد الشركة");
+  assert.equal(states[3].title, "ننتظر رد العميل المحتمل");
 });
 
 test("company and opportunity pages render the shared situation card, no label chips", () => {

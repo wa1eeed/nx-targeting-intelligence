@@ -301,7 +301,7 @@ export const JOURNEY_TEMPLATES = [
   },
   {
     id: "clinics-multichannel", name: "عيادات — متعدد القنوات", sector: "عيادات",
-    description: "بريد ثم واتساب لمن تفاعل ثم مهمة اتصال، والإيقاف عند أول رد من أي جهة في الشركة.",
+    description: "بريد ثم واتساب لمن تفاعل ثم مهمة اتصال، والإيقاف عند أول رد من العميل المحتمل أو أي جهة عنده.",
     steps: [
       { id: "tpl-wa", name: "واتساب بعد النقر", trigger: { on: "clicked" }, delayMinutes: 240, action: "queue", channel: "whatsapp", subject: "", body: "" },
       { id: "tpl-li", name: "تواصل LinkedIn", trigger: { on: "no_open", afterDays: 4 }, delayMinutes: 0, action: "queue", channel: "linkedin", subject: "", body: "تواصل مع صانع القرار واذكر فرعهم الجديد أو توسعهم، بدون بيع مباشر." },
@@ -406,7 +406,7 @@ export function resolveHotContact(company: HotCompanyLike | null | undefined, co
     callLink: callLink(phone || whatsapp),
     source, missing, needsNumberSearch,
     nextStepAr: needsNumberSearch
-      ? "ما عندنا رقم هاتف ولا واتساب موثق لهذي الشركة — أول خطوة: ابحث عن رقمها من مصدر رسمي وحدّث بياناتها، وبعدها مهمة الاتصال."
+      ? "ما عندنا رقم هاتف ولا واتساب موثق لهالعميل المحتمل — أول خطوة: ابحث عن رقمه من مصدر رسمي وحدّث بياناته، وبعدها مهمة الاتصال."
       : missing.length
         ? `عندنا ${phone ? "هاتف" : "واتساب"} بس — تواصل عليه اليوم، وكمّل الناقص (${missing.includes("phone") ? "الهاتف" : "الواتساب"}) من مصدر موثق.`
         : "اتصل أو راسل واتساب اليوم واعرض مكالمة عرض قصيرة.",

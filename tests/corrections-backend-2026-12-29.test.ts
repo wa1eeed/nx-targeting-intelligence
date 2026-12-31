@@ -228,7 +228,7 @@ test("hot contact: completed from contacts, missing named, search precedes call"
   assert.equal(none.needsNumberSearch, true);
   assert.deepEqual(none.missing, ["phone", "whatsapp"]);
   assert.equal(none.source, "none");
-  assert.match(none.nextStepAr, /ابحث عن رقمها/);
+  assert.match(none.nextStepAr, /ابحث عن رقمه/);
 });
 
 // ── Wiring contracts (the gate/requeue/test rules live in the real paths) ──

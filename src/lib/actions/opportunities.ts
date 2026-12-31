@@ -105,7 +105,7 @@ export async function stopCompanyOutreachAction(companyId: string, reason: StopR
   if (!companyId) return;
   const by = (await getSession())?.email;
   await stopCompanyOutreach(companyId, reason, by);
-  setFlash("أُوقف إرسال الشركة", "info");
+  setFlash("أُوقف الإرسال للعميل المحتمل", "info");
   revalidateOutreach(companyId);
 }
 
@@ -113,7 +113,7 @@ export async function resumeCompanyOutreachAction(companyId: string) {
   if (!companyId) return;
   const by = (await getSession())?.email;
   await resumeCompanyOutreach(companyId, by);
-  setFlash("استُؤنف إرسال الشركة", "success");
+  setFlash("استُؤنف الإرسال للعميل المحتمل", "success");
   revalidateOutreach(companyId);
 }
 
@@ -301,7 +301,7 @@ export async function retargetViaClaudeAction(formData: FormData) {
   if (!opp) return;
   const name = opp.company?.nameAr || opp.company?.nameEn || "";
   await createTask({
-    instructions: `أعد استهداف فرصة «${name || id}»: اكتب رسالة إعادة تفاعل مخصّصة بناءً على سياق الشركة وآخر تواصل، وجهّزها كمسودة بريد للمراجعة والإرسال.`,
+    instructions: `أعد استهداف فرصة «${name || id}»: اكتب رسالة إعادة تفاعل مخصّصة بناءً على سياق العميل المحتمل وآخر تواصل، وجهّزها كمسودة بريد للمراجعة والإرسال.`,
     type: "Followup" as TaskType,
     priority: "High",
     opportunityId: id,
@@ -333,7 +333,7 @@ export async function retargetViaTemplateAction(formData: FormData) {
       createdBy: "ui",
     }).catch(() => {});
     await logActivity({ type: "followup", summary: "إعادة استهداف — لا بريد مؤكّد، أُحيلت لـ Claude", opportunityId: id, companyId: opp.companyId, source: "ui" });
-    setFlash("لا بريد مؤكّد لهذه الشركة — أُحيلت المهمة لـ Claude", "info");
+    setFlash("لا بريد مؤكّد لهالعميل المحتمل — أُحيلت المهمة لـ Claude", "info");
     revalidateRetarget(opp.companyId);
     return;
   }

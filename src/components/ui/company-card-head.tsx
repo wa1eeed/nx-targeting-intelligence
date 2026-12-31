@@ -35,7 +35,7 @@ export function CompanyCardHead({
 
   return (
     <div className="flex min-w-0 items-start gap-2.5">
-      {companyId ? <Link href={`/targeting/${companyId}`} aria-label="بروفايل الشركة" className="shrink-0">{Avatar}</Link> : Avatar}
+      {companyId ? <Link href={`/targeting/${companyId}`} aria-label="ملف العميل المحتمل" className="shrink-0">{Avatar}</Link> : Avatar}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           {companyId ? (
@@ -46,7 +46,7 @@ export function CompanyCardHead({
         </div>
         {subtitle ? <div className="mt-0.5 truncate text-[13px] text-muted-foreground">{subtitle}</div> : null}
         <div className="mt-1.5 flex flex-wrap items-center gap-1">
-          {companyId ? <Chip href={`/targeting/${companyId}`} icon={<Building2 className="size-3" />} label="بروفايل الشركة" strong /> : null}
+          {companyId ? <Chip href={`/targeting/${companyId}`} icon={<Building2 className="size-3" />} label="ملف العميل المحتمل" strong /> : null}
           {opportunityId ? <Chip href={`/opportunities/${opportunityId}`} icon={<Target className="size-3" />} label="الفرصة" /> : null}
           {campaignId ? <Chip href={`/campaigns/${campaignId}`} icon={<Megaphone className="size-3" />} label={campaignName || "الحملة"} /> : null}
         </div>

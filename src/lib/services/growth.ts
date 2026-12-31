@@ -56,7 +56,7 @@ export async function getHotCompanies(limit = 10, opts: { includeTest?: boolean 
     const contact = resolveHotContact(o.company, o.company?.contacts ?? []);
     out.push({
       opportunityId: o.id, companyId: o.companyId,
-      companyName: o.company?.nameAr || o.company?.nameEn || "شركة",
+      companyName: o.company?.nameAr || o.company?.nameEn || "عميل محتمل",
       status: o.status, interest,
       phone: contact.phone,
       whatsapp: contact.whatsapp,
@@ -90,7 +90,7 @@ export async function maybeCreateHotTask(opportunityId: string | null | undefine
     where: { tool: "interest.hot", summary: marker }, select: { id: true },
   }).catch(() => null);
   if (existing) return false;
-  const name = opp.company?.nameAr || opp.company?.nameEn || "شركة";
+  const name = opp.company?.nameAr || opp.company?.nameEn || "عميل محتمل";
   // Complete the number from the company record AND its contacts first.
   // No phone and no WhatsApp → a number-search task precedes any call
   // task, and the notification does NOT escalate as "call now".
@@ -100,7 +100,7 @@ export async function maybeCreateHotTask(opportunityId: string | null | undefine
     await createChannelTask({
       channel: "number_search",
       title: `ابحث عن رقم: ${name} (عميل ساخن ${interest.score}/100 بلا رقم)`,
-      instructions: `${interest.reasons.join("، ")}. ${contact.nextStepAr} الناقص: هاتف وواتساب. بعد ما تلقى الرقم حدّث بيانات الشركة وجهات اتصالها، وبتنشأ مهمة الاتصال.`,
+      instructions: `${interest.reasons.join("، ")}. ${contact.nextStepAr} الناقص: هاتف وواتساب. بعد ما تلقى الرقم حدّث بيانات العميل المحتمل وجهات اتصاله، وبتنشأ مهمة الاتصال.`,
       companyId: opp.companyId, opportunityId: opp.id, campaignId: opp.campaignId,
       dedupeKey: `hot-number-search:${opportunityId}:${day}`,
       createdBy: "system",

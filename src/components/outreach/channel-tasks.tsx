@@ -91,7 +91,7 @@ function TaskCard({ t }: { t: ChannelTaskItem }) {
           <p className="mt-0.5 font-bold leading-snug">{t.title}</p>
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
             {t.companyId ? (
-              <Link href={`/targeting/${t.companyId}`} className="inline-flex min-h-6 items-center gap-1 font-semibold hover:text-primary"><Building2 className="size-3.5" aria-hidden />{t.companyName ?? "الشركة"}</Link>
+              <Link href={`/targeting/${t.companyId}`} className="inline-flex min-h-6 items-center gap-1 font-semibold hover:text-primary"><Building2 className="size-3.5" aria-hidden />{t.companyName ?? "العميل المحتمل"}</Link>
             ) : t.companyName ? <span>{t.companyName}</span> : null}
             {t.opportunityId ? (
               <Link href={`/opportunities/${t.opportunityId}`} className="inline-flex min-h-6 items-center gap-1 font-semibold hover:text-primary"><Target className="size-3.5" aria-hidden />الفرصة</Link>
@@ -136,7 +136,7 @@ function TaskCard({ t }: { t: ChannelTaskItem }) {
               </Field>
             </div>
             <Button type="button" variant="outline" className="min-h-11" disabled={pending}
-              onClick={() => run(() => completeChannelTaskAction(fd({ result })), "تمت — أُنجزت المهمة وسُجلت على خط الشركة الزمني.")}>
+              onClick={() => run(() => completeChannelTaskAction(fd({ result })), "تمت — أُنجزت المهمة وسُجلت على الخط الزمني للعميل المحتمل.")}>
               <CheckCircle2 className="size-4" aria-hidden />إكمال
             </Button>
           </div>

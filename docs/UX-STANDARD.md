@@ -123,6 +123,15 @@ No dead empty half in RTL; balance comes from columns, not filler.
   (`tests/platform-generic-copy.test.ts`) fails on NX-specific platform
   copy outside the allowlist (logo, comments, NXDOMAIN, public tenant
   pages).
+- **Lead terminology (owner 2026-12-31).** iSales targets companies or
+  individuals, so generic copy names the target «عميل محتمل» (plural
+  «العملاء المحتملون», genitive «العملاء المحتملين») with masculine
+  pronouns — «ننتظر رد العميل المحتمل», never «ننتظر رد الشركة». Nav and
+  page title are «العملاء المحتملون». «شركة» survives only where the
+  record truly is company data (tenant company profile, company size,
+  registry/trigger facts, booking visitor company field) or inside
+  customer-written campaign/message content and examples. The grep gate
+  in `tests/platform-generic-copy.test.ts` enforces the allowlist.
 - Elegance from restraint: clear type hierarchy, breathing spacing,
   consistent icon meaning, quiet micro-interactions (hover/press/skeleton),
   no ornament. Distinctiveness = precision and consistency.

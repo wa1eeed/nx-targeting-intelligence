@@ -81,7 +81,7 @@ export async function getPipelineBoard(opts: { campaignId?: string; includeTest?
     status, label: STAGE_LABEL_AR[status] ?? status,
     items: opps.filter((o: any) => o.status === status).map((o: any) => ({
       id: o.id, need: o.need, companyId: o.companyId,
-      companyName: o.company?.nameAr || o.company?.nameEn || "شركة",
+      companyName: o.company?.nameAr || o.company?.nameEn || "عميل محتمل",
       estimatedValue: o.estimatedValue, nextAction: o.nextAction, followupAt: o.followupAt,
       priority: o.priority, journeyStatus: o.journeyStatus,
     })),

@@ -132,15 +132,15 @@ test("company and opportunity pages show الوضع/وش تسوي/متى, no lab
 // (4) Campaign settings: daily send limit vs companiesPerRun are distinct.
 test("campaign settings distinguish daily send limit from companies per run", () => {
   const form = read("src/app/(app)/campaigns/campaign-form.tsx");
-  assert.match(form, /شركات البحث في كل جولة تشغيل/);
+  assert.match(form, /عدد العملاء المحتملين في كل جولة تشغيل/);
   assert.match(form, /ليست حد إرسال/);
   const sched = read("src/app/(app)/campaigns/campaign-scheduling-fields.tsx");
   assert.match(sched, /الحد اليومي لهالحملة بس \(رسالة\/يوم\)/);
   assert.match(sched, /لا تخلطها مع/);
-  assert.match(sched, /شركات البحث في كل جولة تشغيل/);
+  assert.match(sched, /عدد العملاء المحتملين في كل جولة تشغيل/);
   const detail = read("src/app/(app)/campaigns/[id]/page.tsx");
   assert.match(detail, /"الحد اليومي لهالحملة"/);
-  assert.match(detail, /"شركات البحث في كل جولة"/);
+  assert.match(detail, /"العملاء المحتملون في كل جولة بحث"/);
 });
 
 // (4) Scheduled-later cards imply no decision (owner 2026-12-26): preview

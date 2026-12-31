@@ -58,7 +58,7 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
           <Field label="المنتج أو الخدمة المراد تسويقها">
             <Input name="product" {...bind("product")} />
           </Field>
-          <Field label="وصف الشركات المستهدفة">
+          <Field label="وصف العملاء المحتملين المستهدفين">
             <Textarea name="targetDescription" {...bind("targetDescription")} rows={2} />
           </Field>
           <Field label="السوق الجغرافي"><Input name="geoMarket" {...bind("geoMarket")} /></Field>
@@ -66,14 +66,14 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>معايير الاستهداف</CardTitle><CardDescription>كيف يختار الذكاء الاصطناعي الشركات، ووش يستبعد.</CardDescription></CardHeader>
+        <CardHeader><CardTitle>معايير الاستهداف</CardTitle><CardDescription>كيف يختار الذكاء الاصطناعي العملاء المحتملين، ووش يستبعد.</CardDescription></CardHeader>
         <CardContent className="grid md:grid-cols-2 gap-4">
           <Field label="معايير الاستهداف"><Textarea name="targetingCriteria" {...bind("targetingCriteria")} rows={2} /></Field>
           <Field label="مؤشرات الاحتياج"><Textarea name="needSignals" defaultValue={c.needSignals} rows={2} /></Field>
           <Field label="معايير الاستبعاد"><Textarea name="exclusionCriteria" {...bind("exclusionCriteria")} rows={2} /></Field>
           <Field label="مصادر البحث المفضلة"><Textarea name="preferredSources" defaultValue={c.preferredSources} rows={2} /></Field>
-          <Field label="الحد الأدنى للتأهيل (0-100)" hint="الذكاء الاصطناعي يقرأ الرقم وهو يقيّم الشركات، والنظام ما يفرضه عليه."><Input name="minQualification" type="number" min={0} max={100} defaultValue={c.minQualification ?? DEFAULT_MIN_QUALIFICATION} /></Field>
-          <Field label="شركات البحث في كل جولة تشغيل" hint="كم شركة تُبحث وتؤهّل في التشغيل الواحد. ليست حد إرسال؛ حد الرسائل اليومي في جدولة الإرسال تحت.">
+          <Field label="الحد الأدنى للتأهيل (0-100)" hint="الذكاء الاصطناعي يقرأ الرقم وهو يقيّم العملاء المحتملين، والنظام ما يفرضه عليه."><Input name="minQualification" type="number" min={0} max={100} defaultValue={c.minQualification ?? DEFAULT_MIN_QUALIFICATION} /></Field>
+          <Field label="عدد العملاء المحتملين في كل جولة تشغيل" hint="كم عميل محتمل يُبحث ويؤهّل في التشغيل الواحد. ليست حد إرسال؛ حد الرسائل اليومي في جدولة الإرسال تحت.">
             <Input name="companiesPerRun" type="number" min={1} max={100} defaultValue={c.companiesPerRun ?? 10} />
           </Field>
           <div className="md:col-span-2">

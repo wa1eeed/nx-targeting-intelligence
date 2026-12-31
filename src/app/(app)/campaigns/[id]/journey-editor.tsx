@@ -50,7 +50,7 @@ const CHANNEL_LABEL: Record<Channel, string> = {
   email: "بريد", call: "مهمة اتصال", whatsapp: "واتساب يدوي", linkedin: "مهمة LinkedIn",
 };
 const isTimed = (on: TriggerOn) => on === "no_open" || on === "no_reply";
-const EXIT_RULE = "يخرج من المسار فوراً عند: رد بشري من أي جهة في الشركة، أو ارتداد، أو حجز اجتماع، أو إيقاف الشركة — ولا خطوة بعده تشتغل.";
+const EXIT_RULE = "يخرج من المسار فوراً عند: رد بشري من العميل المحتمل أو أي جهة عنده، أو ارتداد، أو حجز اجتماع، أو إيقاف العميل المحتمل — ولا خطوة بعده تشتغل.";
 
 function minutesToUnit(m?: number): { value: number; unit: DelayUnit } {
   const mm = Math.max(0, Number(m) || 0);
@@ -424,7 +424,7 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
                         <p>
                           النسخة B تغيّر <b>الموضوع و/أو المقدمة المخصصة فقط</b> ضمن صيغة v5 —
                           النص التسويقي الثابت والرابط والخاتمة ما تتغير بين النسختين أبداً، فالفرق المقاس هو أثر الموضوع/المقدمة وحده.
-                          التوزيع ثابت لكل شركة فما تتغير نسختها.
+                          التوزيع ثابت لكل عميل محتمل فما تتغير نسخته.
                         </p>
                         <p className="rounded-lg bg-amber-500/[0.08] px-2.5 py-2">
                           <b>تحذير عينة:</b> لا تحكم على فائز من أرقام صغيرة. الحكم على <b>الرد أولاً ثم النقر</b> (الفتح مؤشر ضعيف بسبب حماية الخصوصية)،
@@ -507,10 +507,10 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
       {/* Simulation */}
       <div className="space-y-2 rounded-xl border border-border/70 bg-muted/20 p-3">
         <div className="flex flex-wrap items-center gap-2 text-sm font-extrabold">
-          <Play className="size-4 text-primary" aria-hidden />معاينة محاكاة — شركة افتراضية
+          <Play className="size-4 text-primary" aria-hidden />معاينة محاكاة — عميل محتمل افتراضي
           <span className="text-xs font-semibold text-muted-foreground">اختر وش صار معها وشوف وش بيشتغل ووش بيوقف، بدون أي إرسال</span>
         </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="أحداث الشركة الافتراضية">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="أحداث العميل المحتمل الافتراضي">
           {SIM_EVENTS.map((e) => {
             const on = simEvents.includes(e.key);
             return (

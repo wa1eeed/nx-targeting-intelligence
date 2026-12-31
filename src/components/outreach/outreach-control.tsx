@@ -70,7 +70,7 @@ export function OutreachControl({
     start(() => (companyMode ? resumeCompanyOutreachAction(companyId!) : resumeOutreachAction(opportunityId!, s)).then(() => {}));
 
   if (stop) {
-    const scopeLabel = stop.scope === "company" ? "كل حملات الشركة" : "هذه الفرصة";
+    const scopeLabel = stop.scope === "company" ? "كل حملات العميل المحتمل" : "هذه الفرصة";
     return (
       <div className={compact ? "inline-flex items-center gap-1.5" : "flex flex-wrap items-center gap-2"}>
         <span className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 bg-destructive/[0.07] px-2.5 py-1 text-xs font-semibold text-destructive">
@@ -118,7 +118,7 @@ export function OutreachControl({
               <div className="grid grid-cols-1 gap-1.5">
                 {([
                   { v: "opportunity", label: "هذه الفرصة فقط" },
-                  { v: "company", label: "كل حملات الشركة" },
+                  { v: "company", label: "كل حملات العميل المحتمل" },
                 ] as const).map((o) => (
                   <label key={o.v} className={"flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm cursor-pointer " + (scope === o.v ? "border-primary/40 bg-primary/5" : "border-border")}>
                     <input type="radio" name="scope" checked={scope === o.v} onChange={() => setScope(o.v)} className="size-4 accent-[hsl(var(--primary))]" />
@@ -128,7 +128,7 @@ export function OutreachControl({
               </div>
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground">سيتوقّف الإرسال لكل فرص هذه الشركة.</p>
+            <p className="text-xs text-muted-foreground">سيتوقّف الإرسال لكل فرص هالعميل المحتمل.</p>
           )}
           <div className="flex justify-start gap-2 pt-1">
             <Button

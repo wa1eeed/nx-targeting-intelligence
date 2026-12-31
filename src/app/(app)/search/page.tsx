@@ -8,7 +8,7 @@ import { EntityCard } from "@/components/ui/entity-card";
 export const dynamic = "force-dynamic";
 
 const GROUPS: { key: keyof SearchGroups; label: string; icon: any }[] = [
-  { key: "companies", label: "الشركات", icon: Building2 },
+  { key: "companies", label: "العملاء المحتملون", icon: Building2 },
   { key: "opportunities", label: "الفرص", icon: Target },
   { key: "campaigns", label: "الحملات", icon: Megaphone },
   { key: "messages", label: "الرسائل", icon: Mail },

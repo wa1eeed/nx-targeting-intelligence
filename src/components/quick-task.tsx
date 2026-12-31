@@ -35,10 +35,10 @@ export function QuickTask({ campaigns }: { campaigns: { id: string; name: string
       />
       <div className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
         <Select name="type" className="w-full">
-          <option value="Research">بحث عن شركات</option>
+          <option value="Research">بحث عن عملاء محتملين</option>
           <option value="Marketing">كتابة وإرسال رسائل</option>
           <option value="Followup">متابعة وقراءة نتائج</option>
-          <option value="Enrichment">تكملة بيانات الشركات</option>
+          <option value="Enrichment">تكملة بيانات العملاء المحتملين</option>
           <option value="Custom">مخصص</option>
         </Select>
         <Select name="priority" className="w-full">

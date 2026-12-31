@@ -79,7 +79,7 @@ export default async function OpportunitiesPage({
       <PageHeader
         icon={<Target className="size-5" />}
         title="فرص البيع"
-        description="كل فرصة محاولة بيع لشركة وحدة، والشركة الوحدة ممكن يكون عندها أكثر من فرصة."
+        description="كل فرصة محاولة بيع لعميل محتمل واحد، والعميل المحتمل الواحد ممكن يكون عنده أكثر من فرصة."
         action={
           <div className="flex items-center gap-2">
             <ExportButton kind="opportunities" />
@@ -115,7 +115,7 @@ export default async function OpportunitiesPage({
             {company ? (
               <>
                 <Building2 className="size-4 shrink-0 text-primary" />
-                فرص شركة:
+                فرص عميل محتمل:
                 <Link href={`/targeting/${company.id}`} className="truncate font-bold hover:text-primary hover:underline">
                   {company.nameAr || company.nameEn}
                 </Link>
@@ -141,7 +141,7 @@ export default async function OpportunitiesPage({
         {searchParams.followupDue ? <input type="hidden" name="followupDue" value={searchParams.followupDue} /> : null}
         <div className="relative min-w-0 flex-1 basis-56">
           <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input name="q" defaultValue={searchParams.q} placeholder="ابحث بالاحتياج أو اسم الشركة" aria-label="بحث" className="min-h-11 pr-9" />
+          <Input name="q" defaultValue={searchParams.q} placeholder="ابحث بالاحتياج أو اسم العميل المحتمل" aria-label="بحث" className="min-h-11 pr-9" />
         </div>
         <Select name="status" defaultValue={searchParams.status ?? ""} aria-label="الحالة" className="min-h-11 w-auto">
           <option value="">كل الحالات</option>
@@ -197,7 +197,7 @@ export default async function OpportunitiesPage({
         <EmptyState
           icon={<Target className="size-6" />}
           title={hasFilter ? "لا فرص مطابقة" : "لا فرص بعد"}
-          description={hasFilter ? "غير البحث أو الفلاتر." : "خلي الذكاء الاصطناعي يدور شركات جديدة من حملة."}
+          description={hasFilter ? "غير البحث أو الفلاتر." : "خلي الذكاء الاصطناعي يدور عملاء محتملين جدد من حملة."}
           action={hasFilter ? (
             <Button asChild variant="outline"><Link href="/opportunities">مسح الفلاتر</Link></Button>
           ) : undefined}

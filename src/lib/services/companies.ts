@@ -192,7 +192,7 @@ export async function upsertCompany(input: CompanyInput) {
     if (!input.nameEn) throw new Error("nameEn is required to create a company");
     if (!hasContactMethod(data)) {
       throw new Error(
-        "company_has_no_contact: لا تُسجَّل شركة بلا وسيلة تواصل واحدة على الأقل (بريد/هاتف/جوال/واتساب/نموذج تواصل/حساب تواصل اجتماعي).",
+        "company_has_no_contact: لا يُسجَّل عميل محتمل بلا وسيلة تواصل واحدة على الأقل (بريد/هاتف/جوال/واتساب/نموذج تواصل/حساب تواصل اجتماعي).",
       );
     }
     company = await prisma.company.create({
@@ -217,7 +217,7 @@ export async function upsertCompany(input: CompanyInput) {
 
   await logActivity({
     type: existing ? "update" : "created",
-    summary: existing ? "تحديث بيانات الشركة" : `أُضيفت الشركة: ${company.nameEn}`,
+    summary: existing ? "تحديث بيانات العميل المحتمل" : `أُضيف العميل المحتمل: ${company.nameEn}`,
     companyId: company.id,
   });
 
@@ -414,7 +414,7 @@ export async function setCompanyArchived(id: string, archived: boolean, reason?:
   });
   await logActivity({
     type: "status_change",
-    summary: archived ? `أُرشفت الشركة${reason ? ` — ${reason}` : ""}` : "أُعيدت الشركة للنشاط",
+    summary: archived ? `أُرشف العميل المحتمل${reason ? ` — ${reason}` : ""}` : "أُعيد العميل المحتمل للنشاط",
     companyId: id,
   });
   return c;

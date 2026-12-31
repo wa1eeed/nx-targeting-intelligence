@@ -410,7 +410,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         </div>
       ) : null}
       {tab === "unwritten" && (tabCounts.unwritten ?? 0) > 0 ? (
-        <p className="mb-3 text-[13px] font-bold text-muted-foreground">قوالب متابعة، النظام يعيد كتابتها لكل شركة قبل موعدها. ما عليك شيء.</p>
+        <p className="mb-3 text-[13px] font-bold text-muted-foreground">قوالب متابعة، النظام يعيد كتابتها لكل عميل محتمل قبل موعدها. ما عليك شيء.</p>
       ) : null}
       {((tab === "decision" || tab === "outgoing") && campaignId && bulkApproveCount) || (tab === "outgoing" && campaignId && campaignId !== NO_CAMPAIGN && campaignId !== ALL_CAMPAIGNS && laneCounts.ready) ? (
         <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
@@ -448,7 +448,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                   : isHeld(e) && ["Draft", "Approved"].includes(e.status)
                     ? { text: `تحتاج قرارك: ${holdReasonAr(e.sendHoldReason)}${e.holdUntil && new Date(e.holdUntil) > new Date() ? ` · لين ${formatDateTime(e.holdUntil)}` : ""} · حررها أو اعتمدها أو ارفضها من «المزيد»`, cls: "text-destructive" }
                     : !e.contentGenerated && ["Draft", "Approved"].includes(e.status)
-                      ? { text: "قالب متابعة، النظام يعيد كتابتها لكل شركة قبل موعدها · ما عليك شيء", cls: "text-amber-800 dark:text-amber-300" }
+                      ? { text: "قالب متابعة، النظام يعيد كتابتها لكل عميل محتمل قبل موعدها · ما عليك شيء", cls: "text-amber-800 dark:text-amber-300" }
                       : ["Failed", "Bounced", "Complained"].includes(e.status)
                         ? { text: e.status === "Bounced" ? "ما وصلت: ارتدت، والعنوان انمنع من المراسلة الجاية" : e.status === "Complained" ? "ما وصلت: العميل اشتكى، والعنوان انمنع من المراسلة الجاية" : "ما وصلت: فشل الإرسال قبل ما تطلع", cls: "text-destructive" }
                         : overflowById.has(e.id)
@@ -473,7 +473,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                   ) : null}
                   <div className="flex items-start gap-3">
                     {e.companyId ? (
-                      <Link href={`/targeting/${e.companyId}`} aria-label={`بروفايل الشركة: ${companyName}`} className="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-accent text-[15px] font-extrabold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                      <Link href={`/targeting/${e.companyId}`} aria-label={`ملف العميل المحتمل: ${companyName}`} className="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-accent text-[15px] font-extrabold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
                         {(companyName || "؟").replace(/[^\p{L}\p{N}]/u, "").charAt(0) || "؟"}
                       </Link>
                     ) : (
@@ -614,7 +614,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                         <div className="space-y-2 rounded-lg bg-muted/40 p-3">
                           <p className="text-xs font-bold text-primary">ليش اخترنا هالرسالة؟</p>
                           <Rationale icon={<Languages className="size-3.5" />} label="ليش هاللغة؟" value={e.languageReason} />
-                          <Rationale icon={<Building2 className="size-3.5" />} label="وضع الشركة" value={e.companyAnalysis} />
+                          <Rationale icon={<Building2 className="size-3.5" />} label="وضع العميل المحتمل" value={e.companyAnalysis} />
                           <Rationale icon={<Type className="size-3.5" />} label="ليش هالصياغة؟" value={e.formatRationale} />
                           <Rationale icon={<Lightbulb className="size-3.5" />} label="نصايح الاستهداف" value={e.targetingAdvice} />
                         </div>

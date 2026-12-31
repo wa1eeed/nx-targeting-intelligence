@@ -21,8 +21,8 @@ export function CampaignRunPath({
 
   const prompt = `شغّل حملة «${campaignName}» في iSales عبر أدوات MCP:
 1) اقرأ سياق العمل والحملة والمهام المعلّقة.
-2) اكتشف شركات جديدة مطابقة لمعايير هذه الحملة — لا تسجّل شركة بلا وسيلة تواصل، وسجّل كل القنوات (أرقام/إيميلات) في بطاقة الشركة.
-3) أهّل الفرص الحقيقية فقط (درجة التأهيل ≥ ${minQualification})، واضبط معيار التأهيل (الاحتياج/الاستبعاد) لكل شركة.
+2) اكتشف عملاء محتملين جدد مطابقة لمعايير هذه الحملة — لا تسجّل عميل محتمل بلا وسيلة تواصل، وسجّل كل القنوات (أرقام/إيميلات) في بطاقة العميل المحتمل.
+3) أهّل الفرص الحقيقية فقط (درجة التأهيل ≥ ${minQualification})، واضبط معيار التأهيل (الاحتياج/الاستبعاد) لكل عميل محتمل.
 4) تحقّق من البريد الرسمي للمؤهّلين، وجهّز مسودّات مخصّصة بالعربية (لا ترسل — الإرسال باعتماد المدير).
 5) انشر موجزاً بالنتائج والعوائق.`;
 
@@ -37,8 +37,8 @@ export function CampaignRunPath({
   };
 
   const steps = [
-    { done: true, icon: Sparkles, title: "عرفت الحملة", desc: "التعليمات وشروط الشركات جاهزة.", href: `/campaigns/${campaignId}/edit`, hrefLabel: "تعديل" },
-    { done: counts.companies > 0, icon: PlayCircle, title: "خلي الذكاء الاصطناعي يدور شركات", desc: `اكتُشفت ${counts.companies} شركة.`, prompt: true },
+    { done: true, icon: Sparkles, title: "عرفت الحملة", desc: "التعليمات وشروط العملاء المحتملين جاهزة.", href: `/campaigns/${campaignId}/edit`, hrefLabel: "تعديل" },
+    { done: counts.companies > 0, icon: PlayCircle, title: "خلي الذكاء الاصطناعي يدور عملاء محتملين", desc: `اكتُشف ${counts.companies} عميل محتمل.`, prompt: true },
     { done: counts.qualified > 0, icon: Target, title: "راجع الفرص المناسبة", desc: `${counts.qualified} فرصة مؤهّلة.`, href: `/opportunities?campaignId=${campaignId}`, hrefLabel: "عرض الفرص" },
     { done: counts.sent > 0, icon: Mail, title: "اعتمد الرسائل وارسلها", desc: counts.sent > 0 ? `أُرسلت ${counts.sent} رسالة.` : `${counts.drafts} مسودّة بانتظار الاعتماد.`, href: `/opportunities?campaignId=${campaignId}`, hrefLabel: "إلى الفرص" },
     { done: counts.replied > 0, icon: Inbox, title: "تابع الردود", desc: counts.replied > 0 ? `${counts.replied} فرصة ردّت.` : "ما جاء رد للحين.", href: "/messages", hrefLabel: "ردود العملاء" },

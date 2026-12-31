@@ -189,11 +189,11 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-bold">{o.company.nameAr || o.company.nameEn}</div>
             <div className="truncate text-[13px] text-muted-foreground">
-              {[o.company.sector, o.company.city].filter(Boolean).join(" · ") || "بيانات الشركة وطرق التواصل معها"}
+              {[o.company.sector, o.company.city].filter(Boolean).join(" · ") || "بيانات العميل المحتمل وطرق التواصل معه"}
             </div>
           </div>
           <Button asChild variant="outline">
-            <Link href={`/targeting/${o.companyId}`}>صفحة الشركة</Link>
+            <Link href={`/targeting/${o.companyId}`}>صفحة العميل المحتمل</Link>
           </Button>
         </div>
       ) : null}
@@ -288,7 +288,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                   <Mail className="size-4 text-primary shrink-0" />
                   {st === "draft"
                     ? "لهذه الفرصة مسودّة بريد — راجِعها واعتمِدها وأرسِلها من الرسائل."
-                    : "تواصلنا مع هذي الشركة."}
+                    : "تواصلنا مع هالعميل المحتمل."}
                   {timing.awaitingReply ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 px-2 py-0.5 text-xs">
                       بانتظار الرد منذ {timing.daysSince} يوم
