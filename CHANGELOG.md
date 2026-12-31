@@ -4,6 +4,11 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Fix opportunities/campaign load error
+
+### Fixed
+- Opportunities list and campaign detail crashed («تعذّر تحميل الفرص/تفاصيل الحملة»): contact-channel icons carry onClick but lacked "use client", so server-rendered opportunity cards threw. Declared client component; regression test scans components for handlers without the directive. Taxonomy raw-field migration made idempotent (IF NOT EXISTS).
+
 ## 2026-12-31 — Sector/city filters per owner clarification
 
 ### Changed
