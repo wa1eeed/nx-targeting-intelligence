@@ -4,6 +4,24 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2026-12-31 — Lead page: tab counts, message status strip, analysis for us
+
+### Changed
+- Lead-page tabs renamed «فرص العميل المحتمل» and every tab
+  (فرص العميل المحتمل/الرسائل/الإرسال الآلي) carries a count circle
+  reconciled with its contents; zero shown muted (owner 2026-12-31).
+- سجل الرسائل: each outbound message shows the status strip
+  أُرسلت ← وصلت ← فُتحت ← نُقر الرابط ← ردّ with reached stages
+  highlighted and full timestamps; bounced/complained/unsubscribed
+  marked as the terminal outcome; unsent states labelled honestly.
+- «تحليل الذكاء الاصطناعي — موجه لنا»: analysis is written for the
+  user in four sections (وضع العميل المحتمل / الفرصة اللي نقدمها له /
+  الأدلة المؤكدة بمصدرها وتاريخها / وش الخطوة الجاية); the MCP
+  `claudeAnalysis` field now instructs that structure. Legacy
+  outreach-style stored text is shown as-is under an honest label
+  with confirmed evidence sources and the real next step — never
+  rewritten into invented facts.
+
 ## 2026-12-31 — Sidebar: leads above opportunities
 
 ### Changed

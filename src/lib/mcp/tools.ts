@@ -86,7 +86,9 @@ const companyShape = {
   supplierRegUrl: z.string().optional(),
   mapsUrl: z.string().optional(),
   discoverySource: z.string().optional(),
-  claudeAnalysis: z.string().optional(),
+  claudeAnalysis: z.string().optional().describe(
+    "تحليل العميل المحتمل موجه لنا نحن (مستخدم المنصة)، مو نص يخاطب العميل. أربع فقرات بعناوينها بالضبط: «وضع العميل المحتمل»، «الفرصة اللي نقدمها له»، «الأدلة المؤكدة» (كل معلومة بمصدرها وتاريخها)، «وش الخطوة الجاية». لا تخاطب العميل بصيغة «موقعكم/شركتكم» ولا تذكر معلومة بلا مصدر مؤكد.",
+  ),
   fitScore: z.number().int().min(0).max(100).optional(),
   fitRating: z.enum(["Unknown", "Low", "Medium", "High"]).optional(),
   dataSources: z.array(z.any()).optional(),

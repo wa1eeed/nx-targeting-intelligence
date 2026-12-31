@@ -44,7 +44,15 @@ export function TabsLite({
               {t.icon ? <span className={cn("transition-colors", on && "text-primary")}>{t.icon}</span> : null}
               {t.label}
               {typeof t.count === "number" ? (
-                <span className={cn("rounded-full px-1.5 text-xs tabular-nums", on ? "bg-primary/15 text-primary" : "bg-muted-foreground/15")}>
+                <span
+                  aria-label={`${t.count} داخل ${t.label}`}
+                  className={cn(
+                    "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
+                    t.count === 0
+                      ? "bg-muted-foreground/10 text-muted-foreground/60"
+                      : on ? "bg-primary/15 text-primary" : "bg-muted-foreground/15",
+                  )}
+                >
                   {t.count}
                 </span>
               ) : null}
