@@ -273,7 +273,7 @@ model Company {
 
   nameAr        String?
   nameEn        String
-  sector        String? // canonical main sector (taxonomy.ts); raw in sectorRaw
+  sector        String? // main sector (taxonomy.ts, incl. «أخرى»); raw in sectorRaw
   sectorRaw     String? // original source sector/activity text, never deleted
   activity      String?
   description   String?
@@ -282,8 +282,8 @@ model Company {
 
   country       String?
   region        String?
-  city          String? // canonical Arabic city (taxonomy.ts); raw in cityRaw
-  cityRaw       String? // original source city text, never deleted
+  city          String? // as provided by source (cities not unified, owner 2026-12-31)
+  cityRaw       String? // dormant, kept for data safety, unused
   address       String?
 
   website       String?

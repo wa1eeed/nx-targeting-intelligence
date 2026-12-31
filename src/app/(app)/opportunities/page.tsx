@@ -15,7 +15,6 @@ import { outreachTiming, followupRecommendation } from "@/lib/outreach";
 import { formatDate } from "@/lib/utils";
 import { OpportunityCard } from "./opportunity-card";
 import { AutoFilterForm } from "@/components/auto-filter-form";
-import { SearchCombobox } from "@/components/ui/search-combobox";
 import { DeleteOpportunity } from "./[id]/opportunity-actions";
 
 export const dynamic = "force-dynamic";
@@ -156,9 +155,10 @@ export default async function OpportunitiesPage({
           <option value="Medium">متوسطة</option>
           <option value="Low">منخفضة</option>
         </Select>
-        <SearchCombobox name="campaignId" value={searchParams.campaignId ?? ""}
-          options={campaigns.map((c) => ({ value: c.id, label: c.name, count: c._count.opportunities, aliases: [c.name], rawValues: [c.id] }))}
-          allLabel="كل الحملات" ariaLabel="الحملة" searchPlaceholder="ابحث عن حملة…" className="min-h-11 w-44 max-w-full shrink-0 truncate" />
+        <Select name="campaignId" defaultValue={searchParams.campaignId ?? ""} aria-label="الحملة" className="min-h-11 w-44 max-w-full shrink-0 truncate">
+          <option value="">كل الحملات</option>
+          {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </Select>
         <label className="flex min-h-11 items-center gap-2 px-1 text-sm font-semibold">
           <input type="checkbox" name="archived" value="1" defaultChecked={searchParams.archived === "1"} className="size-4" />
           أظهر المؤرشفة والمغلقة
