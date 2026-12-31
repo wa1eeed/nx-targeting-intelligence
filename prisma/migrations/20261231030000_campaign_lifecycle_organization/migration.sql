@@ -1,0 +1,8 @@
+ALTER TYPE "EmailStatus" ADD VALUE IF NOT EXISTS 'Cancelled';
+ALTER TABLE "Campaign" ADD COLUMN IF NOT EXISTS "archivedAt" TIMESTAMP(3);
+ALTER TABLE "Company" ADD COLUMN IF NOT EXISTS "sourceCampaignNames" JSONB NOT NULL DEFAULT '[]';
+ALTER TABLE "Company" ADD COLUMN IF NOT EXISTS "lastContactedAt" TIMESTAMP(3);
+ALTER TABLE "Opportunity" ADD COLUMN IF NOT EXISTS "campaignNameSnapshot" TEXT;
+ALTER TABLE "Opportunity" ADD COLUMN IF NOT EXISTS "archivedAt" TIMESTAMP(3);
+ALTER TABLE "Opportunity" ADD COLUMN IF NOT EXISTS "archivedReason" TEXT;
+ALTER TABLE "EmailMessage" ADD COLUMN IF NOT EXISTS "campaignNameSnapshot" TEXT;

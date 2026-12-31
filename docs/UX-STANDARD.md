@@ -77,12 +77,8 @@ No dead empty half in RTL; balance comes from columns, not filler.
   are banned — they mean nothing. Zero shows as a muted 0 circle, never
   hidden, so empty reads as empty. Numbered steps stay only where order
   is the meaning (reply action boxes).
-- One date language: full numeric timestamp everywhere (DD/MM/YYYY,
-  hh:mm:ss AM/PM — 12-hour with seconds, no weekday/month names, Latin
-  digits, Asia/Riyadh, bidi-isolated LTR) via shared formatFullTimestamp
-  (ar DD/MM/YYYY, en MM/DD/YYYY); pure date fields show DD/MM/YYYY.
-  Relative time («قبل 5 دقائق») may accompany, never replace, the
-  timestamp. Never English
+- One date language: plain Arabic relative time with Latin digits
+  («قبل 5 دقائق»), labeled absolute dates, Asia/Riyadh. Never English
   relative time inside an Arabic surface.
 - Every number has one definition; no competing numbers for the same
   thing on one page; source shown when it matters.
@@ -186,3 +182,9 @@ the company page (destructive action separated).
 «طلعت» (و«ما وصلت» فلتر داخل طلعت، مو تاب). تاب القرار للي يحتاج قرار
 المالك فعلاً بس؛ شغل النظام الآلي ما يظهر فيه ولا يسمى باسمه. كل بطاقة
 تقول سبب وجودها وموعدها، وكل تاب له عدّاد من تعريف واحد.
+
+- دورة حياة الحملة (2026-12-31): الأرشفة هي الافتراضي لإنهاء حملة،
+  والحذف عبر معالج يبين الأثر بالأرقام قبل التأكيد، والافتراضي الآمن
+  يحفظ الشركات موسومة بمصدرها والفرص مؤرشفة بسببها والسجل وقائمة
+  المنع. الحذف النهائي للشركات والفرص اختيار صريح وممنوع مع وجود
+  ردود أو اجتماعات. المؤرشف مخفي افتراضياً ويظهر بفلتر صريح.

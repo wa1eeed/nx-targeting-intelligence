@@ -298,6 +298,8 @@ export async function listOpportunities(opts: {
   stage?: string;
   /** Awaiting reply: sent outbound, no inbound yet (metric definition). */
   awaiting?: boolean;
+  /** Archived/closed-by-campaign-deletion hidden by default. */
+  includeArchived?: boolean;
   orderBy?: "recent" | "score" | "value" | "priority";
   /** Test-company opportunities excluded by default (explicit companyId
    *  view still shows them); includeTest/onlyTest are the explicit filter. */
@@ -306,7 +308,7 @@ export async function listOpportunities(opts: {
   take?: number;
   skip?: number;
 }) {
-  const where: Prisma.OpportunityWhereInput = {};
+  const where: Prisma.OpportunityWhereInput = opts.includeArchived ? {} : { archivedAt: null } as any;
   if (opts.onlyTest) where.company = { is: { isTest: true } } as any;
   else if (!opts.includeTest && !opts.companyId) where.company = NOT_TEST_OPPORTUNITY.company as any;
   if (opts.status) where.status = opts.status as any;

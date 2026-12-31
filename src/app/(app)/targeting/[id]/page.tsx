@@ -45,6 +45,7 @@ import { FitBadge, EmailStatusBadge } from "@/lib/labels";
 import { OpportunityCard } from "@/app/(app)/opportunities/opportunity-card";
 import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { getCompany } from "@/lib/services/companies";
+import { retargetWarning } from "@/lib/services/campaign-lifecycle";
 import { getEmailSignature } from "@/lib/services/settings";
 import { renderEmailHtml, effectiveEmailAssets } from "@/lib/services/emails";
 import { applyMergeTags, type MergeContext } from "@/lib/merge-tags";
@@ -210,6 +211,11 @@ export default async function CompanyProfile({ params }: { params: { id: string 
               ) : c.discoverySource ? ` · ${c.discoverySource}` : null}
             </p>
             {c.activity ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{c.activity}</p> : null}
+            {(() => { const w = retargetWarning((c as any).lastContactedAt, (c as any).sourceCampaignNames); return w.message ? (
+              <p className={`mt-2 max-w-2xl rounded-lg px-3 py-2 text-[13px] font-semibold ${w.inCooldown ? "bg-amber-500/10 text-amber-800 dark:text-amber-300" : "bg-muted text-muted-foreground"}`}>{w.message}</p>
+            ) : (Array.isArray((c as any).sourceCampaignNames) && (c as any).sourceCampaignNames.length ? (
+              <p className="mt-2 text-[13px] text-muted-foreground">جت من حملة: {(c as any).sourceCampaignNames.join("، ")} · ما انراسلت أبداً</p>
+            ) : null); })()}
             {c.dataCompleteness < 100 ? (
               <div className="mt-3 flex max-w-sm items-center gap-2">
                 <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">اكتمال البيانات {c.dataCompleteness}%</span>

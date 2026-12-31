@@ -4,30 +4,36 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
-## 2026-12-31 — Legacy closings scheduled, full Arabic timestamps
+## 2026-12-31 — Campaign lifecycle: archive by default, delete wizard, organized pool
 
-### Fixed
-- 26 pre-written mq-final closing drafts (holdUntil 2027-01-02,
-  sendHoldReason NULL — legacy, flag never stamped) were classified
-  held/«تحتاج قرارك» with «واقفة وسببها مو مسجل… حررها أو اعتمدها أو
-  ارفضها». Closing-step drafts (*-final) with a future holdUntil now
-  classify scheduled-later in both classifyQueueLane and the
-  queueLaneWhere SQL mirror, so they sit in «بتطلع لحالها» tagged
-  «ختامية مجدولة» with countdown and no owner decision. Due legacy
-  closings are auto-dispatch eligible under the same gates as stamped
-  closings (dispatchDueClosings query accepts the missing flag).
-  Genuine held reasons (journey stopped, overdue review, gate holds)
-  unchanged; lane counts stay mutually exclusive.
-
-### Changed
-- One full numeric timestamp platform-wide (owner): DD/MM/YYYY,
-  hh:mm:ss AM/PM — 12-hour with seconds, no Arabic/English weekday or
-  month names, Asia/Riyadh, Latin digits, bidi-isolated LTR so date/time
-  never swap in RTL. Shared formatFullTimestamp (locale-ready: ar
-  DD/MM/YYYY, en MM/DD/YYYY) in lib/utils replaces en-GB and ad-hoc Intl
-  formats across messages, campaigns, opportunities, companies, replies,
-  tasks, settings and followups; pure date fields show DD/MM/YYYY.
-  Relative time may accompany, never replace, the timestamp.
+### Added
+- «أرشفة الحملة» is the default way to end a campaign: stops all work,
+  hides from active lists (only the مؤرشفة filter shows it), preserves
+  history/provenance, reversible back to Paused (never straight to Active).
+- Delete wizard with exact impact counts before confirming (companies,
+  contacted vs never-contacted, opportunities, pending messages/actions,
+  sent history, replies). Safe defaults: pending work is cancelled (new
+  `Cancelled` email status, never orphaned into sendable no-campaign mail),
+  opportunities are closed/archived with reason «انحذفت الحملة» and the
+  campaign-name snapshot, companies stay in the pool tagged with
+  `sourceCampaignNames` + `lastContactedAt`, sent/reply history keeps the
+  campaign-name snapshot, and the suppression list is never touched.
+  Hard-deleting companies/opportunities is an explicit opt-in checkbox with
+  counts, never the default, and blocked when replies or meetings exist;
+  companies with any sent/reply history are kept even then.
+- Companies page filters: source campaign, contacted vs never-contacted
+  (with reconciling counts), has-opportunity; archived bucket unchanged.
+  Opportunities hide archived/closed-by-deletion by default with an
+  «أظهر المؤرشفة والمغلقة» toggle.
+- Re-targeting guard: a company contacted before (including in deleted or
+  archived campaigns) shows its prior-contact history and a cooldown
+  warning on its page before new targeting; dedupe by domain/email
+  unchanged.
+- Schema: `Campaign.archivedAt`, `Company.sourceCampaignNames` +
+  `lastContactedAt`, `Opportunity.campaignNameSnapshot` + `archivedAt` +
+  `archivedReason`, `EmailMessage.campaignNameSnapshot`, `Cancelled`
+  email status (migration `20261231030000_campaign_lifecycle_organization`).
+  Live data untouched; needs the usual owner deploy.
 
 ## 2026-12-31 — Messages page: four tabs the owner can read at a glance
 

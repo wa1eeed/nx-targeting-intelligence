@@ -88,6 +88,7 @@ enum EmailStatus {
   Complained
   Failed
   Received
+  Cancelled
 }
 
 // Eligibility of a single contact channel.
@@ -183,6 +184,7 @@ model Campaign {
   // dailyEmailLimit/sendWindow* above are legacy mirrors kept in sync.
   schedulingOverrides Json         @default("{}")
   sendingPaused     Boolean        @default(false)
+  archivedAt        DateTime?
   // Set when outreach is paused (status Paused or sendingPaused on) so the UI can
   // show "paused since …" and the audit trail records who paused/resumed.
   pausedAt          DateTime?
@@ -319,6 +321,10 @@ model Company {
   // the active directory without being deleted.
   archived        Boolean  @default(false)
   archivedReason  String?
+  // Provenance snapshot: names of campaigns this company came from, kept
+  // after a campaign is deleted so the pool never becomes anonymous.
+  sourceCampaignNames Json @default("[]")
+  lastContactedAt DateTime?
 
   // Test-data flag (2026-12-29): a test company (owner's own inbox, a
   // «اختبار/test» record) is excluded by default from stats, counters, hot
@@ -404,6 +410,9 @@ model Opportunity {
   company            Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   campaignId         String?
   campaign           Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  campaignNameSnapshot String?
+  archivedAt         DateTime?
+  archivedReason     String?
 
   need               String
   targetingReason    String?
@@ -490,6 +499,7 @@ model EmailMessage {
   opportunity    Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
   campaignId     String?
   campaign       Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  campaignNameSnapshot String?
 
   toEmail        String
   fromEmail      String?

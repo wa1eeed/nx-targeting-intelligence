@@ -80,6 +80,7 @@ export const emailStatusLabel: Record<string, string> = {
   Complained: "شكوى",
   Failed: "فشلت",
   Received: "واردة",
+  Cancelled: "ملغية",
 };
 const emailStatusVariant: Record<string, Variant> = {
   Draft: "muted",
@@ -93,6 +94,7 @@ const emailStatusVariant: Record<string, Variant> = {
   Complained: "danger",
   Failed: "danger",
   Received: "default",
+  Cancelled: "muted",
 };
 
 export const deliveryEventLabel: Record<string, string> = {
