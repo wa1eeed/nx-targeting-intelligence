@@ -4,6 +4,20 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2027-01-01 — Tasks newest-first cards + grouped activity; replies inbox cards
+
+### Changed
+- Tasks default sort is newest first everywhere; task rows are complete
+  cards (status/priority/type, company/campaign, age/due, next action,
+  edit/cancel/retry/delete).
+- «وش تنفذ فعلاً» groups operations by meaningful event with counts and
+  latest time; scheduler heartbeats collapse into one health line
+  (last check) instead of repeated «نبضة المجدول الداخلي» rows.
+- Replies page opens as inbox cards (company, subject, snippet, time,
+  classification, waiting); clicking a card opens the full detail
+  (message + actions/stage/classification) with back-to-list; filters
+  remain and are preserved.
+
 ## 2027-01-01 — Auto-reply detection fix (Automatic reply / تأكيد استلام آلي)
 
 ### Fixed

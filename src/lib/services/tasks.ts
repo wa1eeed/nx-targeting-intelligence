@@ -54,7 +54,7 @@ export async function listTasks(opts: { status?: string; statuses?: string[]; ta
       orderBy,
       take,
       skip: opts.skip ?? 0,
-      include: { campaign: true },
+      include: { campaign: true, opportunity: { include: { company: true } } },
     }),
     prisma.task.count({ where }),
   ]);

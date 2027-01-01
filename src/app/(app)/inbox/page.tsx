@@ -4,7 +4,7 @@ import { ReplyStoppedSticker } from "@/components/outreach/reply-stopped-sticker
 import {
   Inbox as InboxIcon, Mail, Phone, MessageCircle, Building2, Target, Megaphone,
   Reply, Clock, Sparkles, Paperclip, CheckCircle2, Undo2, Archive, ArchiveRestore,
-  Trash2, RotateCcw, ShieldAlert, Search, X,
+  Trash2, RotateCcw, ShieldAlert, Search, X, ArrowRight, ChevronLeft,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader, EmptyState } from "@/components/page-header";
@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { OpportunityStatusBadge } from "@/lib/labels";
 import { opportunityDisplayName } from "@/lib/opportunity-display";
 import { formatDateTime, timeAgo, cn } from "@/lib/utils";
-import { getInboxPage, getInboxClassCounts } from "@/lib/services/emails";
+import { getInboxPage, getInboxClassCounts, getInboxItem } from "@/lib/services/emails";
 import { getBriefingBounds, roundForDate } from "@/lib/services/briefings";
 import { OpportunityContext } from "@/components/opportunity-context";
 import { Pagination, parsePage, clampPage } from "@/components/ui/pagination";
@@ -89,7 +89,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   );
 }
 
-export default async function InboxPage({ searchParams }: { searchParams: { class?: string; page?: string; q?: string; state?: string; box?: string; intent?: string } }) {
+export default async function InboxPage({ searchParams }: { searchParams: { class?: string; page?: string; q?: string; state?: string; box?: string; intent?: string; reply?: string } }) {
   const active = FILTERS.some((f) => f.key === searchParams.class) ? searchParams.class! : "all";
   const page = parsePage(searchParams.page);
   const q = (searchParams.q ?? "").trim();
@@ -116,7 +116,9 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
     getBriefingBounds(),
     listSavedReplies({ activeOnly: false }).catch(() => []),
   ]);
-  const { items: rows, total } = pageResult;
+  const detail = searchParams.reply ? await getInboxItem(searchParams.reply) : null;
+  const { items: listRows, total } = pageResult;
+  const rows = detail ? [detail as any] : listRows;
   const filtered = Boolean(q || state !== "all" || active !== "all" || intent !== "all");
   const qs = (patch: Record<string, string | undefined>) => {
     const base: Record<string, string> = {};
@@ -230,7 +232,47 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
       </div>
       </details>
 
-      {rows.length ? (
+      {detail ? (
+        <Link href={qs({})} className="mb-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-card px-4 text-sm font-extrabold hover:border-primary/40 hover:text-primary">
+          <ArrowRight className="size-4" aria-hidden />رجوع لقائمة الردود
+        </Link>
+      ) : null}
+      {!detail && listRows.length ? (
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-2" aria-label="قائمة ردود العملاء الواردة">
+          {listRows.map((m: any) => {
+            const cls = (m.classification as string) || "other";
+            const badge = CLASS_BADGE[cls] ?? CLASS_BADGE.other;
+            const name = m.company?.nameAr || m.company?.nameEn || m.fromEmail;
+            const snippet = stripQuotedReply((m.body || "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+            const done = Boolean(m.doneAt);
+            const w = !done ? replyWait(m.receivedAt ?? m.createdAt) : null;
+            return (
+              <Link key={m.id} href={qs({ reply: m.id })} data-reply-list-card
+                className="group relative overflow-clip rounded-2xl border border-border bg-card p-4 shadow-xs transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+                <span className={cn("absolute inset-y-0 start-0 w-1", badge.accent)} aria-hidden />
+                <div className="flex items-start justify-between gap-3">
+                  <span className="inline-flex min-w-0 items-center gap-1.5 text-[15px] font-extrabold">
+                    <Building2 className="size-4 shrink-0 text-primary" aria-hidden />
+                    <span className="truncate">{name}</span>
+                  </span>
+                  <ChevronLeft className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:-translate-x-0.5" aria-hidden />
+                </div>
+                <p className="mt-1.5 line-clamp-1 text-sm font-bold" dir="auto">{m.subject || "(بلا موضوع)"}</p>
+                <p className="mt-1 line-clamp-2 min-h-10 text-[13px] leading-relaxed text-muted-foreground" dir="auto">{snippet || "لا محتوى نصي"}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  <Badge variant={badge.variant}>{badge.label}</Badge>
+                  {w ? <Badge variant={w.level === "red" ? "danger" : w.level === "amber" ? "warning" : "muted"}>{w.label}</Badge> : null}
+                  {done ? <Badge variant="success"><CheckCircle2 className="size-3" aria-hidden />منجز</Badge> : null}
+                  <span className="ms-auto inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                    <Clock className="size-3.5" aria-hidden />{timeAgo(m.receivedAt ?? m.createdAt)} · {formatDateTime(m.receivedAt ?? m.createdAt)}
+                  </span>
+                </div>
+                {m.fromEmail ? <p className="mt-2 text-xs text-muted-foreground" dir="ltr">{m.fromEmail}</p> : null}
+              </Link>
+            );
+          })}
+        </div>
+      ) : detail && rows.length ? (
         <div className="space-y-4">
           {rows.map((m) => {
             const cls = (m.classification as string) || "other";
@@ -570,8 +612,8 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
         />
       )}
 
-      <Pagination total={total} page={clampPage(page, total, PAGE_SIZE)} pageSize={PAGE_SIZE} basePath="/inbox"
-        params={{ class: searchParams.class, q: q || undefined, state: state !== "all" ? state : undefined, box: box !== "inbox" ? box : undefined, intent: intent !== "all" ? intent : undefined }} />
+      {!detail ? <Pagination total={total} page={clampPage(page, total, PAGE_SIZE)} pageSize={PAGE_SIZE} basePath="/inbox"
+        params={{ class: searchParams.class, q: q || undefined, state: state !== "all" ? state : undefined, box: box !== "inbox" ? box : undefined, intent: intent !== "all" ? intent : undefined }} /> : null}
 
       {/* Saved-replies library management lives below the work, not above it */}
       <div className="mt-8">
