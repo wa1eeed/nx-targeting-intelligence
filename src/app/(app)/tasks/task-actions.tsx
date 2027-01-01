@@ -28,11 +28,11 @@ export function EditTask({ task }: { task: Task }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-11 text-muted-foreground hover:text-primary" aria-label="تعديل" disabled={running} title={running ? "لا يمكن التعديل أثناء التنفيذ" : "تعديل"}>
+        <Button variant="ghost" size="icon" className="size-11 rounded-[16px] text-muted-foreground hover:text-[#046077]" aria-label="تعديل" disabled={running} title={running ? "لا يمكن التعديل أثناء التنفيذ" : "تعديل"}>
           <Pencil className="size-3.5" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg rounded-[22px] shadow-md">
         <DialogHeader>
           <DialogTitle>تعديل المهمة</DialogTitle>
           <DialogDescription>عدّل التكليف قبل أن يلتقطه الذكاء الاصطناعي في جولته القادمة.</DialogDescription>
@@ -63,9 +63,9 @@ export function DeleteTask({ id }: { id: string }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-11 text-muted-foreground hover:text-destructive" aria-label="حذف"><Trash2 className="size-3.5" /></Button>
+        <Button variant="ghost" size="icon" className="size-11 rounded-[16px] text-muted-foreground hover:text-destructive" aria-label="حذف"><Trash2 className="size-3.5" /></Button>
       </DialogTrigger>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-sm rounded-[22px] shadow-md">
         <DialogHeader>
           <DialogTitle>حذف المهمة</DialogTitle>
           <DialogDescription>تُحذف المهمة نهائياً من الطابور. ما تقدر ترجعها.</DialogDescription>
@@ -94,7 +94,7 @@ export function RetryTask({ id }: { id: string }) {
   return (
     <form action={retryTaskAction}>
       <input type="hidden" name="id" value={id} />
-      <Button variant="outline" size="sm" type="submit" className="min-h-11 text-xs">
+      <Button variant="outline" size="sm" type="submit" className="min-h-11 rounded-[16px] border-[#046077]/30 text-xs font-bold text-[#046077] shadow-sm hover:bg-[#046077]/[0.06]">
         <RotateCcw className="size-3.5" />إعادة محاولة
       </Button>
     </form>
@@ -106,7 +106,7 @@ export function RecoverStuckTask({ id }: { id: string }) {
   return (
     <form action={recoverStuckTaskAction}>
       <input type="hidden" name="id" value={id} />
-      <Button variant="outline" size="sm" type="submit" className="min-h-11 text-xs">
+      <Button variant="outline" size="sm" type="submit" className="min-h-11 rounded-[16px] border-[#046077]/30 text-xs font-bold text-[#046077] shadow-sm hover:bg-[#046077]/[0.06]">
         <LifeBuoy className="size-3.5" />رجع المهام الواقفة
       </Button>
     </form>

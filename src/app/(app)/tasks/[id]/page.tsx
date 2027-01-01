@@ -44,7 +44,7 @@ function fmtDuration(from?: Date | null, to?: Date | null): string | null {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-2 text-sm">
+    <div className="flex items-center justify-between gap-3 py-2.5 text-sm">
       <span className="text-muted-foreground">{label}</span>
       <span className="text-left">{children}</span>
     </div>
@@ -60,24 +60,28 @@ export default async function TaskDetail({ params }: { params: { id: string } })
 
   return (
     <div className="animate-in">
-      <Link href="/tasks" className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-muted-foreground transition-colors hover:text-foreground">
-        <ArrowRight className="size-4" />
-        ارجع للمهام
-      </Link>
+      {/* ترويسة بتدرج أخضر مزرق — مستلهمة من Figma، نفس العناصر */}
+      <section className="mb-5 overflow-hidden rounded-[22px] bg-gradient-to-l from-[#046077] via-[#075a72] to-[#0b3556] p-5 text-white shadow-md sm:p-7" aria-label="المهمة">
+        <Link href="/tasks" className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-white/85 transition-colors hover:text-white">
+          <ArrowRight className="size-4" aria-hidden />
+          ارجع للمهام
+        </Link>
+        <div className="[&_h1]:text-white [&_p]:text-white/85 [&_.bg-accent]:bg-transparent [&_.bg-accent]:text-white [&_.mb-5]:mb-0">
+          <PageHeader
+            icon={<ListChecks className="size-5" />}
+            title="المهمة"
+            description={undefined}
+          />
+        </div>
+      </section>
 
-      <PageHeader
-        icon={<ListChecks className="size-5" />}
-        title="المهمة"
-        description={undefined}
-      />
-
-      <div className="mb-5 flex flex-wrap items-center gap-2">
+      <div className="mb-5 flex flex-wrap items-center gap-2 rounded-[22px] border border-border bg-gradient-to-l from-[#046077]/[0.06] to-transparent px-4 py-3 shadow-sm">
         <TaskStatusBadge status={t.status} />
         <span className="text-[13px] text-muted-foreground">{typeLabel[t.type] ?? t.type} · أولوية {priorityLabel[t.priority] ?? t.priority}</span>
         {t.status === "Failed" || t.status === "Cancelled" ? <RetryTask id={t.id} /> : null}
         {t.status === "Running" && t.claimExpiresAt && new Date(t.claimExpiresAt) < new Date() ? <RecoverStuckTask id={t.id} /> : null}
         {t.campaign ? (
-          <Link href={`/campaigns/${t.campaignId}`} className="inline-flex min-h-11 items-center gap-1 text-[13px] font-bold text-primary hover:underline">
+          <Link href={`/campaigns/${t.campaignId}`} className="inline-flex min-h-11 items-center gap-1 text-[13px] font-bold text-[#046077] hover:underline">
             <Megaphone className="size-3.5" aria-hidden />{t.campaign.name}
           </Link>
         ) : null}
@@ -85,31 +89,31 @@ export default async function TaskDetail({ params }: { params: { id: string } })
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
-          <Card>
-            <CardHeader><CardTitle>التكليف</CardTitle></CardHeader>
+          <Card className="rounded-[22px] shadow-sm">
+            <CardHeader><CardTitle className="flex items-center gap-2"><ListChecks className="size-6 shrink-0 text-[#046077]" strokeWidth={1.7} aria-hidden />التكليف</CardTitle></CardHeader>
             <CardContent>
               <p className="text-sm leading-relaxed whitespace-pre-wrap">{t.instructions}</p>
             </CardContent>
           </Card>
 
           {t.error ? (
-            <Card className="border-destructive/40">
-              <CardHeader><CardTitle className="flex items-center gap-2 text-destructive"><XCircle className="size-4" />وش الخطأ</CardTitle></CardHeader>
+            <Card className="rounded-[22px] shadow-sm border-destructive/40">
+              <CardHeader><CardTitle className="flex items-center gap-2 text-destructive"><XCircle className="size-6 shrink-0" strokeWidth={1.7} aria-hidden />وش الخطأ</CardTitle></CardHeader>
               <CardContent><p className="text-sm text-destructive leading-relaxed whitespace-pre-wrap">{t.error}</p></CardContent>
             </Card>
           ) : null}
 
           {resultStr ? (
-            <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2"><FileJson className="size-4 text-primary" />النتيجة</CardTitle></CardHeader>
+            <Card className="rounded-[22px] shadow-sm">
+              <CardHeader><CardTitle className="flex items-center gap-2"><FileJson className="size-6 shrink-0 text-[#046077]" strokeWidth={1.7} aria-hidden />النتيجة</CardTitle></CardHeader>
               <CardContent>
-                <pre dir="ltr" className="overflow-x-auto rounded-[10px] bg-[hsl(var(--surface-2))] p-3.5 text-[13px] leading-relaxed">{resultStr}</pre>
+                <pre dir="ltr" className="overflow-x-auto rounded-[18px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent p-4 text-[13px] leading-relaxed">{resultStr}</pre>
               </CardContent>
             </Card>
           ) : null}
 
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><ActivityIcon className="size-4 text-primary" />العمليات المسجلة</CardTitle></CardHeader>
+          <Card className="rounded-[22px] shadow-sm">
+            <CardHeader><CardTitle className="flex items-center gap-2"><ActivityIcon className="size-6 shrink-0 text-[#046077]" strokeWidth={1.7} aria-hidden />العمليات المسجلة</CardTitle></CardHeader>
             <CardContent>
               {t.logs.length ? (
                 <ul className="space-y-3">
@@ -137,8 +141,8 @@ export default async function TaskDetail({ params }: { params: { id: string } })
         </div>
 
         <div className="space-y-5">
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Clock className="size-4 text-primary" />الأوقات</CardTitle></CardHeader>
+          <Card className="rounded-[22px] shadow-sm">
+            <CardHeader><CardTitle className="flex items-center gap-2"><Clock className="size-6 shrink-0 text-[#046077]" strokeWidth={1.7} aria-hidden />الأوقات</CardTitle></CardHeader>
             <CardContent className="divide-y divide-border/60">
               <Row label="أُنشئت"><Timestamp value={t.createdAt} mode="datetime" /></Row>
               <Row label="بدأ التنفيذ">{t.startedAt ? <Timestamp value={t.startedAt} /> : "—"}</Row>
@@ -149,10 +153,10 @@ export default async function TaskDetail({ params }: { params: { id: string } })
           </Card>
 
           {t.opportunity ? (
-            <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />الفرصة</CardTitle></CardHeader>
+            <Card className="rounded-[22px] shadow-sm">
+              <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-6 shrink-0 text-[#046077]" strokeWidth={1.7} aria-hidden />الفرصة</CardTitle></CardHeader>
               <CardContent>
-                <Link href={`/opportunities/${t.opportunity.id}`} className="-mx-2 block rounded-[10px] px-2 py-2 transition-colors hover:bg-accent">
+                <Link href={`/opportunities/${t.opportunity.id}`} className="-mx-2 block rounded-[16px] px-3 py-2.5 transition-colors hover:bg-[#046077]/[0.05]">
                   <div className="text-sm font-medium">{opportunityDisplayName(t.opportunity as any)}</div>
                   <div className="text-xs text-muted-foreground">{companyContextLine(t.opportunity.company as any)}</div>
                 </Link>
