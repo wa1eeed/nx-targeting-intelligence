@@ -11,7 +11,7 @@ function Toggle({
   name, label, hint, defaultChecked,
 }: { name: string; label: string; hint: string; defaultChecked: boolean }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-xl border border-border/70 bg-background px-3.5 py-3">
+    <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-[18px] border border-border/70 bg-background px-3.5 py-3">
       <input type="checkbox" name={name} defaultChecked={defaultChecked} className="mt-1 size-4 shrink-0 accent-[hsl(var(--primary))]" />
       <span>
         <span className="block text-sm font-semibold">{label}</span>
@@ -41,7 +41,7 @@ const D = SCHEDULING_DEFAULTS;
 export async function DeliveryStopPanel({ cfg }: { cfg: SchedulingConfig }) {
   const g = await getBounceGuardState(new Date(), cfg).catch(() => null);
   return (
-    <Card>
+    <Card className="rounded-[22px] shadow-sm">
       <CardHeader>
         <CardTitle>إيقاف الإرسال التلقائي إذا ارتفعت الرسائل المرتدة أو الشكاوى</CardTitle>
       </CardHeader>
@@ -54,7 +54,7 @@ export async function DeliveryStopPanel({ cfg }: { cfg: SchedulingConfig }) {
         {g ? (
           <div
             role="status"
-            className={`rounded-2xl border p-4 text-[13px] leading-relaxed sm:p-5 ${g.blocked ? "border-destructive/40 bg-destructive/[0.05]" : "border-emerald-500/30 bg-emerald-500/[0.04]"}`}
+            className={`rounded-[22px] border p-4 text-[13px] leading-relaxed sm:p-5 ${g.blocked ? "border-destructive/40 bg-destructive/[0.05]" : "border-emerald-500/30 bg-emerald-500/[0.04]"}`}
           >
             <p className="flex flex-wrap items-center gap-2 text-sm font-extrabold">
               {g.blocked ? (
@@ -96,7 +96,7 @@ export async function DeliveryStopPanel({ cfg }: { cfg: SchedulingConfig }) {
             ); })()}
           </div>
         ) : (
-          <div role="alert" className="rounded-2xl border border-amber-500/40 bg-amber-500/[0.06] px-5 py-4 text-sm">
+          <div role="alert" className="rounded-[22px] border border-amber-500/40 bg-amber-500/[0.06] px-5 py-4 text-sm">
             تعذر جلب أرقام الرسائل المرتدة والشكاوى الآن. الإعدادات تحت تقدر تعدلها وتحفظها، وحدّث الصفحة لعرض الأرقام.
           </div>
         )}

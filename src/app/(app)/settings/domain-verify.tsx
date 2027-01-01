@@ -24,7 +24,7 @@ export function DomainVerify({ defaultDomain }: { defaultDomain: string }) {
     setBusy(false);
   };
   return (
-    <div className="space-y-3 rounded-xl border border-border/70 bg-muted/20 p-4">
+    <div className="space-y-3 rounded-[18px] border border-border/70 bg-gradient-to-l from-[#046077]/[0.06] to-transparent p-4">
       <p className="text-sm font-bold">الخطوة 4: تحقق إن السجلات اشتغلت</p>
       <div className="flex flex-wrap gap-2">
         <Input value={domain} onChange={(e) => setDomain(e.target.value)} dir="ltr"
@@ -42,7 +42,7 @@ export function DomainVerify({ defaultDomain }: { defaultDomain: string }) {
               : "لسا فيه سجل ناقص أو غلط، صلحه تحت وبعدها أعد التحقق. تغييرات DNS تاخذ غالباً لين 15 دقيقة وتنتشر."}
           </p>
           {result.checks.map((c) => (
-            <div key={c.kind} className="flex items-start gap-2 rounded-[10px] border border-border bg-background p-3 text-sm">
+            <div key={c.kind} className="flex items-start gap-2 rounded-[16px] border border-border bg-background p-3 text-sm">
               {c.status === "ok" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
                 : c.status === "warn" ? <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
                 : <XCircle className="mt-0.5 size-4 shrink-0 text-red-600" />}

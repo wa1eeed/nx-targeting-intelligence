@@ -149,7 +149,7 @@ export function SettingsShell({
     <div data-settings-shell className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-5">
       <nav
         aria-label="أقسام الإعدادات"
-        className="mb-5 rounded-2xl border bg-card/95 p-2 shadow-sm backdrop-blur-md sm:sticky sm:top-16 sm:z-20 lg:mb-0"
+        className="mb-5 rounded-[22px] border bg-card/95 p-2 shadow-sm backdrop-blur-md sm:sticky sm:top-16 sm:z-20 lg:mb-0"
       >
         <div
           ref={stripRef}
@@ -181,14 +181,14 @@ export function SettingsShell({
                       tabIndex={on ? 0 : -1}
                       onClick={() => activate(sec.id)}
                       className={cn(
-                        "inline-flex min-h-11 flex-1 basis-[46%] cursor-pointer touch-manipulation items-center gap-2 rounded-xl px-3 text-start text-sm transition-colors duration-150 lg:flex-none lg:basis-auto [&_svg]:size-4 [&_svg]:shrink-0",
+                        "inline-flex min-h-11 flex-1 basis-[46%] cursor-pointer touch-manipulation items-center gap-2 rounded-[18px] px-3 text-start text-sm transition-colors duration-150 lg:flex-none lg:basis-auto [&_svg]:size-4 [&_svg]:shrink-0",
                         on
                           ? danger
                             ? "bg-destructive/10 font-extrabold text-destructive ring-1 ring-destructive/30"
-                            : "bg-primary font-extrabold text-primary-foreground shadow-sm"
+                            : "bg-gradient-to-l from-[#046077] to-[#0b3556] font-extrabold text-white shadow-sm"
                           : danger
                             ? "font-semibold text-destructive hover:bg-destructive/5"
-                            : "font-semibold text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                            : "font-semibold text-muted-foreground hover:bg-gradient-to-l from-[#046077]/[0.06] to-transparent hover:text-foreground",
                       )}
                     >
                       <span className={cn("shrink-0", !on && (danger ? "text-destructive/70" : "text-primary/70"))} aria-hidden="true">{sec.icon}</span>
@@ -197,7 +197,7 @@ export function SettingsShell({
                         <span className={cn(
                           "shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold",
                           on
-                            ? "bg-primary-foreground/20 text-primary-foreground"
+                            ? "bg-white/20 text-white"
                             : sec.status.state === "complete"
                               ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                               : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300",

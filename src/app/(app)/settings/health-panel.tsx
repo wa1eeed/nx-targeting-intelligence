@@ -16,7 +16,7 @@ export async function HealthPanel() {
   const { items, checkedAt } = await getReadiness();
   const bad = items.filter((i) => i.state !== "ok").length;
   return (
-    <Card>
+    <Card className="rounded-[22px] shadow-sm">
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
           <Stethoscope className="size-4 text-primary" />

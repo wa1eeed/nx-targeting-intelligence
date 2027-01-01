@@ -15,7 +15,7 @@ export async function DispatcherStatusPanel() {
   return (
     <div
       role="status"
-      className={`mb-4 rounded-2xl border p-4 text-[13px] leading-relaxed sm:p-5 ${
+      className={`mb-4 rounded-[22px] border p-4 text-[13px] leading-relaxed sm:p-5 ${
         blocked ? "border-destructive/40 bg-destructive/[0.05]" : "border-border bg-card"
       }`}
     >
@@ -38,7 +38,7 @@ export async function DispatcherStatusPanel() {
       {s.campaigns.length ? (
         <ul className="mt-2 space-y-1.5">
           {s.campaigns.map((c) => (
-            <li key={c.campaignId} className="rounded-xl border border-border/70 bg-background px-3 py-2">
+            <li key={c.campaignId} className="rounded-[18px] border border-border/70 bg-background px-3 py-2">
               <b>{c.name}</b>
               {c.sendingPaused ? " — إرسالها موقف مؤقتاً" : ""}: الحد الفعلي{" "}
               <span className="num font-extrabold">{c.effectiveDailyCap}/يوم</span>
