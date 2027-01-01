@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
+import { humanReplyWhere } from "@/lib/reply-classify";
 import { NOT_TEST_EMAIL, NOT_TEST_OPPORTUNITY } from "./test-data";
 import type { OpportunityStatus } from "@prisma/client";
 import { getSendingHealth } from "./emails";
@@ -42,12 +44,12 @@ export async function getNotifications(): Promise<{ groups: NotifGroup[]; total:
   );
   const [replyRows, replyCount, draftRows, draftCount, followupRows, followupCount, scheduledSoonRows, health, leadRows, leadCount] = await Promise.all([
     prisma.emailMessage.findMany({
-      where: { direction: "Inbound", receivedAt: { gte: recentSince }, AND: [NOT_TEST_EMAIL] } as any,
+      where: { direction: "Inbound", receivedAt: { gte: recentSince }, AND: [NOT_TEST_EMAIL, humanReplyWhere(Prisma.AnyNull)] } as any,
       orderBy: { receivedAt: "desc" },
       take: 4,
       include: { company: true, opportunity: { select: { id: true } } },
     }),
-    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: recentSince }, AND: [NOT_TEST_EMAIL] } as any }),
+    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: recentSince }, AND: [NOT_TEST_EMAIL, humanReplyWhere(Prisma.AnyNull)] } as any }),
     prisma.emailMessage.findMany({
       where: { direction: "Outbound", status: "Draft", sendHoldReason: null, AND: [executableCampaign, NOT_TEST_EMAIL] } as any,
       orderBy: { createdAt: "desc" },

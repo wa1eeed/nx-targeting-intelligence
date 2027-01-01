@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isHumanReplyEmail } from "@/lib/reply-classify";
 import { displayNextAction, isReplyStopped } from "@/lib/reply-stopped";
 import { ReplyStoppedSticker } from "@/components/outreach/reply-stopped-sticker";
 import { notFound } from "next/navigation";
@@ -185,7 +186,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
   });
   // Earliest inbound reply per outbound message (threaded, else first reply
   // received after it was sent) for the status strip's «ردّ» step.
-  const inboundReplies = c.emails.filter((e: any) => e.direction === "Inbound");
+  const inboundReplies = c.emails.filter((e: any) => isHumanReplyEmail(e));
   const companyReplyStopped = c.opportunities.some((o: any) => isReplyStopped({ status: o.status, journeyStatus: o.journeyStatus, hasInboundReply: inboundReplies.length > 0 }));
   const repliedAtFor = (e: any): Date | null => {
     const threaded = inboundReplies.find((r: any) => r.inReplyToId === e.id);

@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
+import { humanReplyWhere } from "@/lib/reply-classify";
 import type { OperationSource } from "@prisma/client";
 
 export async function publishBriefing(input: {
@@ -85,7 +87,7 @@ export async function getRoundsSummary(opts?: { campaignId?: string; take?: numb
       where: { ...scope, direction: "Outbound", status: { in: SENT_STATUSES as any } },
       select: { sentAt: true, createdAt: true, status: true },
     }),
-    prisma.emailMessage.findMany({ where: { ...scope, direction: "Inbound" }, select: { receivedAt: true, createdAt: true } }),
+    prisma.emailMessage.findMany({ where: { ...scope, direction: "Inbound", AND: [humanReplyWhere(Prisma.AnyNull)] } as any, select: { receivedAt: true, createdAt: true } }),
   ]);
 
   const bounds = briefings.map((b) => b.createdAt);

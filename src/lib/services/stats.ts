@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
+import { humanReplyWhere } from "@/lib/reply-classify";
 import { queueLaneWhere, ENGAGED_STATUSES } from "./campaign-gates";
 import { pipelineCoverage } from "@/lib/campaign-metrics";
 import { NOT_TEST_COMPANY, NOT_TEST_OPPORTUNITY, NOT_TEST_EMAIL } from "./test-data";
@@ -51,7 +53,7 @@ export async function getNavBadges() {
     prisma.opportunity.count({
       where: { ...NT_O, status: { in: ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote"] }, followupAt: { not: null, lte: new Date() }, AND: [EXECUTABLE_CAMPAIGN] } as any,
     }),
-    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: new Date(Date.now() - 7 * 86400000) }, AND: [NT_E] } as any }),
+    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: new Date(Date.now() - 7 * 86400000) }, AND: [NT_E, humanReplyWhere(Prisma.AnyNull)] } as any }),
     // Tasks badge = needing action (pending + failed), one definition in
     // task-lanes.ts shared with the tab count circles (owner 2026-12-31).
     prisma.task.count({ where: { status: { in: [...TASK_NEEDS_ACTION_STATUSES] } } }),
@@ -85,7 +87,7 @@ export async function getDashboardStats() {
     // complained (sentAt set). Delivered is the separate counter below.
     prisma.emailMessage.count({ where: { direction: "Outbound", sentAt: { not: null }, AND: [NT_E] } as any }),
     prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Delivered", "Opened", "Clicked"] }, AND: [NT_E] } as any }),
-    prisma.emailMessage.count({ where: { direction: "Inbound", AND: [NT_E] } as any }),
+    prisma.emailMessage.count({ where: { direction: "Inbound", AND: [NT_E, humanReplyWhere(Prisma.AnyNull)] } as any }),
     // Inbox-list scope (all inbound, test included) so the two reply
     // numbers reconcile instead of competing (live audit 2026-12-29: 0 vs 4).
     prisma.emailMessage.count({ where: { direction: "Inbound" } }),
@@ -388,7 +390,7 @@ export async function getActivitySeries(days = 14) {
       select: { sentAt: true },
     }),
     prisma.emailMessage.findMany({
-      where: { direction: "Inbound", createdAt: { gte: since }, AND: [NT_E] } as any,
+      where: { direction: "Inbound", createdAt: { gte: since }, AND: [NT_E, humanReplyWhere(Prisma.AnyNull)] } as any,
       select: { createdAt: true },
     }),
   ]);
@@ -570,7 +572,7 @@ export async function getOpportunityCardCounts() {
         ...NT_O,
         emails: {
           some: { direction: "Outbound", status: { in: [...ENGAGED_STATUSES] } },
-          none: { direction: "Inbound" },
+          none: { direction: "Inbound", AND: [humanReplyWhere(Prisma.AnyNull)] },
         },
       },
     }),
@@ -616,7 +618,7 @@ export async function getWeeklyResult(now = new Date()) {
   const from = new Date(now.getTime() - 7 * 86400000);
   const [interestedReplies, replies, meetings, won, sent, opened, clicked] = await Promise.all([
     prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: from }, raw: { path: ["_classification"], equals: "interested" }, AND: [NT_E] } as any }),
-    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: from }, AND: [NT_E] } as any }),
+    prisma.emailMessage.count({ where: { direction: "Inbound", receivedAt: { gte: from }, AND: [NT_E, humanReplyWhere(Prisma.AnyNull)] } as any }),
     prisma.activity.count({ where: { type: "status_change", createdAt: { gte: from }, summary: { contains: "← Meeting" } } }),
     prisma.opportunity.count({ where: { ...NT_O, status: "Won", dealClosedAt: { gte: from } } as any }),
     prisma.emailMessage.count({ where: { direction: "Outbound", sentAt: { gte: from }, AND: [NT_E] } as any }),

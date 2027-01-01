@@ -6,7 +6,7 @@ import { getEmailProvider } from "@/lib/email/provider";
 import { getSchedulingConfig, getResendFrom, getResendReplyTo, getReplyDomain, getFounderForwardEmail, getEmailSignature, type EmailSignature } from "./settings";
 import { replyToAddress, parseReplyAddress } from "@/lib/reply-token";
 import { classifyReplyIntent } from "@/lib/growth";
-import { classifyReply, stripQuotedReply, REPLY_CLASS_LABEL, type ReplyClass } from "@/lib/reply-classify";
+import { classifyReply, stripQuotedReply, REPLY_CLASS_LABEL, humanReplyWhere, type ReplyClass } from "@/lib/reply-classify";
 import { logActivity } from "./activity";
 import { applyMergeTags, mergeContextFromEmail } from "@/lib/merge-tags";
 import { unsubscribeUrl, unsubscribePostUrl } from "@/lib/unsubscribe";
@@ -1241,9 +1241,9 @@ export async function getInboundEmails(take = 50) {
 }
 
 /** Claude (via MCP) sets an accurate classification after reading a reply, plus an
- *  optional note (reasoning / suggested next action) and a suggested reply draft. This
- *  updates the label + guidance only — it never sends, suppresses, or changes the
- *  opportunity's status (those stay the founder's call / explicit flows). */
+ *  optional note (reasoning / suggested next action) and a suggested reply draft. It
+ *  never sends or suppresses. One exception: reclassifying to auto_reply undoes a
+ *  false human-reply stop (stage/journey/holds) when no other human reply exists. */
 export async function setReplyClassification(
   emailId: string,
   classification: ReplyClass,
@@ -1260,6 +1260,47 @@ export async function setReplyClassification(
     _suggestedReply: opts?.suggestedReply ?? raw._suggestedReply,
   };
   await prisma.emailMessage.update({ where: { id: emailId }, data: { raw: nextRaw as any } });
+  // Correction path (2027-01-01): reclassifying a mis-detected auto-reply
+  // must undo what the false human reply did — stage «رد وارد», stopped
+  // journey, reply holds — when no other human reply exists for the
+  // opportunity/company. Nothing is sent or re-approved: drafts stay
+  // drafts, and a stopped campaign still blocks all sending.
+  let restored: { opportunityId: string; status: string; journeyStatus: string } | null = null;
+  if (classification === "auto_reply" && m.opportunityId) {
+    const opp = await prisma.opportunity.findUnique({ where: { id: m.opportunityId } }).catch(() => null);
+    if (opp) {
+      const otherHuman = await prisma.emailMessage.count({
+        where: {
+          direction: "Inbound", id: { not: emailId }, AND: [humanReplyWhere(Prisma.AnyNull)],
+          OR: [{ opportunityId: opp.id }, ...(opp.companyId ? [{ companyId: opp.companyId }] : [])],
+        } as any,
+      }).catch(() => 1);
+      if (!otherHuman && !opp.outreachStoppedAt) {
+        const sent = await prisma.emailMessage.count({
+          where: { opportunityId: opp.id, direction: "Outbound", sentAt: { not: null } },
+        }).catch(() => 0);
+        const status = opp.status === "Replied" ? (sent ? "Contacted" : "Qualified") : opp.status;
+        const journeyStatus = opp.journeyStatus === "stopped" && !["Won", "Lost"].includes(opp.status) ? "active" : opp.journeyStatus;
+        await prisma.opportunity.update({
+          where: { id: opp.id },
+          data: { status, journeyStatus, ...(opp.status === "Replied" ? { nextAction: null } : {}) } as any,
+        }).catch(() => {});
+        // Company-wide journeys stopped by the same false reply.
+        if (opp.companyId) {
+          await prisma.opportunity.updateMany({
+            where: { companyId: opp.companyId, journeyStatus: "stopped", status: { notIn: ["Won", "Lost", "Replied"] }, outreachStoppedAt: null },
+            data: { journeyStatus: "active" },
+          }).catch(() => ({ count: 0 }));
+        }
+        // Clear reply-stop holds on drafts (stay Draft — never re-approved).
+        await prisma.emailMessage.updateMany({
+          where: { opportunityId: opp.id, direction: "Outbound", status: "Draft", sendHoldReason: { contains: "رد" } } as any,
+          data: { sendHoldReason: null } as any,
+        }).catch(() => ({ count: 0 }));
+        restored = { opportunityId: opp.id, status, journeyStatus };
+      }
+    }
+  }
   await logActivity({
     type: "email",
     summary: `تصنيف ذكي للردّ (${REPLY_CLASS_LABEL[classification]})${opts?.note ? `: ${opts.note.slice(0, 80)}` : ""}`,
@@ -1267,7 +1308,7 @@ export async function setReplyClassification(
     companyId: m.companyId ?? undefined,
     source: opts?.source === "owner" ? "ui" : "mcp",
   }).catch(() => {});
-  return { ok: true as const, id: emailId, classification };
+  return { ok: true as const, id: emailId, classification, restored };
 }
 
 /** The inbox: inbound replies with full context — the customer (company + contact),

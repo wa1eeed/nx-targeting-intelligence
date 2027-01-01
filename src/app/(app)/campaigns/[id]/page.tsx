@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isHumanReplyEmail } from "@/lib/reply-classify";
 import { notFound } from "next/navigation";
 import { ArrowRight, Pencil, Building2, Target, Mail, TrendingUp, History, CheckCircle2, XCircle, Clock, PlayCircle, Paperclip, Route, Send, BarChart3, Trophy, Megaphone, SlidersHorizontal } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -96,7 +97,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       round: roundForDate(o.createdAt, briefingBounds),
       sent: out.filter((e) => ["Sent", "Delivered", "Opened", "Clicked"].includes(e.status)).length,
       opened: out.filter((e) => ["Opened", "Clicked"].includes(e.status)).length,
-      replied: em.filter((e) => e.direction === "Inbound").length,
+      replied: em.filter((e) => isHumanReplyEmail(e as any)).length,
       hasEmail: !!((o.company as any)?.email || (o.company as any)?.salesEmail || (o.company as any)?.procurementEmail || (o.company as any)?.adminEmail),
       next: nx ? { dueAt: nx.dueAt, seqLabel: nx.seqLabel, overdue: nx.overdue, paused: !!(nx.held || nx.stop) } : null,
     };

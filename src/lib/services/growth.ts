@@ -1,4 +1,7 @@
 import { prisma } from "@/lib/prisma";
+import { isHumanReplyEmail } from "@/lib/reply-classify";
+import { Prisma } from "@prisma/client";
+import { humanReplyWhere } from "@/lib/reply-classify";
 import { interestScore, abVerdict, deliverabilityHealth, suppressionKind, resolveHotContact, type Interest, type HotContact } from "@/lib/growth";
 import { NOT_TEST_OPPORTUNITY, NOT_TEST_EMAIL } from "./test-data";
 import { createTask } from "./tasks";
@@ -50,7 +53,7 @@ export async function getHotCompanies(limit = 10, opts: { includeTest?: boolean 
   const out: HotCompany[] = [];
   for (const o of opps as any[]) {
     const outbound = o.emails.filter((e: any) => e.direction === "Outbound");
-    const inbound = o.emails.filter((e: any) => e.direction === "Inbound");
+    const inbound = o.emails.filter((e: any) => isHumanReplyEmail(e));
     const interest = interestScore(signalsFromEmails(outbound, inbound));
     if (interest.score < 25) continue;
     const contact = resolveHotContact(o.company, o.company?.contacts ?? []);
@@ -82,7 +85,7 @@ export async function maybeCreateHotTask(opportunityId: string | null | undefine
   if (opp.campaign && opp.campaign.status !== "Active") return false;
   const interest = interestScore(signalsFromEmails(
     opp.emails.filter((e: any) => e.direction === "Outbound"),
-    opp.emails.filter((e: any) => e.direction === "Inbound")));
+    opp.emails.filter((e: any) => isHumanReplyEmail(e))));
   if (interest.level !== "hot") return false;
   const day = new Date().toISOString().slice(0, 10);
   const marker = `hot:${opportunityId}:${day}`;
@@ -139,7 +142,7 @@ export async function getAbResults(campaignId: string) {
   }).catch(() => []) as any[];
   if (!rows.length) return null;
   const inbound = await prisma.emailMessage.findMany({
-    where: { campaignId, direction: "Inbound", AND: [NOT_TEST_EMAIL] } as any, select: { opportunityId: true }, take: 5000,
+    where: { campaignId, direction: "Inbound", AND: [NOT_TEST_EMAIL, humanReplyWhere(Prisma.AnyNull)] } as any, select: { opportunityId: true }, take: 5000,
   }).catch(() => []);
   const repliedOpps = new Set(inbound.map((m: any) => m.opportunityId).filter(Boolean));
   const stats = (v: string) => {
@@ -223,7 +226,7 @@ export async function getAbResultsByStep(campaignId: string) {
     take: 10000,
   }).catch(() => []) as any[];
   const inbound = await prisma.emailMessage.findMany({
-    where: { campaignId, direction: "Inbound", AND: [NOT_TEST_EMAIL] } as any, select: { opportunityId: true }, take: 10000,
+    where: { campaignId, direction: "Inbound", AND: [NOT_TEST_EMAIL, humanReplyWhere(Prisma.AnyNull)] } as any, select: { opportunityId: true }, take: 10000,
   }).catch(() => []);
   const repliedOpps = new Set(inbound.map((m: any) => m.opportunityId).filter(Boolean));
   const journey = parseJourney(campaign.journey);
@@ -303,7 +306,7 @@ export async function getCompanySummary(companyId: string) {
     prisma.callLog.count({ where: { companyId } }).catch(() => 0),
   ]);
   const outbound = (emails as any[]).filter((e) => e.direction === "Outbound");
-  const inbound = (emails as any[]).filter((e) => e.direction === "Inbound");
+  const inbound = (emails as any[]).filter((e) => isHumanReplyEmail(e));
   const interest = interestScore(signalsFromEmails(outbound, inbound));
   const byStatus: Record<string, number> = {};
   for (const o of opps as any[]) byStatus[o.status] = (byStatus[o.status] ?? 0) + 1;

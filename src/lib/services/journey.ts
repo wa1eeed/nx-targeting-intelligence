@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
+import { humanReplyWhere } from "@/lib/reply-classify";
 import { createEmailDraft, approveEmail, sendApprovedEmail } from "./emails";
 import { createTask } from "./tasks";
 import { logActivity } from "./activity";
@@ -492,7 +494,7 @@ export async function dispatchDueClosings(now = new Date()): Promise<{ closings:
   let closings = 0;
   for (const m of due as any[]) {
     const [inbound, bounced, suppressed] = await Promise.all([
-      m.opportunityId ? prisma.emailMessage.count({ where: { opportunityId: m.opportunityId, direction: "Inbound" } }) : Promise.resolve(0),
+      m.opportunityId ? prisma.emailMessage.count({ where: { opportunityId: m.opportunityId, direction: "Inbound", AND: [humanReplyWhere(Prisma.AnyNull)] } as any }) : Promise.resolve(0),
       m.opportunityId ? prisma.emailMessage.count({ where: { opportunityId: m.opportunityId, direction: "Outbound", status: { in: ["Bounced", "Complained"] } } }) : Promise.resolve(0),
       prisma.suppression.findUnique({ where: { email: m.toEmail.trim().toLowerCase() }, select: { id: true } }),
     ]);
@@ -622,7 +624,7 @@ export async function getJourneyDue(): Promise<JourneyDueItem[]> {
   const inboundCounts = opps.length
     ? await prisma.emailMessage.groupBy({
         by: ["opportunityId"],
-        where: { opportunityId: { in: opps.map((o) => o.id) }, direction: "Inbound" },
+        where: { opportunityId: { in: opps.map((o) => o.id) }, direction: "Inbound", AND: [humanReplyWhere(Prisma.AnyNull)] } as any,
         _count: { _all: true },
       }).catch(() => [])
     : [];

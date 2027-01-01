@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isHumanReplyEmail } from "@/lib/reply-classify";
 import { notFound } from "next/navigation";
 import {
   ArrowRight,
@@ -156,7 +157,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
       {/* Stage + the few facts that belong to the opportunity itself */}
       <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
         <OpportunityStatusBadge status={o.status} />
-        {isReplyStopped({ status: o.status, journeyStatus: (o as any).journeyStatus, hasInboundReply: o.emails.some((e) => e.direction === "Inbound") }) ? <ReplyStoppedSticker /> : null}
+        {isReplyStopped({ status: o.status, journeyStatus: (o as any).journeyStatus, hasInboundReply: o.emails.some((e) => isHumanReplyEmail(e as any)) }) ? <ReplyStoppedSticker /> : null}
         <span className="text-muted-foreground">أولوية {priorityLabel[o.priority] ?? o.priority}</span>
         {o.estimatedValue ? <span className="money font-semibold">{formatMoney(o.estimatedValue, o.currency)}</span> : null}
         <span className="text-muted-foreground tabular-nums">تأهيل {o.qualificationScore}% · ثقة {o.confidence}%</span>
@@ -226,7 +227,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
               : (o as any).outreachStoppedAt
                 ? { reason: (o as any).outreachStoppedReason, at: (o as any).outreachStoppedAt, by: (o as any).outreachStoppedBy, scope: "opportunity" }
                 : null;
-            return <OutreachControl opportunityId={o.id} stop={stop} replyStopped={isReplyStopped({ status: o.status, journeyStatus: (o as any).journeyStatus, hasInboundReply: o.emails.some((e) => e.direction === "Inbound") })} />;
+            return <OutreachControl opportunityId={o.id} stop={stop} replyStopped={isReplyStopped({ status: o.status, journeyStatus: (o as any).journeyStatus, hasInboundReply: o.emails.some((e) => isHumanReplyEmail(e as any)) })} />;
           })()}
         </span>
       </div>

@@ -147,9 +147,19 @@ Inbound mail (Resend Inbound → the same webhook) is recorded as an `EmailMessa
 - **Classification** (`src/lib/reply-classify.ts`, rules first; Claude can re-review).
   The classifier reads only the customer's **new** text — `stripQuotedReply` removes the
   quoted original first, so our own "إلغاء الاشتراك" footer quoted back in a reply can't
-  trigger a false opt-out. Classes: `auto_reply` (out-of-office — does **not** stop the
-  journey or advance the stage); `requested_stop` (**"طلب إيقاف المراسلة"** — a review flag
-  only); `interested`; `other`.
+  trigger a false opt-out. Classes: `auto_reply` (automatic/out-of-office/receipt
+  acknowledgement — does **not** stop the journey or advance the stage);
+  `requested_stop` (**"طلب إيقاف المراسلة"** — a review flag only); `interested`; `other`.
+  Auto detection (2027-01-01, after «Automatic reply» + «تأكيد استلام آلي» was missed):
+  headers `Auto-Submitted` (≠no) / `X-Autoreply` / `X-Autorespond` / `X-Auto-Response`
+  incl. nested Resend payloads, English automatic/automated reply/response subjects,
+  Arabic رد آلي/تلقائي + تأكيد/إشعار استلام, and receipt-acknowledgement bodies
+  («استلمنا رسالتكم… سيتواصل معكم فريقنا» / "we have received your email… will get
+  back") — a human «تم استلام عرضكم… سنتواصل عند الحاجة» stays human. **One human-reply
+  definition** (`isHumanReplyEmail`/`humanReplyWhere` in `reply-classify.ts`): every
+  counter, funnel, badge, journey-stop check and sticker excludes `auto_reply`;
+  reclassifying a mis-detected auto-reply undoes the false stage/journey/holds when no
+  other human reply exists (drafts stay drafts, nothing sends).
 - **Replies never auto-suppress.** Every human reply (interested / other / even a
   `requested_stop` flag) stops the automated follow-ups and moves the opportunity to
   **Replied** — a `requested_stop` reply gets next action "مراجعة — قد يطلب إيقاف المراسلة"
