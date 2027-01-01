@@ -4,6 +4,31 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2027-01-01 — All-pages redesign merged, awaiting owner deploy + visual verdict
+
+### Changed
+- Every page redesigned in the Figma-inspired system with every
+  element/state/button/link kept and no logic change, all merged to
+  `main`: #94 home, #95 replies, #96 messages, #97 empty-queue
+  sending-countdown fix, #98 targeting (leads + lead detail),
+  #99 followups + schedule, #100 insights (analytics/funnel/revenue),
+  #101 opportunities (list + board + detail), #102 tasks (list +
+  detail), #103 landing pages, #104 instructions inbox, #105 campaigns
+  (list + detail + new + edit), #106 settings, #107 search + remaining
+  redirects verified.
+- Final shared-components polish (this change, class-only): PageHeader
+  line icon without its frame; UrlTabs, EntityCard, Card and
+  CollapsibleCard consistent `rounded-[22px]` corners, soft shadow and
+  teal-gradient active tab (`#046077` → `#0b3556`, as on messages).
+  No element, text or link removed; no logic change.
+- Stale `tests/mobile-ux.test.ts` messages-tab assertions updated to
+  the post-#96 markup (scroll row `gap-2`, `min-h-12 … rounded-[16px]`
+  shrink-0 tabs) and the Card radius assertion to `rounded-[22px]`;
+  the mobile intent they guard is unchanged.
+- Status: merged only — **not deployed**. Awaiting one owner deploy
+  and the owner's visual verdict on the deployed surface before this
+  counts as approved/live (tracked in `docs/TASKS.md` §0).
+
 ## 2027-01-01 — Messages page redesign, same elements
 
 ### Changed
