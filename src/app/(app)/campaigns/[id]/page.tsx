@@ -161,67 +161,6 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <Card className="rounded-[22px] shadow-sm lg:col-span-2">
-          <CardHeader><CardTitle className="flex items-center gap-2"><TrendingUp className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />فرص الحملة حسب المرحلة</CardTitle></CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {metrics.oppStages.map((s, i) => {
-                const first = Math.max(1, metrics.oppStages[0].count);
-                return (
-                  <Link key={s.key} href={s.href} className="flex min-h-11 items-center gap-2.5 rounded-lg px-1 hover:bg-[#046077]/[0.06]" title="افتح فرص هذي المرحلة في الحملة">
-                    <span className="w-24 text-xs text-muted-foreground shrink-0">{s.label}</span>
-                    <div className="flex-1 h-4 rounded bg-muted overflow-hidden">
-                      <div className="h-full rounded bg-primary" style={{ width: `${s.count === 0 ? 0 : Math.max(2, (s.count / first) * 100)}%`, opacity: 1 - i * 0.14 }} />
-                    </div>
-                    <span className="w-6 text-xs tabular-nums text-left">{s.count}</span>
-                  </Link>
-                );
-              })}
-            </div>
-            {metrics.emailsByStatus.length ? (
-              <div className="mt-4 pt-3 border-t border-border flex flex-wrap gap-1.5">
-                {metrics.emailsByStatus.map((e) => (
-                  <span key={e.status} className="inline-flex items-center gap-1.5">
-                    <EmailStatusBadge status={e.status} />
-                    <span className="text-xs text-muted-foreground tabular-nums">{e.count}</span>
-                  </span>
-                ))}
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[22px] shadow-sm">
-          <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />سجل التشغيل</CardTitle></CardHeader>
-          <CardContent>
-            {metrics.tasks.length ? (
-              <ul className="space-y-2.5">
-                {metrics.tasks.map((t) => (
-                  <li key={t.id}>
-                    <Link href={`/tasks/${t.id}`} className="flex items-start gap-2 -mx-2 px-2 py-1.5 rounded-lg hover:bg-[#046077]/[0.06] transition-colors">
-                      {t.status === "Completed" ? <CheckCircle2 className="size-4 mt-0.5 text-emerald-500 shrink-0" />
-                        : t.status === "Failed" ? <XCircle className="size-4 mt-0.5 text-destructive shrink-0" />
-                        : <Clock className="size-4 mt-0.5 text-amber-500 shrink-0" />}
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs leading-snug line-clamp-2">{t.instructions}</div>
-                        <div className="flex items-center gap-2 mt-1">
-                          <TaskStatusBadge status={t.status} />
-                          <span className="text-xs text-muted-foreground">{timeAgo(t.createdAt)}</span>
-                          {t._count.logs ? <span className="text-xs text-muted-foreground">· {t._count.logs} عملية</span> : null}
-                        </div>
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground leading-relaxed">ما فيه جولات للحين. اطلب من الذكاء الاصطناعي شغل على هالحملة، وكل جولة ونتيجتها تظهر هنا.</p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
       {steps.length ? (
         <Card className="rounded-[22px] shadow-sm">
           <CardHeader><CardTitle className="flex items-center gap-2"><BarChart3 className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />نتائج خطوات المتابعة</CardTitle></CardHeader>
@@ -301,6 +240,66 @@ export default async function CampaignDetail({ params, searchParams }: { params:
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">ما فيه عملاء محتملون مرتبطون للحين.</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <Card className="rounded-[22px] shadow-sm lg:col-span-2">
+          <CardHeader><CardTitle className="flex items-center gap-2"><TrendingUp className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />فرص الحملة حسب المرحلة</CardTitle></CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {metrics.oppStages.map((s, i) => {
+                const first = Math.max(1, metrics.oppStages[0].count);
+                return (
+                  <Link key={s.key} href={s.href} className="flex min-h-11 items-center gap-2.5 rounded-lg px-1 hover:bg-[#046077]/[0.06]" title="افتح فرص هذي المرحلة في الحملة">
+                    <span className="w-24 text-xs text-muted-foreground shrink-0">{s.label}</span>
+                    <div className="flex-1 h-4 rounded bg-muted overflow-hidden">
+                      <div className="h-full rounded bg-primary" style={{ width: `${s.count === 0 ? 0 : Math.max(2, (s.count / first) * 100)}%`, opacity: 1 - i * 0.14 }} />
+                    </div>
+                    <span className="w-6 text-xs tabular-nums text-left">{s.count}</span>
+                  </Link>
+                );
+              })}
+            </div>
+            {metrics.emailsByStatus.length ? (
+              <div className="mt-4 pt-3 border-t border-border flex flex-wrap gap-1.5">
+                {metrics.emailsByStatus.map((e) => (
+                  <span key={e.status} className="inline-flex items-center gap-1.5">
+                    <EmailStatusBadge status={e.status} />
+                    <span className="text-xs text-muted-foreground tabular-nums">{e.count}</span>
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-[22px] shadow-sm">
+          <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />سجل التشغيل</CardTitle></CardHeader>
+          <CardContent>
+            {metrics.tasks.length ? (
+              <ul className="space-y-2.5">
+                {metrics.tasks.map((t) => (
+                  <li key={t.id}>
+                    <Link href={`/tasks/${t.id}`} className="flex items-start gap-2 -mx-2 px-2 py-1.5 rounded-lg hover:bg-[#046077]/[0.06] transition-colors">
+                      {t.status === "Completed" ? <CheckCircle2 className="size-4 mt-0.5 text-emerald-500 shrink-0" />
+                        : t.status === "Failed" ? <XCircle className="size-4 mt-0.5 text-destructive shrink-0" />
+                        : <Clock className="size-4 mt-0.5 text-amber-500 shrink-0" />}
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs leading-snug line-clamp-2">{t.instructions}</div>
+                        <div className="flex items-center gap-2 mt-1">
+                          <TaskStatusBadge status={t.status} />
+                          <span className="text-xs text-muted-foreground">{timeAgo(t.createdAt)}</span>
+                          {t._count.logs ? <span className="text-xs text-muted-foreground">· {t._count.logs} عملية</span> : null}
+                        </div>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground leading-relaxed">ما فيه جولات للحين. اطلب من الذكاء الاصطناعي شغل على هالحملة، وكل جولة ونتيجتها تظهر هنا.</p>
             )}
           </CardContent>
         </Card>
