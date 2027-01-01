@@ -4,6 +4,21 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2027-01-01 — Replies CRM funnel (stage bar, card badges, move from card)
+
+### Added
+- ردود العملاء opens with a CRM stage funnel bar (جديدة/مؤهلة/تم التواصل/
+  ردّ وارد/اجتماع/عرض سعر/معلقة/مغلقة/بلا فرصة) with counts; clicking a
+  stage filters the reply cards. One segment definition
+  (`src/lib/inbox-funnel.ts`) feeds bar counts, the stage filter and card
+  badges, so they never disagree.
+- Inside a reply detail, inbox chrome (boxes, search, funnel, filter
+  chips) is hidden — only back-to-list and the detail show.
+- Each reply card shows three separate badges: المرحلة (opportunity stage),
+  التصنيف (reply classification — still a filter, not a stage), المعالجة
+  (waiting/done). Stage can be moved from the card menu; the funnel,
+  counters and opportunity page reflect it (one status definition).
+
 ## 2027-01-01 — Tasks newest-first cards + grouped activity; replies inbox cards
 
 ### Changed

@@ -32,6 +32,7 @@ import {
 } from "./email-gate";
 import { NOT_TEST_EMAIL, ownerKnownEmails } from "./test-data";
 import { PRE_CONTACTED_STATUSES } from "@/lib/campaign-metrics";
+import { inboxStage, inboxStageCounts } from "@/lib/inbox-funnel";
 
 export type Eligibility = {
   eligible: boolean;
@@ -1368,6 +1369,17 @@ export async function getInboxClassCounts(): Promise<Record<string, number>> {
   return out;
 }
 
+/** CRM funnel counts for ردود العملاء: inbound replies in the box grouped by
+ *  their opportunity's stage segment (inbox-funnel.ts — one definition with
+ *  the stage filter and card badges). */
+export async function getInboxStageCounts(box: InboxBox = "inbox"): Promise<Record<string, number>> {
+  const rows = await prisma.emailMessage.findMany({
+    where: { direction: "Inbound", AND: [inboxBoxWhere(box)] } as any,
+    select: { opportunity: { select: { status: true } } },
+  }).catch(() => [] as any[]);
+  return inboxStageCounts(rows.map((r: any) => r.opportunity?.status ?? null));
+}
+
 /** Wave 6 inbox triage state, stored in raw JSON beside the classification:
  *  _doneAt/_doneBy. Marking done never deletes or suppresses anything. */
 export async function setInboxDone(emailId: string, done: boolean, by?: string | null) {
@@ -1442,9 +1454,17 @@ export async function emptyInboxTrash() {
 
 /** One page of inbound replies, optionally filtered by classification (server-side via
  *  the JSON path), newest first. */
-export async function getInboxPage(opts: { take: number; skip: number; classification?: string; q?: string; state?: string; box?: InboxBox; intent?: string }) {
+export async function getInboxPage(opts: { take: number; skip: number; classification?: string; q?: string; state?: string; box?: InboxBox; intent?: string; stage?: string }) {
   const where: Prisma.EmailMessageWhereInput = { direction: "Inbound" };
   const and: Prisma.EmailMessageWhereInput[] = [inboxBoxWhere(opts.box ?? "inbox")];
+  // CRM funnel stage (owner 2027-01-01): filter by the linked opportunity's
+  // stage — the same segment definition the funnel bar counts.
+  const stageSeg = inboxStage(opts.stage);
+  if (stageSeg) {
+    and.push(stageSeg.statuses === null
+      ? { opportunityId: null }
+      : { opportunity: { status: { in: [...stageSeg.statuses] as any } } });
+  }
   if (opts.classification && opts.classification !== "all") {
     // Unclassified replies display as «يحتاج مراجعة», so other must include
     // missing classification in filter AND counts (audit 2026-12-27).

@@ -187,6 +187,7 @@ export async function moveOpportunityStatusAction(
   setFlash(status === "Won" ? "سُجّلت الصفقة رابحة" : status === "Lost" ? "سُجّلت الخسارة" : "حُدّثت حالة الفرصة");
   revalidatePath("/opportunities");
   revalidatePath("/opportunities/board");
+  revalidatePath("/inbox");
   revalidatePath(`/opportunities/${id}`);
   if (r.opportunity.companyId) revalidatePath(`/targeting/${r.opportunity.companyId}`);
   return { ok: true as const };
