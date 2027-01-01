@@ -69,7 +69,7 @@ export function ResumePreviewButton({
           </DialogHeader>
           {preview ? (
             <div className="space-y-3 text-sm leading-relaxed">
-              <ul className="space-y-1.5 rounded-xl bg-muted/40 px-4 py-3">
+              <ul className="space-y-1.5 rounded-[22px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-4 py-3">
                 <li><b>{preview.rescheduled}</b> خطوة مجدولة تُعاد جدولتها
                   {preview.firstAt ? <> من <b>{fmt(preview.firstAt)}</b> إلى <b>{fmt(preview.lastAt)}</b></> : null}
                   {" "}(حد يومي {preview.dailyLimit}، تباعد {preview.spacingMinutes} دقائق).</li>
@@ -82,7 +82,7 @@ export function ResumePreviewButton({
               {preview.assignments.length ? (
                 <div>
                   <div className="mb-1.5 font-semibold">أول المواعيد بعد الاستئناف</div>
-                  <ol className="max-h-44 divide-y divide-border/60 overflow-y-auto rounded-xl border border-border/70">
+                  <ol className="max-h-44 divide-y divide-border/60 overflow-y-auto rounded-[22px] border border-border/70">
                     {preview.assignments.map((a, i) => (
                       <li key={i} className="flex min-h-11 items-center justify-between gap-3 px-3.5 py-2">
                         <span className="min-w-0 truncate">{i + 1}. {a.company}</span>

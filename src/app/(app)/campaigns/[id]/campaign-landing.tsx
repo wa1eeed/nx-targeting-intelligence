@@ -28,7 +28,7 @@ export function CampaignLandingPages({ campaignId, linked, linkable }: { campaig
     <div className="space-y-3">
       {linked.length ? (
         linked.map((p) => (
-          <div key={p.id} className="flex items-center justify-between gap-3 rounded-xl border bg-background/60 p-3">
+          <div key={p.id} className="flex items-center justify-between gap-3 rounded-[22px] border bg-background/60 p-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="truncate font-semibold">{p.title}</span>

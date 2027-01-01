@@ -120,12 +120,12 @@ export default async function CampaignDetail({ params, searchParams }: { params:
     <div className="space-y-5">
       {/* Message funnel strip (owner touch 2026-12-31): one definition,
           conversion % between consecutive steps. */}
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader><CardTitle>قمع الرسائل</CardTitle></CardHeader>
         <CardContent>
           <ol className="flex flex-wrap items-stretch gap-1.5" aria-label="قمع رسائل الحملة">
             {funnelSteps(metrics.funnel.map((f) => f.count)).map((step, i) => (
-              <li key={metrics.funnel[i].key} className="flex min-w-24 flex-1 flex-col items-center rounded-[10px] border border-border bg-[hsl(var(--surface-2))] px-2 py-2.5 text-center">
+              <li key={metrics.funnel[i].key} className="flex min-w-24 flex-1 flex-col items-center rounded-[16px] border border-border bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-2 py-3 text-center">
                 <span className="text-lg font-extrabold tabular-nums">{step.count}</span>
                 <span className="text-xs font-bold text-muted-foreground">{metrics.funnel[i].label}</span>
                 {step.conversionPct != null ? <span className="mt-0.5 text-xs font-bold tabular-nums text-primary">{step.conversionPct}% من اللي قبلها</span> : null}
@@ -135,12 +135,12 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         </CardContent>
       </Card>
       {/* Executive briefing + this campaign's rounds breakdown */}
-      <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-4 text-primary" />ملخص اليوم وجولات هذه الحملة</CardTitle></CardHeader>
+      <Card className="rounded-[22px] shadow-sm">
+        <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />ملخص اليوم وجولات هذه الحملة</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <RoundsBreakdown summary={rounds} />
           {briefing ? (
-            <div className="rounded-xl border border-primary/15 bg-primary/5 p-3">
+            <div className="rounded-[22px] border border-primary/15 bg-primary/5 p-3">
               <h3 className="mb-1 text-sm font-semibold">{briefing.title}</h3>
               <p className="whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground line-clamp-4">{briefing.content}</p>
             </div>
@@ -151,9 +151,9 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       </Card>
 
       {/* Mission control: one row per company — status, funnel, next send */}
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Users className="size-4 text-primary" />جهات الحملة</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Users className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />جهات الحملة</CardTitle>
           <CardDescription>مين وصلته رسالة، ومين بتوصله، ووش صار.{sliceLabel(contactRows.length, c._count.opportunities) ? ` (${sliceLabel(contactRows.length, c._count.opportunities)})` : ""}</CardDescription>
         </CardHeader>
         <CardContent>
@@ -162,14 +162,14 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <Card className="lg:col-span-2">
-          <CardHeader><CardTitle className="flex items-center gap-2"><TrendingUp className="size-4 text-primary" />فرص الحملة حسب المرحلة</CardTitle></CardHeader>
+        <Card className="rounded-[22px] shadow-sm lg:col-span-2">
+          <CardHeader><CardTitle className="flex items-center gap-2"><TrendingUp className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />فرص الحملة حسب المرحلة</CardTitle></CardHeader>
           <CardContent>
             <div className="space-y-2">
               {metrics.oppStages.map((s, i) => {
                 const first = Math.max(1, metrics.oppStages[0].count);
                 return (
-                  <Link key={s.key} href={s.href} className="flex min-h-11 items-center gap-2.5 rounded-lg px-1 hover:bg-accent/50" title="افتح فرص هذي المرحلة في الحملة">
+                  <Link key={s.key} href={s.href} className="flex min-h-11 items-center gap-2.5 rounded-lg px-1 hover:bg-[#046077]/[0.06]" title="افتح فرص هذي المرحلة في الحملة">
                     <span className="w-24 text-xs text-muted-foreground shrink-0">{s.label}</span>
                     <div className="flex-1 h-4 rounded bg-muted overflow-hidden">
                       <div className="h-full rounded bg-primary" style={{ width: `${s.count === 0 ? 0 : Math.max(2, (s.count / first) * 100)}%`, opacity: 1 - i * 0.14 }} />
@@ -192,14 +192,14 @@ export default async function CampaignDetail({ params, searchParams }: { params:
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-4 text-primary" />سجل التشغيل</CardTitle></CardHeader>
+        <Card className="rounded-[22px] shadow-sm">
+          <CardHeader><CardTitle className="flex items-center gap-2"><History className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />سجل التشغيل</CardTitle></CardHeader>
           <CardContent>
             {metrics.tasks.length ? (
               <ul className="space-y-2.5">
                 {metrics.tasks.map((t) => (
                   <li key={t.id}>
-                    <Link href={`/tasks/${t.id}`} className="flex items-start gap-2 -mx-2 px-2 py-1.5 rounded-lg hover:bg-accent transition-colors">
+                    <Link href={`/tasks/${t.id}`} className="flex items-start gap-2 -mx-2 px-2 py-1.5 rounded-lg hover:bg-[#046077]/[0.06] transition-colors">
                       {t.status === "Completed" ? <CheckCircle2 className="size-4 mt-0.5 text-emerald-500 shrink-0" />
                         : t.status === "Failed" ? <XCircle className="size-4 mt-0.5 text-destructive shrink-0" />
                         : <Clock className="size-4 mt-0.5 text-amber-500 shrink-0" />}
@@ -223,14 +223,14 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       </div>
 
       {steps.length ? (
-        <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" />نتائج خطوات المتابعة</CardTitle></CardHeader>
+        <Card className="rounded-[22px] shadow-sm">
+          <CardHeader><CardTitle className="flex items-center gap-2"><BarChart3 className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />نتائج خطوات المتابعة</CardTitle></CardHeader>
           <CardContent><JourneyAnalytics campaignId={c.id} /><AbResultsPanel campaignId={c.id} /></CardContent>
         </Card>
       ) : null}
 
       {metrics.wonDeals.length ? (
-        <Card>
+        <Card className="rounded-[22px] shadow-sm">
           <CardHeader className="flex-row items-center justify-between border-b border-border/60">
             <CardTitle className="flex items-center gap-2"><Trophy className="size-4 text-emerald-500" />صفقات الحملة الرابحة</CardTitle>
             <span className="text-sm font-bold tabular-nums">{Math.round(metrics.wonValue).toLocaleString("en")} ر.س<span className="text-xs font-normal text-muted-foreground"> قيمة سنوية</span></span>
@@ -256,8 +256,8 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       ) : null}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />فرص الحملة{sliceLabel(c.opportunities.length, c._count.opportunities) ? <span className="text-xs font-medium text-muted-foreground">{sliceLabel(c.opportunities.length, c._count.opportunities)}</span> : null}</CardTitle></CardHeader>
+        <Card className="rounded-[22px] shadow-sm">
+          <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />فرص الحملة{sliceLabel(c.opportunities.length, c._count.opportunities) ? <span className="text-xs font-medium text-muted-foreground">{sliceLabel(c.opportunities.length, c._count.opportunities)}</span> : null}</CardTitle></CardHeader>
           <CardContent>
             {c.opportunities.length ? (
               <div className="max-h-[30rem] space-y-2 overflow-y-auto pe-1">
@@ -283,8 +283,8 @@ export default async function CampaignDetail({ params, searchParams }: { params:
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Building2 className="size-4 text-primary" />العملاء المحتملون المرتبطون{sliceLabel(c.companies.length, c._count.companies) ? <span className="text-xs font-medium text-muted-foreground">{sliceLabel(c.companies.length, c._count.companies)}</span> : null}</CardTitle></CardHeader>
+        <Card className="rounded-[22px] shadow-sm">
+          <CardHeader><CardTitle className="flex items-center gap-2"><Building2 className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />العملاء المحتملون المرتبطون{sliceLabel(c.companies.length, c._count.companies) ? <span className="text-xs font-medium text-muted-foreground">{sliceLabel(c.companies.length, c._count.companies)}</span> : null}</CardTitle></CardHeader>
           <CardContent>
             {c.companies.length ? (
               <div className="max-h-[30rem] space-y-2 overflow-y-auto pe-1">
@@ -310,9 +310,9 @@ export default async function CampaignDetail({ params, searchParams }: { params:
 
   // ── الرسائل: every message of this campaign (sent / in-flight / scheduled, with tracking)
   const messagesTab = (
-    <Card>
+    <Card className="rounded-[22px] shadow-sm">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><Send className="size-4 text-primary" />رسائل الحملة</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Send className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />رسائل الحملة</CardTitle>
       </CardHeader>
       <CardContent>
         <EmailJourneyPanel campaignId={c.id} signature={signature} />
@@ -323,9 +323,9 @@ export default async function CampaignDetail({ params, searchParams }: { params:
   // ── الإعدادات: mode + sending config, run path, journey setup, default assets, AI brief
   const settingsTab = (
     <div className="space-y-5">
-      <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+      <div className="rounded-[22px] border border-border bg-card p-4 shadow-sm">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="flex items-center gap-2 font-bold"><Clock className="size-4 text-primary" />إعدادات الإرسال</span>
+          <span className="flex items-center gap-2 font-bold"><Clock className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />إعدادات الإرسال</span>
           <Link href={`/campaigns/${c.id}/edit`} className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-primary hover:underline"><Pencil className="size-4" />تعديل الإعدادات</Link>
         </div>
         <dl className="grid gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -350,13 +350,13 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         </dl>
       </div>
 
-      <p className="rounded-xl border border-primary/20 bg-primary/[0.04] px-4 py-3 text-[13px] leading-relaxed">
+      <p className="rounded-[22px] border border-primary/20 bg-primary/[0.04] px-4 py-3 text-[13px] leading-relaxed">
         <b>متى تطلع الرسالة:</b> {SEND_TIME_EQUATION}
       </p>
 
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />صفحات العرض</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Globe className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />صفحات العرض</CardTitle>
           <CardDescription>اربط صفحة هبوط بهالحملة عشان يروح رابطها مع الرسائل وتشوف زياراتها.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -365,25 +365,25 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       </Card>
 
       {c.mode === "ResearchOnly" ? (
-        <div className="rounded-lg border border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground leading-relaxed">
+        <div className="rounded-[16px] border border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground leading-relaxed">
           اختيارك في هذي الحملة «بحث بس، بدون رسائل»: نجمع العملاء المحتملين ونجهز الفرص بس. ما نكتب رسائل، وما نرسل شيء.
         </div>
       ) : null}
       {c.mode === "ManualApproval" ? (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-2.5 text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
+        <div className="rounded-[16px] border border-amber-500/30 bg-amber-500/5 px-4 py-2.5 text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
           اختيارك في هذي الحملة «أنا أعتمد كل رسالة»: كل رسالة تنتظرك في «يحتاج اعتمادك»، وما تطلع إلا إذا ضغطت اعتماد. بعدها تطلع في وقت الإرسال المحدد. إذا تبغى تغير الاختيار، ادخل تعديل الحملة.
         </div>
       ) : null}
       {c.mode === "RestrictedAutoSend" ? (
-        <div className="rounded-lg border border-primary/25 bg-primary/5 px-4 py-2.5 text-xs text-foreground/80 leading-relaxed">
+        <div className="rounded-[16px] border border-primary/25 bg-primary/5 px-4 py-2.5 text-xs text-foreground/80 leading-relaxed">
           اختيارك في هذي الحملة «الذكاء الاصطناعي يعتمد ويرسل»: يقدر يعتمد الرسالة الأولى ويرسلها بدون ما ينتظرك، وإذا ما رد العميل تطلع المتابعة والرسالة الأخيرة من نفسها في موعدها. الحد اليومي لهذي الحملة {eff.campaignDailyLimit} رسالة، والعناوين الممنوعة أو المكررة ما يُرسل لها.
           <br />
           البحث وكتابة الرسائل يصيران وقت تشغيل الذكاء الاصطناعي. أما المتابعة اللي حان موعدها، فالمنصة ترسلها من نفسها داخل وقت الإرسال المحدد بتوقيت الرياض، وما تطلع رسالة برا هذا الوقت.
         </div>
       ) : null}
 
-      <Card className="border-primary/20">
-        <CardHeader><CardTitle className="flex items-center gap-2"><PlayCircle className="size-4 text-primary" />خطوات تشغيل الحملة</CardTitle></CardHeader>
+      <Card className="rounded-[22px] shadow-sm border-primary/20">
+        <CardHeader><CardTitle className="flex items-center gap-2"><PlayCircle className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />خطوات تشغيل الحملة</CardTitle></CardHeader>
         <CardContent>
           <CampaignRunPath
             campaignId={c.id}
@@ -394,10 +394,10 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader>
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />المتابعات التلقائية</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Route className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />المتابعات التلقائية</CardTitle>
             <div className="flex items-center gap-1.5">
               <Badge variant={j.enabled ? "success" : "muted"}>{j.enabled ? "مفعّل" : "متوقّف"}</Badge>
             </div>
@@ -405,7 +405,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         </CardHeader>
         <CardContent>
           <details className="mb-3">
-            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-primary hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden">كيف تشتغل المتابعات التلقائية؟<span aria-hidden className="text-muted-foreground">▾</span></summary>
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-primary hover:bg-[#046077]/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden">كيف تشتغل المتابعات التلقائية؟<span aria-hidden className="text-muted-foreground">▾</span></summary>
             <p className="pb-2 text-[13px] leading-relaxed text-muted-foreground">
               كل متابعة تنرسل لسبب واضح: فتحوا الرسالة، ضغطوا الرابط، ما فتحوها، أو ما ردوا. وكل وحدة لها وقت انتظار قبل ما تطلع، وإما تطلع لحالها أو توصلك مسودة تراجعها. الإرسال يمشي على وقت الإرسال والحد اليومي، وإذا طفيت «المتابعة» من إعدادات الحملة وقفت كلها. وإذا رد العميل أو ارتدت رسالته، توقف المتابعة من نفسها.
             </p>
@@ -419,9 +419,9 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Paperclip className="size-4 text-primary" />مرفقات تروح مع كل رسالة</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Paperclip className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />مرفقات تروح مع كل رسالة</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
@@ -435,8 +435,8 @@ export default async function CampaignDetail({ params, searchParams }: { params:
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />التعليمات اللي يقرأها الذكاء الاصطناعي</CardTitle></CardHeader>
+      <Card className="rounded-[22px] shadow-sm">
+        <CardHeader><CardTitle className="flex items-center gap-2"><Target className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />التعليمات اللي يقرأها الذكاء الاصطناعي</CardTitle></CardHeader>
         <CardContent className="divide-y divide-border/60">
           <Spec label="المنتج/الخدمة" value={c.product} />
           <Spec label="العملاء المحتملون المستهدفون" value={c.targetDescription} />
@@ -459,10 +459,10 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       </Link>
 
       {/* Entity header: campaign, its state, one primary action */}
-      <div className="mb-5 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5">
+      <div className="mb-5 rounded-[22px] border border-border bg-card bg-gradient-to-l from-[#046077]/[0.07] to-transparent p-4 shadow-sm sm:p-5">
         <div className="flex items-start gap-3.5">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-[10px] bg-accent text-primary">
-            <Megaphone className="size-6" />
+          <span className="flex size-12 shrink-0 items-center justify-center text-[#046077]">
+            <Megaphone className="size-7" strokeWidth={1.7} aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -490,7 +490,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
       <LiveStatusPanel campaignId={c.id} />
 
       {paused ? (
-        <div className="mb-5 flex flex-wrap items-center gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
+        <div className="mb-5 flex flex-wrap items-center gap-2.5 rounded-[16px] border border-amber-500/30 bg-gradient-to-l from-amber-500/[0.09] to-transparent px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
           <PauseCircle className="size-5 shrink-0" />
           <span className="font-semibold">الحملة موقوفة</span>
           {c.pausedAt ? <span>منذ {formatDateTime(c.pausedAt)}</span> : null}

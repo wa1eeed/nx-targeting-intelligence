@@ -67,7 +67,7 @@ export function CampaignRunPath({
             <li key={i} className="relative flex gap-3.5 pb-3 last:pb-0">
               <span
                 className={cn(
-                  "relative z-10 flex size-9 shrink-0 items-center justify-center rounded-xl ring-4 ring-card transition-all",
+                  "relative z-10 flex size-9 shrink-0 items-center justify-center rounded-[22px] ring-4 ring-card transition-all",
                   s.done
                     ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                     : active
@@ -76,11 +76,11 @@ export function CampaignRunPath({
                 )}
               >
                 {s.done ? <CheckCircle2 className="size-4" /> : <Icon className="size-4" />}
-                {active ? <span className="absolute inset-0 rounded-xl animate-pulse-ring bg-primary/40" /> : null}
+                {active ? <span className="absolute inset-0 rounded-[22px] animate-pulse-ring bg-primary/40" /> : null}
               </span>
               <div
                 className={cn(
-                  "min-w-0 flex-1 rounded-2xl border p-3.5 transition-colors",
+                  "min-w-0 flex-1 rounded-[22px] border p-3.5 transition-colors",
                   active ? "border-primary/30 bg-primary/[0.04]" : s.done ? "border-border/60 bg-card" : "border-border/50 bg-muted/20",
                 )}
               >
@@ -97,7 +97,7 @@ export function CampaignRunPath({
                 <div className="text-xs text-muted-foreground mt-1">{s.desc}</div>
 
                 {s.prompt ? (
-                  <div className="mt-2.5 overflow-hidden rounded-xl border border-border/70 bg-background/60">
+                  <div className="mt-2.5 overflow-hidden rounded-[22px] border border-border/70 bg-background/60">
                     <div className="flex items-center justify-between gap-2 border-b border-border/60 bg-muted/40 px-3 py-2">
                       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                         <Sparkles className="size-3 text-primary" />نص جاهز، الصقه في محادثة الذكاء الاصطناعي

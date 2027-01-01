@@ -14,7 +14,7 @@ import { CAMPAIGN_MODE_COPY, CAMPAIGN_MODE_QUESTION } from "@/lib/campaign-mode-
 function SaveButtons({ canActivateNow, isNew }: { canActivateNow: boolean; isNew: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3 shadow-md md:bottom-4">
+    <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-2 rounded-[22px] border border-border bg-card p-3 shadow-md md:bottom-4">
       <Button type="submit" name="intent" value="draft" variant="outline" disabled={pending}>
         {pending ? "جارٍ الحفظ..." : "حفظ كمسودة"}
       </Button>
@@ -46,7 +46,7 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
     <form action={saveCampaignAction} className="space-y-5">
       {c.id ? <input type="hidden" name="id" value={c.id} /> : null}
 
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader><CardTitle>الأساسيات</CardTitle><CardDescription>وش تبيع، ولمن، ووين.</CardDescription></CardHeader>
         <CardContent className="grid md:grid-cols-2 gap-4">
           <div className="md:col-span-2">
@@ -65,7 +65,7 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader><CardTitle>معايير الاستهداف</CardTitle><CardDescription>كيف يختار الذكاء الاصطناعي العملاء المحتملين، ووش يستبعد.</CardDescription></CardHeader>
         <CardContent className="grid md:grid-cols-2 gap-4">
           <Field label="معايير الاستهداف"><Textarea name="targetingCriteria" {...bind("targetingCriteria")} rows={2} /></Field>
@@ -84,7 +84,7 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader><CardTitle>التشغيل والتواصل</CardTitle><CardDescription>من يعتمد الرسائل، وحدود الإرسال ومواعيده.</CardDescription></CardHeader>
         <CardContent className="grid md:grid-cols-2 gap-4">
           <div className="md:col-span-2">
@@ -136,7 +136,7 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader><CardTitle>قبل التفعيل</CardTitle><CardDescription>لازم تكتمل العناصر الموسومة «لازم» قبل التفعيل.</CardDescription></CardHeader>
         <CardContent>
           <ul className="grid gap-2 sm:grid-cols-2" aria-live="polite">

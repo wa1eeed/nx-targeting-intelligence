@@ -66,7 +66,7 @@ export function DeleteCampaign({ id, impact }: { id: string; impact?: CampaignDe
           </DialogDescription>
         </DialogHeader>
         {impact ? (
-          <dl className="space-y-1.5 rounded-xl border border-border bg-muted/40 p-3 text-sm">
+          <dl className="space-y-1.5 rounded-[22px] border border-border bg-muted/40 p-3 text-sm">
             {rows.map(([label, n]) => (
               <div key={label} className="flex items-center justify-between gap-3">
                 <dt className="text-muted-foreground">{label}</dt>
@@ -84,7 +84,7 @@ export function DeleteCampaign({ id, impact }: { id: string; impact?: CampaignDe
         <form action={deleteCampaignAction} className="space-y-3">
           <input type="hidden" name="id" value={id} />
           {impact && !impact.isEmpty ? (
-            <fieldset className="space-y-2 rounded-xl border border-destructive/30 p-3 text-sm" disabled={impact.hardDeleteBlocked}>
+            <fieldset className="space-y-2 rounded-[22px] border border-destructive/30 p-3 text-sm" disabled={impact.hardDeleteBlocked}>
               <legend className="px-1 font-bold text-destructive">حذف نهائي إضافي (اختياري)</legend>
               <label className="flex min-h-11 items-center gap-2">
                 <input type="checkbox" name="hardDeleteOpportunities" className="size-4" />
