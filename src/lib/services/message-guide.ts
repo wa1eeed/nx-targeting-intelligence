@@ -163,7 +163,7 @@ export async function getMessageGuide(): Promise<MessageGuide> {
   // replaces any stored older journey rules instead of sitting beside them.
   const withoutOldJourney = stored.filter((s) => s.title !== "رحلة الرسائل");
   const journey = def.sections.find((s) => s.title === "رحلة الرسائل");
-  const sections = [...withoutOldJourney, ...(journey ? [journey] : []), ...def.sections.filter((s) => ["نهج الحملة المعتمد من المالك", "تنسيق الرسالة واختصارها", "صيغة الرسالة والاستهداف — معتمدة 2026-12-30", "قبل الإطلاق وبعده — دروس 2027-01-01", "التدقيق اللغوي قبل الاعتماد — معتمد 2026-12-30"].includes(s.title) && !titles.has(s.title))];
+  const sections = [...withoutOldJourney, ...(journey ? [journey] : []), ...def.sections.filter((s) => ["نهج الحملة المعتمد من المالك", "تنسيق الرسالة واختصارها", "صيغة الرسالة والاستهداف — معتمدة 2026-12-30", "قبل الإطلاق وبعده — تعليمات 2027-01-01", "قبل الإطلاق وبعده — دروس 2027-01-01", "التدقيق اللغوي قبل الاعتماد — معتمد 2026-12-30"].includes(s.title) && !titles.has(s.title))];
   return {
     version: Number(w.version || 0),
     intro: String(w.intro ?? def.intro),
