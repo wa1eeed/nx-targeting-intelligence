@@ -410,7 +410,7 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
                           ? { ...x, abTest: { ...x.abTest, enabled: on, splitPercentB: x.abTest?.splitPercentB ?? 50 } }
                           : on && x.abTest?.enabled ? { ...x, abTest: { ...x.abTest, enabled: false } } : x));
                       }} />
-                    <FlaskConical className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden aria-hidden />
+                    <FlaskConical className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />
                     اختبار A/B على هذي الخطوة
                     <span className="text-xs font-semibold text-muted-foreground">مطفأ افتراضياً — خطوة متابعة واحدة فقط، والتفعيل قرارك من هنا</span>
                   </label>
@@ -507,7 +507,7 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
       {/* Simulation */}
       <div className="space-y-2 rounded-[22px] border border-border/70 bg-muted/20 p-3">
         <div className="flex flex-wrap items-center gap-2 text-sm font-extrabold">
-          <Play className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden aria-hidden />معاينة محاكاة — عميل محتمل افتراضي
+          <Play className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />معاينة محاكاة — عميل محتمل افتراضي
           <span className="text-xs font-semibold text-muted-foreground">اختر وش صار معها وشوف وش بيشتغل ووش بيوقف، بدون أي إرسال</span>
         </div>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="أحداث العميل المحتمل الافتراضي">
