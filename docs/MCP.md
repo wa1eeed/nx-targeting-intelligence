@@ -124,3 +124,17 @@ All 36 tools share the UI's business logic and are written to `OperationLog`.
   the manager approves in the UI.
 - **Every** MCP and UI action is written to `OperationLog`.
 - **Webhook signatures** (Svix for Resend) are verified before any processing.
+
+## Metric definitions (2027-01-01)
+
+- «رسائل طلعت» is one definition everywhere: dispatched incl.
+  bounced/complained; delivered is separate. Reply-rate denominator is
+  contacted opportunities. Positive reply rate excludes polite deferrals.
+- `get_conversion_report` returns landing + outreach funnels always, with
+  definitions and named query errors; `get_campaign_kpis` returns positive
+  reply rate, meetings/100, segments, formula cohorts, pre-send data
+  quality and measurement health.
+- A/B tools report `minPerVariant`/`sampleSufficient`; no winner before
+  the computed sample and 95% significance. `get_pipeline_forecast` is an
+  estimated-value tally with coverage, weighted hidden below 50% — not a
+  forecast.

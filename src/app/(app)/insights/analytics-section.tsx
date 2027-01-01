@@ -5,11 +5,13 @@ import { EmptyState } from "@/components/page-header";
 import { TrendChart } from "@/components/trend-chart";
 import { CampaignStatusBadge } from "@/lib/labels";
 import { getActivitySeries, getCampaignsPerformance } from "@/lib/services/stats";
+import { getCampaignKpis } from "@/lib/services/campaign-kpis";
+import { MetricDictionary } from "@/components/metric-dictionary";
 
 const k = (n: number) => Math.round(n).toLocaleString("en"); // exact numbers, never rounded k
 
 export async function AnalyticsSection() {
-  const [series, campaigns] = await Promise.all([getActivitySeries(30), getCampaignsPerformance()]);
+  const [series, campaigns, kpis] = await Promise.all([getActivitySeries(30), getCampaignsPerformance(), getCampaignKpis().catch(() => null)]);
   const totals = series.reduce(
     (a, d) => ({ companies: a.companies + d.companies, opportunities: a.opportunities + d.opportunities, sent: a.sent + d.sent, replies: a.replies + d.replies }),
     { companies: 0, opportunities: 0, sent: 0, replies: 0 },
@@ -23,6 +25,67 @@ export async function AnalyticsSection() {
 
   return (
     <div>
+
+      {kpis ? (
+        <Card className="mb-5">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />اللي يحكم على الحملات</CardTitle>
+            <p className="text-[13px] text-muted-foreground">رد إيجابي واجتماع، مو عدد مرسل. «رسائل طلعت» شاملة المرتدة، ومقام نسبة الرد الفرص المتواصل معها.</p>
+          </CardHeader>
+          <CardContent className="pt-5 sm:pt-6">
+            {kpis.measurementHealth.suspect ? (
+              <div role="alert" className="mb-4 rounded-[10px] bg-destructive/10 px-4 py-3 text-sm font-semibold leading-relaxed text-destructive">
+                قياس الفتح مشكوك — {kpis.measurementHealth.note}
+              </div>
+            ) : null}
+            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-border bg-border sm:grid-cols-4">
+              {[
+                { l: "رسائل طلعت (شاملة المرتدة)", v: kpis.sent },
+                { l: "وصلت", v: kpis.delivered },
+                { l: "نسبة الرد الإيجابي", v: `${kpis.positiveReplyRatePercent}%` },
+                { l: "اجتماعات لكل 100 طلعت", v: kpis.meetingsPer100Sent },
+                { l: "ردود إيجابية / كل الردود", v: `${kpis.positiveReplies} / ${kpis.replies}` },
+                { l: "نسبة البريد العام", v: `${kpis.genericEmailPercent}%` },
+                { l: "ارتداد متوقع من التاريخ", v: `${kpis.expectedBouncePercent}%` },
+                { l: "بريد عام في الطابور قبل الإرسال", v: `${kpis.preSendDataQuality.genericEmailPercent}%` },
+              ].map((m) => (
+                <div key={m.l} className="bg-card px-4 py-3">
+                  <div className="num text-2xl font-extrabold">{m.v}</div>
+                  <div className="text-[13px] text-muted-foreground">{m.l}</div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 grid gap-4 md:grid-cols-3">
+              {[
+                { title: "حسب النشاط", rows: kpis.segments.bySectorActivity.slice(0, 6) },
+                { title: "حسب المدينة", rows: kpis.segments.byCity.slice(0, 6) },
+                { title: "حسب نوع البريد", rows: kpis.segments.byEmailKind },
+              ].map((g) => (
+                <div key={g.title}>
+                  <h3 className="mb-2 text-sm font-bold">{g.title}</h3>
+                  {g.rows.length ? (
+                    <ul className="space-y-1.5 text-[13px]">
+                      {g.rows.map((r) => (
+                        <li key={r.key} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2">
+                          <span className="min-w-0 truncate font-semibold">{r.key}</span>
+                          <span className="shrink-0 tabular-nums text-muted-foreground">طلعت {r.sent} · رد إيجابي {r.positiveReplies} ({r.positiveReplyRatePercent}%)</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="text-[13px] text-muted-foreground">ما فيه إرسال بعد.</p>}
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 rounded-[10px] bg-muted/40 px-4 py-3 text-[13px] leading-relaxed">
+              <b>مقارنة الصيغة بتاريخ الإرسال:</b>{" "}
+              {kpis.formulaCohorts.preV6.label}: طلعت {kpis.formulaCohorts.preV6.sent}، رد إيجابي {kpis.formulaCohorts.preV6.positiveReplies} ({kpis.formulaCohorts.preV6.positiveReplyRatePercent}%).{" "}
+              {kpis.formulaCohorts.v6.label}: طلعت {kpis.formulaCohorts.v6.sent}، رد إيجابي {kpis.formulaCohorts.v6.positiveReplies} ({kpis.formulaCohorts.v6.positiveReplyRatePercent}%).
+              <span className="block text-muted-foreground">{kpis.formulaCohorts.note}</span>
+            </div>
+            <div className="mt-4"><MetricDictionary keys={["sent", "delivered", "replyRate", "positiveReplyRate", "meetingsPer100", "genericEmail", "measurementHealth", "segmentPerformance"]} /></div>
+          </CardContent>
+        </Card>
+      ) : null}
       <Card className="mb-5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" />النشاط · آخر 30 يوماً</CardTitle>
@@ -82,7 +145,7 @@ export async function AnalyticsSection() {
                   </div>
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px]">
                     <span className="text-muted-foreground">نسبة الرد <span className="num inline-flex items-center rounded-full bg-accent px-2 py-0.5 font-bold text-primary">{c.replyRate}%</span></span>
-                    <span className="text-muted-foreground">قيمة الفرص المفتوحة <b className="money text-foreground">{k(c.pipeline)} ر.س</b></span>
+                    <span className="text-muted-foreground">{c.pipelineLabel} <b className="money text-foreground">{k(c.pipeline)} ر.س</b> ({c.pipelineCoveragePercent}%)</span>
                   </div>
                 </div>
               ))}
@@ -100,7 +163,7 @@ export async function AnalyticsSection() {
                     <th className="text-center font-semibold px-3 py-3">ردوا</th>
                     <th className="text-center font-semibold px-3 py-3">رابحة</th>
                     <th className="text-center font-semibold px-3 py-3">نسبة الرد</th>
-                    <th className="text-left font-semibold px-4 py-3">قيمة الفرص المفتوحة بالتقدير</th>
+                    <th className="text-left font-semibold px-4 py-3">قيمة تقديرية (أغلبها غير مدخلة)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
@@ -121,7 +184,7 @@ export async function AnalyticsSection() {
                       <td className="px-3 py-3 text-center tabular-nums">
                         <span className="num inline-flex items-center rounded-full bg-accent px-2 py-0.5 text-primary font-bold">{c.replyRate}%</span>
                       </td>
-                      <td className="px-4 py-3 text-left text-muted-foreground"><span className="money">{k(c.pipeline)} ر.س</span></td>
+                      <td className="px-4 py-3 text-left text-muted-foreground"><span className="money">{k(c.pipeline)} ر.س</span> <span className="text-xs">({c.pipelineValuedCount}/{c.pipelineOpenCount} مدخلة)</span></td>
                     </tr>
                   ))}
                 </tbody>

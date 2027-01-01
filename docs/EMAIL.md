@@ -170,3 +170,16 @@ Inbound mail (Resend Inbound → the same webhook) is recorded as an `EmailMessa
   automated follow-ups never go out — their whole purpose was to chase a reply.
 - **Founder forwarding.** Every reply is forwarded to the founder's configured address
   (Settings → `forwardEmail`) with a link to the opportunity.
+
+## Campaign formula critique and launch gates (2027-01-01)
+
+`docs/CAMPAIGN-FORMULA-CRITIQUE-2027-01-01.md` critiques formula v6
+against the live result (657 dispatched, 1 polite negative reply, 0
+meetings, 93% generic inboxes, zero-open measurement anomaly). The
+writing guide carries the lessons as a canonical section, and
+`campaignLaunchGates` (campaign-readiness.ts) warns/blocks before scale:
+generic-email share, named decision-maker, segment size, one offer/one
+pain, proof or explicit none, single CTA, suppression/data quality,
+expected bounce, measurement health, kill criteria written pre-launch.
+Stage «تم التواصل» advances on actual dispatch with an idempotent
+backfill migration; see CHANGELOG 2027-01-01.

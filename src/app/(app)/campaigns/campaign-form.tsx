@@ -33,7 +33,7 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
   const [fields, setFields] = useState({
     name: c.name ?? "", objective: c.objective ?? "", product: c.product ?? "",
     targetDescription: c.targetDescription ?? "", geoMarket: c.geoMarket ?? "",
-    targetingCriteria: c.targetingCriteria ?? "", exclusionCriteria: c.exclusionCriteria ?? "",
+    targetingCriteria: c.targetingCriteria ?? "", exclusionCriteria: c.exclusionCriteria ?? "", extraInstructions: c.extraInstructions ?? "",
   });
   const [mode, setMode] = useState<string>(c.mode ?? "ManualApproval");
   const readiness = campaignReadiness(fields);
@@ -78,7 +78,7 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
           </Field>
           <div className="md:col-span-2">
             <Field label="نهج صياغة رسائل هذه الحملة" hint="اكتب ما يخص هذي الحملة بس: العرض، الممنوعات، زاوية الرسالة، صورة النشاط. الدليل العام من الإعدادات.">
-              <Textarea name="extraInstructions" defaultValue={c.extraInstructions} rows={4} placeholder="مثال: سوق Business Hub لشركات مقاول مهما كان نشاطها. ابدأ بوضع كل شركة الفعلي من موقعها أو سجل مقاول، صورة حسب نشاطها، رابط utm_campaign لهذه الحملة، لا سعر في الرسالة الأولى." />
+              <Textarea name="extraInstructions" {...bind("extraInstructions")} rows={4} placeholder="مثال: سوق Business Hub لشركات مقاول مهما كان نشاطها. ابدأ بوضع كل شركة الفعلي من موقعها أو سجل مقاول، صورة حسب نشاطها، رابط utm_campaign لهذه الحملة، لا سعر في الرسالة الأولى." />
             </Field>
           </div>
         </CardContent>

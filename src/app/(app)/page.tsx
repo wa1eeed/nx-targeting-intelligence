@@ -96,11 +96,11 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card aria-label="قيمة الفرص المفتوحة">
+        <Card aria-label="قيمة تقديرية أغلبها غير مدخلة">
           <CardContent className="flex h-full flex-col pt-5 sm:pt-5">
             <div className="text-[13px] font-medium text-muted-foreground">
-              قيمة الفرص المفتوحة
-              <span className="block text-xs">تقديرية، ما انحسمت بعد</span>
+              {funnel.pipelineLabel}
+              <span className="block text-xs">{funnel.pipelineValuedCount} مدخلة القيمة من {funnel.openCount} مفتوحة ({funnel.pipelineCoveragePercent}%) — مو توقع دخل</span>
             </div>
             <div className="money mt-1.5 text-[32px] font-extrabold leading-tight">
               {Math.round(funnel.pipelineValue).toLocaleString("en")}{" "}

@@ -78,7 +78,9 @@ test("one sent vocabulary: lane includes Queued, dispatched excludes it", () => 
   assert.ok(!(DISPATCHED_STATUSES as readonly string[]).includes("Queued"));
   assert.ok((DISPATCHED_STATUSES as readonly string[]).includes("Bounced"));
   const stats = read("src/lib/services/stats.ts");
-  assert.match(stats, /SENT_LANE_STATUSES/);
+  // Counters use the one dispatched definition since 2027-01-01, not the lane.
+  assert.match(stats, /sentAt: \{ not: null \}/);
+  assert.doesNotMatch(stats, /SENT_LANE_STATUSES/);
   assert.match(stats, /queueLaneWhere\("awaiting"\)/);
   assert.doesNotMatch(stats, /OR: \[\{ status: "Approved" \}/);
 });

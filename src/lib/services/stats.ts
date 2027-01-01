@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { queueLaneWhere, SENT_LANE_STATUSES } from "./campaign-gates";
+import { queueLaneWhere, ENGAGED_STATUSES } from "./campaign-gates";
+import { pipelineCoverage } from "@/lib/campaign-metrics";
 import { NOT_TEST_COMPANY, NOT_TEST_OPPORTUNITY, NOT_TEST_EMAIL } from "./test-data";
 import { COUNTER_DEFINITIONS } from "@/lib/counter-definitions";
 import { TASK_NEEDS_ACTION_STATUSES } from "@/lib/task-lanes";
@@ -59,6 +60,7 @@ export async function getDashboardStats() {
     activeCampaigns,
     drafts,
     sentTotal,
+    deliveredTotal,
     repliesReceived,
     repliesInboxTotal,
     pendingTasks,
@@ -69,7 +71,10 @@ export async function getDashboardStats() {
     prisma.company.count({ where: { ...NT_C, discoveredAt: { gte: today } } }),
     prisma.campaign.count({ where: { status: "Active", sendingPaused: false } }),
     prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Draft", "Approved"] }, AND: [EXECUTABLE_CAMPAIGN, NT_E] } as any }),
-    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: [...SENT_LANE_STATUSES] }, AND: [NT_E] } as any }), // = sent lane, single definition
+    // «رسائل طلعت» ONE definition (2027-01-01): dispatched incl. bounced/
+    // complained (sentAt set). Delivered is the separate counter below.
+    prisma.emailMessage.count({ where: { direction: "Outbound", sentAt: { not: null }, AND: [NT_E] } as any }),
+    prisma.emailMessage.count({ where: { direction: "Outbound", status: { in: ["Delivered", "Opened", "Clicked"] }, AND: [NT_E] } as any }),
     prisma.emailMessage.count({ where: { direction: "Inbound", AND: [NT_E] } as any }),
     // Inbox-list scope (all inbound, test included) so the two reply
     // numbers reconcile instead of competing (live audit 2026-12-29: 0 vs 4).
@@ -85,11 +90,13 @@ export async function getDashboardStats() {
     activeCampaigns,
     drafts,
     sentTotal,
+    deliveredTotal,
     repliesReceived,
     repliesInboxTotal,
     repliesExcludedAsTest: Math.max(0, repliesInboxTotal - repliesReceived),
     counterDefinitions: {
       sentTotal: COUNTER_DEFINITIONS.sentTotal,
+      deliveredTotal: COUNTER_DEFINITIONS.deliveredTotal,
       repliesReceived: COUNTER_DEFINITIONS.repliesReceived,
       repliesInboxTotal: COUNTER_DEFINITIONS.repliesInboxList,
     },
@@ -179,9 +186,11 @@ export async function getFunnel() {
   const lost = opps.filter((o) => o.status === "Lost").length;
 
   const open = opps.filter((o) => !["Won", "Lost"].includes(o.status));
-  const sumVal = (list: typeof opps) => list.reduce((s, o) => s + (o.estimatedValue ?? 0), 0);
-  const pipelineValue = sumVal(open);
-  const weightedValue = open.reduce((s, o) => s + (o.estimatedValue ?? 0) * (o.qualificationScore / 100), 0);
+  // Honest pipeline (2027-01-01): most estimates are empty; coverage says
+  // how much of the sum is real input, weighted hides below 50%.
+  const coverage = pipelineCoverage(opps as any);
+  const pipelineValue = coverage.pipelineValue;
+  const weightedValue = coverage.weightedValue;
   // Won value prefers the recorded deal value (stored in halalas) over the estimate.
   const wonValue = opps
     .filter((o) => o.status === "Won")
@@ -213,6 +222,11 @@ export async function getFunnel() {
     lost,
     pipelineValue,
     weightedValue,
+    pipelineLabel: coverage.label,
+    pipelineNote: coverage.note,
+    pipelineValuedCount: coverage.valuedCount,
+    pipelineCoveragePercent: coverage.coveragePercent,
+    showWeighted: coverage.showWeighted,
     wonValue,
     // Denominator: ALL opportunities (label in UI). winRateDecided is the
     // revenue definition: won / (won+lost). Never mix the two labels.
@@ -319,8 +333,8 @@ export async function getCampaignsPerformance() {
     const contacted = fc[2].count;
     const replied = fc[3].count;
     const won = has(["Won"]);
-    const open = opps.filter((o) => !["Won", "Lost"].includes(o.status));
-    const pipeline = open.reduce((s, o) => s + (o.estimatedValue ?? 0), 0);
+    const cov = pipelineCoverage(opps as any);
+    const pipeline = cov.pipelineValue;
     // Distinct companies this campaign actually touched: those explicitly linked
     // plus those with an opportunity in it (upsert_opportunity may not link the
     // company, so the many-to-many count alone understated it).
@@ -336,9 +350,14 @@ export async function getCampaignsPerformance() {
       contacted,
       replied,
       won,
+      // Reply-rate denominator = contacted opportunities, everywhere.
       replyRate: pctOf(replied, contacted),
       winRate: winRateAll(won, opps.length),
       pipeline,
+      pipelineLabel: cov.label,
+      pipelineCoveragePercent: cov.coveragePercent,
+      pipelineValuedCount: cov.valuedCount,
+      pipelineOpenCount: cov.openCount,
     };
   });
 }
@@ -538,7 +557,7 @@ export async function getOpportunityCardCounts() {
       where: {
         ...NT_O,
         emails: {
-          some: { direction: "Outbound", status: { in: [...SENT_LANE_STATUSES] } },
+          some: { direction: "Outbound", status: { in: [...ENGAGED_STATUSES] } },
           none: { direction: "Inbound" },
         },
       },

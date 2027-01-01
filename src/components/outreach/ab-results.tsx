@@ -18,6 +18,7 @@ export type AbStepResult = {
   verdict: {
     a: VariantStats; b: VariantStats; winner: "A" | "B" | null; suggestedWinner: "A" | "B" | null;
     metric: string; confidencePercent: number; significant: boolean; note: string;
+    minPerVariant?: number; sampleSufficient?: boolean;
   };
 };
 
@@ -69,7 +70,7 @@ function StepResult({ campaignId, step }: { campaignId: string; step: AbStepResu
           {step.abEnabled ? `الاختبار شغال — النسخة B تأخذ ${step.splitPercentB}%` : "الاختبار موقوف"}
         </span>
         <span className="ms-auto text-xs font-bold tabular-nums text-muted-foreground">
-          الحكم على {v.metric === "reply" ? "الرد" : "النقر"} · الثقة {v.confidencePercent}%
+          الحكم على {v.metric === "reply" ? "الرد" : "النقر"} · الثقة {v.confidencePercent}%{v.minPerVariant ? ` · حد العينة ${v.minPerVariant}/نسخة` : ""}
         </span>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -117,7 +118,7 @@ export function AbResultsLive({ campaignId, steps }: { campaignId: string; steps
       <div className="flex flex-wrap items-center gap-2 font-bold">
         <FlaskConical className="size-4 text-primary" aria-hidden />
         نتائج اختبار A/B الحية — لكل خطوة
-        <span className="text-xs font-semibold text-muted-foreground">مطفأ افتراضياً لكل خطوة، والحكم على الرد أولاً ثم النقر، ولا فائز قبل دلالة إحصائية (ثقة 95%).</span>
+        <span className="text-xs font-semibold text-muted-foreground">مطفأ افتراضياً لكل خطوة، والحكم على الرد أولاً ثم النقر. العينة غير كافية للحكم قبل حد العينة المحسوب لفرق قابل للكشف (200 على الأقل لكل نسخة، وأكثر بكثير عند نسب الرد والنقر الحالية) ودلالة إحصائية 95% — لخطوة «ما انفتحت» احكم بالرد لا بالنقر.</span>
       </div>
       {steps.length ? steps.map((s) => <StepResult key={s.stepId} campaignId={campaignId} step={s} />) : (
         <p className="rounded-xl border border-dashed border-border p-4 text-[13px] leading-relaxed text-muted-foreground">

@@ -657,7 +657,7 @@ export const tools: McpTool[] = [
   },
   {
     name: "get_ab_results",
-    description: "نتيجة اختبار A/B لحملة: مرسلة/نقر/رد لكل نسخة والحكم (الرد أولاً ثم النقر، بعد 30 لكل نسخة).",
+    description: "نتيجة اختبار A/B لحملة: طلعت/نقر/رد لكل نسخة والحكم. العينة غير كافية للحكم قبل حد محسوب لفرق قابل للكشف (200 على الأقل لكل نسخة، ~750 للنقر و~2300 للرد عند النسب الحالية) ودلالة 95% — لا فائز مبكر. لخطوة ما انفتحت احكم بالرد لا بالنقر.",
     schema: z.object({ campaignId: z.string() }),
     handler: async (a) => (await getAbResults(a.campaignId)) ?? { note: "لا اختبار A/B شغال في هذي الحملة." },
   },
@@ -773,7 +773,7 @@ export const tools: McpTool[] = [
   // in Settings). Secrets are never accepted or returned via MCP.
   {
     name: "get_ab_results_by_step",
-    description: "نتائج A/B حية لكل خطوة مسار مع الدلالة الإحصائية (z-test) والفائز المقترح. campaignId مطلوب.",
+    description: "نتائج A/B حية لكل خطوة مسار مع حد العينة المحسوب والدلالة الإحصائية (z-test) والفائز المقترح عند اكتمالهما بس. campaignId مطلوب.",
     schema: z.object({ campaignId: z.string() }),
     handler: async (a) => (await import("@/lib/services/growth")).getAbResultsByStep(a.campaignId),
   },
@@ -854,7 +854,7 @@ export const tools: McpTool[] = [
   },
   {
     name: "get_pipeline_forecast",
-    description: "توقع Pipeline مفسر لكل مرحلة (احتمال وقيمة مرجحة).",
+    description: "قيمة تقديرية (أغلبها غير مدخلة) مع نسبة التغطية لكل مرحلة. المرجح للترتيب بس وينخفى تحت تغطية 50% — مو توقع دخل.",
     schema: z.object({ campaignId: z.string().optional() }),
     handler: async (a) => (await import("@/lib/services/pipeline")).getPipelineForecast(a),
   },
@@ -893,9 +893,15 @@ export const tools: McpTool[] = [
   },
   {
     name: "get_conversion_report",
-    description: "تقارير تحويل: زيارات صفحات العرض ← عملاء ← مشتركون مؤكدون ← حجوزات، وبحسب UTM.",
+    description: "تقارير تحويل كاملة دائماً حتى عند الصفر: قمع صفحات العرض (زيارات ← عملاء ← مشتركون ← حجوزات، بحسب UTM) وقمع التواصل (طلعت شاملة المرتدة ← وصلت ← رد ← رد إيجابي ← اجتماعات) مع تعريفات كل رقم وأخطاء الاستعلامات صراحة.",
     schema: z.object({ days: z.number().int().min(1).max(365).optional() }),
     handler: async (a) => (await import("@/lib/services/subscribers")).conversionReport(a.days ?? 30),
+  },
+  {
+    name: "get_campaign_kpis",
+    description: "مؤشرات حكم الحملات: نسبة الرد الإيجابي، اجتماعات لكل 100 طلعت، أداء الشرائح (نشاط/مدينة/بريد عام أو محدد)، مقارنة صيغة ما قبل/بعد 2026-12-30، جودة البيانات قبل الإرسال، وصحة قياس الفتح (تنبيه قياس الفتح مشكوك). قراءة فقط.",
+    schema: z.object({}),
+    handler: async () => (await import("@/lib/services/campaign-kpis")).getCampaignKpis(),
   },
   {
     name: "list_trigger_rules",
