@@ -162,6 +162,13 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       },
     }),
   ]);
+  // Pending messages of stopped/paused campaigns are intentionally hidden
+  // from the pending tabs (frozen campaigns never promise action), but the
+  // owner must see WHY the tabs are zero — surface their count as a note.
+  const pendingAllCampaigns = await prisma.emailMessage.count({
+    where: { ...baseWhere, AND: [{ OR: [messageTabWhere("outgoing", new Date()), messageTabWhere("decision", new Date()), messageTabWhere("unwritten", new Date())] as Prisma.EmailMessageWhereInput[] }] },
+  }).catch(() => 0);
+  const frozenPendingCount = Math.max(0, pendingAllCampaigns - ((tabCounts.outgoing ?? 0) + (tabCounts.decision ?? 0) + (tabCounts.unwritten ?? 0)));
   const [signature, health] = await Promise.all([getEmailSignature(), getSendingHealth()]);
   const suppressionCounts = { bounced: 0, complained: 0, unsubscribed: 0, manual: 0, other: 0 };
   for (const r of suppressionReasons) suppressionCounts[suppressionKind(r.reason)]++;
@@ -406,7 +413,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           {" "}· ما عليك شيء
         </p>
       ) : null}
-      {tab === "outgoing" && (heroCountdown || goal) ? (
+      {frozenPendingCount > 0 ? (
+        <p className="mb-3 rounded-[16px] border border-amber-500/40 bg-amber-500/[0.08] px-4 py-2.5 text-[13px] font-bold text-amber-900 dark:text-amber-200">
+          فيه <span className="tabular-nums">{frozenPendingCount}</span> رسالة معلّقة لحملات موقوفة، ما تظهر في التبويبات ولا بتطلع إلا إذا استأنفت حملتها. عشان كذا التبويبات صفر.
+        </p>
+      ) : null}
+      {tab === "outgoing" && (tabCounts.outgoing ?? 0) > 0 && (heroCountdown || goal) ? (
         <div className="mb-4 flex flex-col gap-4 rounded-[22px] bg-gradient-to-l from-[#046077] via-[#075a72] to-[#0b3556] p-5 text-white shadow-md sm:flex-row sm:items-center sm:justify-between">
           {heroCountdown ? <div className="rounded-[18px] bg-white/95 px-4 py-3 shadow-xs"><CountdownTimer target={heroCountdown.target} label={heroCountdown.label} size="lg" /></div> : (
             <p className="text-sm font-bold text-white/90">نافذة الإرسال مفتوحة، والرسائل تطلع لحالها بالتباعد والحدود.</p>
