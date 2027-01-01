@@ -74,9 +74,9 @@ export function dueLabel(t: TriageTask, now = new Date()): string {
 }
 
 export const SORTS = [
+  { key: "newest", label: "الأحدث أولاً" },
   { key: "priority", label: "الأولوية ثم الأقدم" },
   { key: "oldest", label: "الأقدم أولاً" },
-  { key: "newest", label: "الأحدث أولاً" },
 ] as const;
 export type SortKey = (typeof SORTS)[number]["key"];
 

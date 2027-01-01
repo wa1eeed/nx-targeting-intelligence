@@ -1503,6 +1503,23 @@ export async function getInboxPage(opts: { take: number; skip: number; classific
   };
 }
 
+export async function getInboxItem(id: string) {
+  const m = await prisma.emailMessage.findFirst({
+    where: { id, direction: "Inbound" },
+    include: { company: true, contact: true, opportunity: { include: { campaign: true } },
+      inReplyTo: { select: { id: true, subject: true, sentAt: true, createdAt: true } } },
+  });
+  if (!m) return null;
+  const raw = (m.raw as any) || {};
+  return { ...m, classification: (raw._classification ?? null) as string | null,
+    classificationSource: (raw._classificationSource ?? "rule") as string,
+    claudeNote: (raw._claudeNote ?? null) as string | null,
+    suggestedReply: (raw._suggestedReply ?? null) as string | null,
+    doneAt: (raw._doneAt ?? null) as string | null,
+    archivedAt: (raw._archivedAt ?? null) as string | null,
+    trashedAt: (raw._trashedAt ?? null) as string | null };
+}
+
 /** Apply a Resend delivery webhook event to the matching message. */
 export async function applyDeliveryEvent(event: {
   type: string;

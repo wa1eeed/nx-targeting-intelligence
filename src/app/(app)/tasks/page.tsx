@@ -13,6 +13,11 @@ import { getActiveCampaigns } from "@/lib/services/campaigns";
 import { EditTask, DeleteTask, CancelTask, RetryTask, RecoverStuckTask } from "./task-actions";
 import { CleanupPanel, cleanupCandidates, triageReason, SORTS, type SortKey } from "./queue-triage";
 import { TASK_LANES, taskLaneCounts } from "@/lib/task-lanes";
+import { groupActivity } from "@/lib/activity-feed";
+import { dueLabel } from "./queue-triage";
+import { PriorityBadge } from "@/lib/labels";
+import { Badge } from "@/components/ui/badge";
+import { HeartPulse, Megaphone, Building2, ArrowLeft } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +49,7 @@ const LANE_EMPTY: Record<string, { title: string; description: string }> = {
 
 export default async function TasksPage({ searchParams }: { searchParams: { lane?: string; page?: string; opsPage?: string; sort?: string } }) {
   const lane = LANES.find((l) => l.key === searchParams.lane) ?? LANES[0];
-  const sort: SortKey = SORTS.some((s) => s.key === searchParams.sort) ? (searchParams.sort as SortKey) : "priority";
+  const sort: SortKey = SORTS.some((s) => s.key === searchParams.sort) ? (searchParams.sort as SortKey) : "newest";
   const pageReq = parsePage(searchParams.page);
   const opsPageReq = parsePage(searchParams.opsPage);
   // Lane list: server-side sort + pagination across the whole lane.
@@ -52,7 +57,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
     listTasks({ statuses: [...lane.statuses], take: 25, skip: (pageReq - 1) * 25, sort }),
     listTasks({ statuses: ["Pending", "Running", "Failed"], take: 100, skip: 0 }),
     listTasks({ statuses: ["Completed", "Cancelled"], take: 100, skip: 0 }),
-    getRecentOperations(20, (opsPageReq - 1) * 20),
+    getRecentOperations(200, 0),
     getActiveCampaigns(),
     getTaskQueueHealth(),
   ]);
@@ -61,6 +66,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
   const page = clampPage(pageReq, laneTasks.total, 25);
   const tasks = [...laneTasks];
   const cleanup = cleanupCandidates([...openTasks, ...doneTasks]);
+  const activity = groupActivity(ops as any);
 
   return (
     <div className="animate-in">
@@ -91,7 +97,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
       <section aria-label="تصفية المهام" className="mb-5">
         <nav aria-label="تصفية المهام بالحالة" className="mt-3 flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-[10px] border border-border bg-muted/70 p-1 sm:w-fit">
           {LANES.map((l) => (
-            <Link scroll={false} key={l.key} href={`/tasks?lane=${l.key}${sort !== "priority" ? `&sort=${sort}` : ""}`} aria-current={lane.key === l.key ? "page" : undefined}
+            <Link scroll={false} key={l.key} href={`/tasks?lane=${l.key}${sort !== "newest" ? `&sort=${sort}` : ""}`} aria-current={lane.key === l.key ? "page" : undefined}
               className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-sm font-bold transition-colors ${lane.key === l.key ? "bg-card text-primary shadow-xs ring-1 ring-border" : "text-muted-foreground hover:text-foreground"} ${l.key === "failed" && laneCount(l) > 0 && lane.key !== l.key ? "text-destructive" : ""}`}>
               {l.label}
               <span aria-label={`${laneCount(l)} مهمة`} className={`inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-1.5 text-[13px] font-extrabold tabular-nums ${laneCount(l) === 0 ? "bg-muted text-muted-foreground/70" : l.key === "failed" ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground"}`}>{laneCount(l)}</span>
@@ -133,7 +139,7 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
               <nav aria-label="فرز المهام" className="mt-2 flex flex-wrap items-center gap-1">
                 <span className="text-[13px] font-bold text-muted-foreground">الفرز:</span>
                 {SORTS.map((s) => (
-                  <Link scroll={false} key={s.key} href={`/tasks?lane=${lane.key}${s.key !== "priority" ? `&sort=${s.key}` : ""}`}
+                  <Link scroll={false} key={s.key} href={`/tasks?lane=${lane.key}${s.key !== "newest" ? `&sort=${s.key}` : ""}`}
                     aria-current={sort === s.key ? "true" : undefined}
                     className={`inline-flex min-h-11 items-center rounded-lg px-3 text-[13px] font-bold transition-colors ${sort === s.key ? "bg-accent text-primary ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`}>
                     {s.label}
@@ -144,11 +150,11 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
             </CardHeader>
             <CardContent className="pt-0">
               {tasks.length ? (
-                <div className="divide-y divide-border">{tasks.map((t) => <TaskRow key={t.id} t={t} />)}</div>
+                <div className="space-y-3">{tasks.map((t) => <TaskRow key={t.id} t={t} />)}</div>
               ) : (
                 <EmptyState icon={<CheckCircle2 className="size-6" />} title={LANE_EMPTY[lane.key].title} description={LANE_EMPTY[lane.key].description} />
               )}
-              <Pagination total={laneTasks.total} page={page} pageSize={25} basePath="/tasks" params={{ lane: lane.key !== "pending" ? lane.key : undefined, sort: sort !== "priority" ? sort : undefined, opsPage: opsPageReq > 1 ? String(opsPageReq) : undefined }} />
+              <Pagination total={laneTasks.total} page={page} pageSize={25} basePath="/tasks" params={{ lane: lane.key !== "pending" ? lane.key : undefined, sort: sort !== "newest" ? sort : undefined, opsPage: opsPageReq > 1 ? String(opsPageReq) : undefined }} />
             </CardContent>
           </Card>
         </div>
@@ -159,22 +165,32 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
               <CardTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />وش تنفذ فعلاً</CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
-              {ops.length ? (
-                <ul className="space-y-3 pe-1">
-                  {ops.map((op) => (
-                    <li key={op.id} className="flex items-start gap-2.5">
-                      {op.status === "ok" ? <CheckCircle2 className="size-4 mt-0.5 text-emerald-500 shrink-0" /> : <XCircle className="size-4 mt-0.5 text-destructive shrink-0" />}
-                      <div className="min-w-0">
-                        <div className="text-sm leading-snug">{op.summary}</div>
-                        <div className="text-xs text-muted-foreground"><Timestamp value={op.createdAt} /></div>
+              <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">ملخص ما نفذته المنصة فعلاً، مجمعاً بالحدث بدل سطر لكل نبضة.</p>
+              {activity.heartbeat ? (
+                <p className="mb-3 flex items-center gap-2 rounded-xl bg-emerald-500/[0.07] px-3 py-2.5 text-[13px] font-semibold text-emerald-700 dark:text-emerald-400">
+                  <HeartPulse className="size-4 shrink-0" aria-hidden />
+                  المجدول سليم — آخر فحص <Timestamp value={activity.heartbeat.latestAt} />
+                </p>
+              ) : null}
+              {activity.entries.length ? (
+                <ul className="space-y-2.5">
+                  {activity.entries.map((e) => (
+                    <li key={e.key} className="rounded-xl border border-border/70 px-3 py-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-sm font-extrabold">
+                          {e.errors ? <XCircle className="size-4 text-destructive" aria-hidden /> : <CheckCircle2 className="size-4 text-emerald-500" aria-hidden />}
+                          {e.label}
+                        </span>
+                        <Badge variant={e.errors ? "danger" : "muted"}>{e.count} مرة{e.errors ? ` · ${e.errors} خطأ` : ""}</Badge>
                       </div>
+                      {e.detail && e.detail !== e.label ? <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{e.detail}</p> : null}
+                      <p className="mt-1 text-xs text-muted-foreground">آخرها <Timestamp value={e.latestAt} /></p>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-muted-foreground">ما تنفذ شي للحين.</p>
+                <p className="text-sm text-muted-foreground">ما تنفذ شي ذو معنى للحين غير فحوص المجدول.</p>
               )}
-              <Pagination total={(ops as any).total ?? ops.length} page={clampPage(opsPageReq, (ops as any).total ?? ops.length, 20)} pageSize={20} basePath="/tasks" params={{ lane: lane.key !== "pending" ? lane.key : undefined, sort: sort !== "priority" ? sort : undefined, page: pageReq > 1 ? String(pageReq) : undefined }} paramName="opsPage" />
             </CardContent>
           </Card>
         </div>
@@ -183,26 +199,33 @@ export default async function TasksPage({ searchParams }: { searchParams: { lane
   );
 }
 
-function TaskRow({ t, muted = false }: { t: any; muted?: boolean }) {
+function TaskRow({ t }: { t: any }) {
+  const company = t.opportunity?.company;
   return (
-    <div className={`group py-3.5 first:pt-0 last:pb-0 ${muted ? "opacity-75" : ""}`}>
-      <div className="flex items-start justify-between gap-3">
-        <Link href={`/tasks/${t.id}`} className="flex min-w-0 flex-1 items-start gap-2.5">
-          <span aria-hidden className={`mt-2 size-2 shrink-0 rounded-full ${statusAccent[t.status] ?? "bg-muted-foreground/40"}`} />
-          <p className="line-clamp-2 text-sm font-medium leading-relaxed transition-colors group-hover:text-primary">{t.instructions}</p>
-        </Link>
-        <TaskStatusBadge status={t.status} />
-      </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 ps-[18px]">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>{typeLabel[t.type]}</span>
-          <span>· أولوية {priorityLabel[t.priority] ?? t.priority}</span>
-          <span>· من {t.createdBy === "mcp" ? "الذكاء الاصطناعي" : t.createdBy === "system" ? "المسار آلياً" : "عندك"}</span>
-          {["Pending", "Running", "Failed"].includes(t.status) ? <span className="font-semibold text-foreground">· {triageReason(t)}</span> : null}
-          <span className="inline-flex items-center gap-1">أُنشئت <Timestamp value={t.createdAt} /></span>
-          {t.campaign ? <Link href={`/campaigns/${t.campaignId}`} className="font-medium hover:text-primary hover:underline">{t.campaign.name}</Link> : null}
-          {t.completedAt ? <span>· انتهت <Timestamp value={t.completedAt} /></span> : null}
+    <article className="group relative overflow-clip rounded-2xl border border-border bg-card p-4 shadow-xs transition-colors hover:border-primary/40">
+      <span aria-hidden className={`absolute inset-y-0 start-0 w-1 ${statusAccent[t.status] ?? "bg-muted-foreground/40"}`} />
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <TaskStatusBadge status={t.status} />
+          <PriorityBadge priority={t.priority} />
+          <Badge variant="muted">{typeLabel[t.type] ?? t.type}</Badge>
         </div>
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground"><Clock className="size-3.5" aria-hidden />{dueLabel(t)}</span>
+      </div>
+      <Link href={`/tasks/${t.id}`} className="mt-2.5 block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+        <p className="line-clamp-3 text-[15px] font-bold leading-relaxed transition-colors group-hover:text-primary">{t.instructions}</p>
+      </Link>
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
+        {company ? <Link href={`/targeting/${company.id}`} className="inline-flex items-center gap-1 font-semibold hover:text-primary"><Building2 className="size-3.5" aria-hidden />{company.nameAr || company.nameEn}</Link> : null}
+        {t.campaign ? <Link href={`/campaigns/${t.campaignId}`} className="inline-flex items-center gap-1 hover:text-primary"><Megaphone className="size-3.5" aria-hidden />{t.campaign.name}</Link> : null}
+        <span>من {t.createdBy === "mcp" ? "الذكاء الاصطناعي" : t.createdBy === "system" ? "المسار آلياً" : "عندك"}</span>
+        <span>أُنشئت <Timestamp value={t.createdAt} /></span>
+        {t.dueAt ? <span>الاستحقاق <Timestamp value={t.dueAt} /></span> : null}
+        {t.completedAt ? <span>انتهت <Timestamp value={t.completedAt} /></span> : null}
+      </div>
+      {t.error ? <p className="mt-2.5 rounded-xl bg-destructive/[0.07] px-3 py-2 text-[13px] leading-relaxed text-destructive">خطأ: {t.error}</p> : null}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+        <p className="inline-flex min-w-0 items-center gap-1.5 text-[13px] font-bold text-primary"><ArrowLeft className="size-3.5 shrink-0" aria-hidden />{triageReason(t)}</p>
         <div className="flex items-center gap-0.5">
           {t.status === "Failed" || t.status === "Cancelled" ? <RetryTask id={t.id} /> : null}
           {t.status === "Running" && t.claimExpiresAt && new Date(t.claimExpiresAt) < new Date() ? <RecoverStuckTask id={t.id} /> : null}
@@ -211,7 +234,6 @@ function TaskRow({ t, muted = false }: { t: any; muted?: boolean }) {
           <DeleteTask id={t.id} />
         </div>
       </div>
-      {t.error ? <p className="mt-2 rounded-lg bg-destructive/[0.07] px-3 py-2 text-[13px] leading-relaxed text-destructive">خطأ: {t.error}</p> : null}
-    </div>
+    </article>
   );
 }
