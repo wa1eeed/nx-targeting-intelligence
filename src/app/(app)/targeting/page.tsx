@@ -88,7 +88,7 @@ export default async function TargetingPage({
         }
       />
 
-      <nav aria-label="تصنيف العملاء المحتملين" className="mb-4 flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-[10px] border border-border bg-muted/70 p-1 sm:w-fit">
+      <nav aria-label="تصنيف العملاء المحتملين" className="mb-4 flex max-w-full items-center gap-2 overflow-x-auto no-scrollbar p-0.5 sm:w-fit">
         {BUCKETS.map((b) => {
           const active = bucket === b.key;
           return (
@@ -98,8 +98,8 @@ export default async function TargetingPage({
               href={bucketHref(b.key)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex min-h-11 shrink-0 items-center rounded-lg px-3.5 text-sm font-bold transition-colors",
-                active ? "bg-card text-primary shadow-xs ring-1 ring-border" : "text-muted-foreground hover:text-foreground",
+                "inline-flex min-h-12 shrink-0 items-center rounded-[16px] border px-4 text-sm font-bold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                active ? "border-transparent bg-gradient-to-l from-[#046077] to-[#0b3556] text-white" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
               )}
             >
               {b.label}
@@ -108,7 +108,7 @@ export default async function TargetingPage({
         })}
       </nav>
 
-      <AutoFilterForm className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-2 shadow-xs">
+      <AutoFilterForm className="mb-4 flex flex-wrap items-center gap-2 rounded-[22px] border border-border bg-card p-3 shadow-sm">
         {bucket !== "active" ? <input type="hidden" name="bucket" value={bucket} /> : null}
         {searchParams.discovered ? <input type="hidden" name="discovered" value={searchParams.discovered} /> : null}
         <div className="relative min-w-0 flex-1 basis-56">
@@ -121,7 +121,7 @@ export default async function TargetingPage({
         </Select>
         <CitySearchDropdown name="city" value={searchParams.city ?? ""} options={facets.cities} className="w-40 max-w-full" />
         <details className="group relative" {...((searchParams.fit || searchParams.contacted || searchParams.hasOpp || (searchParams.order && searchParams.order !== "recent")) ? { open: true } : {})}>
-          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-[10px] border border-input bg-card px-3.5 text-sm font-bold shadow-xs [&::-webkit-details-marker]:hidden">فلاتر إضافية</summary>
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-[16px] border border-input bg-card px-3.5 text-sm font-bold shadow-sm [&::-webkit-details-marker]:hidden">فلاتر إضافية</summary>
           <div className="mt-2 flex flex-wrap items-center gap-2">
         <Select name="fit" defaultValue={searchParams.fit ?? ""} aria-label="الملاءمة" className="min-h-11 w-36 max-w-full shrink-0 truncate">
           <option value="">كل الملاءمات</option>
@@ -159,7 +159,7 @@ export default async function TargetingPage({
       </AutoFilterForm>
 
       {bucket === "missing" && items.length ? (
-        <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-[13px] leading-relaxed text-amber-800 dark:text-amber-300">
+        <div className="mb-4 flex items-start gap-2 rounded-[16px] border border-amber-500/25 bg-gradient-to-l from-amber-500/[0.08] to-transparent px-4 py-3 text-[13px] leading-relaxed text-amber-800 dark:text-amber-300">
           <Crosshair className="mt-0.5 size-4 shrink-0" />
           <span>هالعملاء المحتملون ما عندهم أي قناة تواصل، فما نقدر نستهدفهم للحين. افتح ملف العميل المحتمل وأضف جهة اتصال، أو خلي الذكاء الاصطناعي يكمل بياناته — ويطلع من هنا من نفسه.</span>
         </div>

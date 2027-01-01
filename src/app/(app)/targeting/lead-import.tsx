@@ -55,7 +55,7 @@ export function LeadImport() {
     </Button>
   );
   return (
-    <div className="w-full space-y-3 rounded-xl border border-border bg-card p-4">
+    <div className="w-full space-y-3 rounded-[22px] border border-border bg-card p-4">
       <p className="flex items-center gap-2 text-sm font-bold"><FileSpreadsheet className="size-4" />استيراد عملاء محتملين من ملف</p>
       <p className="text-[13px] text-muted-foreground">
         ارفع CSV أو الصق صفوف من Excel مع سطر العناوين. بتشوف ربط الأعمدة وعدد المكرر والموجود والممنوع قبل ما ينستورد أي شيء.
