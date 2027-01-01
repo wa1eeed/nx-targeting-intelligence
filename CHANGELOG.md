@@ -4,6 +4,14 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2027-01-01 — Deploy build fix (duplicate JSX attribute)
+
+### Fixed
+- Coolify deploy of `6a6616c` failed at `npm run build`: duplicate
+  `aria-hidden` attribute on two icons in campaigns journey editor
+  (`FlaskConical`, `Play`) — TS17001 JSX error introduced in the
+  campaigns redesign. Removed the duplicates; no element or logic change.
+
 ## 2027-01-01 — All-pages redesign merged, awaiting owner deploy + visual verdict
 
 ### Changed
