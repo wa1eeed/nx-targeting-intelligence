@@ -63,8 +63,8 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
         description="راجع الصفحات، انشر الجاهز، وشوف العملاء اللي التقطتهم."
       />
 
-      <details className="mb-5 rounded-xl border border-border bg-card shadow-xs">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden"><span className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] bg-primary px-3.5 text-sm font-bold text-primary-foreground shadow-xs"><Plus className="size-4" aria-hidden />صفحة عرض جديدة</span><span aria-hidden className="ms-auto text-muted-foreground">▾</span></summary>
+      <details className="mb-5 rounded-[22px] border border-border bg-gradient-to-l from-[#046077]/[0.05] to-transparent shadow-sm">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden"><span className="inline-flex min-h-11 items-center gap-1.5 rounded-[16px] bg-gradient-to-l from-[#046077] to-[#0b3556] px-3.5 text-sm font-bold text-white shadow-sm"><Plus className="size-4" aria-hidden />صفحة عرض جديدة</span><span aria-hidden className="ms-auto text-muted-foreground">▾</span></summary>
         <div className="border-t border-border px-4 py-4 sm:px-5">
           <form action={createLandingPageAction} className="flex flex-wrap items-end gap-3">
             <div className="flex-1 min-w-0 sm:min-w-[12rem]">
@@ -98,7 +98,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
       </AutoFilterForm>
 
       {leadsFor ? (
-        <Card className="mb-5 border-primary/25">
+        <Card className="mb-5 rounded-[22px] border-primary/25 shadow-sm">
           <CardContent className="pt-5 sm:pt-6">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="font-bold">عملاء «{leadsFor.title}» الملتقطون ({(leadsFor as any)._count.leads})</h3>
@@ -132,10 +132,11 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
             return (
               <div key={p.id} className="space-y-2">
                 <EntityCard
+                  className="rounded-[22px] shadow-sm transition-colors hover:border-primary/30"
                   href={`/landing-pages?leads=${p.id}`}
                   ariaLabel={`فتح عملاء صفحة ${p.title}`}
                   leading={
-                    <span className="hidden h-12 w-[4.5rem] overflow-hidden rounded-lg border border-border bg-muted sm:block">
+                    <span className="hidden h-12 w-[4.5rem] overflow-hidden rounded-[14px] border border-border bg-gradient-to-b from-[#046077]/[0.08] to-transparent sm:block">
                       {thumb ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={thumb} alt="" className="size-full object-cover" />
@@ -155,7 +156,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
                   nextStep={!published && !gate.ok ? "ما تصلح للنشر للحين — شوف السبب تحت" : undefined}
                 />
                 <div className="flex flex-wrap items-center gap-1.5 ps-1">
-                  <Link href={`/landing/${p.slug}`} target="_blank" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-input bg-card px-3 text-sm font-semibold transition-colors hover:bg-accent/60">
+                  <Link href={`/landing/${p.slug}`} target="_blank" className="inline-flex min-h-11 items-center gap-1.5 rounded-[16px] border border-input bg-card px-3 text-sm font-semibold shadow-xs transition-colors hover:border-primary/40 hover:bg-accent/60">
                     <Eye className="size-4" />افتح في نافذة جديدة<ExternalLink className="size-3.5" />
                   </Link>
                   <LandingRowActions
@@ -167,7 +168,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
                   />
                 </div>
                 {!published && !gate.ok ? (
-                  <ul className="list-disc space-y-0.5 ps-6 text-[13px] text-amber-700 dark:text-amber-300">
+                  <ul className="list-disc space-y-0.5 rounded-[16px] bg-gradient-to-l from-amber-500/[0.10] to-transparent px-4 py-3 ps-8 text-[13px] font-semibold text-amber-700 dark:text-amber-300">
                     {gate.blockers.map((b: string, i: number) => <li key={i}>{b}</li>)}
                   </ul>
                 ) : null}
@@ -186,7 +187,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
 
       {/* Forms, subscribers, nurture, visits, conversion */}
       <details className="mt-10">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl border border-border bg-card px-4 text-base font-extrabold shadow-xs [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-[22px] border border-border bg-gradient-to-l from-[#046077]/[0.05] to-transparent px-4 text-base font-extrabold shadow-sm [&::-webkit-details-marker]:hidden">
           المشتركون والزيارات والتحويل
           <span aria-hidden className="text-muted-foreground">▾</span>
         </summary>
@@ -208,7 +209,7 @@ export default async function LandingPagesPage({ searchParams }: { searchParams:
               appUrl={base}
             />
           ) : (
-            <Card><CardContent className="pt-5 text-sm text-muted-foreground">تعذّر جلب بيانات المشتركين والتحويل — حدّث الصفحة وحاول مرة ثانية.</CardContent></Card>
+            <Card className="rounded-[22px] shadow-sm"><CardContent className="pt-5 text-sm text-muted-foreground">تعذّر جلب بيانات المشتركين والتحويل — حدّث الصفحة وحاول مرة ثانية.</CardContent></Card>
           )}
         </div>
       </details>
