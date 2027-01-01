@@ -50,10 +50,10 @@ import { WhatsAppActivationGuide } from "./whatsapp-activation-guide";
 import { DeliveryStopPanel } from "./delivery-stop-panel";
 import { DispatcherStatusPanel } from "./dispatcher-status-panel";
 import { TestDataPanel } from "./test-data-panel";
-import { TemplatesEditor, LessonsEditor } from "./templates-editor";
+import { LessonsEditor } from "./lessons-editor";
 import { SoundSettings } from "./sound-settings";
 import { Volume2 } from "lucide-react";
-import { LayoutTemplate, Images } from "lucide-react";
+import { Images } from "lucide-react";
 import { collectActivityImages } from "@/lib/activity-images";
 import { getActivityImageRegistry } from "@/lib/services/settings";
 import { approveActivityImageFormAction, removeActivityImageFormAction } from "@/lib/actions/settings";
@@ -67,9 +67,8 @@ export const dynamic = "force-dynamic";
 const SECTIONS = [
   { id: "setup", label: "الربط والإعداد", group: "الأساس", icon: <SettingsIcon /> },
   { id: "business", label: "وش نبيع ولمن", group: "الأساس", icon: <Building2 /> },
-  { id: "writing", label: "دليل الرسائل", group: "الأساس", icon: <PenLine /> },
-  { id: "landing", label: "دليل صفحات العرض", group: "الأساس", icon: <Globe /> },
-  { id: "templates", label: "قوالب الرسائل والدروس", group: "الأساس", icon: <LayoutTemplate /> },
+  { id: "writing", label: "قواعد الرسائل والإرسال", group: "الأساس", icon: <PenLine /> },
+  { id: "landing", label: "قواعد صفحات الهبوط", group: "الأساس", icon: <Globe /> },
   { id: "scheduling", label: "وقت الإرسال وحدوده", group: "الإرسال", icon: <CalendarClock /> },
   { id: "sending", label: "الإرسال والردود", group: "الإرسال", icon: <Mail /> },
   { id: "deliverability", label: "سلامة الإرسال", group: "الإرسال", icon: <ShieldCheckIcon /> },
@@ -192,7 +191,6 @@ export default async function SettingsPage() {
     emailConnected: providerReady,
     senderDone: !!effectiveFrom && !!effectiveReplyTo,
     guideDone: !!(guide as any)?.intro,
-    templatesCount: Array.isArray(settings.emailTemplates) ? settings.emailTemplates.length : 0,
     campaignCount,
     mcpConnected: !!env.mcpToken,
     storageReady: r2Ready,
@@ -282,42 +280,33 @@ export default async function SettingsPage() {
           </Section>
 
           {/* ── Message writing guide (MCP-enforced rules engine) ──────── */}
-          <Section id="writing" status={completeness.writing} icon={<PenLine className="size-5" />} title="دليل الرسائل" desc="القواعد اللي يمشي عليها الذكاء الاصطناعي قبل ما يكتب أي رسالة.">
+          <Section id="writing" status={completeness.writing} icon={<PenLine className="size-5" />} title="قواعد الرسائل والإرسال" desc="القواعد اللي تكتب وترسل بها المنصة عنك، عدّلها مرة وتمشي على كل حملاتك">
             <GuideEditor
               initial={guide}
               save={saveMessageGuideAction}
               restore={restoreMessageGuideVersionAction}
               channels={[{ value: "all", label: "كل القنوات" }, { value: "email", label: "البريد" }, { value: "whatsapp", label: "الواتساب" }]}
               previewTabs={[{ key: "email", label: "البريد", channel: "email" }, { key: "whatsapp", label: "الواتساب", channel: "whatsapp" }]}
-              noun="صياغة رسائل"
+              noun="الرسائل والإرسال"
               toolName="get_writing_guidelines"
             />
-          </Section>
-
-          {/* ── Landing page design guide (MCP-enforced rules engine) ───── */}
-          <Section id="landing" status={completeness.landing} icon={<Globe className="size-5" />} title="دليل تصميم صفحات العرض" desc="القواعد اللي يمشي عليها الذكاء الاصطناعي قبل ما يصمم أو ينشر صفحة هبوط.">
-            <GuideEditor
-              initial={landingGuide}
-              save={saveLandingGuideAction}
-              restore={restoreLandingGuideVersionAction}
-              noun="تصميم صفحات هبوط"
-              toolName="get_landing_guide"
-            />
-          </Section>
-
-          <Section id="templates" status={completeness.templates} icon={<LayoutTemplate className="size-5" />} title="قوالب الرسائل والدروس" desc="قوالب مرجعية يقرأها الذكاء الاصطناعي قبل الكتابة، ودروس مقترحة من النتائج ما تنطبق إلا باعتمادك.">
             <Card>
-              <CardHeader><CardTitle>قوالب الرسائل المرجعية</CardTitle></CardHeader>
-              <CardContent>
-                <TemplatesEditor initial={Array.isArray(settings.emailTemplates) ? (settings.emailTemplates as any[]) : []} />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader><CardTitle>الدروس المقترحة والمعتمدة</CardTitle></CardHeader>
+              <CardHeader><CardTitle>تعليمات معتمدة</CardTitle></CardHeader>
               <CardContent>
                 <LessonsEditor initial={Array.isArray(settings.learnings) ? (settings.learnings as any[]) : []} />
               </CardContent>
             </Card>
+          </Section>
+
+          {/* ── Landing page design guide (MCP-enforced rules engine) ───── */}
+          <Section id="landing" status={completeness.landing} icon={<Globe className="size-5" />} title="قواعد صفحات الهبوط" desc="القواعد اللي تصمم وتنشر بها المنصة صفحات هبوطك، عدّلها مرة وتمشي على كل صفحاتك">
+            <GuideEditor
+              initial={landingGuide}
+              save={saveLandingGuideAction}
+              restore={restoreLandingGuideVersionAction}
+              noun="صفحات الهبوط"
+              toolName="get_landing_guide"
+            />
           </Section>
 
           {/* ── Scheduling & auto-send (Wave 2) ──────────────────── */}

@@ -31,7 +31,7 @@ test("social page deleted, redirects home", () => {
 
 test("settings: grouped sections, standard header, deep-link ids intact", () => {
   const page = read("src/app/(app)/settings/page.tsx");
-  for (const id of ["setup","scheduling","business","writing","landing","sending","deliverability","triggers","booking","whatsapp","phone","connectors","webhooks","connect","storage","tools","sounds","templates","danger"]) {
+  for (const id of ["setup","scheduling","business","writing","landing","sending","deliverability","triggers","booking","whatsapp","phone","connectors","webhooks","connect","storage","tools","sounds","danger"]) {
     assert.match(page, new RegExp(`\\{ id: "${id}", label:`), id);
   }
   assert.match(page, /group: "الأساس"/);

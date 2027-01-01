@@ -4,6 +4,23 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2027-01-01 — Guides renamed to rules (owner naming)
+
+### Changed
+- User-facing «دليل الرسائل» is now «قواعد الرسائل والإرسال» everywhere
+  (settings rail/section, search, flashes, MCP descriptions, compiled
+  rules header), subtitle «القواعد اللي تكتب وترسل بها المنصة عنك،
+  عدّلها مرة وتمشي على كل حملاتك». The proof rule (documented proof or
+  declared absence, never invented) stays inside it.
+- «دليل صفحات العرض» is now «قواعد صفحات الهبوط» with the analogous
+  subtitle. Internal identifiers (`message-guide`, `get_writing_guidelines`,
+  `get_landing_guide`) unchanged.
+- Reference-templates section («قوالب الرسائل والدروس») removed from the
+  settings UI; `emailTemplates` data dormant, no deletion, journey-step
+  templates remain. Lessons are now «تعليمات معتمدة» inside
+  «قواعد الرسائل والإرسال»: proposed vs approved counts, source/date,
+  approve/reject/edit, one-line explanation.
+
 ## 2027-01-01 — No generic-email gate (owner correction)
 
 ### Changed

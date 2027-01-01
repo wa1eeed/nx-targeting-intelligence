@@ -77,7 +77,7 @@ export function CampaignForm({ campaign, scheduling }: { campaign?: any; schedul
             <Input name="companiesPerRun" type="number" min={1} max={100} defaultValue={c.companiesPerRun ?? 10} />
           </Field>
           <div className="md:col-span-2">
-            <Field label="نهج صياغة رسائل هذه الحملة" hint="اكتب ما يخص هذي الحملة بس: العرض، الممنوعات، زاوية الرسالة، صورة النشاط. الدليل العام من الإعدادات.">
+            <Field label="نهج صياغة رسائل هذه الحملة" hint="اكتب ما يخص هذي الحملة بس: العرض، الممنوعات، زاوية الرسالة، صورة النشاط. القواعد العامة من الإعدادات: قواعد الرسائل والإرسال.">
               <Textarea name="extraInstructions" {...bind("extraInstructions")} rows={4} placeholder="مثال: سوق Business Hub لشركات مقاول مهما كان نشاطها. ابدأ بوضع كل شركة الفعلي من موقعها أو سجل مقاول، صورة حسب نشاطها، رابط utm_campaign لهذه الحملة، لا سعر في الرسالة الأولى." />
             </Field>
           </div>

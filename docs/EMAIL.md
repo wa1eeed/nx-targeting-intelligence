@@ -87,7 +87,7 @@ so a draft reads e.g. "مرحباً مؤسسة نماء للنقل في الري
 - A structured, versioned guide (`Setting.writingGuidelines`) governs how Claude writes
   email & WhatsApp messages: **sections** of rules, each typed **mandatory / recommended /
   forbidden**, with an enabled toggle and a channel scope (all/email/WhatsApp). Edited in
-  Settings → "دليل صياغة الرسائل"; every save bumps the version and is kept in history.
+  Settings → "قواعد الرسائل والإرسال"; every save bumps the version and is kept in history.
 - `getWritingGuidelines({channel, campaignId})` compiles the enabled rules (grouped by
   type) + the campaign's own instructions into the text Claude reads via the
   `get_writing_guidelines` MCP tool, returning the current version.
@@ -119,8 +119,9 @@ same `renderEmailHtml` builds the actual sent HTML and every in-app
 
 - A **platform-managed signature** (`Setting.emailSignature`) is appended to every
   outgoing message for a consistent, professional close.
-- **Reusable templates** (`Setting.emailTemplates`) are available in the draft editor
-  and readable by Claude over MCP.
+- **Reference templates** (`Setting.emailTemplates`) UI removed 2027-01-01; data
+  dormant, journey-step templates are the sending templates. «تعليمات معتمدة»
+  (approved instructions) live inside «قواعد الرسائل والإرسال» in Settings.
 
 ## Inbound replies
 

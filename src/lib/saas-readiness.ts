@@ -244,7 +244,7 @@ export function settingsCompleteness(input: {
   emailConnected: boolean;
   senderDone: boolean;
   guideDone: boolean;
-  templatesCount: number;
+  templatesCount?: number; // dormant: reference-templates UI removed 2027-01-01, data kept
   campaignCount: number;
   mcpConnected: boolean;
   storageReady: boolean;
@@ -260,9 +260,8 @@ export function settingsCompleteness(input: {
     business: !input.companyProfileDone
       ? inc("ملف شركتك ناقص", "يظهر في رسائلك ويوجه الاستهداف")
       : ok,
-    writing: input.guideDone ? ok : inc("دليل الرسائل فاضي", "يضبط نبرة رسائلك وقواعدها"),
+    writing: input.guideDone ? ok : inc("قواعد الرسائل والإرسال فاضية", "يضبط نبرة رسائلك وقواعدها"),
     landing: opt("اختياري: صفحات عرض لروابط رسائلك"),
-    templates: input.templatesCount > 0 ? ok : opt("اختياري: قوالب مرجعية تسرع كتابة الرسائل"),
     scheduling: ok,
     sending: input.senderDone ? ok : inc("المرسل أو عنوان الرد ناقص", "العميل المحتمل يحتاج يعرف من أرسل ووين يرد"),
     deliverability: input.emailConnected ? ok : inc("بريد الإرسال ما انربط", "سلامة الإرسال تراقب الارتداد والشكاوى"),

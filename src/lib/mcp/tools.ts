@@ -126,7 +126,7 @@ export const tools: McpTool[] = [
           followup: settings.followupPolicy,
         },
         // Only owner-approved lessons shape work; pending AI proposals are
-        // counted, never applied, until approved in Settings → القوالب والدروس.
+        // counted, never applied, until approved in Settings → قواعد الرسائل والإرسال ← تعليمات معتمدة.
         learnings: approvedLessons(settings.learnings),
         pendingLearningsAwaitingOwnerApproval: pendingLessonCount(settings.learnings),
         operationLimits: limits,
@@ -157,7 +157,7 @@ export const tools: McpTool[] = [
   },
   {
     name: "get_writing_guidelines",
-    description: "دليل صياغة رسائلنا الملزم (نهج المالك المعتمد: وضع العميل الفعلي الموثق وكلفة مشكلته بأسلوب لبق، عربي كامل ثم إنجليزي كامل، صورة تناسب نشاط العميل المحتمل، رابط تتبع UTM، امتثال ومناقصات منفصلان، بلا سعر + تعليمات الحملة). اقرأه قبل كتابة أي مسودة؛ إنشاء/تعديل المسودة مرفوض قبل قراءته. مرّر campaignId دائماً عند الكتابة لحملة حتى تصلك تعليماتها، وchannel=email.",
+    description: "قواعد الرسائل والإرسال الملزمة (نهج المالك المعتمد: وضع العميل الفعلي الموثق وكلفة مشكلته بأسلوب لبق، عربي كامل ثم إنجليزي كامل، صورة تناسب نشاط العميل المحتمل، رابط تتبع UTM، امتثال ومناقصات منفصلان، بلا سعر + تعليمات الحملة). اقرأه قبل كتابة أي مسودة؛ إنشاء/تعديل المسودة مرفوض قبل قراءته. مرّر campaignId دائماً عند الكتابة لحملة حتى تصلك تعليماتها، وchannel=email.",
     schema: z.object({
       campaignId: z.string().optional(),
       channel: z.enum(["email", "whatsapp", "call"]).optional(),
@@ -478,7 +478,7 @@ export const tools: McpTool[] = [
   {
     name: "get_landing_guide",
     description:
-      "دليل تصميم صفحات الهبوط الملزم (قواعد إلزامية/موصى بها/ممنوعة: البنية، المصداقية، الهوية، SEO، الأداء). اقرأه قبل إنشاء أو نشر أي صفحة هبوط؛ create/update/publish مرفوضة قبل قراءته (صلاحية القراءة بالساعات).",
+      "قواعد صفحات الهبوط الملزمة (قواعد إلزامية/موصى بها/ممنوعة: البنية، المصداقية، الهوية، SEO، الأداء). اقرأه قبل إنشاء أو نشر أي صفحة هبوط؛ create/update/publish مرفوضة قبل قراءته (صلاحية القراءة بالساعات).",
     schema: z.object({}),
     handler: async () => {
       const g = await getLandingGuidelines();
@@ -489,7 +489,7 @@ export const tools: McpTool[] = [
   {
     name: "create_landing_page",
     description:
-      "أنشئ صفحة هبوط جديدة (مسودة، لا تُنشر). مرّر عنواناً وHTML للمحتوى (بنية الصفحة: hero + فوائد + دعوة للفعل، مع <style> للتنسيق؛ لا سكربتات). اكتب نصّاً صادقاً فقط وفق دليل الهبوط، بهوية شركتنا البصرية، متجاوباً على الجوال. مرّر slug إنجليزياً قصيراً للرابط العام (/landing/<slug>)؛ إن تُرك والعنوان عربي يُولَّد رابط عشوائي. يمكن ربطها بحملة (campaignId) وإضافة seoTitle/seoDescription. الإنشاء يحتاج قراءة get_landing_guide أولاً؛ والنشر لاحقاً عبر publish_landing_page بعد مراجعتك.",
+      "أنشئ صفحة هبوط جديدة (مسودة، لا تُنشر). مرّر عنواناً وHTML للمحتوى (بنية الصفحة: hero + فوائد + دعوة للفعل، مع <style> للتنسيق؛ لا سكربتات). اكتب نصّاً صادقاً فقط وفق قواعد صفحات الهبوط، بهوية شركتنا البصرية، متجاوباً على الجوال. مرّر slug إنجليزياً قصيراً للرابط العام (/landing/<slug>)؛ إن تُرك والعنوان عربي يُولَّد رابط عشوائي. يمكن ربطها بحملة (campaignId) وإضافة seoTitle/seoDescription. الإنشاء يحتاج قراءة get_landing_guide أولاً؛ والنشر لاحقاً عبر publish_landing_page بعد مراجعتك.",
     schema: z.object({
       title: z.string(),
       html: z.string().optional(),
@@ -637,11 +637,11 @@ export const tools: McpTool[] = [
   {
     name: "save_business_learning",
     description:
-      "اقترح درساً من نتيجة حقيقية (رد، نقر، اجتماع، رفض) مع مصدره. الدرس ينحفظ «اقتراح غير معتمد» وما ينطبق على الاستهداف أو الرسائل إلا بعد اعتماد المالك في الإعدادات. لا تقترح دروساً عامة بلا مصدر.",
+      "اقترح تعليمة من نتيجة حقيقية (رد، نقر، اجتماع، رفض) مع مصدره. التعليمة تنحفظ «مقترحة — تنتظر قرارك» وما ينطبق على الاستهداف أو الرسائل إلا بعد اعتماد المالك في الإعدادات. لا تقترح تعليمات عامة بلا مصدر.",
     schema: z.object({
       note: z.string(),
       context: z.string().optional(),
-      source: z.string().describe("مصدر الدرس: أي رد/نتيجة/جولة وتاريخها"),
+      source: z.string().describe("مصدر التعليمة: أي رد/نتيجة/جولة وتاريخها"),
       confidence: z.number().int().min(0).max(100).optional(),
     }),
     handler: async (a) => {

@@ -34,7 +34,7 @@ export function defaultLandingGuide(): LandingGuide {
   });
   return {
     version: 0,
-    intro: "هذا الدليل هو المرجع الوحيد لتصميم وكتابة صفحات هبوط شركتنا. اقرأه قبل إنشاء أو تعديل أي صفحة، والتزم بالإلزامي، وطبّق الموصى به إلا لسبب تذكره، ولا تفعل الممنوع أبداً.",
+    intro: "هذي قواعد صفحات الهبوط، المرجع الوحيد لتصميم وكتابة صفحات هبوط شركتنا. اقرأها قبل إنشاء أو تعديل أي صفحة، والتزم بالإلزامي، وطبّق الموصى به إلا لسبب تذكره، ولا تفعل الممنوع أبداً.",
     enforceRead: true,
     readValidityHours: 24,
     history: [],
@@ -127,7 +127,7 @@ export function compileLandingGuide(guide: LandingGuide): string {
     if (!r.enabled || !r.text.trim()) continue;
     byType[r.type].push(`- ${r.text.trim()}  (${sec.title})`);
   }
-  const parts: string[] = [`# دليل تصميم صفحات هبوط شركتنا — الإصدار ${guide.version} (اقرأه كاملاً قبل أي صفحة)`];
+  const parts: string[] = [`# قواعد صفحات الهبوط — الإصدار ${guide.version} (اقرأها كاملة قبل أي صفحة)`];
   if (guide.intro.trim()) parts.push(guide.intro.trim());
   if (byType.mandatory.length) parts.push(`## إلزامي (طبّقه في كل صفحة)\n${byType.mandatory.join("\n")}`);
   if (byType.recommended.length) parts.push(`## موصى به (طبّقه إلا لسبب تذكره)\n${byType.recommended.join("\n")}`);
@@ -166,6 +166,6 @@ export async function checkLandingGuideRead(): Promise<{ ok: true } | { ok: fals
   return {
     ok: false,
     error: "read_landing_guide_first",
-    message: `اقرأ get_landing_guide (الإصدار ${guide.version}) أولاً — دليل تصميم صفحات العرض مُلزِم قبل إنشاء أو نشر أي صفحة.`,
+    message: `اقرأ get_landing_guide (الإصدار ${guide.version}) أولاً — قواعد صفحات الهبوط مُلزِمة قبل إنشاء أو نشر أي صفحة.`,
   };
 }

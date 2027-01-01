@@ -179,8 +179,10 @@ section at a time (not one long scroll), over the navy identity. Sections: **Bus
 knowledge** Claude reads — organised as tabs **الشركة (identity) · ما نقدّمه (offerings,
 with a one-line note that they feed Claude's context and auto-suggest an opportunity's
 product) · السياسات (qualitative work policies) · الحدود (operational guardrails)**; the
-standalone "templates" tab was retired (redundant with the writing guide; stored data is
-preserved). Plus the **Message Writing Guide** ("دليل صياغة الرسائل" — a structured,
+reference-templates section was removed from the UI (owner 2027-01-01; stored
+`emailTemplates` data dormant, never deleted; journey-step templates remain).
+Inside «قواعد الرسائل والإرسال» sits «تعليمات معتمدة»: AI-proposed instructions
+from real outcomes with source/date, applied only after owner approval. Plus the **Message Writing Guide** ("قواعد الرسائل والإرسال" — a structured,
 versioned, MCP-enforced rules engine modelled on NX Admin Hub's landing design guide:
 sections of rules each typed **mandatory / recommended / forbidden** with an enabled toggle
 and a channel scope (all/email/WhatsApp); a version card with per-type counts, a "preview
@@ -190,7 +192,7 @@ history with restore. Composed with each campaign's instructions and read by Cla
 [EMAIL.md](EMAIL.md)), the **Integrations hub** ("التكاملات والقنوات": Resend, TikTok,
 WhatsApp, Claude MCP, R2 — each with status), the MCP connector URL + connect steps,
 Resend configuration, diagnostics, and a guarded data-reset. Settings also hosts the
-**Landing Design Guide** ("دليل الهبوط") — a second rules engine (same editor) governing
+**Landing Design Guide** ("قواعد صفحات الهبوط") — a second rules engine (same editor) governing
 landing-page design.
 
 ## Landing pages — `/landing-pages` (admin) and public `/landing/<slug>`

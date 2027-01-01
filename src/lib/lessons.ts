@@ -26,9 +26,9 @@ export type Lesson = {
 };
 
 export const LESSON_STATUS_AR: Record<LessonStatus, string> = {
-  pending: "اقتراح غير معتمد — ما ينطبق",
-  approved: "معتمد — ينطبق في الشغل الجاي",
-  rejected: "مرفوض — ما ينطبق",
+  pending: "مقترحة — تنتظر قرارك، ما تنطبق",
+  approved: "معتمدة — تنطبق في الشغل الجاي",
+  rejected: "مرفوضة — ما تنطبق",
 };
 
 /** Normalize a stored JSON row; legacy rows without status are pending. */
