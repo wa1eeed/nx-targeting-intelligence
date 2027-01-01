@@ -196,7 +196,7 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
 
   return (
     <div className="space-y-4">
-      <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border bg-muted/20 px-3 py-2.5 text-sm">
+      <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[16px] border border-border bg-muted/20 px-3 py-2.5 text-sm">
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="size-5 accent-[hsl(var(--primary))]" />
         <span className="font-medium">تشغيل المتابعات التلقائية لهالحملة</span>
         <span className={cn("ms-auto rounded-full px-2 py-0.5 text-xs font-extrabold", enabled ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200" : "bg-muted text-muted-foreground")}>
@@ -212,11 +212,11 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
 
       {/* Visual map */}
       {steps.length ? (
-        <nav aria-label="خريطة المسار" className="overflow-x-auto rounded-xl border border-border/70 bg-muted/20 p-3">
+        <nav aria-label="خريطة المسار" className="overflow-x-auto rounded-[22px] border border-border/70 bg-muted/20 p-3">
           <ol className="flex min-w-max items-stretch gap-2">
             {steps.map((s, i) => (
               <li key={s.id} className="flex items-center gap-2">
-                <div className={cn("w-44 rounded-xl border bg-card p-2.5", errorsByStep.has(s.id) ? "border-destructive/50" : "border-border")}>
+                <div className={cn("w-44 rounded-[22px] border bg-card p-2.5", errorsByStep.has(s.id) ? "border-destructive/50" : "border-border")}>
                   <div className="text-xs font-bold text-primary">
                     خطوة {i + 1} · {CHANNEL_LABEL[s.channel ?? "email"]}{s.abTest?.enabled ? " · A/B شغال" : ""}
                   </div>
@@ -238,7 +238,7 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
           </ol>
         </nav>
       ) : (
-        <p className="rounded-xl border border-dashed border-border px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+        <p className="rounded-[22px] border border-dashed border-border px-4 py-3 text-sm leading-relaxed text-muted-foreground">
           ما فيه خطوات للحين. أضف خطوة تحت أو طبّق قالباً قطاعياً، وبتظهر خريطة المسار هنا.
         </p>
       )}
@@ -263,7 +263,7 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
               onDragEnd={() => { setDragIdx(null); setOverIdx(null); }}
               onDragOver={(e) => { e.preventDefault(); setOverIdx(i); }}
               onDrop={(e) => { e.preventDefault(); if (dragIdx != null) move(dragIdx, i); setDragIdx(null); setOverIdx(null); }}
-              className={cn("space-y-3 rounded-xl border bg-gradient-to-b from-muted/30 to-transparent p-3.5 transition-all",
+              className={cn("space-y-3 rounded-[22px] border bg-gradient-to-b from-muted/30 to-transparent p-3.5 transition-all",
                 stepErrors.length ? "border-destructive/50" : "border-border",
                 dragIdx === i && "opacity-40", overIdx === i && dragIdx !== i && "ring-4 ring-primary/15 border-primary/50")}>
               <div className="flex flex-wrap items-center gap-2">
@@ -289,7 +289,7 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
               ))}
 
               {/* WHEN + WAIT */}
-              <div className="space-y-2 rounded-lg border border-border/60 bg-background/60 p-2.5">
+              <div className="space-y-2 rounded-[16px] border border-border/60 bg-background/60 p-2.5">
                 <div className="flex items-center gap-1 text-xs font-bold text-muted-foreground"><T.icon className="size-3.5 text-primary" aria-hidden />متى تطلع هذي الخطوة؟ وكم ننتظر؟</div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Field label="شرط التشغيل" htmlFor={`trig-${s.id}`}>
@@ -387,7 +387,7 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
                   </button>
                 </div>
                 {previewing[i] ? (
-                  <div className="min-h-[4.5rem] rounded-lg border border-border bg-background px-3 py-2 text-sm leading-relaxed [&_p]:my-1 [&_a]:text-primary [&_a]:underline"
+                  <div className="min-h-[4.5rem] rounded-[16px] border border-border bg-background px-3 py-2 text-sm leading-relaxed [&_p]:my-1 [&_a]:text-primary [&_a]:underline"
                     dir="auto" dangerouslySetInnerHTML={{ __html: toSafeEmailHtml(s.body ?? "") || "<span style='color:#999'>لا محتوى</span>" }} />
                 ) : (
                   <Textarea value={s.body ?? ""} onChange={(e) => upd(i, { body: e.target.value })} rows={3} dir="auto" className="text-sm"
@@ -399,7 +399,7 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
               {/* A/B */}
               {channel === "email" ? (
                 <div className="space-y-2">
-                  <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm font-bold">
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[16px] border border-border px-3 text-sm font-bold">
                     <input type="checkbox" checked={!!s.abTest?.enabled} className="size-5 accent-[hsl(var(--primary))]"
                       onChange={(e) => {
                         const on = e.target.checked;
@@ -410,12 +410,12 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
                           ? { ...x, abTest: { ...x.abTest, enabled: on, splitPercentB: x.abTest?.splitPercentB ?? 50 } }
                           : on && x.abTest?.enabled ? { ...x, abTest: { ...x.abTest, enabled: false } } : x));
                       }} />
-                    <FlaskConical className="size-4 text-primary" aria-hidden />
+                    <FlaskConical className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden aria-hidden />
                     اختبار A/B على هذي الخطوة
                     <span className="text-xs font-semibold text-muted-foreground">مطفأ افتراضياً — خطوة متابعة واحدة فقط، والتفعيل قرارك من هنا</span>
                   </label>
                   {s.abTest?.enabled ? (
-                    <div className="space-y-2 rounded-lg border border-primary/25 bg-primary/[0.04] p-3">
+                    <div className="space-y-2 rounded-[16px] border border-primary/25 bg-primary/[0.04] p-3">
                       <div className="space-y-1.5 text-xs leading-relaxed">
                         <p>
                           <b>خطوة المالك الواحدة للتفعيل:</b> فعّل هذا المفتاح على خطوة متابعة واحدة، اكتب موضوع/مقدمة B، احفظ المسار — وبس.
@@ -463,7 +463,7 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
                           { label: "النسخة A — الموضوع والمقدمة فوق", subject: s.subject, body: s.body },
                           { label: "النسخة B — موضوع/مقدمة فقط، والنص الثابت نفسه", subject: s.abTest.subjectB || s.subject, body: s.abTest.bodyB || s.body },
                         ].map((v) => (
-                          <div key={v.label} className="rounded-lg border border-border bg-card p-3">
+                          <div key={v.label} className="rounded-[16px] border border-border bg-card p-3">
                             <div className="text-xs font-extrabold text-primary">{v.label}</div>
                             <div className="mt-1 text-sm font-bold" dir="auto">{v.subject || "(بلا موضوع)"}</div>
                             <p className="mt-1 line-clamp-4 whitespace-pre-wrap text-[13px] leading-relaxed text-muted-foreground" dir="auto">
@@ -489,7 +489,7 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
       </div>
 
       {/* Templates */}
-      <div className="space-y-2 rounded-xl border border-dashed border-border p-3">
+      <div className="space-y-2 rounded-[22px] border border-dashed border-border p-3">
         <div className="text-sm font-extrabold">قوالب قطاعية جاهزة — تطبق كخطوات تقدر تعدلها قبل الحفظ</div>
         <div className="flex flex-wrap gap-2">
           {JOURNEY_TEMPLATES.map((t) => (
@@ -505,9 +505,9 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
       </div>
 
       {/* Simulation */}
-      <div className="space-y-2 rounded-xl border border-border/70 bg-muted/20 p-3">
+      <div className="space-y-2 rounded-[22px] border border-border/70 bg-muted/20 p-3">
         <div className="flex flex-wrap items-center gap-2 text-sm font-extrabold">
-          <Play className="size-4 text-primary" aria-hidden />معاينة محاكاة — عميل محتمل افتراضي
+          <Play className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden aria-hidden />معاينة محاكاة — عميل محتمل افتراضي
           <span className="text-xs font-semibold text-muted-foreground">اختر وش صار معها وشوف وش بيشتغل ووش بيوقف، بدون أي إرسال</span>
         </div>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="أحداث العميل المحتمل الافتراضي">
@@ -530,7 +530,7 @@ export function JourneyEditor({ campaignId, initialEnabled, initialSteps, isAuto
           steps.length ? (
             <ol className="space-y-1.5">
               {simulation.steps.map((st, i) => (
-                <li key={st.stepId} className={cn("flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm",
+                <li key={st.stepId} className={cn("flex flex-wrap items-center gap-2 rounded-[16px] border px-3 py-2 text-sm",
                   st.outcome === "fires" ? "border-emerald-500/40 bg-emerald-500/[0.05]"
                     : st.outcome === "exits" ? "border-destructive/40 bg-destructive/[0.04]"
                     : "border-border/60 bg-card opacity-80")}>

@@ -121,7 +121,7 @@ export function CampaignWizard({
       <input type="hidden" name="sched_windowEnd_mode" value="custom" />
       <input type="hidden" name="sched_windowEnd" value={d.windowEnd} />
 
-      <div className="rounded-xl border border-primary/20 bg-primary/[0.04] p-4 text-sm leading-relaxed">
+      <div className="rounded-[22px] border border-primary/20 bg-gradient-to-l from-[#046077]/[0.08] to-transparent p-4 text-sm leading-relaxed shadow-sm">
         <p className="font-bold">إطلاق حملة في خمس خطوات قصيرة:</p>
         <p>تقول وش تبيع ولمن، ونحدد من نستهدف، ونكتب الرسالة ورحلتها، ونضبط حدود الإرسال والاعتماد.</p>
         <p>في النهاية تراجع ملخص الحملة وتختار: <b>جرّب بلا إرسال</b> كمسودة، أو أطلقها فعلياً. ما يطلع أي رسالة قبل تأكيدك.</p>
@@ -137,7 +137,7 @@ export function CampaignWizard({
             <li key={s.key}>
               <button type="button" onClick={() => { setStep(i); setTouched(false); }}
                 aria-current={i === step ? "step" : undefined}
-                className={`flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-bold ${i === step ? "border-primary bg-accent/60" : "border-border hover:border-primary/40"}`}>
+                className={`flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-bold ${i === step ? "border-transparent bg-gradient-to-l from-[#046077] to-[#0b3556] text-white shadow-sm" : "border-border bg-card shadow-sm hover:border-primary/40"}`}>
                 {done ? <CheckCircle2 className="size-4 text-emerald-600" /> : <Circle className="size-4 text-muted-foreground" />}
                 {i + 1}. {s.label}
               </button>
@@ -148,7 +148,7 @@ export function CampaignWizard({
       <p className="text-[13px] text-muted-foreground">اكتمل {progress.done} من {progress.total} خطوات. مسودتك تنحفظ تلقائياً في متصفحك، وتقدر ترجع لها أي وقت.</p>
 
       {stepKey === "offer" && (
-        <Card>
+        <Card className="rounded-[22px] shadow-sm">
           <CardHeader><CardTitle>وش تبيع في هذي الحملة؟</CardTitle>
             <CardDescription>حددها هنا لهالحملة نفسها — ما فيه كتالوج خدمات في الإعدادات، كل حملة تقول وش تبيع.</CardDescription></CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
@@ -166,7 +166,7 @@ export function CampaignWizard({
       )}
 
       {stepKey === "target" && (
-        <Card>
+        <Card className="rounded-[22px] shadow-sm">
           <CardHeader><CardTitle>من نستهدف <WhatIsThis text="مصدر العملاء المحتملين: بحث ذكي يدور عليهم، أو قائمتك الخاصة، أو الموجودين عندك في المنصة أصلاً." /></CardTitle><CardDescription>اختر مصدر العملاء المحتملين، وبعدها معايير الاختيار.</CardDescription></CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="مصدر الاستهداف">
@@ -175,7 +175,7 @@ export function CampaignWizard({
                 { v: "upload_list", t: "قائمتي الخاصة", s: "الصق أسماء أو بريد عملاء تعرفهم" },
                 { v: "existing_leads", t: "عملائي الحاليون", s: "من العملاء المحتملين الموجودين في المنصة" },
               ].map((o) => (
-                <label key={o.v} className={`cursor-pointer rounded-[10px] border p-3.5 text-sm ${d.source === o.v ? "border-primary bg-accent/60 ring-1 ring-primary/30" : "border-border hover:border-primary/40"}`}>
+                <label key={o.v} className={`cursor-pointer rounded-[16px] border p-3.5 text-sm shadow-sm transition-colors ${d.source === o.v ? "border-[#046077]/50 bg-gradient-to-b from-[#046077]/[0.08] to-transparent ring-1 ring-[#046077]/30" : "border-border hover:border-primary/40"}`}>
                   <span className="flex items-center gap-2 font-bold">
                     <input type="radio" name="wizard-source" checked={d.source === o.v} onChange={() => set({ source: o.v as CampaignWizardDraft["source"] })} className="size-4" />{o.t}
                   </span>
@@ -199,7 +199,7 @@ export function CampaignWizard({
       )}
 
       {stepKey === "message" && (
-        <Card>
+        <Card className="rounded-[22px] shadow-sm">
           <CardHeader><CardTitle>الرسالة والرحلة</CardTitle>
             <CardDescription>أول قرار: رسالة وحدة ولا سلسلة متابعة؟ وبعدها قالب الرسالة الأولى ونصها ومعاينتها.</CardDescription></CardHeader>
           <CardContent className="space-y-5">
@@ -208,7 +208,7 @@ export function CampaignWizard({
                 { v: "single" as const, t: "رسالة وحدة", s: "تنرسل الرسالة الأولى بس، ما فيه أي متابعة بعدها." },
                 { v: "sequence" as const, t: "سلسلة متابعة (ننصح فيها)", s: "رسالة أولى وبعدها متابعات حسب تفاعل العميل المحتمل، وتوقف لحالها إذا رد." },
               ].map((o) => (
-                <label key={o.v} className={`cursor-pointer rounded-[10px] border p-3.5 text-sm ${d.journeyType === o.v ? "border-primary bg-accent/60 ring-1 ring-primary/30" : "border-border hover:border-primary/40"}`}>
+                <label key={o.v} className={`cursor-pointer rounded-[16px] border p-3.5 text-sm shadow-sm transition-colors ${d.journeyType === o.v ? "border-[#046077]/50 bg-gradient-to-b from-[#046077]/[0.08] to-transparent ring-1 ring-[#046077]/30" : "border-border hover:border-primary/40"}`}>
                   <span className="flex items-center gap-2 font-bold">
                     <input type="radio" name="wizard-journey-type" checked={d.journeyType === o.v}
                       onChange={() => set({ journeyType: o.v })} className="size-4" />{o.t}
@@ -222,7 +222,7 @@ export function CampaignWizard({
               <p className="mb-2 text-sm font-bold">صيغة كل رسالة: مشكلته أولاً، بعدين الحل، بعدين سؤال سهل</p>
               <ol className="grid gap-2 sm:grid-cols-3">
                 {FORMULA_STEPS.map((f, i) => (
-                  <li key={f.title} className="rounded-[10px] border border-border bg-muted/30 p-3">
+                  <li key={f.title} className="rounded-[16px] border border-border bg-gradient-to-b from-[#046077]/[0.06] to-transparent p-3">
                     <p className="text-sm font-bold">{i + 1}. {f.title}</p>
                     <p className="mt-1 text-[13px] text-muted-foreground">{f.desc}</p>
                   </li>
@@ -235,7 +235,7 @@ export function CampaignWizard({
             </div>
             <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="نبرة الرسالة">
               {TONE_OPTIONS.map((t) => (
-                <label key={t.key} className={`cursor-pointer rounded-[10px] border p-3.5 text-sm ${d.tone === t.key ? "border-primary bg-accent/60 ring-1 ring-primary/30" : "border-border hover:border-primary/40"}`}>
+                <label key={t.key} className={`cursor-pointer rounded-[16px] border p-3.5 text-sm shadow-sm transition-colors ${d.tone === t.key ? "border-[#046077]/50 bg-gradient-to-b from-[#046077]/[0.08] to-transparent ring-1 ring-[#046077]/30" : "border-border hover:border-primary/40"}`}>
                   <span className="flex items-center gap-2 font-bold">
                     <input type="radio" name="wizard-tone" checked={d.tone === t.key}
                       onChange={() => set({ tone: t.key })} className="size-4" />{t.label}
@@ -256,7 +256,7 @@ export function CampaignWizard({
               </div> ); })()}
             <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="قالب الرسالة">
               {MESSAGE_TEMPLATES.map((t) => (
-                <label key={t.key} className={`cursor-pointer rounded-[10px] border p-3.5 text-sm ${d.templateKey === t.key ? "border-primary bg-accent/60 ring-1 ring-primary/30" : "border-border hover:border-primary/40"}`}>
+                <label key={t.key} className={`cursor-pointer rounded-[16px] border p-3.5 text-sm shadow-sm transition-colors ${d.templateKey === t.key ? "border-[#046077]/50 bg-gradient-to-b from-[#046077]/[0.08] to-transparent ring-1 ring-[#046077]/30" : "border-border hover:border-primary/40"}`}>
                   <span className="flex items-center gap-2 font-bold">
                     <input type="radio" name="wizard-template" checked={d.templateKey === t.key} onChange={() => pickTemplate(t.key)} className="size-4" />{t.label}
                   </span>
@@ -372,14 +372,14 @@ export function CampaignWizard({
       )}
 
       {stepKey === "limits" && (
-        <Card>
+        <Card className="rounded-[22px] shadow-sm">
           <CardHeader><CardTitle>حدود الإرسال والاعتماد <WhatIsThis text="الحدود تحمي نطاقك من الحظر والسبام: أقصى رسائل باليوم والساعة وداخل وقت الإرسال بس. وطريقة الاعتماد تحدد مين يوافق على الرسالة قبل ما تطلع." /></CardTitle>
             <CardDescription>قيم جاهزة وآمنة للبداية، عدّلها إذا تبغى. تقدر تغيرها بعدين من الحملة.</CardDescription></CardHeader>
           <CardContent className="space-y-4">
             <Field label={CAMPAIGN_MODE_QUESTION}>
               <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={CAMPAIGN_MODE_QUESTION}>
                 {(Object.keys(CAMPAIGN_MODE_COPY) as CampaignWizardDraft["mode"][]).map((m) => (
-                  <label key={m} className={`cursor-pointer rounded-[10px] border p-3.5 text-sm ${d.mode === m ? "border-primary bg-accent/60 ring-1 ring-primary/30" : "border-border hover:border-primary/40"}`}>
+                  <label key={m} className={`cursor-pointer rounded-[16px] border p-3.5 text-sm shadow-sm transition-colors ${d.mode === m ? "border-[#046077]/50 bg-gradient-to-b from-[#046077]/[0.08] to-transparent ring-1 ring-[#046077]/30" : "border-border hover:border-primary/40"}`}>
                     <span className="flex items-center gap-2 font-bold">
                       <input type="radio" name="wizard-mode" checked={d.mode === m} onChange={() => set({ mode: m })} className="size-4" />
                       {CAMPAIGN_MODE_COPY[m].title}
@@ -400,11 +400,11 @@ export function CampaignWizard({
       )}
 
       {stepKey === "review" && (
-        <Card>
+        <Card className="rounded-[22px] shadow-sm">
           <CardHeader><CardTitle>مراجعة وإطلاق</CardTitle>
             <CardDescription>الحملة تنشأ موقوفة كمسودة. ما يطلع أي رسالة إلا إذا أكدت الإطلاق هنا، وبعدها داخل الحدود والوقت اللي اخترتها.</CardDescription></CardHeader>
           <CardContent className="space-y-4">
-            <p className="rounded-xl border border-primary/20 bg-primary/[0.04] p-4 text-sm font-semibold leading-relaxed">{wizardReviewSentence(d)}</p>
+            <p className="rounded-[22px] border border-primary/20 bg-primary/[0.04] p-4 text-sm font-semibold leading-relaxed">{wizardReviewSentence(d)}</p>
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               {[
                 ["الحملة", d.name || "—"], ["وش تبيع", d.product || "—"],
@@ -436,7 +436,7 @@ export function CampaignWizard({
         </div>
       )}
 
-      <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3 shadow-md md:bottom-4">
+      <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-2 rounded-[22px] border border-border bg-card p-3 shadow-md md:bottom-4">
         {step > 0 && (
           <Button type="button" variant="outline" onClick={back}><ArrowRight className="size-4" />رجوع</Button>
         )}

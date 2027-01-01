@@ -38,7 +38,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
           </Button>
         }
       />
-      <nav aria-label="فلترة الحملات بالحالة" className="mb-4 flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-[10px] border border-border bg-muted/70 p-1 sm:w-fit">
+      <nav aria-label="فلترة الحملات بالحالة" className="mb-4 flex max-w-full items-center gap-2 overflow-x-auto no-scrollbar p-0.5 sm:w-fit">
         {[
           { key: undefined, label: "الكل" },
           { key: "Active", label: "نشطة" },
@@ -49,7 +49,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
           const on = status === s.key;
           return (
             <Link key={s.label} scroll={false} href={s.key ? `/campaigns?status=${s.key}` : "/campaigns"} aria-current={on ? "page" : undefined}
-              className={`inline-flex min-h-11 shrink-0 items-center rounded-lg px-3.5 text-sm font-bold transition-colors ${on ? "bg-card text-primary shadow-xs ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`}>
+              className={`inline-flex min-h-12 shrink-0 items-center rounded-[16px] border px-4 text-sm font-bold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${on ? "border-transparent bg-gradient-to-l from-[#046077] to-[#0b3556] text-white" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}>
               {s.label}
             </Link>
           );
@@ -59,13 +59,14 @@ export default async function CampaignsPage({ searchParams }: { searchParams: { 
         <div className="space-y-2">
           {campaigns.map((c: any) => (
             <EntityCard
+              className="rounded-[22px] shadow-sm hover:border-primary/30"
               key={c.id}
               href={`/campaigns/${c.id}`}
               ariaLabel={`فتح الحملة: ${c.name}`}
               accentClassName={priorityAccent[c.priority]}
               leading={
-                <span className="hidden size-10 items-center justify-center rounded-[10px] bg-accent text-primary sm:flex">
-                  <Megaphone className="size-[18px]" />
+                <span className="hidden size-10 items-center justify-center text-[#046077] sm:flex">
+                  <Megaphone className="size-6" strokeWidth={1.7} aria-hidden />
                 </span>
               }
               title={c.name}

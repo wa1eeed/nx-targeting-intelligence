@@ -78,7 +78,7 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="بحث بالاسم…"
-            aria-label="بحث بالاسم" className="min-h-11 w-44 rounded-lg border bg-background pe-7 ps-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+            aria-label="بحث بالاسم" className="min-h-11 w-44 rounded-[16px] border bg-background pe-7 ps-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           />
         </div>
       </div>
@@ -128,7 +128,7 @@ export function CampaignContactsTable({ rows }: { rows: ContactRow[] }) {
       {/* Mobile: cards */}
       <div className="space-y-2.5 md:hidden">
         {filtered.map((r) => (
-          <div key={r.opportunityId} className="rounded-xl border bg-card/60 p-3">
+          <div key={r.opportunityId} className="rounded-[22px] border bg-card/60 p-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <Link href={`/opportunities/${r.opportunityId}`} className="block truncate font-bold hover:text-primary hover:underline">{r.opportunityName}</Link>
