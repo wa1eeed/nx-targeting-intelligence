@@ -4,6 +4,17 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2027-01-01 — Messages page redesign, same elements
+
+### Changed
+- الرسائل redesigned in the Figma-inspired system (consistent with home
+  #94 and replies #95): gradient active tabs with count circles, daily
+  goal + sending-window countdown on a teal gradient panel, 22px message
+  cards with contained state strips, line icons without frames, English
+  numerals. Every element/state/button/link kept — inventory and
+  before/after comparison in
+  `docs/messages-redesign-inventory-2027-01-01.md`.
+
 ## 2027-01-01 — Replies page redesign (design only, same elements)
 
 ### Changed
