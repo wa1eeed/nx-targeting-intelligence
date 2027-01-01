@@ -33,7 +33,10 @@ export default async function DashboardPage() {
   const measurementSuspect = !!k?.measurementHealth?.suspect;
 
   return (
-    <div className="animate-in space-y-5">
+    <div className="animate-in space-y-6">
+      {/* لوحة قرار بتدرج أخضر مزرق — مستلهمة من تصميم Figma، نفس العناصر */}
+      <section className="overflow-hidden rounded-[22px] bg-gradient-to-l from-[#046077] via-[#075a72] to-[#0b3556] p-5 text-white shadow-md sm:p-7" aria-label="لوحة القرار">
+      <div className="[&_h1]:text-white [&_p]:text-white/85 [&_.bg-accent]:bg-transparent [&_.bg-accent]:text-white">
       <PageHeader
         icon={<House className="size-5" />}
         title="الرئيسية"
@@ -41,10 +44,11 @@ export default async function DashboardPage() {
           ? `${h.decisionTotal} شيء يحتاج قرارك أو متابعتك — هذي خلاصتها، وكل وحدة توديك لمكان قرارها.`
           : "ما فيه شيء يحتاج قرارك الحين. هذي خلاصة المنصة كاملة."}
       />
+      </div>
 
       {/* ١) خلاصات الاعتماد والقرار */}
       <section aria-label="وش يحتاج اعتمادك">
-        <h2 className="section-title mb-2.5">وش يحتاج اعتمادك</h2>
+        <h2 className="section-title mb-3 text-white">وش يحتاج اعتمادك</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {h.decisions.map((d) => {
             const Icon = DECISION_ICONS[d.key];
@@ -54,45 +58,41 @@ export default async function DashboardPage() {
                 key={d.key}
                 href={d.href}
                 className={cn(
-                  "group flex min-h-11 items-start gap-3 rounded-xl border bg-card p-4 shadow-xs transition-colors hover:bg-accent/50",
-                  active && d.urgent ? "border-destructive/40" : "border-border",
-                  !active && "opacity-70",
+                  "group flex min-h-11 items-start gap-3 rounded-[18px] border border-white/20 bg-white/10 p-4 text-white backdrop-blur transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white",
+                  active && d.urgent && "border-red-300/70 bg-red-500/15",
+                  !active && "opacity-75",
                 )}
               >
-                <span className={cn(
-                  "flex size-10 shrink-0 items-center justify-center rounded-[10px]",
-                  active ? "bg-accent text-primary" : "bg-muted text-muted-foreground",
-                )}>
-                  <Icon className="size-5" aria-hidden />
-                </span>
+                <Icon className="mt-1 size-6 shrink-0 text-white" strokeWidth={1.7} aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline gap-2">
-                    <span className={cn("num text-2xl font-extrabold", !active && "text-muted-foreground/60")}>{d.count}</span>
+                    <span className="num text-[28px] font-extrabold leading-none">{d.count}</span>
                     <span className="text-sm font-bold leading-snug">{d.label}</span>
                   </span>
-                  <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">
+                  <span className="mt-1 block text-[13px] leading-relaxed text-white/80">
                     {active ? d.hint : "لا شيء الحين"}
                   </span>
                 </span>
-                <ArrowLeft className="mt-1 size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" aria-hidden />
+                <ArrowLeft className="mt-1 size-4 shrink-0 text-white/70 transition group-hover:-translate-x-0.5 group-hover:text-white" aria-hidden />
               </Link>
             );
           })}
         </div>
         {h.decisionTotal === 0 && (
-          <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
-            <CheckCircle2 className="size-5 shrink-0 text-emerald-600" aria-hidden />
+          <p className="mt-3 flex items-center gap-2 text-sm text-white/90">
+            <CheckCircle2 className="size-5 shrink-0 text-emerald-300" strokeWidth={1.7} aria-hidden />
             صندوق قراراتك فارغ. أي مقترح أو رد أو مهمة تحتاجك بتظهر هنا أول ما توصل.
           </p>
         )}
       </section>
+      </section>
 
       <div className="grid gap-5 lg:grid-cols-2">
         {/* ٢) حالة الحملات بصدق */}
-        <Card aria-label="حالة الحملات">
+        <Card aria-label="حالة الحملات" className="rounded-[22px] shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Megaphone className="size-5 text-primary" aria-hidden /> الحملات
+              <Megaphone className="size-6 text-[#046077]" strokeWidth={1.7} aria-hidden /> الحملات
               <span className="text-[13px] font-medium text-muted-foreground">
                 {h.activeCampaigns > 0 ? `${h.activeCampaigns} ترسل الحين` : "ما فيه حملة ترسل الحين"}
               </span>
@@ -131,10 +131,10 @@ export default async function DashboardPage() {
         </Card>
 
         {/* ٣) صحة الإرسال والقياس */}
-        <Card aria-label="صحة الإرسال والقياس">
+        <Card aria-label="صحة الإرسال والقياس" className="rounded-[22px] shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="size-5 text-primary" aria-hidden /> صحة الإرسال والقياس
+              <ShieldCheck className="size-6 text-[#046077]" strokeWidth={1.7} aria-hidden /> صحة الإرسال والقياس
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
@@ -146,8 +146,8 @@ export default async function DashboardPage() {
                     {g.bounceRatePct}%
                   </span>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`الارتداد ${g.bounceRatePct}% وحد الإيقاف ${g.maxRatePct}%`}>
-                  <div className={cn("h-full rounded-full", g.blocked ? "bg-destructive" : g.bounceRatePct > 5 ? "bg-amber-500" : "bg-emerald-500")}
+                <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`الارتداد ${g.bounceRatePct}% وحد الإيقاف ${g.maxRatePct}%`}>
+                  <div className={cn("h-full rounded-full", g.blocked ? "bg-destructive" : g.bounceRatePct > 5 ? "bg-gradient-to-l from-amber-400 to-amber-600" : "bg-gradient-to-l from-[#0aa6a6] to-[#046077]")}
                     style={{ width: `${Math.min(100, g.maxRatePct > 0 ? (g.bounceRatePct / g.maxRatePct) * 100 : 0)}%` }} />
                 </div>
                 <p className="text-[13px] text-muted-foreground">
@@ -179,7 +179,7 @@ export default async function DashboardPage() {
           مؤشرات الجدوى <span className="text-[13px] font-medium text-muted-foreground">من أول ما بديت — التفاصيل في <Link href="/insights" className="font-bold text-primary underline">الأرقام والنتائج</Link></span>
         </h2>
         {k ? (
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border shadow-xs sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {[
               { label: "رسائل طلعت", value: k.sent, hint: "شاملة المرتدة" },
               { label: "وصلت", value: k.delivered, hint: k.sent ? `${Math.round((k.delivered / k.sent) * 100)}% من الطالعة` : "—" },
@@ -188,8 +188,8 @@ export default async function DashboardPage() {
               { label: "ردود إيجابية", value: k.positiveReplies, hint: `${k.positiveReplyRatePercent}% من المتواصل معهم`, strong: true },
               { label: "اجتماعات فأعلى", value: k.meetings, hint: `${k.meetingsPer100Sent} لكل 100 رسالة`, strong: true },
             ].map((m) => (
-              <div key={m.label} className="bg-card p-4">
-                <div className={cn("num text-2xl font-extrabold",
+              <div key={m.label} className="rounded-[18px] border border-border bg-card p-4 shadow-xs">
+                <div className={cn("num text-[28px] font-extrabold leading-none",
                   m.value === 0 ? "text-muted-foreground/60" : m.strong ? "text-primary" : undefined)}>
                   {m.value}
                 </div>
@@ -215,10 +215,10 @@ export default async function DashboardPage() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         {/* ٥) اللي بيطلع بعد شوي */}
-        <Card aria-label="اللي بيطلع بعد شوي">
+        <Card aria-label="اللي بيطلع بعد شوي" className="rounded-[22px] shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Send className="size-5 text-primary" aria-hidden /> اللي بيطلع بعد شوي
+              <Send className="size-6 text-[#046077]" strokeWidth={1.7} aria-hidden /> اللي بيطلع بعد شوي
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -252,10 +252,10 @@ export default async function DashboardPage() {
         </Card>
 
         {/* ٦) آخر نشاط */}
-        <Card aria-label="آخر نشاط">
+        <Card aria-label="آخر نشاط" className="rounded-[22px] shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <History className="size-5 text-primary" aria-hidden /> آخر نشاط
+              <History className="size-6 text-[#046077]" strokeWidth={1.7} aria-hidden /> آخر نشاط
             </CardTitle>
           </CardHeader>
           <CardContent>
