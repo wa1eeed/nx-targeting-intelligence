@@ -32,7 +32,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
   const total = groups ? searchTotal(groups) : 0;
 
   const form = (
-    <form action="/search" className="max-w-2xl">
+    <form action="/search" className="max-w-2xl rounded-[22px] border border-border bg-gradient-to-l from-[#046077]/[0.06] to-transparent p-4 shadow-sm sm:p-5">
       <label htmlFor="search-q" className="mb-1.5 block text-[13px] font-bold">ابحث في كل شيء</label>
       <div className="group relative">
         <Search className="absolute right-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground pointer-events-none transition-colors group-focus-within:text-primary" />
@@ -42,7 +42,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
           autoFocus={!q}
           defaultValue={q}
           placeholder="ابحث بالاسم أو النطاق أو البريد أو الجوال أو الاحتياج…"
-          className="h-12 w-full rounded-[10px] border border-input bg-card ps-11 pe-4 text-base shadow-xs transition-colors placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="h-12 w-full rounded-[16px] border border-input bg-card ps-11 pe-4 text-base shadow-xs transition-colors placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
       </div>
           </form>
@@ -57,7 +57,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
       <div className="mb-6">{form}</div>
 
       {failed ? (
-        <div role="alert" className="flex items-center gap-2 rounded-[10px] bg-destructive/[0.07] px-4 py-3.5 text-sm font-bold text-destructive">
+        <div role="alert" className="flex items-center gap-2 rounded-[16px] bg-gradient-to-l from-destructive/[0.09] to-transparent px-4 py-3.5 text-sm font-bold text-destructive">
           <AlertTriangle className="size-5 shrink-0" />
           تعذّر تنفيذ البحث الآن — هذا فشل تقني، وليس «لا نتائج». أعد المحاولة بعد قليل.
         </div>
@@ -79,10 +79,11 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
                 <div className="grid gap-2">
                   {items.map((it) => (
                     <EntityCard
+                      className="rounded-[22px] shadow-sm transition-colors hover:border-primary/30"
                       key={it.id}
                       href={it.href}
                       ariaLabel={`فتح ${it.title}`}
-                      leading={<span className="flex size-10 items-center justify-center rounded-[10px] bg-accent text-primary"><Icon className="size-4" /></span>}
+                      leading={<span className="flex size-10 items-center justify-center text-primary"><Icon className="size-5" /></span>}
                       title={it.title}
                       context={it.subtitle || undefined}
                     />
