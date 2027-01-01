@@ -26,7 +26,7 @@ describe("lessons approval gating (settings audit 2026-12-31)", () => {
     const form = readFileSync("src/app/(app)/settings/settings-form.tsx", "utf8");
     assert.ok(!page.includes("وش تبيع NX"));
     assert.ok(page.includes("وش نبيع ولمن"));
-    assert.ok(page.includes("تعليمات معتمدة")); // renamed, templates UI removed 2027-01-01
+    assert.ok(page.includes("تعليمات واردة")); // own inbox page, settings link only (owner 2027-01-01)
     assert.ok(!page.includes("قوالب الرسائل والدروس"));
     assert.ok(!form.includes("const TABS"), "inner duplicate tabs removed");
     assert.ok(!form.includes("خدماتنا ومنتجاتنا"), "offer catalog deleted from settings (owner 2026-12-31)");

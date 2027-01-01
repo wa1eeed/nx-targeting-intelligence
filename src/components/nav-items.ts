@@ -1,6 +1,6 @@
 import {
   House, Mail, Inbox, CalendarClock, Target, Building2, Megaphone,
-  ChartColumn, Globe, ListChecks, Settings,
+  ChartColumn, Globe, ListChecks, Settings, Sparkles,
 } from "lucide-react";
 
 /** ONE nav definition — sidebar, bottom nav, and command palette labels
@@ -13,6 +13,7 @@ export const NAV_ITEMS = [
   { href: "/inbox", group: "شغل اليوم", label: "ردود العملاء", hint: "اقرأ الرد وخذ خطوتك", icon: Inbox, primary: true },
   { href: "/followups", group: "شغل اليوم", label: "المتابعة والمواعيد", hint: "وش بيطلع ومتى", icon: CalendarClock, primary: true },
   { href: "/tasks", group: "شغل اليوم", label: "قائمة المهام", hint: "الرقم = مهام تحتاج إجراء: معلقة وفاشلة", icon: ListChecks, primary: false },
+  { href: "/instructions", group: "شغل اليوم", label: "تعليمات واردة", hint: "معالج التطوير الذكي — الرقم = تعليمات تنتظر قرارك", icon: Sparkles, primary: false },
   { href: "/targeting", group: "البيع", label: "العملاء المحتملون", hint: "بياناتهم وطرق التواصل", icon: Building2, primary: true },
   { href: "/opportunities", group: "البيع", label: "فرص البيع", hint: "محاولة بيع لكل عميل محتمل", icon: Target, primary: true },
   { href: "/campaigns", group: "البيع", label: "الحملات", icon: Megaphone, primary: true },

@@ -41,7 +41,7 @@ export default async function DashboardPage() {
     { icon: FileText, count: stats.drafts, label: "رسالة تنتظر قرارك", href: "/messages?campaignId=__all__" },
     { icon: CalendarClock, count: stats.followupsDue, label: "متابعة جاء وقتها", href: "/opportunities?followupDue=1" },
     { icon: ListChecks, count: stats.pendingTasks, label: "مهمة معلقة", href: "/tasks?lane=pending" },
-    { icon: BookCheck, count: stats.pendingLessons, label: "تعليمة مقترحة تنتظر اعتمادك", href: "/settings#writing" },
+    { icon: BookCheck, count: stats.pendingLessons, label: "تعليمة مقترحة تنتظر اعتمادك", href: "/instructions" },
   ].filter((a) => a.count > 0);
 
   return (
