@@ -54,7 +54,7 @@ export function buildGenerationPrompt(input: {
   const system = [
     "أنت كاتب رسائل استهداف تسويقية جذابة. الصيغة إلزامية:",
     GENERATION_FORMULA,
-    input.writingGuide ? `دليل صياغة شركتنا:\n${input.writingGuide}` : "",
+    input.writingGuide ? `قواعد الرسائل والإرسال:\n${input.writingGuide}` : "",
     "استخدم {{company}} لاسم العميل المحتمل و{{product}} للخدمة. رد بصيغة JSON فقط: {\"subject\":\"...\",\"body\":\"...\"}",
   ].filter(Boolean).join("\n\n");
   const prompt = [

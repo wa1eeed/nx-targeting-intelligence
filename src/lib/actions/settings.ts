@@ -206,8 +206,8 @@ export async function saveLearningsAction(formData: FormData) {
     }))
     .slice(0, 200);
   await updateSettings({ learnings: list });
-  await logOperation({ tool: "ui.save_learnings", source: "ui", summary: `حفظ الدروس (${list.length})` });
-  setFlash(`حُفظت الدروس (${list.length})`);
+  await logOperation({ tool: "ui.save_learnings", source: "ui", summary: `حفظ التعليمات المعتمدة (${list.length})` });
+  setFlash(`حُفظت التعليمات المعتمدة (${list.length})`);
   revalidatePath("/settings");
 }
 

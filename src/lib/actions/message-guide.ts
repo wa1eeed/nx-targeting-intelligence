@@ -12,8 +12,8 @@ export async function saveMessageGuideAction(payload: string): Promise<void> {
   const by = (await getSession())?.email;
   const data = JSON.parse(payload) as SavePayload;
   const next = await saveMessageGuide(data, by);
-  await logOperation({ tool: "ui.save_message_guide", source: "ui", summary: `${by ?? "مستخدم"} حدّث دليل صياغة الرسائل (الإصدار ${next.version})` });
-  setFlash("حُفظ دليل صياغة الرسائل");
+  await logOperation({ tool: "ui.save_message_guide", source: "ui", summary: `${by ?? "مستخدم"} حدّث قواعد الرسائل والإرسال (الإصدار ${next.version})` });
+  setFlash("حُفظت قواعد الرسائل والإرسال");
   revalidatePath("/settings");
 }
 
@@ -21,7 +21,7 @@ export async function saveMessageGuideAction(payload: string): Promise<void> {
 export async function restoreMessageGuideVersionAction(version: number): Promise<void> {
   const by = (await getSession())?.email;
   const next = await restoreMessageGuideVersion(version, by);
-  await logOperation({ tool: "ui.restore_message_guide", source: "ui", summary: `${by ?? "مستخدم"} استرجع دليل صياغة الرسائل من الإصدار ${version} (أصبح ${next.version})` });
-  setFlash("استُرجع دليل صياغة الرسائل كإصدار جديد", "info");
+  await logOperation({ tool: "ui.restore_message_guide", source: "ui", summary: `${by ?? "مستخدم"} استرجع قواعد الرسائل والإرسال من الإصدار ${version} (أصبح ${next.version})` });
+  setFlash("استُرجعت قواعد الرسائل والإرسال كإصدار جديد", "info");
   revalidatePath("/settings");
 }

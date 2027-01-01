@@ -40,7 +40,7 @@ function compile(guide: EditableGuide, noun: string, channel?: string): string {
     if (!applies(sec)) continue;
     for (const r of sec.rules) if (r.enabled && r.text.trim()) byType[r.type].push(`- ${r.text.trim()}  (${sec.title})`);
   }
-  const parts = [`# دليل ${noun} — الإصدار ${guide.version}`];
+  const parts = [`# قواعد ${noun} — الإصدار ${guide.version}`];
   if (guide.intro.trim()) parts.push(guide.intro.trim());
   if (byType.mandatory.length) parts.push(`## إلزامي\n${byType.mandatory.join("\n")}`);
   if (byType.recommended.length) parts.push(`## موصى به\n${byType.recommended.join("\n")}`);
@@ -125,7 +125,7 @@ export function GuideEditor({
           </div>
         </div>
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-          هذا الدليل هو المرجع الوحيد. أي محادثة ذكاء اصطناعي متصلة بالمنصة تقرؤه قبل العمل؛ والإنشاء/التعديل مرفوض قبل قراءته. أي تعديل تحفظه يصل للذكاء الاصطناعي فوراً مع رقم إصدار جديد.
+          هذي القواعد هي المرجع الوحيد. أي محادثة ذكاء اصطناعي متصلة بالمنصة تقرؤها قبل العمل؛ والإنشاء/التعديل مرفوض قبل قراءته. أي تعديل تحفظه يصل للذكاء الاصطناعي فوراً مع رقم إصدار جديد.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
           <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary"><span className="size-2 rounded-full bg-primary" />إلزامي: يمشي دايم</span>
@@ -202,14 +202,14 @@ export function GuideEditor({
         <label className="flex items-start gap-2.5 rounded-xl border bg-background/60 p-3 cursor-pointer">
           <input type="checkbox" checked={enforceRead} onChange={(e) => { setEnforceRead(e.target.checked); touch(); }} className="mt-0.5 size-4 accent-[hsl(var(--primary))]" />
           <span className="text-[13px] leading-relaxed">
-            <b>منع الإنشاء أو التعديل عبر MCP قبل قراءة الإصدار الحالي من الدليل.</b>
+            <b>منع الإنشاء أو التعديل عبر MCP قبل قراءة الإصدار الحالي من القواعد.</b>
             <br />إن حاول الذكاء الاصطناعي العمل دون قراءته يُرفض الطلب برسالة تطلب قراءته أولاً. يُنصح بإبقائه مفعّلاً.
           </span>
         </label>
         <label className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
           <span className="font-semibold">صلاحية القراءة (بالساعات)</span>
           <Input type="number" min={1} max={168} value={readHours} onChange={(e) => { setReadHours(Number(e.target.value) || 24); touch(); }} className="w-20" />
-          <span className="text-muted-foreground">بعدها يقرأ الذكاء الاصطناعي الدليل من جديد. الافتراضي 24، من 1 إلى 168.</span>
+          <span className="text-muted-foreground">بعدها يقرأ الذكاء الاصطناعي القواعد من جديد. الافتراضي 24، من 1 إلى 168.</span>
         </label>
       </div>
 
@@ -247,7 +247,7 @@ export function GuideEditor({
                   <span className="text-muted-foreground">{formatDateTime(h.savedAt)}</span>
                   {h.savedBy ? <span className="text-muted-foreground" dir="ltr">· {h.savedBy}</span> : null}
                 </div>
-                <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setConfirm({ title: `استرجاع الإصدار ${h.version}`, consequence: "يصبح محتوى هذا الإصدار هو الدليل المعتمد كإصدار جديد فوراً، ويقرؤه الذكاء الاصطناعي من الآن. الإصدار الحالي يبقى في السجل.", run: () => start(() => restore(h.version)) })} className="min-h-11 text-primary"><RotateCcw className="size-3.5" />استرجاع</Button>
+                <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setConfirm({ title: `استرجاع الإصدار ${h.version}`, consequence: "يصبح محتوى هذا الإصدار هي القواعد المعتمدة كإصدار جديد فوراً، ويقرؤها الذكاء الاصطناعي من الآن. الإصدار الحالي يبقى في السجل.", run: () => start(() => restore(h.version)) })} className="min-h-11 text-primary"><RotateCcw className="size-3.5" />استرجاع</Button>
               </li>
             ))}
           </ul>

@@ -11,15 +11,15 @@ export async function saveLandingGuideAction(payload: string): Promise<void> {
   const by = (await getSession())?.email;
   const data = JSON.parse(payload) as SavePayload;
   const next = await saveLandingGuide(data, by);
-  await logOperation({ tool: "ui.save_landing_guide", source: "ui", summary: `${by ?? "مستخدم"} حدّث دليل تصميم صفحات العرض (الإصدار ${next.version})` });
-  setFlash("حُفظ دليل تصميم صفحات العرض");
+  await logOperation({ tool: "ui.save_landing_guide", source: "ui", summary: `${by ?? "مستخدم"} حدّث قواعد صفحات الهبوط (الإصدار ${next.version})` });
+  setFlash("حُفظت قواعد صفحات الهبوط");
   revalidatePath("/settings");
 }
 
 export async function restoreLandingGuideVersionAction(version: number): Promise<void> {
   const by = (await getSession())?.email;
   const next = await restoreLandingGuideVersion(version, by);
-  await logOperation({ tool: "ui.restore_landing_guide", source: "ui", summary: `${by ?? "مستخدم"} استرجع دليل الهبوط من الإصدار ${version} (أصبح ${next.version})` });
-  setFlash("استُرجع دليل تصميم صفحات العرض كإصدار جديد", "info");
+  await logOperation({ tool: "ui.restore_landing_guide", source: "ui", summary: `${by ?? "مستخدم"} استرجع قواعد صفحات الهبوط من الإصدار ${version} (أصبح ${next.version})` });
+  setFlash("استُرجعت قواعد صفحات الهبوط كإصدار جديد", "info");
   revalidatePath("/settings");
 }

@@ -95,7 +95,7 @@ All 36 tools share the UI's business logic and are written to `OperationLog`.
   before drafting. Reading it records a read-receipt; `create_email_draft` / `update_email_draft`
   are **refused** (`read_guidelines_first`) while enforcement is on and the current version has
   not been read within the configured validity window. See [EMAIL.md](EMAIL.md) and the guide
-  editor in Settings → "دليل صياغة الرسائل".
+  editor in Settings → "قواعد الرسائل والإرسال".
   Claude reads before drafting; optional `campaignId` and `channel`. Returns the text and
   a version to store with the draft.
 
