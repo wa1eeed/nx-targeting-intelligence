@@ -4,6 +4,15 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2027-01-01 — No generic-email gate (owner correction)
+
+### Changed
+- Removed the generic-email block/warn from `campaignLaunchGates`, the
+  readiness checklist item, and the writing-guide lesson. Most companies
+  publish a generic inbox and it reaches someone in the company; a named
+  Generic share remains a descriptive segment metric in
+  analytics only, never a gate or penalty.
+
 ## 2027-01-01 — Funnel truth, honest metrics, formula critique
 
 ### Fixed

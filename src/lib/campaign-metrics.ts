@@ -36,8 +36,8 @@ const GENERIC_LOCAL_PARTS = new Set([
   "service", "services", "customercare", "customer.service", "noreply",
   "no-reply", "webmaster", "postmaster", "accounts", "finance", "billing",
 ]);
-/** info@/sales@/… reach a shared inbox, not a decision-maker. The live
- *  contractors campaign was 93% generic — targeting, not copy, was fatal. */
+/** Descriptive classification only (info@/sales@/… vs specific address).
+ *  Owner 2027-01-01: generic email is fully acceptable, never a gate. */
 export function isGenericEmail(email: string | null | undefined): boolean {
   const local = String(email ?? "").trim().toLowerCase().split("@")[0] ?? "";
   if (!local) return false;
@@ -250,7 +250,7 @@ export function campaignKpis(input: {
       replyRate: "الردود ÷ الفرص اللي تواصلنا معها فعلاً (طلعت لها رسالة)، مو ÷ كل الفرص ولا ÷ عدد الرسائل.",
       positiveReplyRate: "الردود الإيجابية بس (مهتم/يسأل سعر/يريد مكالمة/يطلب تفاصيل) ÷ الفرص المتواصل معها. الرد المهذب «عند الحاجة» مو إيجابي.",
       meetingsPer100Sent: "اجتماعات فأعلى لكل 100 رسالة طلعت.",
-      genericEmailPercent: "نسبة الرسائل لبريد عام مشترك (info@ ونحوه) من كل ما طلع — البريد العام ما يوصل صاحب قرار غالباً.",
+      genericEmailPercent: "نسبة الرسائل لبريد عام مشترك (info@ ونحوه) من كل ما طلع — مؤشر وصفي لتركيبة القائمة فقط، مو بوابة ولا عقوبة.",
     },
   };
 }

@@ -137,26 +137,25 @@ test("F: KPIs — positive reply, meetings/100, segments, cohorts, health", () =
 
 test("G: launch gates warn/block; readiness checklist; guide lessons", () => {
   const bad = campaignLaunchGates({
-    genericEmailPercent: 93, segmentSize: 357, proof: "missing",
+    segmentSize: 357, proof: "missing",
     suppressionChecked: false, expectedBouncePercent: 7, measurementHealthy: false,
   });
   assert.equal(launchBlocked(bad), true);
-  assert.equal(bad.find((g) => g.key === "generic_email")!.level, "block");
+  assert.equal(bad.some((g) => g.key === "generic_email" || g.key === "named_decision_maker"), false);
   assert.equal(bad.find((g) => g.key === "measurement_health")!.level, "block");
   assert.equal(bad.find((g) => g.key === "kill_criteria")!.level, "warn");
   const good = campaignLaunchGates({
-    genericEmailPercent: 20, segmentSize: 200, oneOfferOnePain: true, proof: "present",
+    segmentSize: 200, oneOfferOnePain: true, proof: "present",
     singleLowFrictionCta: true, suppressionChecked: true, expectedBouncePercent: 1,
     measurementHealthy: true, killCriteria: "نوقف إذا الرد الإيجابي أقل من 1% بعد 300 واصلة",
-    namedDecisionMakerPreferred: true,
   });
   assert.equal(launchBlocked(good), false);
   assert.ok(good.every((g) => g.level === "ok"));
   const readiness = campaignReadiness({ name: "ح", product: "p", targetDescription: "t", targetingCriteria: "صاحب قرار" });
   assert.ok(readiness.some((i) => i.key === "kill_criteria" && !i.done));
-  assert.ok(readiness.some((i) => i.key === "named_decision_maker" && i.done));
+  assert.equal(readiness.some((i) => i.key === "named_decision_maker"), false);
   const guide = compileGuide(defaultMessageGuide(), "email");
-  assert.match(guide, /93% بريد عام/);
+  assert.match(guide, /لا بوابة ولا شرط على نوع البريد/);
   assert.match(guide, /قياس الفتح مشكوك/);
   assert.match(guide, /معايير إيقاف مكتوبة قبل الإطلاق/);
   const critique = read("docs/CAMPAIGN-FORMULA-CRITIQUE-2027-01-01.md");

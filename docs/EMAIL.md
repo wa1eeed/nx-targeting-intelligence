@@ -178,8 +178,11 @@ against the live result (657 dispatched, 1 polite negative reply, 0
 meetings, 93% generic inboxes, zero-open measurement anomaly). The
 writing guide carries the lessons as a canonical section, and
 `campaignLaunchGates` (campaign-readiness.ts) warns/blocks before scale:
-generic-email share, named decision-maker, segment size, one offer/one
+segment size, one offer/one
 pain, proof or explicit none, single CTA, suppression/data quality,
 expected bounce, measurement health, kill criteria written pre-launch.
+Owner correction 2027-01-01: NO generic-email gate — most companies
+publish a generic inbox and it reaches someone in the company; a named
+Generic share stays a descriptive segment metric only.
 Stage «تم التواصل» advances on actual dispatch with an idempotent
 backfill migration; see CHANGELOG 2027-01-01.
