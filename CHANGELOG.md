@@ -4,6 +4,15 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2027-01-01 — Replies page redesign (design only, same elements)
+
+### Changed
+- ردود العملاء restyled to the home decision-board system (teal gradients,
+  22px cards, line icons without frames, balanced toolbar/funnel/cards)
+  with every element, state, action and link preserved; box counters now
+  shown from existing data. Inventory:
+  `docs/replies-redesign-inventory-2027-01-01.md`.
+
 ## 2027-01-01 — Replies CRM funnel (stage bar, card badges, move from card)
 
 ### Added

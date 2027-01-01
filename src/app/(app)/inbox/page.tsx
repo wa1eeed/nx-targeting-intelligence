@@ -73,8 +73,8 @@ const FILTERS: { key: string; label: string }[] = [
 
 const PAGE_SIZE = 25;
 const chipCls = (on: boolean) =>
-  cn("inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
-    on ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-primary");
+  cn("inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl px-3.5 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+    on ? "bg-gradient-to-l from-[#0aa6a6] to-[#046077] text-white shadow-sm" : "border border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-primary");
 
 /** One numbered decision step in the action panel — the order the owner
  *  actually decides in, top to bottom, same on mobile and desktop. */
@@ -82,7 +82,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section className="border-t border-border/60 pt-4 first:border-t-0 first:pt-0" aria-label={title}>
       <h3 className="mb-2 flex items-center gap-2 text-sm font-extrabold">
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-extrabold tabular-nums text-primary" aria-hidden>{n}</span>
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#0aa6a6] to-[#046077] text-xs font-extrabold tabular-nums text-white" aria-hidden>{n}</span>
         {title}
       </h3>
       {children}
@@ -148,7 +148,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
           (owner 2027-01-01) — no boxes, search, funnel or filter chips. */}
       {!detail ? (<>
       {/* Boxes + search on one toolbar */}
-      <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+      <div className="mb-4 flex flex-col gap-3 rounded-[22px] border border-border bg-card p-3 shadow-sm sm:p-4 lg:flex-row lg:flex-wrap lg:items-center">
         <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="صناديق الردود">
           {[
             { key: "inbox", label: "ردود العملاء", count: counts.all ?? 0, icon: InboxIcon },
@@ -157,9 +157,9 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
           ].map((b) => (
             <Link key={b.key} scroll={false} role="tab" aria-selected={box === b.key}
               href={b.key === "inbox" ? "/inbox" : `/inbox?box=${b.key}`}
-              className={cn("inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
-                box === b.key ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-primary")}>
-              <b.icon className="size-4" aria-hidden />{b.label}
+              className={cn("inline-flex min-h-11 items-center gap-2 rounded-2xl px-4 text-sm font-bold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+                box === b.key ? "bg-gradient-to-l from-[#0aa6a6] to-[#046077] text-white shadow-sm" : "border border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-primary")}>
+              <b.icon className="size-4" aria-hidden />{b.label}<span className={cn("rounded-full px-2 py-0.5 text-xs font-extrabold tabular-nums", box === b.key ? "bg-white/20 text-white" : "bg-primary/10 text-primary")}>{b.count}</span>
             </Link>
           ))}
         </div>
@@ -217,10 +217,10 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
               <li key={s.key} className="flex items-center gap-1">
                 <Link scroll={false} aria-current={on ? "page" : undefined}
                   href={qs({ stage: s.key !== "all" ? s.key : undefined, reply: undefined })}
-                  className={cn("flex min-h-11 flex-col items-center justify-center rounded-xl px-3.5 py-1.5 text-center transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
-                    on ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-primary")}>
+                  className={cn("flex min-h-14 min-w-[5.5rem] flex-col items-center justify-center rounded-[22px] px-3.5 py-2 text-center shadow-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+                    on ? "bg-gradient-to-b from-[#0aa6a6] to-[#046077] text-white" : "border border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-primary")}>
                   <span className="text-[13px] font-extrabold leading-tight">{s.label}</span>
-                  <span className={cn("text-xs font-bold tabular-nums", s.count === 0 && !on && "opacity-50")}>{s.count}</span>
+                  <span className={cn("text-base font-extrabold tabular-nums", s.count === 0 && !on && "opacity-50")}>{s.count}</span>
                 </Link>
                 {i < arr.length - 1 ? <ChevronLeft className="size-4 shrink-0 text-muted-foreground/50" aria-hidden /> : null}
               </li>
@@ -245,7 +245,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
       {/* Intent is the finer filter: on demand, not a second chip wall.
           Opens itself when an intent filter is active (deep links). */}
       <details className="mb-5" open={intent !== "all"}>
-        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-[10px] bg-secondary px-3 text-sm font-bold text-secondary-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden">
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-2xl bg-secondary px-3.5 text-sm font-bold text-secondary-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden">
           تصفية بالنية{intent !== "all" ? `: ${REPLY_INTENT_LABEL[intent as ReplyIntent]}` : ""}
           <span aria-hidden className="text-muted-foreground">▾</span>
         </summary>
@@ -265,7 +265,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
       </>) : null}
 
       {detail ? (
-        <Link href={qs({})} className="mb-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-card px-4 text-sm font-extrabold hover:border-primary/40 hover:text-primary">
+        <Link href={qs({})} className="mb-4 inline-flex min-h-11 items-center gap-1.5 rounded-2xl border border-border bg-card px-4 text-sm font-extrabold shadow-sm hover:border-primary/40 hover:text-primary">
           <ArrowRight className="size-4" aria-hidden />رجوع لقائمة الردود
         </Link>
       ) : null}
@@ -280,8 +280,8 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
             const w = !done ? replyWait(m.receivedAt ?? m.createdAt) : null;
             return (
               <article key={m.id} data-reply-list-card
-                className="group relative overflow-clip rounded-2xl border border-border bg-card p-4 shadow-xs transition-colors hover:border-primary/50">
-                <span className={cn("absolute inset-y-0 start-0 w-1", badge.accent)} aria-hidden />
+                className="group relative overflow-clip rounded-[22px] border border-border bg-card p-5 shadow-sm transition hover:border-primary/50 hover:shadow-md motion-reduce:transition-none">
+                <span className={cn("absolute inset-y-0 start-0 w-1.5", badge.accent)} aria-hidden />
                 <Link href={qs({ reply: m.id })} aria-label={`افتح رد ${name}`}
                   className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
                   <div className="flex items-start justify-between gap-3">
@@ -339,7 +339,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
             };
             const done = Boolean((m as any).doneAt);
             return (
-              <Card key={m.id} className="relative overflow-clip">
+              <Card key={m.id} className="relative overflow-clip rounded-[22px] shadow-sm">
                 <span className={cn("absolute inset-y-0 start-0 z-10 w-1", badge.accent)} aria-hidden />
                 <CardContent className="p-0">
                   <article data-reply-card aria-label={`رد من ${name}`}>
@@ -389,7 +389,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                       {/* The customer's words: full height, comfortable measure,
                           no inner scroll trap. */}
                       <div
-                        className="mt-2 max-w-[72ch] rounded-2xl border border-border/70 bg-muted/20 px-4 py-3.5 text-[15px] leading-[1.9] [&_a]:text-primary [&_a]:underline [&_p]:my-1.5"
+                        className="mt-3 max-w-[72ch] rounded-[22px] border border-primary/15 bg-gradient-to-b from-primary/[0.04] to-muted/20 px-5 py-4 text-[15px] leading-[1.9] [&_a]:text-primary [&_a]:underline [&_p]:my-1.5"
                         dir="auto"
                         dangerouslySetInnerHTML={{ __html: toSafeEmailHtml(m.body || "") || "<span style='color:#999'>لا محتوى</span>" }}
                       />
@@ -462,7 +462,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                     {/* ── 2) Decision panel: after the message on mobile,
                            sticky side rail on desktop ── */}
                     <aside aria-label="إجراءات هذا الرد"
-                      className="border-t border-border/70 bg-muted/[0.14] p-4 pb-24 sm:p-5 sm:pb-24 lg:pb-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:border-s lg:border-t-0">
+                      className="border-t border-border/70 bg-gradient-to-b from-primary/[0.05] to-muted/[0.14] p-4 pb-24 sm:p-5 sm:pb-24 lg:pb-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:border-s lg:border-t-0">
                       <div className="space-y-4">
                         {box === "inbox" ? (
                           <>
@@ -610,7 +610,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
                         The message column carries bottom padding so nothing
                         hides underneath it. */}
                     {box === "inbox" ? (
-                      <div className="sticky bottom-[4.75rem] z-20 col-span-full mx-3 mb-3 flex items-center gap-1.5 rounded-2xl border border-border bg-card/95 p-1.5 shadow-lg backdrop-blur lg:hidden"
+                      <div className="sticky bottom-[4.75rem] z-20 col-span-full mx-3 mb-3 flex items-center gap-1.5 rounded-[22px] border border-border bg-card/95 p-1.5 shadow-lg backdrop-blur lg:hidden"
                         role="group" aria-label="إجراءات سريعة لهذا الرد">
                         {safety.canReply ? (
                           <DraftEditor mode="create"
