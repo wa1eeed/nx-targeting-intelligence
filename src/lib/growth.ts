@@ -1,3 +1,4 @@
+import { abMinPerVariant, pipelineCoverage } from "./campaign-metrics";
 // Growth logic borrowed as concepts from mature marketing platforms (Brevo-class),
 // rebuilt for iSales' cold-outreach reality. Pure functions only — every number
 // shown anywhere (score, A/B winner, deliverability, forecast) derives from
@@ -22,8 +23,12 @@ export type AbVariantStats = { sent: number; clicked: number; replied: number };
 export type AbVerdict = {
   a: AbVariantStats & { clickRate: number; replyRate: number };
   b: AbVariantStats & { clickRate: number; replyRate: number };
-  /** Leading variant once the minimum sample is met (reply weighted over click). */
+  /** Leading variant once the minimum sample is met (reply weighted over click).
+   *  Null while the sample is insufficient — no early winner, ever. */
   winner: "A" | "B" | null;
+  /** Minimum sent per variant for a detectable effect on the judged metric. */
+  minPerVariant: number;
+  sampleSufficient: boolean;
   /** Variant safe to apply: only when the two-proportion z-test is significant. */
   suggestedWinner: "A" | "B" | null;
   /** Metric the significance test judged: reply if any replies, else click. */
@@ -64,24 +69,37 @@ export function twoProportionZTest(
 const rate = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 1000) / 10 : 0);
 
 /** Winner is judged on reply first, then click — opens are too noisy
- *  (privacy proxies) to decide anything. Needs >=30 sent per variant.
- *  `winner` = current leader; `suggestedWinner` = leader only when the
- *  two-proportion z-test on the deciding metric is significant (p<0.05),
- *  which is the only state where applying the winner is recommended. */
-export function abVerdict(a: AbVariantStats, b: AbVariantStats, minPerVariant = 30): AbVerdict {
+ *  (privacy proxies) to decide anything. The old minimum was 30/variant:
+ *  on a no-open step judged by clicks that declares winners on noise
+ *  (owner analysis 2027-01-01). The minimum is now computed for a
+ *  detectable effect (abMinPerVariant: floor 200/variant, ~750 for click
+ *  and ~2300 for reply at the live baselines — a doubling effect) and NO winner — not even a "leader" — is named until
+ *  both variants reach it AND the two-proportion test is significant
+ *  for suggestedWinner. For a no-open step, judge reply (or open, with
+ *  the measurement-health caveat), not click: the step exists because
+ *  they did not open, so click is the rarest, noisiest signal there. */
+export function abVerdict(a: AbVariantStats, b: AbVariantStats, minPerVariant?: number): AbVerdict {
   const A = { ...a, clickRate: rate(a.clicked, a.sent), replyRate: rate(a.replied, a.sent) };
   const B = { ...b, clickRate: rate(b.clicked, b.sent), replyRate: rate(b.replied, b.sent) };
   const metric: "reply" | "click" = a.replied + b.replied > 0 ? "reply" : "click";
+  const baseline = (a.sent + b.sent) > 0
+    ? ((metric === "reply" ? a.replied + b.replied : a.clicked + b.clicked) / (a.sent + b.sent))
+    : undefined;
+  const min = minPerVariant ?? abMinPerVariant(metric, baseline);
   const z = twoProportionZTest(
     { successes: metric === "reply" ? a.replied : a.clicked, total: a.sent },
     { successes: metric === "reply" ? b.replied : b.clicked, total: b.sent },
   );
+  const sampleSufficient = a.sent >= min && b.sent >= min;
   const stats = {
-    metric, zScore: z.zScore, pValue: z.pValue, significant: z.significant,
+    metric, zScore: z.zScore, pValue: z.pValue,
+    significant: sampleSufficient && z.significant,
     confidencePercent: Math.round((1 - z.pValue) * 1000) / 10,
+    minPerVariant: min, sampleSufficient,
   };
-  if (a.sent < minPerVariant || b.sent < minPerVariant) {
-    return { a: A, b: B, winner: null, suggestedWinner: null, ...stats, note: `لسا نجمع دليل — نحتاج ${minPerVariant} رسالة مرسلة على الأقل لكل نسخة قبل الحكم.` };
+  if (!sampleSufficient) {
+    return { a: A, b: B, winner: null, suggestedWinner: null, ...stats,
+      note: `العينة غير كافية للحكم — نحتاج ${min} رسالة طلعت على الأقل لكل نسخة عشان يبين فرق حقيقي في ${metric === "reply" ? "الرد" : "النقر"} (الحين A: ${a.sent}، B: ${b.sent}). أي تقدم ظاهر قبلها ضجيج، ولا فائز يعلن. لخطوة «ما انفتحت» احكم بالرد لا بالنقر.` };
   }
   const score = (v: typeof A) => v.replyRate * 3 + v.clickRate;
   if (score(A) === score(B)) return { a: A, b: B, winner: null, suggestedWinner: null, ...stats, note: "النسختان متعادلتان في الرد والنقر — خلّ الاختبار يكمل أو غيّر عنصراً أوضح." };
@@ -236,6 +254,8 @@ export const STAGE_LABEL_AR: Record<string, string> = {
 };
 export type ForecastExplanation = {
   pipelineSar: number; weightedSar: number; openCount: number;
+  valuedCount: number; coveragePercent: number; showWeighted: boolean;
+  pipelineLabel: string;
   byStage: { status: string; label: string; count: number; valueSar: number; probabilityPercent: number; weightedSar: number }[];
   note: string;
 };
@@ -254,8 +274,18 @@ export function explainForecast(items: { status: string; valueSar: number }[]): 
   const pipelineSar = byStage.reduce((s, r) => s + r.valueSar, 0);
   const weightedSar = byStage.reduce((s, r) => s + r.weightedSar, 0);
   const openCount = byStage.reduce((s, r) => s + r.count, 0);
+  // Honest coverage (2027-01-01): most estimates are empty, so the sum is
+  // a partial tally, never a forecast. Weighted hides below 50% coverage.
+  const cov = pipelineCoverage(items.map((i) => ({ status: i.status, estimatedValue: i.valueSar })));
   return { pipelineSar, weightedSar, openCount, byStage,
-    note: openCount ? `التوقع ${weightedSar.toLocaleString("en-US")} ريال من خط ${pipelineSar.toLocaleString("en-US")} ريال، محسوب باحتمال كل مرحلة (رد 30%، اجتماع 50%، عرض سعر 70%).` : "ما فيه فرص مفتوحة بقيمة — التوقع يظهر بعد إضافة قيمة تقديرية للفرص." };
+    valuedCount: cov.valuedCount, coveragePercent: cov.coveragePercent,
+    showWeighted: cov.showWeighted, pipelineLabel: cov.label,
+    note: openCount
+      ? `${cov.label}: ${pipelineSar.toLocaleString("en-US")} ريال من ${cov.valuedCount} فرصة مدخلة القيمة من ${openCount} مفتوحة (${cov.coveragePercent}%). ` +
+        (cov.showWeighted
+          ? `المرجح باحتمال المرحلة ${weightedSar.toLocaleString("en-US")} ريال للترتيب بس، مو توقع دخل.`
+          : "المرجح مخفي لأن تغطية القيم أقل من 50% — عرضه يوهم إنه توقع.")
+      : "ما فيه فرص مفتوحة — القيمة تظهر بعد إضافة فرص وقيم تقديرية." };
 }
 export function weightedForecast(items: { status: string; valueSar: number }[]): { pipelineSar: number; weightedSar: number; openCount: number } {
   let pipelineSar = 0, weightedSar = 0, openCount = 0;
@@ -316,6 +346,7 @@ export const JOURNEY_TEMPLATES = [
 
 // ------------------------------------------------------- integration helpers
 import { createHmac, timingSafeEqual } from "crypto";
+export { abMinPerVariant };
 export function verifyWebhookSignature(secret: string, body: string, signature: string | null): boolean {
   if (!secret || !signature) return false;
   const expected = createHmac("sha256", secret).update(body).digest("hex");

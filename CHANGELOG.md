@@ -4,6 +4,53 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2027-01-01 — Funnel truth, honest metrics, formula critique
+
+### Fixed
+- «تم التواصل» advances on actual dispatch (`sendApprovedEmail`, the one
+  send path): only New/Qualified move, later stages and OnHold/Won/Lost
+  never regress. Idempotent backfill migration
+  `20270101080000_contacted_stage_backfill` repairs opportunities with a
+  dispatched outbound mail. Reply-rate denominator is contacted
+  opportunities everywhere.
+- One «رسائل طلعت» definition everywhere: dispatched incl.
+  bounced/complained (`sentAt` set); «وصلت» is the separate delivered
+  counter. Definitions in `counter-definitions.ts`, status sets in
+  `campaign-metrics.ts`.
+- Pipeline value is «قيمة تقديرية (أغلبها غير مدخلة)» with coverage %
+  (valued/open) on home, funnel, campaign table, board and MCP forecast;
+  qualification-weighted value hides below 50% coverage and is labelled
+  ranking-only, never a forecast or win probability.
+- A/B guard: minimum sample computed for a detectable (doubling) effect —
+  floor 200/variant, ~750 click / ~2300 reply at live baselines — plus
+  two-proportion significance. «العينة غير كافية للحكم» until both pass;
+  no early winner; no-open steps judged by reply, not click.
+- `get_conversion_report` root cause: it only counted landing
+  visits/subscribers/bookings and swallowed query errors as zeros. It now
+  always returns both funnels (landing + outreach) even at zero, with
+  definitions and named query errors.
+
+### Added
+- Campaign KPIs (`get_campaign_kpis` MCP + insights panel): positive
+  reply rate separate from any reply, meetings per 100 sent, segment
+  performance (activity/sector, city, generic vs named email), formula
+  cohorts by sent date pre/post 2026-12-30, pre-send data quality
+  (generic-email %, expected bounce from history), and measurement-health
+  alert («قياس الفتح مشكوك»: >=50 delivered in 48h with 0 opens, red
+  banner on insights).
+- `docs/CAMPAIGN-FORMULA-CRITIQUE-2027-01-01.md`: neutral critique of
+  formula v6 (NXA-authored) against B2B standards — generic-inbox
+  targeting, offer specificity, absent proof, competing CTAs, bilingual
+  length, image/deliverability, sequence, subjects, spam triggers,
+  measurement.
+- Writing guide canonical section «قبل الإطلاق وبعده — دروس 2027-01-01»
+  (reaches stored guides) and campaign launch gates
+  (`campaignLaunchGates`: generic-email warn >50% / block >80%, named
+  decision-maker, segment minimum, one offer/one pain, proof present or
+  explicit none, single low-friction CTA, suppression/data-quality block,
+  expected-bounce block >5%, measurement-health block, kill criteria
+  before launch) plus readiness checklist items in the campaign form.
+
 ## 2027-01-01 — Activity image at top of email, no caption
 
 ### Changed

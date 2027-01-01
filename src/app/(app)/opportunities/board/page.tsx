@@ -58,20 +58,24 @@ export default async function BoardPage() {
       />
       <Board initial={grouped} />
       <details className="mt-4 rounded-xl border border-border bg-card shadow-xs">
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold">توقع المبيعات وحجوزات الاجتماعات</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold">قيمة الفرص التقديرية وحجوزات الاجتماعات</summary>
         <div className="space-y-4 px-4 pb-4">
         {forecast ? (
-          <section aria-label="توقع المبيعات المرجح" className="rounded-xl border border-border bg-card p-4">
+          <section aria-label="قيمة الفرص التقديرية" className="rounded-xl border border-border bg-card p-4">
             <div className="grid grid-cols-3 gap-2 text-center">
               <div><div className="text-xl font-extrabold tabular-nums">{forecast.openCount}</div><div className="text-xs text-muted-foreground">فرصة مفتوحة</div></div>
-              <div><div className="text-xl font-extrabold tabular-nums">{forecast.pipelineSar.toLocaleString("en")} ر.س</div><div className="text-xs text-muted-foreground">قيمة الفرص المفتوحة</div></div>
-              <div><div className="text-xl font-extrabold tabular-nums text-primary">{forecast.weightedSar.toLocaleString("en")} ر.س</div><div className="text-xs text-muted-foreground">المتوقع مرجحاً بمرحلة كل فرصة</div></div>
+              <div><div className="text-xl font-extrabold tabular-nums">{forecast.pipelineSar.toLocaleString("en")} ر.س</div><div className="text-xs text-muted-foreground">{forecast.pipelineLabel} ({forecast.coveragePercent}%)</div></div>
+              {forecast.showWeighted ? (
+                <div><div className="text-xl font-extrabold tabular-nums text-primary">{forecast.weightedSar.toLocaleString("en")} ر.س</div><div className="text-xs text-muted-foreground">مرجح بمرحلة كل فرصة — للترتيب بس، مو توقع</div></div>
+              ) : (
+                <div><div className="text-xl font-extrabold tabular-nums text-muted-foreground">مخفي</div><div className="text-xs text-muted-foreground">المرجح مخفي: تغطية القيم أقل من 50%</div></div>
+              )}
             </div>
             <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground" role="status">{forecast.note}</p>
             {forecast.byStage.length ? (
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full min-w-[34rem] text-sm">
-                  <caption className="pb-2 text-start text-xs font-bold text-muted-foreground">من وين جاء الرقم؟ كل مرحلة بقيمتها واحتمالها ومساهمتها في التوقع</caption>
+                  <caption className="pb-2 text-start text-xs font-bold text-muted-foreground">من وين جاء الرقم؟ كل مرحلة بقيمتها المدخلة واحتمال مرحلتها الافتراضي ومساهمتها المرجحة (للترتيب، مو توقع)</caption>
                   <thead>
                     <tr className="border-b border-border/70 text-xs text-muted-foreground">
                       <th scope="col" className="py-2 pe-2 text-start font-bold">المرحلة</th>
@@ -95,7 +99,7 @@ export default async function BoardPage() {
                 </table>
               </div>
             ) : (
-              <p className="mt-2 rounded-xl bg-muted/40 px-4 py-3 text-sm leading-relaxed">ما فيه قيم تقديرية على الفرص المفتوحة — التوقع بيظهر أول ما تضيف قيمة لفرصة من صفحتها.</p>
+              <p className="mt-2 rounded-xl bg-muted/40 px-4 py-3 text-sm leading-relaxed">ما فيه قيم تقديرية مدخلة على الفرص المفتوحة — القيمة تظهر أول ما تضيف تقديراً لفرصة من صفحتها، وتبقى ناقصة بقدر ما لم يدخل.</p>
             )}
           </section>
         ) : null}

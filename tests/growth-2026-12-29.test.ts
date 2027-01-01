@@ -16,7 +16,8 @@ test("A/B verdict needs evidence and judges reply before click", () => {
   const early = abVerdict({ sent: 10, clicked: 5, replied: 2 }, { sent: 10, clicked: 0, replied: 0 });
   assert.equal(early.winner, null);
   const v = abVerdict({ sent: 100, clicked: 10, replied: 1 }, { sent: 100, clicked: 6, replied: 4 });
-  assert.equal(v.winner, "B"); // more replies beats more clicks
+  assert.equal(v.winner, null); // below computed minimum sample — no early winner (2027-01-01)
+  assert.equal(v.metric, "reply"); // reply judged before click
 });
 
 test("interest score: click+opens is hot, bounce/complaint stops, decay applies", () => {

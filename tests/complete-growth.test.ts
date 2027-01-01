@@ -23,9 +23,9 @@ test("A/B z-test: significant difference yields suggested winner, noise does not
   assert.ok(strong.confidencePercent >= 95);
 
   const weak = abVerdict({ sent: 100, clicked: 10, replied: 1 }, { sent: 100, clicked: 6, replied: 4 });
-  assert.equal(weak.winner, "B"); // leader
-  assert.equal(weak.suggestedWinner, null); // but not significant — do not apply yet
-  assert.match(weak.note, /غير مؤكد إحصائياً/);
+  assert.equal(weak.winner, null); // 100/variant is below the computed minimum — no leader named
+  assert.equal(weak.suggestedWinner, null);
+  assert.match(weak.note, /العينة غير كافية للحكم/);
 });
 
 test("interest factors explain every point in Arabic", () => {
@@ -44,7 +44,7 @@ test("forecast explanation breaks down by stage", () => {
   assert.equal(f.openCount, 2);
   assert.equal(f.byStage[0].status, "Quote");
   assert.equal(f.byStage[0].probabilityPercent, 70);
-  assert.match(f.note, /التوقع/);
+  assert.match(f.note, /أغلبها غير مدخلة|للترتيب بس/);
 });
 
 test("journey validation: Arabic error per problem, non-email auto_send banned", () => {

@@ -13,14 +13,20 @@ export async function FunnelSection() {
   return (
     <div>
       <div className="grid grid-cols-1 gap-3 mb-3 sm:grid-cols-3">
-        <StatCard label="قيمة الفرص المفتوحة (تقديرية)" value={money(f.pipelineValue)} icon={<Wallet className="size-4" />} tone="primary" hint={`${f.openCount} فرصة مفتوحة`} href="/opportunities?stage=open" />
+        <StatCard label={f.pipelineLabel} value={money(f.pipelineValue)} icon={<Wallet className="size-4" />} tone="primary" hint={`${f.pipelineValuedCount} مدخلة القيمة من ${f.openCount} مفتوحة (${f.pipelineCoveragePercent}%)`} href="/opportunities?stage=open" />
         <StatCard label="قيمة الصفقات اللي كسبناها" value={money(f.wonValue)} icon={<Trophy className="size-4" />} tone="success" href="/opportunities?status=Won" />
         <StatCard label="نسبة الفوز من اللي انتهت" value={`${f.winRateDecided}%`} icon={<Percent className="size-4" />} hint="من الصفقات والخساير بس" href="/opportunities?stage=decided" />
       </div>
       <details className="mb-6 rounded-xl border border-border bg-card px-4 py-1 shadow-xs">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold [&::-webkit-details-marker]:hidden">أرقام متقدمة للترتيب<span aria-hidden className="text-muted-foreground">▾</span></summary>
         <div className="grid gap-3 pb-4 sm:grid-cols-2">
-          <StatCard label="القيمة بعد حساب فرصة الفوز" value={money(f.weightedValue)} icon={<Scale className="size-4" />} hint="للترتيب بس، مو توقع فلوس" href="/opportunities?stage=open" />
+          {f.showWeighted ? (
+            <StatCard label="قيمة مرجحة بدرجة التأهيل" value={money(f.weightedValue)} icon={<Scale className="size-4" />} hint="للترتيب بس — درجة التأهيل مو احتمال فوز، ومو توقع فلوس" href="/opportunities?stage=open" />
+          ) : (
+            <div className="flex min-h-11 items-center rounded-xl border border-dashed border-border px-4 py-3 text-[13px] leading-relaxed text-muted-foreground">
+              القيمة المرجحة مخفية: تغطية القيم {f.pipelineCoveragePercent}% بس (أقل من 50%)، وعرضها يوهم إنها توقع.
+            </div>
+          )}
           <StatCard label="نسبة الفوز من كل الفرص" value={`${f.winRate}%`} icon={<Percent className="size-4" />} hint="من كل الفرص المسجلة، حتى المفتوحة" href="/opportunities?status=Won" />
         </div>
       </details>
@@ -69,7 +75,7 @@ export async function FunnelSection() {
             <span>عمر الفرص المفتوحة: متوسط <span className="font-bold text-foreground tabular-nums">{f.openAvgAgeDays}</span> يوم · الأقدم <span className="font-bold text-foreground tabular-nums">{f.openOldestDays}</span> يوم ({f.openCount} مفتوحة)</span>
           </div>
           <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground text-pretty">
-            المراحل تراكمية: كل مرحلة تشمل من بعدها. اضغط أي مرحلة لفتح قائمتها بنفس العدد. القيمة المرجّحة = مجموع (القيمة التقديرية × درجة التأهيل) للفرص المفتوحة.
+            المراحل تراكمية: كل مرحلة تشمل من بعدها، و«تم التواصل» تتقدم آلياً أول ما تطلع رسالة فعلياً. اضغط أي مرحلة لفتح قائمتها بنفس العدد. {f.pipelineNote}
           </p>
         </CardContent>
       </Card>

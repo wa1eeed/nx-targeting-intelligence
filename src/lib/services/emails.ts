@@ -31,6 +31,7 @@ import {
   type BounceGuardState,
 } from "./email-gate";
 import { NOT_TEST_EMAIL, ownerKnownEmails } from "./test-data";
+import { PRE_CONTACTED_STATUSES } from "@/lib/campaign-metrics";
 
 export type Eligibility = {
   eligible: boolean;
@@ -585,6 +586,29 @@ export async function deferEmailDraft(id: string, by: string, days = 3) {
   return updated;
 }
 
+
+/** Stage truth (2027-01-01): «تم التواصل» advances on ACTUAL dispatch.
+ *  Hundreds of mails had gone out while 268 opps still sat at Qualified
+ *  and 27 at Contacted, corrupting the funnel and the reply-rate
+ *  denominator. Only pre-contacted stages move; later stages (and
+ *  OnHold/Won/Lost) never regress. Idempotent: safe on retry/alreadySent. */
+export async function advanceOpportunityToContacted(opportunityId: string | null | undefined): Promise<boolean> {
+  if (!opportunityId) return false;
+  const res = await prisma.opportunity.updateMany({
+    where: { id: opportunityId, status: { in: [...PRE_CONTACTED_STATUSES] as any } },
+    data: { status: "Contacted" },
+  }).catch(() => ({ count: 0 }));
+  if (res.count > 0) {
+    await logActivity({
+      type: "status_change",
+      summary: "تم التواصل — طلعت أول رسالة فعلياً",
+      opportunityId, source: "system",
+      meta: { to: "Contacted", reason: "first_dispatch" },
+    }).catch(() => {});
+  }
+  return res.count > 0;
+}
+
 /**
  * Send an approved email. Enforces: must be Approved, must pass eligibility,
  * idempotency key prevents duplicate sends. MCP can never bypass these checks.
@@ -599,6 +623,7 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
 
   // Idempotency: if already sent, return existing result.
   if (["Sent", "Delivered", "Opened", "Clicked", "Queued"].includes(email.status)) {
+    if (email.sentAt) await advanceOpportunityToContacted(email.opportunityId);
     return { ok: true as const, alreadySent: true, providerMessageId: email.providerMessageId };
   }
   // Send gate (campaign-gates A): approved + generated + campaign active +
@@ -815,6 +840,7 @@ export async function sendApprovedEmail(opts: { id: string; idempotencyKey?: str
     where: { id: email.id },
     data: { status: "Sent", sentAt: new Date(), providerMessageId: res.providerMessageId, sendHoldReason: null, holdUntil: null } as any,
   });
+  await advanceOpportunityToContacted(email.opportunityId);
   return { ok: true as const, providerMessageId: res.providerMessageId };
 }
 

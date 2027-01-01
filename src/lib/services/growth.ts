@@ -326,7 +326,7 @@ export async function getCompanySummary(companyId: string) {
     interest,
     opportunities: { total: opps.length, byStatus, nextFollowupAt: nextFollowup },
     email: {
-      sent: outbound.filter((e: any) => e.status !== "Draft").length,
+      sent: outbound.filter((e: any) => ["Sent","Delivered","Opened","Clicked","Bounced","Complained"].includes(e.status)).length, // «رسائل طلعت» incl. bounced, one definition
       opened: outbound.filter((e: any) => e.openedAt).length,
       clicked: outbound.filter((e: any) => e.clickedAt).length,
       replied: inbound.length,

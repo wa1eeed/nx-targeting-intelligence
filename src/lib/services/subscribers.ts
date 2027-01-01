@@ -204,26 +204,65 @@ export async function recordPageVisit(input: {
   return visit;
 }
 
-/** Conversion report: visits → leads → confirmed subscribers → bookings,
- *  overall and per UTM campaign. */
+/** Conversion report. Root cause of the "empty" report (2027-01-01): it
+ *  only counted landing visits/subscribers/bookings — all zero while the
+ *  real funnel (657 dispatched) lived in EmailMessage/Opportunity — and
+ *  every query was catch(()=>0), so a failure and a true zero looked the
+ *  same. Now it returns BOTH funnels, always, even at zero, with
+ *  definitions, and names any query that failed instead of hiding it. */
 export async function conversionReport(days = 30) {
   const since = new Date(Date.now() - days * 86400000);
+  const errors: string[] = [];
+  const guard = async <T,>(label: string, run: () => Promise<T>, fallback: T): Promise<T> => {
+    try { return await run(); } catch (e: any) {
+      errors.push(`${label}: ${String(e?.message ?? e).slice(0, 160)}`);
+      return fallback;
+    }
+  };
   const [visits, leads, confirmed, bookings, byCampaign] = await Promise.all([
-    prisma.pageVisit.count({ where: { createdAt: { gte: since } } }).catch(() => 0),
-    prisma.landingLead.count({ where: { createdAt: { gte: since } } }).catch(() => 0),
-    prisma.subscriber.count({ where: { confirmedAt: { gte: since } } }).catch(() => 0),
-    prisma.booking.count({ where: { createdAt: { gte: since }, status: "confirmed" } }).catch(() => 0),
-    prisma.pageVisit.groupBy({ by: ["utmCampaign"], where: { createdAt: { gte: since } }, _count: true }).catch(() => []),
+    guard("visits", () => prisma.pageVisit.count({ where: { createdAt: { gte: since } } }), 0),
+    guard("leads", () => prisma.landingLead.count({ where: { createdAt: { gte: since } } }), 0),
+    guard("confirmedSubscribers", () => prisma.subscriber.count({ where: { confirmedAt: { gte: since } } }), 0),
+    guard("bookings", () => prisma.booking.count({ where: { createdAt: { gte: since }, status: "confirmed" } }), 0),
+    guard("byUtmCampaign", () => prisma.pageVisit.groupBy({ by: ["utmCampaign"], where: { createdAt: { gte: since } }, _count: true }), [] as any[]),
   ]);
-  const uniqueVisitors = await prisma.pageVisit.findMany({
+  const uniqueVisitors = await guard("uniqueVisitors", () => prisma.pageVisit.findMany({
     where: { createdAt: { gte: since }, visitorKey: { not: null } }, select: { visitorKey: true }, distinct: ["visitorKey"],
-  }).then((r) => r.length).catch(() => 0);
+  }).then((r) => r.length), 0);
+
+  // Outreach funnel for the same window, from the campaign KPI layer so
+  // every definition matches the insights page and MCP exactly.
+  const { getCampaignKpis } = await import("./campaign-kpis");
+  const k = await guard("outreachFunnel", () => getCampaignKpis(), null as any);
   const pct = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 1000) / 10 : 0);
+  const outreach = k ? {
+    sent: k.sent, delivered: k.delivered, bounced: k.bounced,
+    opened: k.opened, clicked: k.clicked,
+    replies: k.replies, positiveReplies: k.positiveReplies,
+    contactedOpportunities: k.contactedOpportunities, meetings: k.meetings,
+    replyRatePercent: k.replyRatePercent,
+    positiveReplyRatePercent: k.positiveReplyRatePercent,
+    meetingsPer100Sent: k.meetingsPer100Sent,
+    genericEmailPercent: k.genericEmailPercent,
+    measurementHealth: k.measurementHealth,
+    segments: k.segments, formulaCohorts: k.formulaCohorts,
+    preSendDataQuality: k.preSendDataQuality,
+  } : null;
   return {
     days, visits, uniqueVisitors, leads, confirmedSubscribers: confirmed, bookings,
     leadRatePercent: pct(leads, visits), subscribeRatePercent: pct(confirmed, visits),
     bookingRatePercent: pct(bookings, visits),
     byUtmCampaign: (byCampaign as any[]).map((c) => ({ utmCampaign: c.utmCampaign ?? "(بدون حملة)", visits: c._count }))
       .sort((a, b) => b.visits - a.visits),
+    outreach,
+    definitions: {
+      landing: "زيارات صفحات العرض ← عملاء ← مشتركون مؤكدون ← حجوزات، داخل الفترة. صفر هنا يعني ما فيه زيارات مسجلة، مو إن التقرير فاضي.",
+      outreach: "قمع التواصل كل الوقت (مو بس الفترة): رسائل طلعت شاملة المرتدة ← وصلت ← انفتحت/انضغطت ← ردود ← ردود إيجابية ← اجتماعات. مقام نسبة الرد = الفرص المتواصل معها.",
+      ...(k?.definitions ?? {}),
+    },
+    errors,
+    note: errors.length
+      ? "بعض الاستعلامات فشلت وانذكرت في errors — الأصفار المقابلة لها غير مؤكدة، لا تعاملها كحقيقة."
+      : "كل الأرقام من استعلامات ناجحة؛ الصفر صفر حقيقي.",
   };
 }
