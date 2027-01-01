@@ -22,7 +22,7 @@ import { OpportunityMessagePreview } from "@/components/outreach/opportunity-mes
 type GroupKey = "cold" | "due" | "warn" | "recent";
 const GROUPS: { key: GroupKey; label: string; desc: string; icon: any; dot: string; text: string; border: string; bg: string }[] = [
   { key: "cold", label: "ساكتة من زمان — قرر فيها", desc: "مضى ≥ 30 يوماً دون ردّ. أعِد الاستهداف برسالة جديدة أو علّقها.", icon: Snowflake, dot: "bg-destructive", text: "text-destructive", border: "border-destructive/25", bg: "bg-destructive/[0.04]" },
-  { key: "due", label: "جاء وقت متابعتها", desc: "حان موعد المتابعة الذي ضبطته لهذه الفرصة.", icon: CalendarCheck, dot: "bg-primary", text: "text-primary", border: "border-primary/25", bg: "bg-primary/[0.04]" },
+  { key: "due", label: "جاء وقت متابعتها", desc: "حان موعد المتابعة الذي ضبطته لهذه الفرصة.", icon: CalendarCheck, dot: "bg-[#046077]", text: "text-[#046077]", border: "border-[#046077]/25", bg: "bg-[#046077]/[0.05]" },
   { key: "warn", label: "ما ردوا — جاء وقت المتابعة", desc: "أرسلنا ولم يردّوا منذ ≥ 3 أيام.", icon: MailQuestion, dot: "bg-amber-500", text: "text-amber-800 dark:text-amber-300", border: "border-amber-500/25", bg: "bg-amber-500/[0.04]" },
   { key: "recent", label: "ما ردوا للحين — توّنا مرسلين", desc: "أُرسلت مؤخراً ولم يردّوا بعد (أقل من 3 أيام).", icon: Hourglass, dot: "bg-muted-foreground", text: "text-muted-foreground", border: "border-border", bg: "bg-muted/20" },
 ];
@@ -121,9 +121,9 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
   return (
     <div>
       {/* Self-documenting explainer — how an opportunity lands here & what each action does */}
-      <details className="group mb-5 rounded-2xl border border-border/70 bg-muted/20 overflow-hidden">
+      <details className="group mb-5 overflow-hidden rounded-[22px] border border-border bg-gradient-to-l from-[#046077]/[0.06] to-transparent shadow-sm">
         <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-          <HelpCircle className="size-4 text-primary" />كيف تعمل إعادة الاستهداف؟
+          <HelpCircle className="size-5 shrink-0 text-[#046077]" strokeWidth={1.7} aria-hidden />كيف تعمل إعادة الاستهداف؟
           <ChevronDown className="size-4 ms-auto text-muted-foreground transition-transform group-open:rotate-180" />
         </summary>
         <div className="space-y-3 px-4 pb-4 text-xs leading-relaxed text-muted-foreground">
@@ -141,21 +141,21 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
             </ul>
           </div>
           <div className="flex items-start gap-1.5 text-xs">
-            <Sparkles className="size-3.5 mt-px shrink-0 text-primary" />
+            <Sparkles className="size-4 mt-px shrink-0 text-[#046077]" strokeWidth={1.7} aria-hidden />
             لا شيء يُرسل للعميل دون مراجعتك — عدا خطوات المسار الآلي التي ضبطتها مسبقاً.
           </div>
         </div>
       </details>
 
-      <Card className="mb-5">
+      <Card className="rounded-[22px] shadow-sm mb-5">
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2"><PlayCircle className="size-4 text-primary" />متابعات جاء وقتها</CardTitle>
+          <CardTitle className="flex items-center gap-2"><PlayCircle className="size-6 shrink-0 text-[#046077]" strokeWidth={1.7} aria-hidden />متابعات جاء وقتها</CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
           {journeyDue.length ? (
             <div className="space-y-2">
               {journeyPage.pageItems.map((d: any) => (
-                <div key={`${d.opportunityId}-${d.step.id}`} className="flex items-center justify-between gap-3 flex-wrap rounded-xl border border-border/60 bg-muted/20 px-3.5 py-3">
+                <div key={`${d.opportunityId}-${d.step.id}`} className="flex items-center justify-between gap-3 flex-wrap rounded-[18px] border border-border bg-gradient-to-l from-[#046077]/[0.05] to-transparent px-3.5 py-3 shadow-sm transition-colors hover:border-primary/30">
                   <div className="min-w-0">
                     <Link href={`/opportunities/${d.opportunityId}`} className="text-sm font-semibold hover:text-primary transition-colors">{d.company}</Link>
                     <div className="mt-1 flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
@@ -163,7 +163,7 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
                       <span>· {d.campaign}</span>
                       <span className="rounded-full bg-muted px-2 py-0.5">{d.step.name || JOURNEY_TRIGGER_LABEL[d.step.trigger.on as keyof typeof JOURNEY_TRIGGER_LABEL]}</span>
                       <OpportunityMessagePreview last={previews.get(d.opportunityId)?.last} next={previews.get(d.opportunityId)?.next} signature={signature} />
-                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${d.step.action === "auto_send" ? "bg-primary/12 text-primary" : "bg-amber-500/12 text-amber-800 dark:text-amber-300"}`}>
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${d.step.action === "auto_send" ? "bg-[#046077]/10 text-[#046077]" : "bg-amber-500/12 text-amber-800 dark:text-amber-300"}`}>
                         {d.step.action === "auto_send" ? <Zap className="size-3" /> : <FileEdit className="size-3" />}
                         {d.step.action === "auto_send" ? "إرسال آلي" : "للمراجعة"}
                       </span>
@@ -184,9 +184,9 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader className="pb-3 flex-row items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2"><Flame className="size-4 text-amber-500" />يحتاجون متابعة أو نرجع نكلمهم</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Flame className="size-6 shrink-0 text-amber-500" strokeWidth={1.7} aria-hidden />يحتاجون متابعة أو نرجع نكلمهم</CardTitle>
           {allIds.length ? (
             <ConfirmAction
               action={retargetAllViaClaudeAction}
@@ -209,8 +209,8 @@ export async function RetargetSection({ searchParams = {} }: { searchParams?: Re
                 const GIcon = g.icon;
                 return (
                   <section key={g.key}>
-                    <div className={`flex items-start gap-2.5 rounded-xl border ${g.border} ${g.bg} px-3.5 py-2.5 mb-2`}>
-                      <span className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg ${g.text}`}><GIcon className="size-4" /></span>
+                    <div className={`flex items-start gap-2.5 rounded-[18px] border ${g.border} ${g.bg} px-3.5 py-2.5 mb-2 shadow-sm`}>
+                      <span className={`mt-0.5 flex shrink-0 items-center justify-center ${g.text}`}><GIcon className="size-5" strokeWidth={1.7} aria-hidden /></span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <span className={`text-sm font-bold ${g.text}`}>{g.label}</span>

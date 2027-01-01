@@ -48,7 +48,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
 
   const kpis = [
     { label: "متابعاتك اللي جاء وقتها", sub: "تذكيرات فرص ضبطتها — قرارك", value: s.dueTotal, cls: "text-amber-800 dark:text-amber-300", icon: Hand },
-    { label: "متابعاتك الجاية", sub: "تذكيرات فرص لم يحن موعدها", value: s.upcomingTotal, cls: "text-primary", icon: Hand },
+    { label: "متابعاتك الجاية", sub: "تذكيرات فرص لم يحن موعدها", value: s.upcomingTotal, cls: "text-[#046077]", icon: Hand },
     { label: "رسائل بتطلع لحالها", sub: `لا إجراء منك · منها رسالة أخيرة ${s.closingTotal} · مؤجلة بقرارك ${s.deferredTotal}`, value: s.scheduledLaterTotal, cls: "text-violet-700 dark:text-violet-300", icon: Bot },
     { label: "أُرسلت (كل الحملات)", sub: "خرجت للمزود فعلاً، شاملة المرتدة", value: s.dispatchedTotal, cls: "text-emerald-700 dark:text-emerald-300", icon: History },
   ];
@@ -56,7 +56,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
   const oppRow = (o: any, accent: string) => {
     const pv = previews.get(o.id);
     return (
-      <div key={o.id} className="relative flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 hover:bg-accent/50">
+      <div key={o.id} className="relative flex items-center justify-between gap-3 rounded-[18px] px-3 py-2.5 transition-colors hover:bg-[#046077]/[0.05]">
         <span className={`absolute inset-y-2 right-0 w-1 rounded-full ${accent}`} />
         <div className="min-w-0 ps-2">
           <Link href={`/opportunities/${o.id}`} className="block text-sm font-semibold truncate hover:text-primary">{o.need}</Link>
@@ -73,7 +73,7 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
 
   return (
     <div>
-      <p className="mb-4 rounded-2xl border border-border/70 bg-muted/20 px-5 py-4 text-[13px] leading-relaxed text-muted-foreground">
+      <p className="mb-4 rounded-[22px] border border-border bg-gradient-to-l from-[#046077]/[0.07] to-transparent px-5 py-4 text-[13px] leading-relaxed text-muted-foreground shadow-sm">
         هذه الصفحة تجمع ثلاثة أشياء مختلفة لا تُجمع أعدادها: <b className="text-foreground">متابعات يدوية</b> هي تذكيرات فرص ضبطتها أنت وقرارها عندك،
         و<b className="text-foreground"> رسائل بتطلع لحالها</b> كالختاميات ترسل وحدها عند الاستحقاق إن لم يرد العميل أو يرتد أو يلغِ الاشتراك ولا إجراء منك،
         و<b className="text-foreground"> سجل ما أُرسل</b>. رسائل الحملات الموقوفة مجمّدة ولا تظهر هنا ولا موعد إرسال لها حتى الاستئناف.
@@ -81,9 +81,9 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
 
       <div className="grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-4 gap-3 mb-5">
         {kpis.map((k) => (
-          <div key={k.label} className="rounded-2xl border border-border/70 bg-card px-5 py-4 card-elev">
-            <div className={`flex items-center gap-2 text-2xl font-extrabold tabular-nums ${k.cls}`}>
-              <k.icon className="size-5" />{k.value}
+          <div key={k.label} className="rounded-[22px] border border-border bg-card px-5 py-4 shadow-sm transition-colors hover:border-primary/30">
+            <div className={`flex items-center gap-2 text-[28px] font-extrabold leading-none tabular-nums ${k.cls}`}>
+              <k.icon className="size-6 shrink-0" strokeWidth={1.7} aria-hidden />{k.value}
             </div>
             <div className="text-xs font-bold mt-0.5">{k.label}</div>
             <div className="text-xs text-muted-foreground mt-0.5">{k.sub}</div>
@@ -91,17 +91,17 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
         ))}
       </div>
       {s.unstampedTotal > 0 ? (
-        <p role="alert" className="mb-4 flex items-start gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/[0.06] px-5 py-4 text-sm">
-          <TriangleAlert className="size-4 mt-0.5 shrink-0 text-amber-600" />
+        <p role="alert" className="mb-4 flex items-start gap-2 rounded-[22px] border border-amber-500/40 bg-gradient-to-l from-amber-500/[0.12] to-transparent px-5 py-4 text-sm shadow-sm">
+          <TriangleAlert className="size-5 mt-0.5 shrink-0 text-amber-600" strokeWidth={1.7} aria-hidden />
           {s.unstampedTotal} رسالة مجدولة لاحقاً بلا تاريخ استحقاق مختوم — محسوبة في العدد، ولا نخترع لها موعداً.
         </p>
       ) : null}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="space-y-5">
-          <Card className="border-amber-500/25">
+          <Card className="rounded-[22px] shadow-sm border-amber-500/25">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><Clock className="size-4 text-amber-500" />متابعاتك اللي جاء وقتها</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Clock className="size-6 shrink-0 text-amber-500" strokeWidth={1.7} aria-hidden />متابعاتك اللي جاء وقتها</CardTitle>
               <p className="text-xs text-muted-foreground">تذكيرات فرص حان موعدها — قرارك: تابع، أجّل، أو أعد الاستهداف من تبويب إعادة الاستهداف.</p>
             </CardHeader>
             <CardContent className="pt-0">
@@ -111,9 +111,9 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="rounded-[22px] shadow-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><CalendarClock className="size-4 text-primary" />متابعاتك الجاية</CardTitle>
+              <CardTitle className="flex items-center gap-2"><CalendarClock className="size-6 shrink-0 text-[#046077]" strokeWidth={1.7} aria-hidden />متابعاتك الجاية</CardTitle>
               <p className="text-xs text-muted-foreground">تذكيرات فرص ضبطتها لموعد قادم — ليست رسائل مجدولة للإرسال.</p>
             </CardHeader>
             <CardContent className="pt-0">
@@ -123,12 +123,12 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
             </CardContent>
           </Card>
 
-          <Card className="border-violet-500/25">
+          <Card className="rounded-[22px] shadow-sm border-violet-500/25">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><Bot className="size-4 text-violet-500" />رسائل بتطلع لحالها</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Bot className="size-6 shrink-0 text-violet-500" strokeWidth={1.7} aria-hidden />رسائل بتطلع لحالها</CardTitle>
               <p className="text-xs text-muted-foreground">
                 رسالة أخيرة {s.closingTotal} · مؤجلة بقرارك {s.deferredTotal} — لا إجراء منك الآن؛ الرسالة أخيرة ترسل آلياً عند الاستحقاق إن لم يرد العميل أو يرتد أو يلغِ الاشتراك.{" "}
-                <Link href="/messages?tab=outgoing&campaignId=__active__" className="font-semibold text-primary hover:underline">كلها في صفحة الرسائل</Link>
+                <Link href="/messages?tab=outgoing&campaignId=__active__" className="font-semibold text-[#046077] hover:underline">كلها في صفحة الرسائل</Link>
               </p>
             </CardHeader>
             <CardContent className="pt-0">
@@ -168,9 +168,9 @@ export async function ScheduleSection({ searchParams = {} }: { searchParams?: Re
           </Card>
         </div>
 
-        <Card>
+        <Card className="rounded-[22px] shadow-sm">
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2"><Send className="size-4 text-emerald-500" />أُرسل مؤخراً</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Send className="size-6 shrink-0 text-emerald-500" strokeWidth={1.7} aria-hidden />أُرسل مؤخراً</CardTitle>
             <p className="text-xs text-muted-foreground">أحدث ما خرج للمزود فعلاً، شاملاً المرتدة — سجل تاريخي لا طابور إرسال.</p>
           </CardHeader>
           <CardContent className="pt-0">

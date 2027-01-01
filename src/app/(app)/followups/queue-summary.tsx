@@ -33,26 +33,26 @@ export function QueueSummary({ queueCount, retargetCount, scheduleDue }: {
   const first = items.find((x) => x.count > 0);
   const rest = items.filter((x) => x !== first && x.count > 0);
   return (
-    <section aria-label="أولوية اليوم" className="mb-5 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+    <section aria-label="أولوية اليوم" className="mb-5 rounded-[22px] border border-border bg-gradient-to-l from-[#046077]/[0.07] to-transparent p-4 shadow-sm sm:p-5">
       {total === 0 || !first ? (
         <div className="flex flex-wrap items-center gap-3">
-          <CheckCircle2 className="size-6 shrink-0 text-emerald-600" aria-hidden />
+          <CheckCircle2 className="size-8 shrink-0 text-emerald-600" strokeWidth={1.7} aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold">ما فيه شي مستحق ولا منتظر قرارك الحين</p>
             <p className="text-[13px] leading-relaxed text-muted-foreground">الطابور يمتلئ آلياً من الحملات الشغالة ضمن حدودها.</p>
           </div>
-          <Link href="/tasks" className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-primary hover:underline">
+          <Link href="/tasks" className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-[#046077] hover:underline">
             أضف تكليف بحث
           </Link>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
-          <first.icon className="size-6 shrink-0 text-primary" aria-hidden />
+          <first.icon className="size-8 shrink-0 text-[#046077]" strokeWidth={1.7} aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-extrabold">أولويتك: {first.label}</p>
             <p className="text-[13px] leading-relaxed text-muted-foreground">{first.reason}</p>
           </div>
-          <Link href={first.href} scroll={false} className="inline-flex min-h-11 items-center rounded-[10px] bg-primary px-4 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90">
+          <Link href={first.href} scroll={false} className="inline-flex min-h-11 items-center rounded-[16px] bg-gradient-to-l from-[#046077] to-[#0b3556] px-4 text-sm font-bold text-white shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
             {first.next}
           </Link>
           {rest.length ? (
@@ -61,7 +61,7 @@ export function QueueSummary({ queueCount, retargetCount, scheduleDue }: {
               {rest.map((r, i) => (
                 <span key={r.key}>
                   {i > 0 ? " · " : ""}
-                  <Link href={r.href} scroll={false} className="font-bold text-primary hover:underline">{r.label}</Link>
+                  <Link href={r.href} scroll={false} className="font-bold text-[#046077] hover:underline">{r.label}</Link>
                 </span>
               ))}
             </p>

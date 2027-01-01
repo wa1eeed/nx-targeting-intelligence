@@ -49,9 +49,9 @@ export function StructuralRequeue({ initial }: {
   });
 
   return (
-    <section aria-label="إعادة إدراج الفشل البنيوي" className="mb-5 rounded-2xl border border-amber-500/40 bg-amber-500/[0.05] p-4 shadow-xs sm:p-5">
+    <section aria-label="إعادة إدراج الفشل البنيوي" className="mb-5 rounded-[22px] border border-amber-500/40 bg-gradient-to-l from-amber-500/[0.10] to-transparent p-4 shadow-sm sm:p-5">
       <h2 className="flex flex-wrap items-center gap-2 text-base font-extrabold">
-        <ShieldAlert className="size-5 text-amber-700 dark:text-amber-300" aria-hidden />
+        <ShieldAlert className="size-6 shrink-0 text-amber-700 dark:text-amber-300" strokeWidth={1.7} aria-hidden />
         رسائل ما طلعت أصلاً — فشل بنيوي من المزود
         <span className="num rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-extrabold text-amber-800 dark:text-amber-200">
           {data.total} رسالة · {data.requeueable} قابلة لإعادة الإدراج
@@ -63,7 +63,7 @@ export function StructuralRequeue({ initial }: {
       </p>
 
       {result ? (
-        <div role="status" className="mt-3 rounded-xl border border-emerald-500/40 bg-emerald-500/[0.06] px-4 py-3 text-sm leading-relaxed">
+        <div role="status" className="mt-3 rounded-[18px] border border-emerald-500/40 bg-gradient-to-l from-emerald-500/[0.10] to-transparent px-4 py-3 text-sm leading-relaxed">
           <p className="flex items-center gap-2 font-extrabold">
             <CheckCircle2 className="size-5 text-emerald-600" aria-hidden />
             تمت إعادة إدراج {result.requeued} من {result.requested} رسالة — بترجع لطابور الإرسال ضمن حدودك ونافذتك.
@@ -75,10 +75,10 @@ export function StructuralRequeue({ initial }: {
           ) : null}
         </div>
       ) : null}
-      {error ? <p role="alert" className="mt-3 rounded-xl bg-destructive/[0.07] px-4 py-3 text-sm text-destructive">{error}</p> : null}
+      {error ? <p role="alert" className="mt-3 rounded-[18px] bg-destructive/[0.07] px-4 py-3 text-sm text-destructive">{error}</p> : null}
 
       {data.items.length ? (
-        <ul className="mt-3 max-h-72 divide-y divide-border overflow-y-auto rounded-xl border border-border bg-card px-4">
+        <ul className="mt-3 max-h-72 divide-y divide-border overflow-y-auto rounded-[18px] border border-border bg-card px-4">
           {data.items.map((i) => (
             <li key={i.emailId} className="py-2.5 text-[13px] leading-relaxed">
               <p className="font-bold">
@@ -111,7 +111,7 @@ export function StructuralRequeue({ initial }: {
             <Button type="button" variant="ghost" disabled={pending} onClick={refresh} className="min-h-11">تحديث القائمة</Button>
           </>
         ) : (
-          <div role="alertdialog" aria-label="تأكيد إعادة الإدراج" className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/50 bg-card px-3.5 py-2.5">
+          <div role="alertdialog" aria-label="تأكيد إعادة الإدراج" className="flex flex-wrap items-center gap-2 rounded-[18px] border border-amber-500/50 bg-card px-3.5 py-2.5">
             <p className="text-sm font-bold">
               متأكد؟ بترجع {data.requeueable} رسالة لطابور الإرسال وبتنرسل ضمن حدودك اليومية ونافذة الإرسال — ما فيه إرسال فوري دفعة واحدة.
             </p>
