@@ -31,12 +31,18 @@ test("new rule names and subtitles in settings; proof rule stays inside", () => 
   assert.ok(guide.includes("ممنوع إثبات مخترع أو أرقام بلا مصدر"));
 });
 
-test("reference templates UI gone; تعليمات معتمدة inside message rules", () => {
+test("reference templates UI gone; تعليمات واردة own inbox page, settings link only", () => {
   const page = readFileSync("src/app/(app)/settings/page.tsx", "utf8");
   assert.ok(!page.includes("قوالب الرسائل والدروس"));
   assert.ok(!page.includes("TemplatesEditor"));
-  assert.ok(page.includes("تعليمات معتمدة"));
+  assert.ok(page.includes("تعليمات واردة"));
+  assert.ok(page.includes('href="/instructions"'));
+  assert.ok(!page.includes("LessonsEditor"));
   assert.ok(!page.includes("دروس معتمدة"));
-  const editor = readFileSync("src/app/(app)/settings/lessons-editor.tsx", "utf8");
-  assert.ok(editor.includes("مقترحة") && editor.includes("اعتماد التعليمة"));
+  const inbox = readFileSync("src/app/(app)/instructions/instructions-inbox.tsx", "utf8");
+  assert.ok(inbox.includes("مقترحة") && inbox.includes("اعتماد التعليمة"));
+  assert.ok(inbox.includes("لا يوجد تعليمات تحتاج قرارك حالياً"));
+  assert.ok(inbox.includes("في حال وصول مقترحات وتعليمات تحسين جديدة ستظهر هنا"));
+  const nav = readFileSync("src/components/nav-items.ts", "utf8");
+  assert.ok(nav.includes('"/instructions"') && nav.includes("تعليمات واردة"));
 });

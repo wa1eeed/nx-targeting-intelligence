@@ -208,7 +208,9 @@ export async function saveLearningsAction(formData: FormData) {
   await updateSettings({ learnings: list });
   await logOperation({ tool: "ui.save_learnings", source: "ui", summary: `حفظ التعليمات المعتمدة (${list.length})` });
   setFlash(`حُفظت التعليمات المعتمدة (${list.length})`);
+  revalidatePath("/instructions");
   revalidatePath("/settings");
+  revalidatePath("/");
 }
 
 import { approveActivityImageAction as approveImg, removeActivityImageAction as removeImg } from "@/lib/services/settings";

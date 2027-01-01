@@ -7,7 +7,7 @@
  * targeting/messages. Now every lesson carries a status:
  *  - `pending`  «اقتراح غير معتمد» — proposed by the AI (or legacy rows
  *    saved before statuses existed). NOT applied anywhere.
- *  - `approved` — owner approved it in Settings; only these reach the
+ *  - `approved` — owner approved it in «تعليمات واردة»; only these reach the
  *    workspace context the AI reads before targeting/writing.
  *  - `rejected` — owner rejected it; kept for the record, never applied.
  */

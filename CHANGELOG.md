@@ -4,6 +4,20 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2027-01-01 — تعليمات واردة own inbox page (owner design)
+
+### Changed
+- «تعليمات معتمدة» moved out of Settings into its own prominent sidebar
+  section/page «تعليمات واردة» (`/instructions`, معالج التطوير الذكي)
+  with the pending-decision badge beside it; Settings keeps a link card
+  only, home decision card links the new page.
+- Page is an inbox: pending cards (source/date/confidence,
+  approve/reject/edit), exact empty state «لا يوجد تعليمات تحتاج قرارك
+  حالياً» + «في حال وصول مقترحات وتعليمات تحسين جديدة ستظهر هنا»,
+  approved list below explaining where approved instructions go
+  (قواعد الرسائل والإرسال + AI workspace context) with edit/revoke
+  on the same page.
+
 ## 2027-01-01 — Guides renamed to rules (owner naming)
 
 ### Changed

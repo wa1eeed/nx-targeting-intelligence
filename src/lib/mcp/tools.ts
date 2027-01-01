@@ -637,7 +637,7 @@ export const tools: McpTool[] = [
   {
     name: "save_business_learning",
     description:
-      "اقترح تعليمة من نتيجة حقيقية (رد، نقر، اجتماع، رفض) مع مصدره. التعليمة تنحفظ «مقترحة — تنتظر قرارك» وما ينطبق على الاستهداف أو الرسائل إلا بعد اعتماد المالك في الإعدادات. لا تقترح تعليمات عامة بلا مصدر.",
+      "اقترح تعليمة من نتيجة حقيقية (رد، نقر، اجتماع، رفض) مع مصدره. التعليمة تنحفظ «مقترحة — تنتظر قرارك» وما ينطبق على الاستهداف أو الرسائل إلا بعد اعتماد المالك في «تعليمات واردة». لا تقترح تعليمات عامة بلا مصدر.",
     schema: z.object({
       note: z.string(),
       context: z.string().optional(),
@@ -646,7 +646,7 @@ export const tools: McpTool[] = [
     }),
     handler: async (a) => {
       await appendLearning(a.note, a.context, a.source, a.confidence);
-      return { ok: true, status: "pending", note: "بانتظار اعتماد المالك في الإعدادات قبل ما ينطبق" };
+      return { ok: true, status: "pending", note: "بانتظار اعتماد المالك في «تعليمات واردة» قبل ما ينطبق" };
     },
   },
   {

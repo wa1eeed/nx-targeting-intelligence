@@ -50,7 +50,7 @@ import { WhatsAppActivationGuide } from "./whatsapp-activation-guide";
 import { DeliveryStopPanel } from "./delivery-stop-panel";
 import { DispatcherStatusPanel } from "./dispatcher-status-panel";
 import { TestDataPanel } from "./test-data-panel";
-import { LessonsEditor } from "./lessons-editor";
+import { pendingLessonCount } from "@/lib/lessons";
 import { SoundSettings } from "./sound-settings";
 import { Volume2 } from "lucide-react";
 import { Images } from "lucide-react";
@@ -291,9 +291,16 @@ export default async function SettingsPage() {
               toolName="get_writing_guidelines"
             />
             <Card>
-              <CardHeader><CardTitle>تعليمات معتمدة</CardTitle></CardHeader>
-              <CardContent>
-                <LessonsEditor initial={Array.isArray(settings.learnings) ? (settings.learnings as any[]) : []} />
+              <CardHeader><CardTitle>تعليمات واردة — معالج التطوير الذكي</CardTitle></CardHeader>
+              <CardContent className="flex flex-wrap items-center justify-between gap-3">
+                <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
+                  التعليمات المقترحة من نتائج الشغل مو إعدادات، لها صندوقها المستقل «تعليمات واردة»:
+                  هناك تنتظر قرارك، والمعتمدة تدخل قواعد الرسائل والإرسال وسياق عمل الذكاء.
+                  {pendingLessonCount(settings.learnings) ? <> عندك <b className="text-foreground">{pendingLessonCount(settings.learnings)}</b> تنتظر قرارك الحين.</> : null}
+                </p>
+                <Button asChild className="min-h-11">
+                  <Link href="/instructions">افتح تعليمات واردة<ArrowLeft className="size-4" /></Link>
+                </Button>
               </CardContent>
             </Card>
           </Section>

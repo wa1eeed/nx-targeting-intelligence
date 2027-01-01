@@ -57,7 +57,7 @@ export async function getNavBadges() {
     prisma.task.count({ where: { status: { in: [...TASK_NEEDS_ACTION_STATUSES] } } }),
     getPendingLessonsCount(),
   ]);
-  return { "/messages": drafts, "/inbox": inbound, "/followups": dueFollowups, "/tasks": tasksNeedingAction, "/settings": pendingLessons } as Record<string, number>;
+  return { "/messages": drafts, "/inbox": inbound, "/followups": dueFollowups, "/tasks": tasksNeedingAction, "/instructions": pendingLessons } as Record<string, number>;
 }
 
 export async function getDashboardStats() {
