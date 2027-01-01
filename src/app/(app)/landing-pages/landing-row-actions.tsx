@@ -11,7 +11,7 @@ import { setLandingStatusFormAction, deleteLandingPageFormAction, duplicateLandi
 function CopyBtn({ text, label, icon }: { text: string; label: string; icon: React.ReactNode }) {
   const [done, setDone] = useState(false);
   return (
-    <Button type="button" size="sm" variant="outline" className="min-h-11"
+    <Button type="button" size="sm" variant="outline" className="min-h-11 rounded-[16px]"
       onClick={async () => { try { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 2000); } catch { /* clipboard unavailable */ } }}>
       {done ? <Check className="size-4" /> : icon}
       {done ? "نُسخ" : label}
@@ -34,9 +34,9 @@ export function LandingRowActions({ id, status, title, slug, publicUrl, claudeRe
 
       <Dialog>
         <DialogTrigger asChild>
-          <Button type="button" size="sm" variant="outline" className="min-h-11">حرّر الأقسام</Button>
+          <Button type="button" size="sm" variant="outline" className="min-h-11 rounded-[16px]">حرّر الأقسام</Button>
         </DialogTrigger>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg rounded-[22px]">
           <DialogHeader>
             <DialogTitle>أقسام الصفحة — {title}</DialogTitle>
             <DialogDescription>العنوان الرئيسي، المميزات، زر الإجراء، والنموذج. الحفظ يعيد بناء الصفحة من الأقسام.</DialogDescription>
@@ -61,9 +61,9 @@ export function LandingRowActions({ id, status, title, slug, publicUrl, claudeRe
       <CopyBtn text={claudeRequest} label="انسخ طلب التصميم" icon={<Bot className="size-4" />} />
       <Dialog open={seoOpen} onOpenChange={setSeoOpen}>
         <DialogTrigger asChild>
-          <Button type="button" size="sm" variant="outline" className="min-h-11"><SearchCheck className="size-4" />SEO</Button>
+          <Button type="button" size="sm" variant="outline" className="min-h-11 rounded-[16px]"><SearchCheck className="size-4" />SEO</Button>
         </DialogTrigger>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md rounded-[22px]">
           <DialogHeader>
             <DialogTitle>بيانات SEO — {title}</DialogTitle>
             <DialogDescription>عنوان ووصف محركات البحث والمشاركة. الرابط العام: <span dir="ltr">/landing/{slug}</span></DialogDescription>
@@ -83,7 +83,7 @@ export function LandingRowActions({ id, status, title, slug, publicUrl, claudeRe
       </Dialog>
       <form action={duplicateLandingPageAction}>
         <input type="hidden" name="id" value={id} />
-        <Button type="submit" size="sm" variant="outline" className="min-h-11"><Copy className="size-4" />تكرار</Button>
+        <Button type="submit" size="sm" variant="outline" className="min-h-11 rounded-[16px]"><Copy className="size-4" />تكرار</Button>
       </form>
       <ConfirmAction
         action={setLandingStatusFormAction}
@@ -96,7 +96,7 @@ export function LandingRowActions({ id, status, title, slug, publicUrl, claudeRe
             : "تصبح الصفحة عامة على رابطها فوراً لأي زائر، مع نموذج التقاط عملاء أسفلها."}
         confirmLabel={published ? "نعم، ألغِ النشر" : "نعم، انشر"}
         trigger={
-          <Button type="button" size="sm" variant={published ? "secondary" : "default"} className="min-h-11">
+          <Button type="button" size="sm" variant={published ? "secondary" : "default"} className="min-h-11 rounded-[16px]">
             {published ? <EyeOff className="size-4" /> : <Globe className="size-4" />}
             {published ? "إلغاء النشر" : "نشر"}
           </Button>
