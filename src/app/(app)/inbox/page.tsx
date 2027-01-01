@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { OpportunityStatusBadge } from "@/lib/labels";
 import { opportunityDisplayName } from "@/lib/opportunity-display";
 import { formatDateTime, timeAgo, cn } from "@/lib/utils";
-import { getInboxPage, getInboxClassCounts, getInboxItem } from "@/lib/services/emails";
+import { getInboxPage, getInboxClassCounts, getInboxItem, getInboxStageCounts } from "@/lib/services/emails";
+import { INBOX_STAGES, inboxStage } from "@/lib/inbox-funnel";
 import { getBriefingBounds, roundForDate } from "@/lib/services/briefings";
 import { OpportunityContext } from "@/components/opportunity-context";
 import { Pagination, parsePage, clampPage } from "@/components/ui/pagination";
@@ -22,7 +23,7 @@ import { replyWait } from "@/lib/countdown";
 import { toSafeEmailHtml } from "@/lib/sanitize-html";
 import { DraftEditor } from "@/app/(app)/messages/draft-editor";
 import { SavedReplies } from "./saved-replies";
-import { IntentCorrect, NextStep, StageMove } from "./action-panel";
+import { IntentCorrect, NextStep, StageMove, StageMoveCompact } from "./action-panel";
 import { SavedRepliesManager } from "@/components/outreach/saved-replies-manager";
 import { listSavedReplies } from "@/lib/services/saved-replies";
 import { REPLY_INTENT_LABEL, classifyReplyIntent, type ReplyIntent } from "@/lib/growth";
@@ -89,13 +90,14 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   );
 }
 
-export default async function InboxPage({ searchParams }: { searchParams: { class?: string; page?: string; q?: string; state?: string; box?: string; intent?: string; reply?: string } }) {
+export default async function InboxPage({ searchParams }: { searchParams: { class?: string; page?: string; q?: string; state?: string; box?: string; intent?: string; reply?: string; stage?: string } }) {
   const active = FILTERS.some((f) => f.key === searchParams.class) ? searchParams.class! : "all";
   const page = parsePage(searchParams.page);
   const q = (searchParams.q ?? "").trim();
   const state = ["open", "done"].includes(searchParams.state ?? "") ? searchParams.state! : "all";
   const box = (["archive", "trash"].includes(searchParams.box ?? "") ? searchParams.box : "inbox") as "inbox" | "archive" | "trash";
   const intent = searchParams.intent && searchParams.intent in REPLY_INTENT_LABEL ? searchParams.intent : "all";
+  const stage = inboxStage(searchParams.stage)?.key ?? "all";
   // Effective intent = saved replyIntent, else classified from the text —
   // the same definition the chips, the filter and each reply card use, so
   // counts never disagree with the list (legacy replies have no saved intent).
@@ -105,21 +107,22 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
     if (fromBody === "not_now") return "not_now";
     return m.replyIntent || fromBody;
   };
-  const [pageResult, counts, briefingBounds, savedReplies] = await Promise.all([
+  const [pageResult, counts, briefingBounds, savedReplies, stageCounts] = await Promise.all([
     intent === "all"
-      ? getInboxPage({ take: PAGE_SIZE, skip: (page - 1) * PAGE_SIZE, classification: active, q, state, box })
-      : getInboxPage({ take: 500, skip: 0, classification: active, q, state, box }).then((r) => {
+      ? getInboxPage({ take: PAGE_SIZE, skip: (page - 1) * PAGE_SIZE, classification: active, q, state, box, stage })
+      : getInboxPage({ take: 500, skip: 0, classification: active, q, state, box, stage }).then((r) => {
           const matched = r.items.filter((m: any) => effectiveIntent(m) === intent);
           return { items: matched.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), total: matched.length };
         }),
     getInboxClassCounts(),
     getBriefingBounds(),
     listSavedReplies({ activeOnly: false }).catch(() => []),
+    getInboxStageCounts(box),
   ]);
   const detail = searchParams.reply ? await getInboxItem(searchParams.reply) : null;
   const { items: listRows, total } = pageResult;
   const rows = detail ? [detail as any] : listRows;
-  const filtered = Boolean(q || state !== "all" || active !== "all" || intent !== "all");
+  const filtered = Boolean(q || state !== "all" || active !== "all" || intent !== "all" || stage !== "all");
   const qs = (patch: Record<string, string | undefined>) => {
     const base: Record<string, string> = {};
     if (active !== "all") base.class = active;
@@ -127,6 +130,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
     if (state !== "all") base.state = state;
     if (box !== "inbox") base.box = box;
     if (intent !== "all") base.intent = intent;
+    if (stage !== "all") base.stage = stage;
     for (const [k, v] of Object.entries(patch)) { if (v) base[k] = v; else delete base[k]; }
     const s = new URLSearchParams(base).toString();
     return s ? `/inbox?${s}` : "/inbox";
@@ -140,6 +144,9 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
         description="اقرأ الرد، ثم قرّر من الإجراءات جنبه. الرد البشري يوقف المتابعات الآلية عن شركته. هذي القائمة تشمل ردود بيانات الاختبار؛ عدّاد الرئيسية والأداء يحسب ردود العملاء الحقيقيين فقط، فالفرق بين الرقمين هو ردود الاختبار."
       />
 
+      {/* List chrome only: inside a reply detail, only back + detail show
+          (owner 2027-01-01) — no boxes, search, funnel or filter chips. */}
+      {!detail ? (<>
       {/* Boxes + search on one toolbar */}
       <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
         <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="صناديق الردود">
@@ -171,6 +178,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
           {active !== "all" ? <input type="hidden" name="class" value={active} /> : null}
           {box !== "inbox" ? <input type="hidden" name="box" value={box} /> : null}
           {intent !== "all" ? <input type="hidden" name="intent" value={intent} /> : null}
+          {stage !== "all" ? <input type="hidden" name="stage" value={stage} /> : null}
           <div className="min-w-[12rem] flex-1 sm:max-w-sm">
             <Field label="ابحث في الردود" htmlFor="inbox-q">
               <Input id="inbox-q" name="q" defaultValue={q} placeholder="موضوع، نص، مرسل، أو عميل محتمل…" className="min-h-11" />
@@ -197,6 +205,29 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
             : "لسا ما انحذف شيء نهائي. رجّع أي رد لقائمتك، أو احذفه نهائي لحاله، أو افرغ السلة كلها."}
         </p>
       ) : null}
+
+      {/* CRM funnel: opportunity stage of each reply, counts + filter.
+          Classification below stays a filter — a message property, not a stage. */}
+      <nav aria-label="مسار مراحل الفرص" className="mb-3 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <ol className="flex min-w-max items-stretch gap-1">
+          {[{ key: "all", label: "كل المراحل", count: Object.values(stageCounts).reduce((a, b) => a + b, 0) },
+            ...INBOX_STAGES.map((s) => ({ key: s.key, label: s.label, count: stageCounts[s.key] ?? 0 }))].map((s, i, arr) => {
+            const on = stage === s.key;
+            return (
+              <li key={s.key} className="flex items-center gap-1">
+                <Link scroll={false} aria-current={on ? "page" : undefined}
+                  href={qs({ stage: s.key !== "all" ? s.key : undefined, reply: undefined })}
+                  className={cn("flex min-h-11 flex-col items-center justify-center rounded-xl px-3.5 py-1.5 text-center transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+                    on ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-primary")}>
+                  <span className="text-[13px] font-extrabold leading-tight">{s.label}</span>
+                  <span className={cn("text-xs font-bold tabular-nums", s.count === 0 && !on && "opacity-50")}>{s.count}</span>
+                </Link>
+                {i < arr.length - 1 ? <ChevronLeft className="size-4 shrink-0 text-muted-foreground/50" aria-hidden /> : null}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
 
       {/* Class + intent filters: one scrollable row each, never a wall */}
       <div className="mb-2 flex items-center gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="تصفية حسب تصنيف الرد">
@@ -231,6 +262,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
         })}
       </div>
       </details>
+      </>) : null}
 
       {detail ? (
         <Link href={qs({})} className="mb-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-card px-4 text-sm font-extrabold hover:border-primary/40 hover:text-primary">
@@ -247,28 +279,45 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
             const done = Boolean(m.doneAt);
             const w = !done ? replyWait(m.receivedAt ?? m.createdAt) : null;
             return (
-              <Link key={m.id} href={qs({ reply: m.id })} data-reply-list-card
-                className="group relative overflow-clip rounded-2xl border border-border bg-card p-4 shadow-xs transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+              <article key={m.id} data-reply-list-card
+                className="group relative overflow-clip rounded-2xl border border-border bg-card p-4 shadow-xs transition-colors hover:border-primary/50">
                 <span className={cn("absolute inset-y-0 start-0 w-1", badge.accent)} aria-hidden />
-                <div className="flex items-start justify-between gap-3">
-                  <span className="inline-flex min-w-0 items-center gap-1.5 text-[15px] font-extrabold">
-                    <Building2 className="size-4 shrink-0 text-primary" aria-hidden />
-                    <span className="truncate">{name}</span>
+                <Link href={qs({ reply: m.id })} aria-label={`افتح رد ${name}`}
+                  className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 text-[15px] font-extrabold">
+                      <Building2 className="size-4 shrink-0 text-primary" aria-hidden />
+                      <span className="truncate">{name}</span>
+                    </span>
+                    <ChevronLeft className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:-translate-x-0.5" aria-hidden />
+                  </div>
+                  <p className="mt-1.5 line-clamp-1 text-sm font-bold" dir="auto">{m.subject || "(بلا موضوع)"}</p>
+                  <p className="mt-1 line-clamp-2 min-h-10 text-[13px] leading-relaxed text-muted-foreground" dir="auto">{snippet || "لا محتوى نصي"}</p>
+                </Link>
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">المرحلة:
+                    {m.opportunity ? <OpportunityStatusBadge status={m.opportunity.status} /> : <Badge variant="muted">بلا فرصة</Badge>}
                   </span>
-                  <ChevronLeft className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:-translate-x-0.5" aria-hidden />
-                </div>
-                <p className="mt-1.5 line-clamp-1 text-sm font-bold" dir="auto">{m.subject || "(بلا موضوع)"}</p>
-                <p className="mt-1 line-clamp-2 min-h-10 text-[13px] leading-relaxed text-muted-foreground" dir="auto">{snippet || "لا محتوى نصي"}</p>
-                <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                  <Badge variant={badge.variant}>{badge.label}</Badge>
-                  {w ? <Badge variant={w.level === "red" ? "danger" : w.level === "amber" ? "warning" : "muted"}>{w.label}</Badge> : null}
-                  {done ? <Badge variant="success"><CheckCircle2 className="size-3" aria-hidden />منجز</Badge> : null}
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">التصنيف:
+                    <Badge variant={badge.variant}>{badge.label}</Badge>
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">المعالجة:
+                    {done ? <Badge variant="success"><CheckCircle2 className="size-3" aria-hidden />منجز</Badge>
+                      : w ? <Badge variant={w.level === "red" ? "danger" : w.level === "amber" ? "warning" : "muted"}>{w.label}</Badge>
+                      : <Badge variant="muted">ينتظر ردك</Badge>}
+                  </span>
                   <span className="ms-auto inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
                     <Clock className="size-3.5" aria-hidden />{timeAgo(m.receivedAt ?? m.createdAt)} · {formatDateTime(m.receivedAt ?? m.createdAt)}
                   </span>
                 </div>
+                {m.opportunityId && m.opportunity ? (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5">
+                    <span className="text-xs font-bold text-muted-foreground">انقل المرحلة:</span>
+                    <StageMoveCompact opportunityId={m.opportunityId} status={m.opportunity.status} />
+                  </div>
+                ) : null}
                 {m.fromEmail ? <p className="mt-2 text-xs text-muted-foreground" dir="ltr">{m.fromEmail}</p> : null}
-              </Link>
+              </article>
             );
           })}
         </div>
@@ -613,12 +662,14 @@ export default async function InboxPage({ searchParams }: { searchParams: { clas
       )}
 
       {!detail ? <Pagination total={total} page={clampPage(page, total, PAGE_SIZE)} pageSize={PAGE_SIZE} basePath="/inbox"
-        params={{ class: searchParams.class, q: q || undefined, state: state !== "all" ? state : undefined, box: box !== "inbox" ? box : undefined, intent: intent !== "all" ? intent : undefined }} /> : null}
+        params={{ class: searchParams.class, q: q || undefined, state: state !== "all" ? state : undefined, box: box !== "inbox" ? box : undefined, intent: intent !== "all" ? intent : undefined, stage: stage !== "all" ? stage : undefined }} /> : null}
 
       {/* Saved-replies library management lives below the work, not above it */}
-      <div className="mt-8">
-        <SavedRepliesManager replies={savedReplies as any} />
-      </div>
+      {!detail ? (
+        <div className="mt-8">
+          <SavedRepliesManager replies={savedReplies as any} />
+        </div>
+      ) : null}
     </div>
   );
 }

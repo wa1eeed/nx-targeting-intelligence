@@ -111,6 +111,25 @@ export function NextStep({ id }: { id: string }) {
 
 const STAGES = ["New", "Qualified", "Contacted", "Replied", "Meeting", "Quote", "OnHold"] as const;
 
+/** Compact stage move on a reply card (CRM funnel): change reflects in the
+ *  funnel bar, counters and opportunity page — one status definition. */
+export function StageMoveCompact({ opportunityId, status }: { opportunityId: string; status: string }) {
+  const { pending, msg, run } = useRun();
+  const terminal = status === "Won" || status === "Lost";
+  if (terminal) return null;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <label className="sr-only" htmlFor={`card-stage-${opportunityId}`}>انقل مرحلة الفرصة</label>
+      <Select id={`card-stage-${opportunityId}`} value={status} disabled={pending}
+        onChange={(e) => { const v = e.target.value; if (v !== status) run(() => moveOpportunityStatusAction(opportunityId, v), `نُقلت الفرصة إلى «${OPPORTUNITY_STATUS_LABEL[v] ?? v}».`); }}
+        className="min-h-11 w-36">
+        {STAGES.map((s) => <option key={s} value={s}>{OPPORTUNITY_STATUS_LABEL[s]}</option>)}
+      </Select>
+      <Msg msg={msg} />
+    </span>
+  );
+}
+
 /** 4) Opportunity stage. Won/Lost need value/reason capture, so they stay
  *  on the opportunity page — linked, never silently set from here. */
 export function StageMove({ opportunityId, status }: { opportunityId: string; status: string }) {
