@@ -103,10 +103,10 @@ export function TodayQueue({ tasks, totalOpen }: { tasks: TriageTask[]; totalOpe
   const now = new Date();
   const ranked = sortTasks(tasks.filter((t) => ["Pending", "Running", "Failed"].includes(t.status)), "priority", now).slice(0, 10);
   return (
-    <Card className="mb-5">
+    <Card className="rounded-[22px] shadow-sm mb-5">
       <CardHeader className="pb-3">
         <CardTitle className="flex flex-wrap items-center gap-2">
-          <ListOrdered className="size-4 text-primary" aria-hidden />
+          <ListOrdered className="size-6 shrink-0 text-[#046077]" strokeWidth={1.7} aria-hidden />
           مهام اليوم — مرتبة بالأولوية
           <span className="num text-xs font-medium text-muted-foreground">
             (يعرض {ranked.length} من {totalOpen} مفتوحة)
@@ -123,7 +123,7 @@ export function TodayQueue({ tasks, totalOpen }: { tasks: TriageTask[]; totalOpe
           <ol className="divide-y divide-border">
             {ranked.map((t, i) => (
               <li key={t.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                <span aria-hidden className="num mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-[13px] font-extrabold text-primary">
+                <span aria-hidden className="num mt-0.5 flex w-7 shrink-0 items-center justify-center text-xl font-extrabold text-[#046077]">
                   {i + 1}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -156,13 +156,13 @@ export function TodayQueue({ tasks, totalOpen }: { tasks: TriageTask[]; totalOpe
             ))}
           </ol>
         ) : (
-          <div className="rounded-xl bg-muted/40 px-4 py-5 text-center">
+          <div className="rounded-[18px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-4 py-5 text-center">
             <CheckCircle2 className="mx-auto size-6 text-emerald-600" aria-hidden />
             <p className="mt-2 text-sm font-bold">ما فيه مهام مفتوحة اليوم</p>
             <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-muted-foreground">
               الخطوة التالية: أضف تكليفاً جديداً من «اطلب شغل جديد» تحت، أو راجِع «المتابعة والمواعيد» لوش بيطلع للعملاء.
             </p>
-            <Link href="/followups" className="mt-2 inline-flex min-h-11 items-center px-2 text-sm font-bold text-primary hover:underline">
+            <Link href="/followups" className="mt-2 inline-flex min-h-11 items-center px-2 text-sm font-bold text-[#046077] hover:underline">
               افتح المتابعة والمواعيد
             </Link>
           </div>
@@ -217,7 +217,7 @@ export function CleanupPanel({ candidates }: { candidates: CleanupCandidate[]; s
             ))}
           </ul>
         ) : (
-          <p className="rounded-xl bg-muted/40 px-4 py-4 text-[13px] leading-relaxed text-muted-foreground">
+          <p className="rounded-[18px] bg-gradient-to-l from-[#046077]/[0.06] to-transparent px-4 py-4 text-[13px] leading-relaxed text-muted-foreground">
             الطابور نظيف — ما فيه قديم يستاهل حذف الحين.
           </p>
         )}
