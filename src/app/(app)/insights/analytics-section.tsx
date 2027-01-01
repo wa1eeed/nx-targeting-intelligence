@@ -27,18 +27,18 @@ export async function AnalyticsSection() {
     <div>
 
       {kpis ? (
-        <Card className="mb-5">
+        <Card className="mb-5 rounded-[22px] shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Target className="size-4 text-primary" />اللي يحكم على الحملات</CardTitle>
             <p className="text-[13px] text-muted-foreground">رد إيجابي واجتماع، مو عدد مرسل. «رسائل طلعت» شاملة المرتدة، ومقام نسبة الرد الفرص المتواصل معها.</p>
           </CardHeader>
           <CardContent className="pt-5 sm:pt-6">
             {kpis.measurementHealth.suspect ? (
-              <div role="alert" className="mb-4 rounded-[10px] bg-destructive/10 px-4 py-3 text-sm font-semibold leading-relaxed text-destructive">
+              <div role="alert" className="mb-4 rounded-[16px] bg-gradient-to-l from-destructive/10 to-transparent px-4 py-3 text-sm font-semibold leading-relaxed text-destructive">
                 قياس الفتح مشكوك — {kpis.measurementHealth.note}
               </div>
             ) : null}
-            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-border bg-border sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {[
                 { l: "رسائل طلعت (شاملة المرتدة)", v: kpis.sent },
                 { l: "وصلت", v: kpis.delivered },
@@ -49,7 +49,7 @@ export async function AnalyticsSection() {
                 { l: "ارتداد متوقع من التاريخ", v: `${kpis.expectedBouncePercent}%` },
                 { l: "بريد عام في الطابور قبل الإرسال", v: `${kpis.preSendDataQuality.genericEmailPercent}%` },
               ].map((m) => (
-                <div key={m.l} className="bg-card px-4 py-3">
+                <div key={m.l} className="rounded-[16px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-4 py-3">
                   <div className="num text-2xl font-extrabold">{m.v}</div>
                   <div className="text-[13px] text-muted-foreground">{m.l}</div>
                 </div>
@@ -66,7 +66,7 @@ export async function AnalyticsSection() {
                   {g.rows.length ? (
                     <ul className="space-y-1.5 text-[13px]">
                       {g.rows.map((r) => (
-                        <li key={r.key} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2">
+                        <li key={r.key} className="flex items-center justify-between gap-2 rounded-[14px] bg-gradient-to-l from-[#046077]/[0.06] to-transparent px-3 py-2">
                           <span className="min-w-0 truncate font-semibold">{r.key}</span>
                           <span className="shrink-0 tabular-nums text-muted-foreground">طلعت {r.sent} · رد إيجابي {r.positiveReplies} ({r.positiveReplyRatePercent}%)</span>
                         </li>
@@ -76,7 +76,7 @@ export async function AnalyticsSection() {
                 </div>
               ))}
             </div>
-            <div className="mt-4 rounded-[10px] bg-muted/40 px-4 py-3 text-[13px] leading-relaxed">
+            <div className="mt-4 rounded-[16px] bg-gradient-to-l from-[#046077]/[0.07] to-transparent px-4 py-3 text-[13px] leading-relaxed">
               <b>مقارنة الصيغة بتاريخ الإرسال:</b>{" "}
               {kpis.formulaCohorts.preV6.label}: طلعت {kpis.formulaCohorts.preV6.sent}، رد إيجابي {kpis.formulaCohorts.preV6.positiveReplies} ({kpis.formulaCohorts.preV6.positiveReplyRatePercent}%).{" "}
               {kpis.formulaCohorts.v6.label}: طلعت {kpis.formulaCohorts.v6.sent}، رد إيجابي {kpis.formulaCohorts.v6.positiveReplies} ({kpis.formulaCohorts.v6.positiveReplyRatePercent}%).
@@ -86,14 +86,14 @@ export async function AnalyticsSection() {
           </CardContent>
         </Card>
       ) : null}
-      <Card className="mb-5">
+      <Card className="mb-5 rounded-[22px] shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" />النشاط · آخر 30 يوماً</CardTitle>
         </CardHeader>
         <CardContent className="pt-5 sm:pt-6">
-          <div className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-border bg-border sm:grid-cols-4">
+          <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {legend.map((l) => (
-              <div key={l.label} className="bg-card px-4 py-3">
+              <div key={l.label} className="rounded-[16px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-4 py-3">
                 <div className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
                   <span className="size-2 rounded-full" style={{ background: l.color }} />{l.label}
                 </div>
@@ -112,7 +112,7 @@ export async function AnalyticsSection() {
         </CardContent>
       </Card>
 
-      <Card >
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Megaphone className="size-4 text-primary" />أرقام كل حملة</CardTitle>
           <p className="text-[13px] text-muted-foreground">نسبة الرد = اللي ردوا من اللي تواصلنا معهم. اضغط الحملة لتفاصيلها.</p>
@@ -137,14 +137,14 @@ export async function AnalyticsSection() {
                       { l: "ردّ", v: c.replied },
                       { l: "رابحة", v: c.won, tone: "text-emerald-700 dark:text-emerald-300" },
                     ].map((m) => (
-                      <div key={m.l} className="rounded-lg bg-muted/40 py-2">
+                      <div key={m.l} className="rounded-[14px] bg-gradient-to-l from-[#046077]/[0.06] to-transparent py-2">
                         <div className={`text-base font-extrabold tabular-nums ${m.tone ?? ""}`}>{m.v}</div>
                         <div className="text-[13px] text-muted-foreground">{m.l}</div>
                       </div>
                     ))}
                   </div>
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                    <span className="text-muted-foreground">نسبة الرد <span className="num inline-flex items-center rounded-full bg-accent px-2 py-0.5 font-bold text-primary">{c.replyRate}%</span></span>
+                    <span className="text-muted-foreground">نسبة الرد <span className="num inline-flex items-center rounded-full bg-gradient-to-l from-[#0aa6a6] to-[#046077] px-2 py-0.5 font-bold text-white">{c.replyRate}%</span></span>
                     <span className="text-muted-foreground">{c.pipelineLabel} <b className="money text-foreground">{k(c.pipeline)} ر.س</b> ({c.pipelineCoveragePercent}%)</span>
                   </div>
                 </div>
@@ -182,7 +182,7 @@ export async function AnalyticsSection() {
                       <td className="px-3 py-3 text-center tabular-nums">{c.replied}</td>
                       <td className="px-3 py-3 text-center tabular-nums font-semibold text-emerald-700 dark:text-emerald-300">{c.won}</td>
                       <td className="px-3 py-3 text-center tabular-nums">
-                        <span className="num inline-flex items-center rounded-full bg-accent px-2 py-0.5 text-primary font-bold">{c.replyRate}%</span>
+                        <span className="num inline-flex items-center rounded-full bg-gradient-to-l from-[#0aa6a6] to-[#046077] px-2 py-0.5 text-white font-bold">{c.replyRate}%</span>
                       </td>
                       <td className="px-4 py-3 text-left text-muted-foreground"><span className="money">{k(c.pipeline)} ر.س</span> <span className="text-xs">({c.pipelineValuedCount}/{c.pipelineOpenCount} مدخلة)</span></td>
                     </tr>

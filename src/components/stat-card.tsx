@@ -20,6 +20,7 @@ export function StatCard({
   hint,
   tone = "default",
   href,
+  className,
 }: {
   label: string;
   value: React.ReactNode;
@@ -27,11 +28,13 @@ export function StatCard({
   hint?: string;
   tone?: Tone;
   href?: string;
+  className?: string;
 }) {
   const inner = (
     <div className={cn(
       "h-full rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5",
       href && "card-hover press",
+      className,
     )}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-[13px] font-medium leading-snug text-muted-foreground">{label}</span>
