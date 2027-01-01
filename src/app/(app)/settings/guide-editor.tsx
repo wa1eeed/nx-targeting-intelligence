@@ -108,7 +108,7 @@ export function GuideEditor({
         </DialogContent>
       </Dialog>
       {/* Version / counts card */}
-      <div className="rounded-2xl border bg-card p-5 sheen">
+      <div className="rounded-[22px] border bg-card p-5 sheen">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="text-[13px] text-muted-foreground">النسخة اللي نمشي عليها الحين</div>
@@ -117,7 +117,7 @@ export function GuideEditor({
           </div>
           <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5">
             {(["mandatory", "forbidden", "recommended"] as RType[]).map((t) => (
-              <div key={t} className={cn("rounded-xl px-4 py-3 text-center ring-1", TYPE_META[t].tile)}>
+              <div key={t} className={cn("rounded-[18px] px-4 py-3 text-center ring-1", TYPE_META[t].tile)}>
                 <div className="text-2xl font-extrabold tabular-nums leading-none">{counts[t]}</div>
                 <div className="mt-1 text-[13px] font-semibold">{TYPE_META[t].label}</div>
               </div>
@@ -135,16 +135,16 @@ export function GuideEditor({
       </div>
 
       {/* Intro */}
-      <div className="rounded-2xl border bg-card p-4">
+      <div className="rounded-[22px] border bg-card p-4">
         <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-primary" />المقدمة — أول شي يقراه</div>
         <Textarea value={intro} onChange={(e) => { setIntro(e.target.value); touch(); }} rows={3} dir="auto" className="text-[13px]" placeholder="تنكتب فوق، قبل القواعد." />
       </div>
 
       {/* Sections */}
       {sections.map((sec, si) => (
-        <div key={sec.id} className="rounded-2xl border bg-card p-4">
+        <div key={sec.id} className="rounded-[22px] border bg-card p-4">
           <div className="flex items-start gap-2">
-            <span className="mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-sm font-bold text-primary tabular-nums">{si + 1}</span>
+            <span className="mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-[14px] bg-primary/10 text-sm font-bold text-primary tabular-nums">{si + 1}</span>
             <div className="flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Input value={sec.title} onChange={(e) => setSection(si, { title: e.target.value })} className="flex-1 min-w-0 sm:min-w-[12rem] font-semibold" placeholder="عنوان القسم" />
@@ -165,19 +165,19 @@ export function GuideEditor({
 
           <div className="mt-3 space-y-2 pr-9">
             {sec.rules.map((rule, ri) => (
-              <div key={rule.id} className={cn("rounded-xl border border-r-4 bg-background/60 p-3", TYPE_META[rule.type].accent)}>
+              <div key={rule.id} className={cn("rounded-[18px] border border-r-4 bg-background/60 p-3", TYPE_META[rule.type].accent)}>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     {(["mandatory", "recommended", "forbidden"] as RType[]).map((t) => (
                       <button key={t} type="button" onClick={() => setRule(si, ri, { type: t })}
-                        className={cn("rounded-lg px-2.5 py-1 text-[13px] font-semibold transition-all", rule.type === t ? TYPE_META[t].pill : "bg-muted text-muted-foreground hover:bg-muted/70")}>
+                        className={cn("rounded-[14px] px-2.5 py-1 text-[13px] font-semibold transition-all", rule.type === t ? TYPE_META[t].pill : "bg-muted text-muted-foreground hover:bg-muted/70")}>
                         {TYPE_META[t].label}
                       </button>
                     ))}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button type="button" onClick={() => setRule(si, ri, { enabled: !rule.enabled })}
-                      className={cn("inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[13px] font-semibold transition-all", rule.enabled ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" : "bg-muted text-muted-foreground")}>
+                      className={cn("inline-flex items-center gap-1.5 rounded-[14px] px-2 py-1 text-[13px] font-semibold transition-all", rule.enabled ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" : "bg-muted text-muted-foreground")}>
                       <span className={cn("inline-flex size-4 items-center justify-center rounded-full", rule.enabled ? "bg-emerald-500 text-white" : "border border-muted-foreground/40")}>{rule.enabled ? <Check className="size-3" /> : null}</span>
                       {rule.enabled ? "مفعّلة" : "متوقّفة"}
                     </button>
@@ -197,9 +197,9 @@ export function GuideEditor({
       <Button type="button" variant="secondary" onClick={addSection} className="w-full"><Plus className="size-4" />إضافة قسم جديد</Button>
 
       {/* Enforcement */}
-      <div className="rounded-2xl border bg-card p-4">
+      <div className="rounded-[22px] border bg-card p-4">
         <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="size-4 text-primary" />الإلزام</div>
-        <label className="flex items-start gap-2.5 rounded-xl border bg-background/60 p-3 cursor-pointer">
+        <label className="flex items-start gap-2.5 rounded-[18px] border bg-background/60 p-3 cursor-pointer">
           <input type="checkbox" checked={enforceRead} onChange={(e) => { setEnforceRead(e.target.checked); touch(); }} className="mt-0.5 size-4 accent-[hsl(var(--primary))]" />
           <span className="text-[13px] leading-relaxed">
             <b>منع الإنشاء أو التعديل عبر MCP قبل قراءة الإصدار الحالي من القواعد.</b>
@@ -237,7 +237,7 @@ export function GuideEditor({
 
       {/* Version history */}
       {initial.history.length ? (
-        <div className="rounded-2xl border bg-card p-4">
+        <div className="rounded-[22px] border bg-card p-4">
           <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><History className="size-4 text-primary" />النسخ السابقة</div>
           <ul className="divide-y text-[13px]">
             {initial.history.map((h) => (
@@ -261,7 +261,7 @@ export function GuideEditor({
 function IconBtn({ children, title, onClick, disabled, danger }: { children: React.ReactNode; title: string; onClick: () => void; disabled?: boolean; danger?: boolean }) {
   return (
     <button type="button" title={title} aria-label={title} onClick={onClick} disabled={disabled}
-      className={cn("inline-flex size-11 items-center justify-center rounded-lg border transition-all disabled:opacity-30 disabled:pointer-events-none",
+      className={cn("inline-flex size-11 items-center justify-center rounded-[14px] border transition-all disabled:opacity-30 disabled:pointer-events-none",
         danger ? "text-red-500 hover:bg-red-50 hover:border-red-300 dark:hover:bg-red-950/40" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
       {children}
     </button>
@@ -270,7 +270,7 @@ function IconBtn({ children, title, onClick, disabled, danger }: { children: Rea
 
 function PreviewText({ text }: { text: string }) {
   return (
-    <pre dir="auto" className="mt-2 max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-xl bg-muted/50 p-3 text-[13px] leading-relaxed">
+    <pre dir="auto" className="mt-2 max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-[18px] bg-muted/50 p-3 text-[13px] leading-relaxed">
       {text || "ما فيه قواعد شغالة للحين."}
     </pre>
   );

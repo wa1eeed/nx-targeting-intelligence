@@ -10,7 +10,7 @@ function Toggle({
   name, label, hint, defaultChecked,
 }: { name: string; label: string; hint: string; defaultChecked: boolean }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-xl border border-border/70 bg-background px-3.5 py-2.5">
+    <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-[18px] border border-border/70 bg-background px-3.5 py-2.5">
       <input type="checkbox" name={name} defaultChecked={defaultChecked} className="mt-1 size-4 shrink-0 accent-[hsl(var(--primary))]" />
       <span>
         <span className="block text-sm font-semibold">{label}</span>
@@ -38,7 +38,7 @@ const D = SCHEDULING_DEFAULTS;
 export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
   return (
     <form action={saveSchedulingAction} className="space-y-5">
-      <div className="rounded-xl border border-primary/25 bg-primary/[0.04] px-4 py-3 text-sm leading-relaxed">
+      <div className="rounded-[18px] border border-primary/25 bg-gradient-to-l from-[#046077]/[0.06] to-transparent px-4 py-3 text-sm leading-relaxed">
         <b>متى تطلع الرسالة:</b> {SEND_TIME_EQUATION}
         <span className="mt-1 block text-[13px] text-muted-foreground">
           المنطقة الزمنية ثابتة: Asia/Riyadh (توقيت الرياض). كل قيمة هنا مفروضة فعلياً في المحرك، والحملة ترثها أو تخصصها من نموذج تعديل الحملة.
@@ -48,7 +48,7 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
         </span>
       </div>
 
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader><CardTitle>وقت الإرسال وحدوده</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-3 md:grid-cols-2">
@@ -62,7 +62,7 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
             <legend className="mb-1.5 text-sm font-medium">أيام الإرسال المسموحة</legend>
             <div className="flex flex-wrap gap-2">
               {SEND_DAY_LABELS.map((label, day) => (
-                <label key={day} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-border/80 bg-background px-3.5 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:checked]:text-primary">
+                <label key={day} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[18px] border border-border/80 bg-background px-3.5 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:checked]:text-primary">
                   <input type="checkbox" name="sendDays" value={day} defaultChecked={cfg.sendDays.includes(day)} className="size-4 accent-[hsl(var(--primary))]" />
                   {label}
                 </label>
@@ -94,7 +94,7 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader><CardTitle>المتابعة، وإيقاف الحملة وتشغيلها</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -109,7 +109,7 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
             <Num name="retryBackoffMinutes" label="انتظار أول إعادة محاولة (دقائق)" value={cfg.retryBackoffMinutes} min={1} max={1440}
               hint="ويتضاعف كل محاولة. الافتراضي 15." />
           </div>
-          <ul className="space-y-1.5 rounded-xl bg-muted/40 px-4 py-3 text-[13px] leading-relaxed text-muted-foreground">
+          <ul className="space-y-1.5 rounded-[18px] bg-gradient-to-l from-[#046077]/[0.06] to-transparent px-4 py-3 text-[13px] leading-relaxed text-muted-foreground">
             <li><b className="text-foreground">إذا وقفت الحملة:</b> الرسائل اللي تنتظر موعدها تبقى مكانها وما تطلع، لكن فتح الرسائل القديمة ونقرها وردودها يبقى ينسجل.</li>
             <li><b className="text-foreground">إذا شغلتها من جديد:</b> الرسائل المنتظرة تاخذ مواعيد جديدة من لحظة التشغيل، وحدة ورا الثانية داخل وقت الإرسال والحدود. قبل ما تأكد، تشوف وش بيصير.</li>
             <li><b className="text-foreground">مهلة كل خطوة</b> (بعد الفتح/النقر/أيام بدون رد) تضبطها في محرر مسار الحملة، وإذا اخترت «الذكاء الاصطناعي يعتمد ويرسل» وما رد العميل، الرسالة الأخيرة تطلع من نفسها في موعدها.</li>
@@ -118,10 +118,10 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader><CardTitle>إذا رد العميل أو ارتدت الرسالة</CardTitle></CardHeader>
         <CardContent className="space-y-4">
-          <ul className="space-y-1.5 rounded-xl bg-muted/40 px-4 py-3 text-[13px] leading-relaxed text-muted-foreground">
+          <ul className="space-y-1.5 rounded-[18px] bg-gradient-to-l from-[#046077]/[0.06] to-transparent px-4 py-3 text-[13px] leading-relaxed text-muted-foreground">
             <li><b className="text-foreground">إذا رد العميل بنفسه:</b> توقف المتابعة التلقائية عنه على طول.</li>
             <li><b className="text-foreground">إذا طلب العميل نوقف مراسلته:</b> يظهر لك للمراجعة، وما ينمنع بريده من نفسه.</li>
             <li><b className="text-foreground">إذا ارتد البريد أو اشتكى العميل أو ألغى الاشتراك:</b> ما نرسل لهذا العنوان مرة ثانية، وتوقف المتابعة عنه.</li>
@@ -136,7 +136,7 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
             <Num name="autoReplyDeferDays" label="كم يوم نأجل المتابعة" value={cfg.autoReplyDeferDays} min={1} max={90}
               hint="يستخدم بس إذا اخترت التأجيل فوق. الافتراضي 3." />
           </div>
-          <p className="rounded-xl bg-muted/40 px-4 py-3 text-[13px] leading-relaxed text-muted-foreground">
+          <p className="rounded-[18px] bg-gradient-to-l from-[#046077]/[0.06] to-transparent px-4 py-3 text-[13px] leading-relaxed text-muted-foreground">
             إعدادات <b className="text-foreground">إيقاف الإرسال التلقائي إذا ارتفعت الرسائل المرتدة أو الشكاوى</b> موجودة في قسم{" "}
             <a href="#deliverability" className="font-bold text-primary hover:underline">سلامة الإرسال</a>،
             مع الأرقام الحالية وشرح كل اختيار. ما فيه إعداد ثانٍ لها هنا عشان ما تتعارض القواعد.
@@ -144,7 +144,7 @@ export function SchedulingForm({ cfg }: { cfg: SchedulingConfig }) {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader><CardTitle>إرسال دفعة وحدة</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">

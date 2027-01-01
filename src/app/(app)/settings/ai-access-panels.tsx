@@ -13,14 +13,14 @@ import { formatDateTime } from "@/lib/utils";
 export function AiProvidersPanel({ states }: { states: Record<AiProviderKey, AiProviderState> }) {
   return (
     <div className="space-y-5">
-      <p className="rounded-[10px] bg-accent/60 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground">
+      <p className="rounded-[16px] bg-gradient-to-l from-[#046077]/[0.06] to-transparent px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground">
         طبقة اختيارية: اربط مفتاح مزود ذكاء اصطناعي من حسابك عشان المنصة تستخدمه داخلها.
         <b className="text-foreground"> المنصة تشتغل كاملة بدون أي مفتاح</b>، والمفاتيح تنحفظ مشفرة وما تظهر مرة ثانية.
       </p>
       {AI_PROVIDERS.map((p) => {
         const s = states[p.key];
         return (
-          <Card key={p.key}>
+          <Card key={p.key} className="rounded-[22px] shadow-sm">
             <CardHeader>
               <CardTitle className="flex flex-wrap items-center gap-2">
                 {p.label}
@@ -67,11 +67,11 @@ type PublicKey = {
 export function ApiKeysPanel({ keys }: { keys: PublicKey[] }) {
   return (
     <div className="space-y-5">
-      <p className="rounded-[10px] bg-accent/60 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground">
+      <p className="rounded-[16px] bg-gradient-to-l from-[#046077]/[0.06] to-transparent px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground">
         مفاتيح لأنظمتك الثانية توصل للمنصة برمجياً. كل مفتاح بصلاحياته: قراءة، كتابة، إرسال.
         الحد: <b className="text-foreground">{API_RATE_LIMIT.label}</b>. المفتاح يظهر مرة وحدة عند إنشائه، وينحفظ عندنا بصمته بس.
       </p>
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader><CardTitle>مفتاح جديد</CardTitle></CardHeader>
         <CardContent>
           <form action={createApiKeyAction} className="space-y-4">
@@ -80,7 +80,7 @@ export function ApiKeysPanel({ keys }: { keys: PublicKey[] }) {
             </Field>
             <div className="grid gap-2 sm:grid-cols-3">
               {API_KEY_PERMISSIONS.map((p) => (
-                <label key={p.key} className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-[10px] border border-border p-3 text-sm">
+                <label key={p.key} className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-[16px] border border-border p-3 text-sm">
                   <input type="checkbox" name={`perm_${p.key}`} defaultChecked={p.key === "read"} className="mt-0.5 size-5 accent-[hsl(var(--primary))]" />
                   <span><b className="block">{p.label}</b><span className="text-[13px] text-muted-foreground">{p.desc}</span></span>
                 </label>
@@ -90,7 +90,7 @@ export function ApiKeysPanel({ keys }: { keys: PublicKey[] }) {
           </form>
         </CardContent>
       </Card>
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardHeader><CardTitle>مفاتيحك</CardTitle></CardHeader>
         <CardContent>
           {keys.length === 0 ? (

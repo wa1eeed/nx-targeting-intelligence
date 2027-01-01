@@ -38,7 +38,7 @@ export function TestDataPanel() {
   });
 
   const list = (r: TagResult) => r.tagged.length ? (
-    <ul className="mt-2 max-h-56 divide-y divide-border overflow-y-auto rounded-xl border border-border bg-card px-4">
+    <ul className="mt-2 max-h-56 divide-y divide-border overflow-y-auto rounded-[18px] border border-border bg-card px-4">
       {r.tagged.map((t) => (
         <li key={t.companyId} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-[13px]">
           <span className="font-bold">{t.name}</span>
@@ -49,7 +49,7 @@ export function TestDataPanel() {
   ) : null;
 
   return (
-    <div className="mb-4 rounded-2xl border border-border bg-muted/20 p-4 text-[13px] leading-relaxed sm:p-5">
+    <div className="mb-4 rounded-[22px] border border-border bg-gradient-to-l from-[#046077]/[0.06] to-transparent p-4 text-[13px] leading-relaxed sm:p-5">
       <p className="flex items-center gap-2 text-sm font-extrabold">
         <FlaskConical className="size-5 text-primary" aria-hidden />
         وسم بيانات الاختبار
@@ -60,10 +60,10 @@ export function TestDataPanel() {
         وتقدر تشوفها متى احتجت من مفتاح «عرض بيانات الاختبار» في <Link href="/followups" className="font-bold text-primary hover:underline">المتابعة والمواعيد</Link>.
         سجل ألغيت وسمه يدوياً ما ينوسم آلياً مرة ثانية.
       </p>
-      {error ? <p role="alert" className="mt-2 rounded-xl bg-destructive/[0.07] px-3.5 py-2.5 text-destructive">{error}</p> : null}
+      {error ? <p role="alert" className="mt-2 rounded-[18px] bg-destructive/[0.07] px-3.5 py-2.5 text-destructive">{error}</p> : null}
 
       {applied ? (
-        <div role="status" className="mt-3 rounded-xl border border-emerald-500/40 bg-emerald-500/[0.06] px-4 py-3">
+        <div role="status" className="mt-3 rounded-[18px] border border-emerald-500/40 bg-emerald-500/[0.06] px-4 py-3">
           <p className="flex items-center gap-2 font-extrabold">
             <CheckCircle2 className="size-5 text-emerald-600" aria-hidden />
             انوسم {applied.taggedCount} سجل كبيانات اختبار — خرجت من الإحصائيات والطوابير، وما انحذف شي.

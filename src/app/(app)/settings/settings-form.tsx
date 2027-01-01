@@ -20,7 +20,7 @@ export function SettingsForm({ settings }: { settings: any }) {
     <form
       action={async (fd) => { await saveSettingsAction(fd); setSaved(true); setTimeout(() => setSaved(false), 2500); }}
     >
-      <Card>
+      <Card className="rounded-[22px] shadow-sm">
         <CardContent className="pt-5 sm:pt-6 space-y-4">
           {/* Company */}
           <div className="space-y-4">
@@ -61,14 +61,14 @@ export function SettingsForm({ settings }: { settings: any }) {
           {/* Limits — operational guardrails */}
           <div className="space-y-4 border-t border-border pt-5">
             <h3 className="text-sm font-bold">حجم كل جولة بحث</h3>
-            <p className="rounded-xl bg-primary/5 px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground ring-1 ring-primary/10">
+            <p className="rounded-[18px] bg-gradient-to-l from-[#046077]/[0.06] to-transparent px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground ring-1 ring-primary/10">
               <b className="text-foreground">حدود تشغيلية.</b> عدد العملاء المحتملين بالجولة وكم ندقق في البحث <b className="text-foreground">تعليمات للذكاء الاصطناعي يقرأها ويلتزم بها، مو حدود برمجية مفروضة</b>.
             </p>
             <div className="grid sm:grid-cols-2 gap-4">
               <Field label="كم عميل محتمل في كل جولة" hint="تعليمات للذكاء الاصطناعي (مو مفروض برمجياً). قلله إذا تبي جولات أخف وأسرع.">
                 <Input name="limit_maxCompaniesPerRun" type="number" min={1} max={100} defaultValue={lim.maxCompaniesPerRun ?? 15} />
               </Field>
-              <div className="rounded-xl border border-border/70 bg-background px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground">
+              <div className="rounded-[18px] border border-border/70 bg-background px-3.5 py-2.5 text-[13px] leading-relaxed text-muted-foreground">
                 <b className="text-foreground">حد الإرسال اليومي ما ينضبط من هنا.</b> مكانه الواحد:{" "}
                 <a href="#scheduling" className="font-bold text-primary hover:underline">الإعدادات ← وقت الإرسال وحدوده</a>
                 {" "}— هناك «أقصى رسائل استهداف باليوم من كل الحملات» و«الحد اليومي الافتراضي لأي حملة».

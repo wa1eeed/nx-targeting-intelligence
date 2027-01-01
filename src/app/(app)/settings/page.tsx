@@ -110,10 +110,10 @@ function Section({
       <div className="mb-3 flex items-start gap-3">
         <span
           className={
-            "flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 " +
+            "flex size-10 shrink-0 items-center justify-center " +
             (tone === "danger"
-              ? "bg-destructive/10 text-destructive ring-destructive/15"
-              : "bg-primary/10 text-primary ring-primary/15")
+              ? "text-destructive"
+              : "text-primary")
           }
         >
           {icon}
@@ -131,7 +131,7 @@ function Section({
           </h2>
           <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">{desc}</p>
           {status?.state === "incomplete" ? (
-            <p role="note" className="mt-1.5 rounded-[10px] border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+            <p role="note" className="mt-1.5 rounded-[16px] border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
               الناقص: {status.missing}. ليش يهم: {status.why}. كمّله من نفس هالقسم تحت.
             </p>
           ) : status?.state === "optional" && status.why ? (
@@ -211,14 +211,14 @@ export default async function SettingsPage() {
           {/* ── Setup & integrations ─────────────────────────────── */}
           <Section id="setup" status={completeness.setup} icon={<Plug className="size-5" />} title="الربط والإعداد" desc="وش مربوط عندك، ووش باقي يحتاج إعداد.">
             {doneCount < checklist.length ? (
-              <Card className="border-primary/20 bg-primary/[0.02]">
+              <Card className="border-primary/20 bg-gradient-to-l from-[#046077]/[0.06] to-transparent rounded-[22px] shadow-sm">
                 <CardContent className="pt-5 sm:pt-6">
                   <div className="flex items-center justify-between mb-2.5">
                     <span className="text-sm font-bold">خطوات الإعداد</span>
                     <span className="text-[13px] font-semibold text-muted-foreground tabular-nums">{doneCount} من {checklist.length}</span>
                   </div>
                   <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} />
+                    <div className="h-full rounded-full bg-gradient-to-l from-[#0aa6a6] to-[#046077] transition-all" style={{ width: `${pct}%` }} />
                   </div>
                   <div className="grid sm:grid-cols-2 gap-2.5">
                     {checklist.map((i, idx) => {
@@ -230,7 +230,7 @@ export default async function SettingsPage() {
                         </div>
                       );
                       return !i.done && i.href ? (
-                        <a key={idx} href={i.href} className="flex min-h-11 items-center rounded-lg px-2 transition-colors hover:bg-accent/60">{content}</a>
+                        <a key={idx} href={i.href} className="flex min-h-11 items-center rounded-[14px] px-2 transition-colors hover:bg-gradient-to-l from-[#046077]/[0.06] to-transparent">{content}</a>
                       ) : (
                         <div key={idx} className="flex min-h-11 items-center px-2">{content}</div>
                       );
@@ -240,7 +240,7 @@ export default async function SettingsPage() {
               </Card>
             ) : null}
 
-            <Card>
+            <Card className="rounded-[22px] shadow-sm">
               <CardHeader><CardTitle className="flex items-center gap-2"><Plug className="size-4 text-primary" />وش مربوط عندك</CardTitle></CardHeader>
               <CardContent>
                 <div className="grid sm:grid-cols-2 gap-3">
@@ -252,8 +252,8 @@ export default async function SettingsPage() {
                   ].map((it: any) => {
                     const Icon = it.icon;
                     const body = (
-                      <div className={`flex min-h-11 items-center gap-3 rounded-xl border border-border/70 p-3 h-full ${it.href ? "transition-colors hover:border-primary/40 hover:bg-accent/30" : ""}`}>
-                        <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted ${it.color ?? ""}`} style={it.wa ? { color: "#25d366" } : undefined}>
+                      <div className={`flex min-h-11 items-center gap-3 rounded-[18px] border border-border/70 p-3 h-full ${it.href ? "transition-colors hover:border-primary/40 hover:bg-accent/30" : ""}`}>
+                        <span className={`flex size-10 shrink-0 items-center justify-center rounded-[18px] bg-muted ${it.color ?? ""}`} style={it.wa ? { color: "#25d366" } : undefined}>
                           <Icon className="size-5" />
                         </span>
                         <div className="min-w-0 flex-1">
@@ -290,7 +290,7 @@ export default async function SettingsPage() {
               noun="الرسائل والإرسال"
               toolName="get_writing_guidelines"
             />
-            <Card>
+            <Card className="rounded-[22px] shadow-sm">
               <CardHeader><CardTitle>تعليمات واردة — معالج التطوير الذكي</CardTitle></CardHeader>
               <CardContent className="flex flex-wrap items-center justify-between gap-3">
                 <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
@@ -325,7 +325,7 @@ export default async function SettingsPage() {
           {/* ── Sending & replies ────────────────────────────────── */}
           <Section id="sending" status={completeness.sending} icon={<Mail className="size-5" />} title="الإرسال والردود" desc="من أي بريد نرسل، ووين توصل الردود، وشكل التوقيع.">
             <div className="grid gap-5 xl:grid-cols-2">
-              <Card>
+              <Card className="rounded-[22px] shadow-sm">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />Resend — الإرسال والاستقبال</CardTitle>
                 </CardHeader>
@@ -374,7 +374,7 @@ export default async function SettingsPage() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="rounded-[22px] shadow-sm">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2"><Mail className="size-4 text-primary" />توقيع الرسائل</CardTitle>
                 </CardHeader>
@@ -398,7 +398,7 @@ export default async function SettingsPage() {
                     </div>
                     <Button type="submit" size="sm" variant="secondary">حفظ التوقيع</Button>
                   </form>
-                  <div className="rounded-lg border border-border bg-muted/40 p-2.5 text-[13px] leading-relaxed">
+                  <div className="rounded-[14px] border border-border bg-gradient-to-l from-[#046077]/[0.06] to-transparent p-2.5 text-[13px] leading-relaxed">
                     <span className="text-muted-foreground">ردود العملاء تصل إلى: </span>
                     <span dir="ltr" className="font-medium">{effectiveReplyTo || "— لم يُحدَّد Reply-To (اضبطه في بطاقة Resend أعلاه)"}</span>
                   </div>
@@ -423,9 +423,9 @@ export default async function SettingsPage() {
                 defaultDomain={(rs as any).sendingDomain || "nx.sa"}
               />
             ) : (
-              <Card><CardContent className="pt-5 text-sm text-muted-foreground">تعذّر جلب أرقام سلامة الإرسال — حدّث الصفحة وحاول مرة ثانية.</CardContent></Card>
+              <Card className="rounded-[22px] shadow-sm"><CardContent className="pt-5 text-sm text-muted-foreground">تعذّر جلب أرقام سلامة الإرسال — حدّث الصفحة وحاول مرة ثانية.</CardContent></Card>
             )}
-            <Card>
+            <Card className="rounded-[22px] shadow-sm">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />نطاقات Resend وسجلاتها</CardTitle>
               </CardHeader>
@@ -440,7 +440,7 @@ export default async function SettingsPage() {
             {bookingSettings ? (
               <BookingSettingsPanel settings={plain(bookingSettings)} bookings={plain(bookings)} appUrl={base} />
             ) : (
-              <Card><CardContent className="pt-5 text-sm text-muted-foreground">تعذّر جلب إعدادات الحجز — حدّث الصفحة وحاول مرة ثانية.</CardContent></Card>
+              <Card className="rounded-[22px] shadow-sm"><CardContent className="pt-5 text-sm text-muted-foreground">تعذّر جلب إعدادات الحجز — حدّث الصفحة وحاول مرة ثانية.</CardContent></Card>
             )}
           </Section>
 
@@ -457,7 +457,7 @@ export default async function SettingsPage() {
                 appUrl={base}
               />
             ) : (
-              <Card><CardContent className="pt-5 text-sm text-muted-foreground">تعذّر جلب إعدادات واتساب — حدّث الصفحة وحاول مرة ثانية.</CardContent></Card>
+              <Card className="rounded-[22px] shadow-sm"><CardContent className="pt-5 text-sm text-muted-foreground">تعذّر جلب إعدادات واتساب — حدّث الصفحة وحاول مرة ثانية.</CardContent></Card>
             )}
           </Section>
 
@@ -481,7 +481,7 @@ export default async function SettingsPage() {
 
           {/* ── Connect Claude (MCP) ─────────────────────────────── */}
           <Section id="connect" status={completeness.connect} icon={<Plug className="size-5" />} title="ربط الذكاء الاصطناعي (MCP)" desc="اربط أي مساعد ذكاء اصطناعي يدعم MCP — Claude أو ChatGPT أو غيرهما — بنفس الأدوات والصلاحيات. المنصة تشتغل كاملة بدونه.">
-            <Card>
+            <Card className="rounded-[22px] shadow-sm">
               <CardContent className="space-y-4 pt-5 sm:pt-6 text-sm">
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
@@ -497,7 +497,7 @@ export default async function SettingsPage() {
                   </p>
                   <div className="grid gap-2 sm:grid-cols-3">
                     {MCP_PERMISSION_GROUPS.map((g) => (
-                      <div key={g.key} className="rounded-[10px] border border-border p-3">
+                      <div key={g.key} className="rounded-[16px] border border-border p-3">
                         <b className="text-sm">{g.label}</b>
                         <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">{g.desc}</p>
                       </div>
@@ -527,7 +527,7 @@ export default async function SettingsPage() {
                     </p>
                   </div>
                   {(Object.keys(MCP_PERMISSION_LABELS) as (keyof typeof MCP_PERMISSION_LABELS)[]).map((key) => (
-                    <label key={key} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-border/70 p-3 hover:border-primary/40">
+                    <label key={key} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[18px] border border-border/70 p-3 hover:border-primary/40">
                       <input type="checkbox" name={key} defaultChecked={mcpPerms[key]} className="mt-1 size-5 shrink-0 accent-[hsl(var(--primary))]" />
                       <span>
                         <span className="block text-sm font-bold">{MCP_PERMISSION_LABELS[key].label}</span>
@@ -538,7 +538,7 @@ export default async function SettingsPage() {
                   ))}
                   <Button type="submit" className="min-h-11">حفظ الصلاحيات</Button>
                   {mcpActivity.guardLog.length ? (
-                    <details className="rounded-xl bg-muted/40 px-3 py-1">
+                    <details className="rounded-[18px] bg-gradient-to-l from-[#046077]/[0.06] to-transparent px-3 py-1">
                       <summary className="flex min-h-11 cursor-pointer list-none items-center text-[13px] font-bold [&::-webkit-details-marker]:hidden">سجل محاولات التغيير الممنوعة (آخر {mcpActivity.guardLog.length})</summary>
                       <ul className="space-y-1 text-[13px] text-muted-foreground">
                         {mcpActivity.guardLog.map((g: any, i: number) => (
@@ -572,7 +572,7 @@ export default async function SettingsPage() {
 
           {/* ── Storage (R2) ─────────────────────────────────────── */}
           <Section id="storage" status={completeness.storage} icon={<HardDrive className="size-5" />} title="التخزين وصور الأنشطة" desc="مكان حفظ صور الرسائل ومرفقاتها وروابطها.">
-            <Card>
+            <Card className="rounded-[22px] shadow-sm">
               <CardContent className="space-y-3 pt-5 sm:pt-6 text-sm">
                 <div className="flex items-center gap-2">
                   <span className="text-[13px] text-muted-foreground">الحالة:</span>
@@ -594,7 +594,7 @@ export default async function SettingsPage() {
                   {approvedImages.length ? (
                     <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                       {approvedImages.map((img) => (
-                        <figure key={img.url} className="min-w-0 overflow-hidden rounded-xl border border-emerald-500/40">
+                        <figure key={img.url} className="min-w-0 overflow-hidden rounded-[18px] border border-emerald-500/40">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={img.url} alt={img.caption} loading="lazy" className="aspect-[16/10] w-full object-cover" />
                           <figcaption className="px-2 py-1.5 text-[13px] text-muted-foreground">
@@ -613,7 +613,7 @@ export default async function SettingsPage() {
                   {activityImages.length ? (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                       {activityImages.map((img) => (
-                        <figure key={img.url} className="min-w-0 overflow-hidden rounded-xl border border-border">
+                        <figure key={img.url} className="min-w-0 overflow-hidden rounded-[18px] border border-border">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={img.url} alt={img.caption} loading="lazy" className="aspect-[16/10] w-full object-cover" />
                           <figcaption className="px-2 py-1.5 text-[13px] text-muted-foreground" title={img.caption}>
@@ -625,8 +625,8 @@ export default async function SettingsPage() {
                                   <input type="hidden" name="url" value={img.url} />
                                   <input type="hidden" name="caption" value={img.caption} />
                                   <label className="sr-only" htmlFor={`activity-${img.url}`}>نشاط الصورة</label>
-                                  <input id={`activity-${img.url}`} name="activity" required placeholder="النشاط: إنشاءات…" className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-2 text-base sm:text-[13px]" />
-                                  <button type="submit" className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-primary px-2.5 text-[13px] font-bold text-primary-foreground">اعتماد</button>
+                                  <input id={`activity-${img.url}`} name="activity" required placeholder="النشاط: إنشاءات…" className="h-11 min-w-0 flex-1 rounded-[14px] border border-border bg-background px-2 text-base sm:text-[13px]" />
+                                  <button type="submit" className="inline-flex min-h-11 shrink-0 items-center rounded-[14px] bg-gradient-to-l from-[#046077] to-[#0b3556] px-2.5 text-[13px] font-bold text-white">اعتماد</button>
                                 </form>
                               )}
                           </figcaption>
@@ -643,11 +643,11 @@ export default async function SettingsPage() {
           {/* ── Diagnostics & security ───────────────────────────── */}
           <Section id="tools" status={completeness.tools} icon={<Stethoscope className="size-5" />} title="الاختبار والصلاحيات" desc="اختبر الربط، وشوف وش يقدر الذكاء الاصطناعي يسوي ووش ما يقدر.">
             <div className="grid gap-5 xl:grid-cols-2">
-              <Card>
+              <Card className="rounded-[22px] shadow-sm">
                 <CardHeader><CardTitle className="flex items-center gap-2"><Stethoscope className="size-4 text-primary" />اختبار الربط</CardTitle></CardHeader>
                 <CardContent><Diagnostics /></CardContent>
               </Card>
-              <Card>
+              <Card className="rounded-[22px] shadow-sm">
                 <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" />وش يقدر الذكاء الاصطناعي يسوي ووش ما يقدر</CardTitle></CardHeader>
                 <CardContent>
                   <ul className="text-[13px] text-muted-foreground space-y-1.5 leading-relaxed list-disc pr-4">
@@ -663,11 +663,11 @@ export default async function SettingsPage() {
 
           {/* ── Danger zone ──────────────────────────────────────── */}
           <Section id="sounds" status={completeness.sounds} icon={<Volume2 className="size-5" />} title="الأصوات والتنبيهات" desc="صوت خفيف عند الإرسال ووصول رد، وتقدر تكتمه.">
-            <Card><CardContent className="pt-5 sm:pt-6"><SoundSettings /></CardContent></Card>
+            <Card className="rounded-[22px] shadow-sm"><CardContent className="pt-5 sm:pt-6"><SoundSettings /></CardContent></Card>
           </Section>
 
           <Section id="danger" status={completeness.danger} icon={<Trash2 className="size-5" />} title="حذف كل البيانات" desc="حذف كل بيانات المنصة. ما تقدر ترجعها بعد الحذف." tone="danger">
-            <Card className="border-destructive/30">
+            <Card className="border-destructive/30 rounded-[22px] shadow-sm">
               <CardContent className="pt-5 sm:pt-6"><ResetData /></CardContent>
             </Card>
           </Section>

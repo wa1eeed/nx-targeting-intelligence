@@ -47,7 +47,7 @@ export function WhatsAppActivationGuide({ enabled, mode, appUrl }: {
   ];
   return (
     <div className="mb-5 space-y-3">
-      <div role="status" className={`rounded-2xl border p-4 text-[13px] leading-relaxed ${live ? "border-emerald-500/40 bg-emerald-500/[0.06]" : "border-border bg-muted/30"}`}>
+      <div role="status" className={`rounded-[22px] border p-4 text-[13px] leading-relaxed ${live ? "border-emerald-500/40 bg-emerald-500/[0.06]" : "border-border bg-muted/30"}`}>
         <p className="flex flex-wrap items-center gap-2 font-extrabold">
           <Ban className="size-5" aria-hidden />
           {live
@@ -59,7 +59,7 @@ export function WhatsAppActivationGuide({ enabled, mode, appUrl }: {
         </p>
         <p className="mt-1 text-muted-foreground">التفعيل خطوة أخيرة من اللوحة تحت، ببيانات حسابك وبقرارك. الدليل وحده ما يفعّل ولا يرسل شي.</p>
       </div>
-      <details className="rounded-2xl border border-border bg-card px-4 py-1">
+      <details className="rounded-[22px] border border-border bg-card px-4 py-1">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-extrabold text-primary [&::-webkit-details-marker]:hidden">
           <span>خطوات تفعيل Meta WhatsApp Cloud API بالترتيب (8 خطوات)</span>
           <span aria-hidden className="text-muted-foreground">▾</span>
