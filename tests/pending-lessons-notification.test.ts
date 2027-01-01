@@ -5,7 +5,7 @@ test("pending تعليمات معتمدة surface in nav badge + home decisions"
   const stats = readFileSync("src/lib/services/stats.ts", "utf8");
   assert.match(stats, /"\/instructions": pendingLessons/);
   assert.match(stats, /getPendingLessonsCount/);
-  const home = readFileSync("src/app/(app)/page.tsx", "utf8");
-  assert.match(home, /تعليمة مقترحة تنتظر اعتمادك/);
+  const home = readFileSync("src/lib/home-summary.ts", "utf8");
+  assert.match(home, /تعليمة واردة تنتظر اعتمادك/);
   assert.match(home, /href: "\/instructions"/);
 });

@@ -4,6 +4,26 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2027-01-01 — Home rebuilt as decision summaries (owner critique)
+
+### Changed
+- Home (`/`) is now decision-first خلاصات سريعة: six always-visible
+  approval/decision summaries with counts + links (open customer replies,
+  تعليمات واردة pending, messages needing your decision, failed tasks,
+  pending tasks, due follow-ups; zero shown muted, urgent first), then
+  honest campaign state (نشطة وترسل / موقوفة / مسودة), sending health
+  (bounce rate vs your stop threshold with gauge, suppression count,
+  measurement-health alert), viability KPIs (sent incl. bounced, delivered,
+  opened, clicked, positive replies, meetings per 100) + last-7-days line,
+  next sends queue with planned times, recent activity, and the setup
+  checklist only while incomplete.
+- Removed the «قيمة الفرص 0» headline card from home (estimate with 0%
+  coverage decided nothing); pipeline value stays in فرص البيع/الأرقام.
+- Open replies now count the inbox open scope (not all inbound ever);
+  every home counter reuses its one existing definition (nav badges,
+  task lanes, bounce guard, campaign KPIs, live queue) via
+  `src/lib/services/home-summary.ts` — no new counter invented.
+
 ## 2027-01-01 — تعليمات واردة own inbox page (owner design)
 
 ### Changed
