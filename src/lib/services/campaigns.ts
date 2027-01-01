@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import type { Prisma } from "@prisma/client";
+import { humanReplyWhere } from "@/lib/reply-classify";
+import { Prisma } from "@prisma/client";
 import { logOperation } from "./logger";
 import { isResumeTransition } from "./campaign-gates";
 import { funnelCounts, winRateAll, winRateDecided, pctOf } from "@/lib/metrics";
@@ -57,7 +58,7 @@ export async function getCampaignMetrics(id: string) {
       where: { campaignId: id, direction: "Outbound" },
       _count: { _all: true },
     }),
-    prisma.emailMessage.count({ where: { campaignId: id, direction: "Inbound" } }),
+    prisma.emailMessage.count({ where: { campaignId: id, direction: "Inbound", AND: [humanReplyWhere(Prisma.AnyNull)] } as any }),
     prisma.task.findMany({
       where: { campaignId: id },
       orderBy: { createdAt: "desc" },

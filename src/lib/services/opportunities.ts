@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
+import { humanReplyWhere } from "@/lib/reply-classify";
 import { NOT_TEST_OPPORTUNITY } from "./test-data";
-import type { OperationSource, Prisma } from "@prisma/client";
+import { Prisma, type OperationSource } from "@prisma/client";
 import { logActivity } from "./activity";
 import { logOperation } from "./logger";
 import { hasContactMethod } from "./companies";
@@ -318,7 +319,7 @@ export async function listOpportunities(opts: {
   if (opts.awaiting) {
     where.emails = {
       some: { direction: "Outbound", status: { in: ["Queued", "Sent", "Delivered", "Opened", "Clicked"] } },
-      none: { direction: "Inbound" },
+      none: { direction: "Inbound", AND: [humanReplyWhere(Prisma.AnyNull)] },
     } as any;
   }
   if (opts.priority) where.priority = opts.priority as any;

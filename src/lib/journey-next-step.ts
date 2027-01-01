@@ -7,6 +7,7 @@
 // sends or mutates anything.
 
 import { holdReasonAr, isHeld, JOURNEY_STOPPED_HOLD_REASONS } from "./services/campaign-gates";
+import { isHumanReplyEmail } from "./reply-classify";
 
 export type JourneyEmailLike = {
   status: string;
@@ -86,7 +87,7 @@ export function opportunityJourneyNextStep(input: {
 }): JourneyNextStep {
   const now = input.now ?? new Date();
   const emails = (input.emails ?? []).filter((e) => e.direction !== "Inbound");
-  const inbound = (input.emails ?? []).some((e) => e.direction === "Inbound");
+  const inbound = (input.emails ?? []).some((e) => isHumanReplyEmail(e as any));
   const scheduled = [...(input.scheduled ?? [])].sort(
     (a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime(),
   );

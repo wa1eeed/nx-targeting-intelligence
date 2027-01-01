@@ -98,7 +98,7 @@ test("activity images: sent uses split from drafts; usage is not approval", () =
 
 test("counter definitions keep competing numbers apart", () => {
   assert.match(COUNTER_DEFINITIONS.repliesReceived, /بدون ردود سجلات بيانات الاختبار/);
-  assert.match(COUNTER_DEFINITIONS.repliesInboxList, /شاملة ردود بيانات الاختبار/);
+  assert.match(COUNTER_DEFINITIONS.repliesInboxList, /شاملة الردود الآلية وردود بيانات الاختبار/);
   assert.match(COUNTER_DEFINITIONS.sentTotal, /شاملة المرتدة والمشتكى منها/); // one definition since 2027-01-01
   assert.match(COUNTER_DEFINITIONS.deliverabilitySent, /شاملة المرتدة/);
   assert.match(COUNTER_DEFINITIONS.deliverabilitySent, /نفس تعريف sentTotal/);

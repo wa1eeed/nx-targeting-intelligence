@@ -2,9 +2,10 @@
  *  when it was last contacted, whether we're still awaiting a reply, and how
  *  many days have passed. Used to order and flag "awaiting reply" opportunities. */
 
-type Em = { status: string; direction?: string | null; sentAt?: Date | string | null; createdAt?: Date | string | null };
+type Em = { status: string; direction?: string | null; raw?: any; sentAt?: Date | string | null; createdAt?: Date | string | null };
 
 import { SENT_LANE_STATUSES } from "./services/campaign-gates";
+import { isHumanReplyEmail } from "./reply-classify";
 const SENT: readonly string[] = SENT_LANE_STATUSES;
 
 export function outreachTiming(emails?: Em[] | null) {
@@ -14,7 +15,7 @@ export function outreachTiming(emails?: Em[] | null) {
     .map((e) => new Date((e.sentAt ?? e.createdAt) as any).getTime())
     .filter((t) => Number.isFinite(t));
   const lastSentAt = sentTimes.length ? new Date(Math.max(...sentTimes)) : null;
-  const hasReply = list.some((e) => e.direction === "Inbound");
+  const hasReply = list.some((e) => isHumanReplyEmail(e));
   const awaitingReply = !!lastSentAt && !hasReply;
   const daysSince = lastSentAt ? Math.floor((Date.now() - lastSentAt.getTime()) / 86400000) : null;
   return { lastSentAt, hasReply, awaitingReply, daysSince };

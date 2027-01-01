@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
+import { humanReplyWhere } from "@/lib/reply-classify";
 import { parseJourney, JOURNEY_TRIGGER_LABEL, type JourneyStep } from "./journey";
 import { plannedJourneyTotal } from "@/lib/message-journey-position";
 import { effectiveEmailAssets, type MediaItem, type AttachmentItem } from "./emails";
@@ -268,7 +270,7 @@ export async function getEmailJourney(opts: { opportunityId?: string; campaignId
         },
       }),
       prisma.emailMessage.findFirst({
-        where: { opportunityId: opts.opportunityId, direction: "Inbound" },
+        where: { opportunityId: opts.opportunityId, direction: "Inbound", AND: [humanReplyWhere(Prisma.AnyNull)] } as any,
         orderBy: { createdAt: "asc" },
         select: { createdAt: true },
       }),
