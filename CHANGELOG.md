@@ -4,6 +4,17 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2027-01-01 — Activity image at top of email, no caption
+
+### Changed
+- Outreach email layout (owner 2027-01-01): the activity image now
+  opens the message (before the body text) instead of sitting at the
+  bottom, and the visible caption under it («صورة نشاط: ...») is
+  removed entirely; the caption remains alt text only. One shared
+  `withMedia`/`renderEmailHtml` path, so the actual sent HTML and the
+  «شكل الرسالة عند العميل» preview are identical for every message
+  type using an activity image. Video links stay after the body.
+
 ## 2027-01-01 — «وقفت المتابعة آلياً — رد العميل» sticker everywhere
 
 ### Added

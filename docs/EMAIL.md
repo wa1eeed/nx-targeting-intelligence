@@ -106,6 +106,15 @@ so a draft reads e.g. "مرحباً مؤسسة نماء للنقل في الري
   with the offending word named in Arabic. System journey drafts are
   created but cannot be approved until fixed.
 
+## Message layout — activity image first
+
+The activity image is the message introduction: `withMedia` places
+image media **before** the body text in the final HTML, and the image
+caption is **alt text only** — no visible description under the image
+(owner 2027-01-01). Video media renders as a link after the body. The
+same `renderEmailHtml` builds the actual sent HTML and every in-app
+«شكل الرسالة عند العميل» preview, so preview and send never diverge.
+
 ## Signature & templates
 
 - A **platform-managed signature** (`Setting.emailSignature`) is appended to every

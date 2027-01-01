@@ -359,23 +359,25 @@ export async function updateEmailDraft(id: string, input: Partial<DraftInput>) {
   return prisma.emailMessage.update({ where: { id }, data });
 }
 
-/** Build the final HTML: body + any media (images inline, video as a link). */
+/** Build the final HTML: activity image(s) first as the message introduction,
+ *  then the body, then any video links. Image captions are alt text only —
+ *  never a visible description under the image (owner 2027-01-01). This one
+ *  function feeds both the actual send and every «شكل الرسالة عند العميل»
+ *  preview, so they stay identical. */
 export function withMedia(body: string, media: unknown): string {
-  const items = Array.isArray(media) ? (media as MediaItem[]) : [];
+  const items = (Array.isArray(media) ? (media as MediaItem[]) : [])
+    .filter((m) => typeof m.url === "string" && /^https:\/\//i.test(m.url));
   if (!items.length) return body;
   const escAttr = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-  const blocks = items
-    .filter((m) => typeof m.url === "string" && /^https:\/\//i.test(m.url))
-    .map((m) => {
-      if (m.type === "image") {
-        return `<p><img src="${escAttr(m.url)}" alt="${escAttr(m.caption ?? "")}" style="max-width:100%;height:auto;border-radius:8px" />${
-          m.caption ? `<br/><span style="font-size:12px;color:#666">${escAttr(m.caption)}</span>` : ""
-        }</p>`;
-      }
-      return `<p>▶ <a href="${escAttr(m.url)}">${escAttr(m.caption || "مشاهدة الفيديو")}</a></p>`;
-    })
+  const images = items
+    .filter((m) => m.type === "image")
+    .map((m) => `<p style="margin:0 0 18px"><img src="${escAttr(m.url)}" alt="${escAttr(m.caption ?? "")}" style="max-width:100%;height:auto;border-radius:8px;display:block" /></p>`)
     .join("\n");
-  return `${body}\n${blocks}`;
+  const videos = items
+    .filter((m) => m.type !== "image")
+    .map((m) => `<p>▶ <a href="${escAttr(m.url)}">${escAttr(m.caption || "مشاهدة الفيديو")}</a></p>`)
+    .join("\n");
+  return [images, body, videos].filter(Boolean).join("\n");
 }
 
 /** Wrap the body (+media) in a clean, branded, RTL-aware HTML email shell so
