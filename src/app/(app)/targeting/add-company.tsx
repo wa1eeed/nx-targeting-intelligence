@@ -52,7 +52,7 @@ export function AddCompany({ campaigns = [] }: { campaigns?: { id: string; name:
         </DialogHeader>
 
         {error ? (
-          <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/[0.06] px-3 py-2.5 text-sm text-destructive">
+          <div className="flex items-start gap-2 rounded-[16px] border border-destructive/30 bg-destructive/[0.06] px-3 py-2.5 text-sm text-destructive">
             <AlertTriangle className="size-4 mt-0.5 shrink-0" />
             {error.code === "duplicate" ? (
               <span>هالعميل المحتمل مسجّل مسبقاً. {error.companyId ? <Link href={`/targeting/${error.companyId}`} className="underline" onClick={() => setOpen(false)}>افتح صفحته ←</Link> : null}</span>
@@ -100,7 +100,7 @@ export function AddCompany({ campaigns = [] }: { campaigns?: { id: string; name:
           </Field>
 
           {campaignId ? (
-            <div className="space-y-3 rounded-xl border border-border/70 bg-muted/20 p-3.5">
+            <div className="space-y-3 rounded-[22px] border border-border/70 bg-muted/20 p-3.5">
               <Field label="سبب الاستهداف / الحاجة"><Input name="need" placeholder="مثال: يحتاج نظام تتبّع أسطول" /></Field>
               <div>
                 <span className="mb-1.5 block text-xs text-muted-foreground">موعد بدء التواصل</span>
@@ -110,7 +110,7 @@ export function AddCompany({ campaigns = [] }: { campaigns?: { id: string; name:
                     { v: "after", label: "بعد مدة" },
                     { v: "at", label: "وقت محدد" },
                   ] as const).map((o) => (
-                    <label key={o.v} className={"inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm cursor-pointer " + (when === o.v ? "border-primary/40 bg-primary/5 text-primary" : "border-border")}>
+                    <label key={o.v} className={"inline-flex items-center gap-1.5 rounded-[16px] border px-3 py-1.5 text-sm cursor-pointer " + (when === o.v ? "border-primary/40 bg-primary/5 text-primary" : "border-border")}>
                       <input type="radio" name="when" value={o.v} checked={when === o.v} onChange={() => setWhen(o.v)} className="size-3.5 accent-[hsl(var(--primary))]" />
                       {o.label}
                     </label>

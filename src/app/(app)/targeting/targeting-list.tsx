@@ -46,7 +46,7 @@ export function TargetingList({
   return (
     <div>
       {/* Select-all header */}
-      <label className="mb-2 flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-lg px-2 text-sm font-medium text-muted-foreground select-none hover:bg-accent/50">
+      <label className="mb-2 flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-[16px] px-2 text-sm font-medium text-muted-foreground select-none hover:bg-[#046077]/[0.06]">
         <input
           type="checkbox"
           checked={allSelected}
@@ -65,7 +65,7 @@ export function TargetingList({
           const incomplete = (c.dataCompleteness ?? 100) < 50;
           return (
             <div key={c.id} className="flex items-center gap-1">
-              <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-accent/50">
+              <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[16px] hover:bg-[#046077]/[0.06]">
                 <input
                   type="checkbox"
                   checked={isSel}
@@ -75,11 +75,11 @@ export function TargetingList({
                 />
               </label>
               <EntityCard
-                className={isSel ? "min-w-0 flex-1 border-primary/50 ring-1 ring-primary/25" : "min-w-0 flex-1"}
+                className={isSel ? "min-w-0 flex-1 rounded-[22px] border-primary/50 shadow-sm ring-1 ring-primary/25" : "min-w-0 flex-1 rounded-[22px] shadow-sm hover:border-primary/30"}
                 href={`/targeting/${c.id}`}
                 ariaLabel={`فتح ملف العميل المحتمل: ${name}`}
                 leading={
-                  <span className="hidden size-10 items-center justify-center rounded-[10px] bg-accent text-base font-extrabold text-primary sm:flex">
+                  <span className="hidden size-10 items-center justify-center text-xl font-extrabold text-[#046077] sm:flex">
                     {String(name).trim().charAt(0) || "؟"}
                   </span>
                 }
@@ -121,7 +121,7 @@ export function TargetingList({
 
       {/* Sticky bulk action bar */}
       {selected.size ? (
-        <div className="sticky bottom-20 md:bottom-3 z-20 mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-primary/30 bg-card/95 px-3.5 py-2.5 shadow-pop backdrop-blur card-elev">
+        <div className="sticky bottom-20 md:bottom-3 z-20 mt-3 flex flex-wrap items-center gap-2 rounded-[22px] border border-primary/30 bg-card/95 px-3.5 py-2.5 shadow-pop backdrop-blur card-elev">
           <span className="text-sm font-semibold">محدّد {selected.size}</span>
           <span className="h-5 w-px bg-border" />
           <Button size="sm" variant="outline" disabled={pending} onClick={() => setConfirmArchive(true)} className="min-h-11">
@@ -133,7 +133,7 @@ export function TargetingList({
               value={campaignId}
               onChange={(e) => setCampaignId(e.target.value)}
               aria-label="اختر حملة"
-              className="min-h-11 rounded-lg border border-border bg-background px-2.5 text-sm"
+              className="min-h-11 rounded-[16px] border border-border bg-background px-2.5 text-sm"
             >
               <option value="">إضافة لحملة…</option>
               {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

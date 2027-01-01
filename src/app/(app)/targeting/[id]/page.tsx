@@ -106,7 +106,7 @@ function normUrl(u?: string | null) {
 function Channel({ icon, label, value, href }: { icon: React.ReactNode; label: string; value?: string | null; href?: string }) {
   const has = !!value;
   const body = (
-    <div className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${has ? "border-border hover:border-primary/50 hover:bg-accent" : "border-dashed border-border/70"}`}>
+    <div className={`flex items-center gap-3 rounded-[16px] border p-3 transition-colors ${has ? "border-border hover:border-primary/50 hover:bg-[#046077]/[0.06]" : "border-dashed border-border/70"}`}>
       <span className={has ? "text-primary" : "text-muted-foreground"}>{icon}</span>
       <div className="min-w-0">
         <div className="text-xs text-muted-foreground">{label}</div>
@@ -200,7 +200,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
 
   const RoundLink = ({ href, title, children, color }: { href: string; title: string; children: React.ReactNode; color?: string }) => (
     <a href={href} target="_blank" rel="noreferrer" title={title}
-      aria-label={title} className="flex size-11 items-center justify-center rounded-full border border-border bg-card hover:bg-accent transition-colors"
+      aria-label={title} className="flex size-11 items-center justify-center rounded-full border border-border bg-card shadow-sm transition-colors hover:border-primary/40 hover:bg-[#046077]/[0.06]"
       style={color ? { color } : undefined}>
       {children}
     </a>
@@ -213,9 +213,9 @@ export default async function CompanyProfile({ params }: { params: { id: string 
       </Link>
 
       {/* Entity header: who this company is, one fit badge, quiet actions */}
-      <div className="mb-5 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5">
+      <div className="mb-5 rounded-[22px] border border-border bg-card bg-gradient-to-l from-[#046077]/[0.07] to-transparent p-4 shadow-sm sm:p-5">
         <div className="flex items-start gap-3.5">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-[10px] bg-accent text-xl font-extrabold text-primary">
+          <span className="flex size-12 shrink-0 items-center justify-center text-2xl font-extrabold text-[#046077]">
             {String(c.nameAr || c.nameEn || "؟").trim().charAt(0) || "؟"}
           </span>
           <div className="min-w-0 flex-1">
@@ -263,10 +263,10 @@ export default async function CompanyProfile({ params }: { params: { id: string 
         {(siteHref || mapsHref || socialEntries.length || c.contactFormUrl) ? (
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
             {siteHref ? (
-              <a href={siteHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-sm font-medium hover:border-primary/40 hover:bg-accent transition-colors"><Globe className="size-4 text-primary" />الموقع</a>
+              <a href={siteHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-[16px] border border-border bg-card px-3 text-sm font-medium shadow-sm transition-colors hover:border-primary/40 hover:bg-[#046077]/[0.06]"><Globe className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />الموقع</a>
             ) : null}
             {mapsHref ? (
-              <a href={mapsHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-sm font-medium hover:border-primary/40 hover:bg-accent transition-colors"><MapPin className="size-4 text-primary" />الخريطة</a>
+              <a href={mapsHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-[16px] border border-border bg-card px-3 text-sm font-medium shadow-sm transition-colors hover:border-primary/40 hover:bg-[#046077]/[0.06]"><MapPin className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />الخريطة</a>
             ) : null}
             {socialEntries.map(([k, v]) => {
               const S = SOCIAL[k];
@@ -330,8 +330,8 @@ export default async function CompanyProfile({ params }: { params: { id: string 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
           {/* Contact channels */}
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Phone className="size-4 text-primary" />قنوات التواصل</CardTitle></CardHeader>
+          <Card className="rounded-[22px] shadow-sm">
+            <CardHeader><CardTitle className="flex items-center gap-2"><Phone className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />قنوات التواصل</CardTitle></CardHeader>
             <CardContent>
               {(() => {
                 const channels = [
@@ -360,12 +360,12 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                     <div className="text-xs text-muted-foreground mb-1.5">طرق تواصل ثانية لقيناها</div>
                     <div className="flex flex-wrap gap-1.5">
                       {ce.map((x: any, i: number) => (
-                        <a key={`e${i}`} href={`mailto:${x.value}`} dir="ltr" className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border px-3 text-[13px] hover:bg-accent">
+                        <a key={`e${i}`} href={`mailto:${x.value}`} dir="ltr" className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border px-3 text-[13px] hover:bg-[#046077]/[0.06]">
                           <Mail className="size-3" />{x.value}{x.label ? <span className="text-muted-foreground">· {x.label}</span> : null}
                         </a>
                       ))}
                       {cp.map((x: any, i: number) => (
-                        <a key={`p${i}`} href={`tel:${x.value}`} dir="ltr" className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border px-3 text-[13px] hover:bg-accent">
+                        <a key={`p${i}`} href={`tel:${x.value}`} dir="ltr" className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border px-3 text-[13px] hover:bg-[#046077]/[0.06]">
                           <Phone className="size-3" />{x.value}{x.label ? <span className="text-muted-foreground">· {x.label}</span> : null}
                         </a>
                       ))}
@@ -376,8 +376,8 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="size-4 text-primary" />تقييم العميل المحتمل</CardTitle></CardHeader>
+          <Card className="rounded-[22px] shadow-sm">
+            <CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />تقييم العميل المحتمل</CardTitle></CardHeader>
             <CardContent>
               <QualificationBar fitScore={c.fitScore} qualification={(c as any).qualification} hasOpportunity={c.opportunities.length > 0} />
             </CardContent>
@@ -391,7 +391,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             />
           ) : null}
 
-          <Card>
+          <Card className="rounded-[22px] shadow-sm">
             <CardContent className="pt-5 sm:pt-6">
               <TabsLite
                 tabs={[
@@ -434,8 +434,8 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                     content: (
                       <div className="space-y-5">
                         <div className="grid sm:grid-cols-2 gap-4">
-                          <div className="rounded-xl border border-border p-4">
-                            <div className="text-sm font-semibold mb-2 flex items-center gap-2"><Mail className="size-4 text-primary" />مسودّة بريد</div>
+                          <div className="rounded-[22px] border border-border p-4">
+                            <div className="text-sm font-semibold mb-2 flex items-center gap-2"><Mail className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />مسودّة بريد</div>
                             {companyEmail ? (
                               <DraftEditor
                                 mode="create"
@@ -446,7 +446,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                               <div className="space-y-2"><p className="text-xs text-muted-foreground">ما عندنا إيميل مؤكد. ضف إيميل للعميل المحتمل عشان نقدر نكتب له رسالة.</p><EditCompany company={c} trigger={<Button size="sm" variant="outline" className="min-h-11"><Mail className="size-4" />أضف بريداً</Button>} /></div>
                             )}
                           </div>
-                          <div className="rounded-xl border border-border p-4">
+                          <div className="rounded-[22px] border border-border p-4">
                             <div className="text-sm font-semibold mb-2 flex items-center gap-2"><MessageCircle className="size-4" style={{ color: "#25D366" }} />رسالة واتساب</div>
                             <WhatsAppComposer
                               number={waNumber}
@@ -461,7 +461,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                             <div className="divide-y divide-border/60">
                               {c.emails.map((e) => (
                                 <div key={e.id} className="py-3 flex items-start gap-3">
-                                  <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${e.direction === "Inbound" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-primary/10 text-primary"}`}>
+                                  <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${e.direction === "Inbound" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "text-[#046077]"}`}>
                                     {e.direction === "Inbound" ? <Reply className="size-4" /> : <Mail className="size-4" />}
                                   </span>
                                   <div className="min-w-0 flex-1">
@@ -528,9 +528,9 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="rounded-[22px] shadow-sm">
             <CardHeader className="flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2"><Users className="size-4 text-primary" />جهات الاتصال</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Users className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />جهات الاتصال</CardTitle>
               <AddContact companyId={c.id} />
             </CardHeader>
             <CardContent>
@@ -538,7 +538,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
                 <div className="divide-y divide-border/60">
                   {c.contacts.map((ct) => (
                     <div key={ct.id} className="flex items-start gap-3 py-3 first:pt-0">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-bold">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full text-[#046077] text-sm font-bold">
                         {String(ct.name || "؟").trim().charAt(0) || "؟"}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -576,8 +576,8 @@ export default async function CompanyProfile({ params }: { params: { id: string 
 
         {/* Sidebar */}
         <div className="space-y-5">
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Info className="size-4 text-primary" />معلومات</CardTitle></CardHeader>
+          <Card className="rounded-[22px] shadow-sm">
+            <CardHeader><CardTitle className="flex items-center gap-2"><Info className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />معلومات</CardTitle></CardHeader>
             <CardContent className="divide-y divide-border/60">
               <InfoRow icon={<MapPin className="size-4" />} label="العنوان" value={c.address || [c.city, c.region, c.country].filter(Boolean).join("، ")} href={mapsHref} />
               <InfoRow icon={<Users className="size-4" />} label="الحجم" value={c.companySize} />
@@ -588,7 +588,7 @@ export default async function CompanyProfile({ params }: { params: { id: string 
             </CardContent>
           </Card>
 
-          <CollapsibleCard title="كل اللي صار مع العميل المحتمل — خط واحد" icon={<ActivityIcon className="size-4 text-primary" />} defaultOpen>
+          <CollapsibleCard title="كل اللي صار مع العميل المحتمل — خط واحد" icon={<ActivityIcon className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />} defaultOpen>
             <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
               رسائل وردود ومكالمات وواتساب ومهام وحجوزات وأحداث كل فرص العميل المحتمل في خط واحد، الأحدث أولاً، وبفلاتر حسب النوع. ردّ بشري واحد يوقف المتابعات الآلية عن العميل المحتمل كله.
             </p>
