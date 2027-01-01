@@ -30,7 +30,7 @@ export function OpportunityReplies({ emails, companyId, opportunityId }: { email
   if (!replies.length) return null;
 
   return (
-    <Card className="border-emerald-500/30">
+    <Card className="rounded-[22px] shadow-sm border-emerald-500/30">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <CornerUpLeft className="size-4 text-emerald-700 dark:text-emerald-300" />
@@ -42,7 +42,7 @@ export function OpportunityReplies({ emails, companyId, opportunityId }: { email
         {replies.map((e) => {
           const cls = (e.raw && typeof e.raw === "object" ? (e.raw as Record<string, unknown>)._classification : undefined) as string | undefined;
           return (
-            <div key={e.id} className="rounded-xl border bg-emerald-500/[0.04] p-3">
+            <div key={e.id} className="rounded-[22px] border bg-emerald-500/[0.04] p-3">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Clock className="size-3" />

@@ -125,7 +125,7 @@ export function RecordLoss({ opportunityId }: { opportunityId: string }) {
           <DialogTitle>تحويل الفرصة إلى «خاسرة»</DialogTitle>
           <DialogDescription>اكتب سبب الخسارة عشان نعرف بعدين ليش نخسر.</DialogDescription>
         </DialogHeader>
-        <div className="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/[0.06] px-3 py-2.5 text-[13px] leading-relaxed text-destructive">
+        <div className="flex items-start gap-2 rounded-[16px] border border-destructive/25 bg-destructive/[0.06] px-3 py-2.5 text-[13px] leading-relaxed text-destructive">
           <AlertTriangle className="size-4 shrink-0 mt-0.5" />
           <span><span className="font-semibold">ما سيحدث: </span>تتحوّل حالة الفرصة إلى «خاسرة» وتتوقف أي متابعة تلقائية. يمكنك إعادة فتحها لاحقاً من سلّم الحالة.</span>
         </div>

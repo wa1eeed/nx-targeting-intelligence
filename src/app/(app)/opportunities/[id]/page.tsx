@@ -193,8 +193,8 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
 
       {/* Company: separate section, secondary to the opportunity */}
       {o.company ? (
-        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-xs">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-accent text-primary"><Building2 className="size-5" /></span>
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[22px] border border-border bg-card bg-gradient-to-l from-[#046077]/[0.07] to-transparent px-4 py-3 shadow-sm">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] text-[#046077]"><Building2 className="size-5" /></span>
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-bold">{o.company.nameAr || o.company.nameEn}</div>
             <div className="truncate text-[13px] text-muted-foreground">
@@ -241,7 +241,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           const sar = v != null ? (v / 100).toLocaleString("en") : null;
           const yearly = v != null && ct === "monthly" ? ((v * 12) / 100).toLocaleString("en") : null;
           return (
-            <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] px-5 py-4">
+            <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[22px] border border-emerald-500/30 bg-emerald-500/[0.06] px-5 py-4">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="size-4" />صفقة رابحة</span>
               {sar ? <span className="text-sm">القيمة: <span className="font-extrabold tabular-nums">{sar}</span> ر.س{ctLabel ? ` · ${ctLabel}` : ""}</span> : null}
               {yearly ? <span className="text-xs text-muted-foreground">القيمة السنوية ≈ {yearly} ر.س</span> : null}
@@ -254,7 +254,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
       ) : null}
 
       {/* Quick stats: one divided strip */}
-      <div className="mb-6 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-border bg-border shadow-xs">
+      <div className="mb-6 grid grid-cols-3 gap-px overflow-hidden rounded-[22px] border border-border bg-border shadow-sm">
         {(() => {
           const out = o.emails.filter((e) => e.direction === "Outbound").length;
           const opened = o.emails.filter((e) => ["Opened", "Clicked"].includes(e.status)).length;
@@ -264,8 +264,8 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
             { label: "فُتحت", value: opened },
             { label: "منذ آخر تواصل", value: t.daysSince != null ? `${t.daysSince} يوم` : "—" },
           ].map((x) => (
-            <div key={x.label} className="bg-card px-4 py-3">
-              <div className="num text-xl font-extrabold">{x.value}</div>
+            <div key={x.label} className="bg-card bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-4 py-3.5">
+              <div className="num text-xl font-extrabold tabular-nums text-[#046077]">{x.value}</div>
               <div className="mt-0.5 text-[13px] text-muted-foreground">{x.label}</div>
             </div>
           ));
@@ -291,7 +291,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
                 : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
             : "";
           return (
-            <div className="mb-6 rounded-lg border border-border bg-muted/30 px-4 py-3 space-y-2.5">
+            <div className="mb-6 rounded-[16px] border border-border bg-muted/30 px-4 py-3 space-y-2.5">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div className="text-sm flex items-center gap-2 flex-wrap">
                   <Mail className="size-4 text-primary shrink-0" />
@@ -313,7 +313,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
         }
         if (st === "ready") {
           return (
-            <div className="mb-6 flex items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3">
+            <div className="mb-6 flex items-center justify-between gap-3 rounded-[16px] border border-amber-500/30 bg-amber-500/5 px-4 py-3">
               <div className="text-sm flex items-center gap-2 min-w-0">
                 <Mail className="size-4 text-amber-800 dark:text-amber-300 shrink-0" />
                 <span className="truncate">بريد مؤكّد (<span dir="ltr">{toEmail}</span>) ولا مسودّة بعد.</span>
@@ -327,7 +327,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           );
         }
         return (
-          <div className="mb-6 flex items-center justify-between gap-3 flex-wrap rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm">
+          <div className="mb-6 flex items-center justify-between gap-3 flex-wrap rounded-[16px] border border-border bg-muted/30 px-4 py-3 text-sm">
             <div className="min-w-0">
               <div className="flex items-center gap-2 mb-0.5">
                 <Phone className="size-4 text-muted-foreground shrink-0" />
@@ -356,9 +356,9 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
               .filter((a) => /واتساب|whatsapp/i.test(a.summary))
               .map((a) => ({ id: a.id, type: a.type, summary: a.summary, createdAt: a.createdAt, source: a.source as string | null }));
             return (
-              <Card>
+              <Card className="rounded-[22px] shadow-sm">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2"><Send className="size-4 text-primary" />الرسائل والرحلة</CardTitle>
+                  <CardTitle className="flex items-center gap-2"><Send className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />الرسائل والرحلة</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <TabsLite
@@ -395,7 +395,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
               </Card>
             );
           })()}
-          <Card>
+          <Card className="rounded-[22px] shadow-sm">
             <CardHeader><CardTitle>التفاصيل</CardTitle></CardHeader>
             <CardContent className="divide-y divide-border/60">
               <Detail label="الاحتياج كامل" value={o.need} />
@@ -408,7 +408,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
           </Card>
 
           {evidence.length ? (
-            <CollapsibleCard title="وش يثبت احتياجهم" icon={<FileText className="size-4 text-primary" />}>
+            <CollapsibleCard title="وش يثبت احتياجهم" icon={<FileText className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />}>
               <ul className="space-y-2">
                 {evidence.map((ev, i) => (
                   <li key={i} className="text-sm">
@@ -421,7 +421,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
             </CollapsibleCard>
           ) : null}
 
-          <CollapsibleCard title="المهام" icon={<ListChecks className="size-4 text-primary" />}>
+          <CollapsibleCard title="المهام" icon={<ListChecks className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />}>
             <div className="space-y-3">
               <AddTask opportunityId={o.id} />
               {o.tasks.length ? (
@@ -442,7 +442,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
             </div>
           </CollapsibleCard>
 
-          <CollapsibleCard title="سجل الرسائل" icon={<Mail className="size-4 text-primary" />}>
+          <CollapsibleCard title="سجل الرسائل" icon={<Mail className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />}>
             {o.emails.length ? (
               <div className="divide-y divide-border">
                 {o.emails.map((e) => (
@@ -465,7 +465,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
 
         {/* Timeline */}
         <div className="space-y-5">
-          <CollapsibleCard title="سجل اللي صار" icon={<ActivityIcon className="size-4 text-primary" />} defaultOpen>
+          <CollapsibleCard title="سجل اللي صار" icon={<ActivityIcon className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />} defaultOpen>
             <div className="space-y-4">
               <AddNote opportunityId={o.id} />
               <Timeline
@@ -475,7 +475,7 @@ export default async function OpportunityDetail({ params }: { params: { id: stri
             </div>
           </CollapsibleCard>
 
-          <Card>
+          <Card className="rounded-[22px] shadow-sm">
             <CardHeader><CardTitle>معلومات</CardTitle></CardHeader>
             <CardContent className="text-sm space-y-1.5">
               <div className="flex justify-between"><span className="text-muted-foreground">أُنشئت</span><span title={new Date(o.createdAt).toISOString()}>{formatDateTime(o.createdAt)}</span></div>

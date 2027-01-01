@@ -93,26 +93,26 @@ export default async function OpportunitiesPage({
       />
 
       {/* One KPI strip; the three actionable numbers are filters */}
-      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border shadow-xs sm:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-[22px] border border-border bg-border shadow-sm sm:grid-cols-4">
         {kpis.map((k) => {
           const body = (
             <>
-              <div className="num text-xl font-extrabold">{k.value}</div>
+              <div className="num text-xl font-extrabold tabular-nums text-[#046077]">{k.value}</div>
               <div className="mt-0.5 text-[13px] text-muted-foreground">{k.label}</div>
             </>
           );
           return k.href ? (
-            <Link key={k.label} href={k.href} className="bg-card px-4 py-3 transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50">
+            <Link key={k.label} href={k.href} className="bg-card bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-4 py-3.5 transition-colors hover:bg-[#046077]/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50">
               {body}
             </Link>
           ) : (
-            <div key={k.label} className="bg-card px-4 py-3">{body}</div>
+            <div key={k.label} className="bg-card bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-4 py-3.5">{body}</div>
           );
         })}
       </div>
 
       {activeSlice || company ? (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/25 bg-primary/5 px-4 py-2 text-sm">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[16px] border border-primary/25 bg-gradient-to-l from-[#046077]/[0.08] to-transparent px-4 py-2 text-sm">
           <span className="inline-flex min-w-0 items-center gap-1.5">
             {company ? (
               <>
@@ -136,7 +136,7 @@ export default async function OpportunitiesPage({
       ) : null}
 
       {/* Compact filter toolbar — one row, labels are aria-only */}
-      <AutoFilterForm className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-2 shadow-xs">
+      <AutoFilterForm className="mb-4 flex flex-wrap items-center gap-2 rounded-[22px] border border-border bg-card p-3 shadow-sm">
         {searchParams.companyId ? <input type="hidden" name="companyId" value={searchParams.companyId} /> : null}
         {searchParams.stage ? <input type="hidden" name="stage" value={searchParams.stage} /> : null}
         {searchParams.awaiting ? <input type="hidden" name="awaiting" value={searchParams.awaiting} /> : null}

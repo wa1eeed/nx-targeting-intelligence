@@ -85,8 +85,8 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
 
   return (
     <div>
-      {notice ? <p role="status" className="mb-3 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] px-4 py-3 text-sm font-semibold text-emerald-800 dark:text-emerald-200">{notice}</p> : null}
-      {error ? <p role="alert" className="mb-3 rounded-xl border border-destructive/25 bg-destructive/[0.06] px-4 py-3 text-sm font-semibold text-destructive">{error}</p> : null}
+      {notice ? <p role="status" className="mb-3 rounded-[16px] border border-emerald-500/30 bg-emerald-500/[0.06] px-4 py-3 text-sm font-semibold text-emerald-800 dark:text-emerald-200">{notice}</p> : null}
+      {error ? <p role="alert" className="mb-3 rounded-[16px] border border-destructive/25 bg-destructive/[0.06] px-4 py-3 text-sm font-semibold text-destructive">{error}</p> : null}
       {outcome ? (
         <OutcomeDialog
           opportunityId={outcome.id}
@@ -118,7 +118,7 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
             onDragLeave={() => setOver((o) => (o === col.key ? null : o))}
             onDrop={() => drop(col.key)}
             className={cn(
-              "w-[82vw] max-w-[18rem] shrink-0 sm:w-[18rem] rounded-2xl border bg-muted/25 transition-all",
+              "w-[82vw] max-w-[18rem] shrink-0 sm:w-[18rem] rounded-[22px] border bg-gradient-to-b from-[#046077]/[0.05] to-transparent shadow-sm transition-all",
               active ? "border-primary/50 bg-primary/[0.06] ring-4 ring-primary/10" : "border-border/70",
             )}
           >
@@ -126,11 +126,11 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
               <div className="flex items-center gap-2 min-w-0">
                 <span className={cn("h-4 w-1 rounded-full shrink-0", col.accent)} />
                 <span className="text-sm font-bold truncate">{col.label}</span>
-                <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-card text-xs font-semibold tabular-nums text-muted-foreground ring-1 ring-border/70">{items.length}</span>
+                <span className={`inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-1.5 text-[13px] font-extrabold tabular-nums ${items.length === 0 ? "bg-muted text-muted-foreground/70" : "bg-[#046077] text-white"}`}>{items.length}</span>
               </div>
               {value > 0 ? <span className="text-xs font-semibold text-muted-foreground tabular-nums shrink-0" title="مجموع القيم التقديرية في هذا العمود (المعروض)">{Math.round(value).toLocaleString("en")} ر.س</span> : null}
             </div>
-            <div className={cn("mx-2 mb-2 rounded-xl p-1.5 space-y-2 min-h-[140px] transition-colors", active && "bg-primary/[0.04]")}>
+            <div className={cn("mx-2 mb-2 rounded-[22px] p-1.5 space-y-2 min-h-[140px] transition-colors", active && "bg-primary/[0.04]")}>
               {items.map((c) => (
                 <div
                   key={c.id}
@@ -138,12 +138,12 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
                   onDragStart={() => setDragId(c.id)}
                   onDragEnd={() => { setDragId(null); setOver(null); }}
                   className={cn(
-                    "group relative min-h-11 overflow-hidden rounded-xl border border-border/70 bg-card p-3 pe-2.5 card-elev cursor-grab active:cursor-grabbing press focus-within:ring-2 focus-within:ring-primary/40 transition-all hover:shadow-card hover:-translate-y-0.5",
+                    "group relative min-h-11 overflow-hidden rounded-[22px] border border-border/70 bg-card p-3.5 pe-3 shadow-sm card-elev cursor-grab active:cursor-grabbing press focus-within:ring-2 focus-within:ring-primary/40 transition-all hover:shadow-card hover:-translate-y-0.5",
                     dragId === c.id && "opacity-40 rotate-1",
                   )}
                 >
                   <span className={cn("absolute inset-y-0 start-0 w-1", col.accent, "opacity-70")} />
-                  <Link href={`/opportunities/${c.id}`} draggable={false} aria-label={`فتح الفرصة: ${opportunityDisplayName(c)}`} className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none" />
+                  <Link href={`/opportunities/${c.id}`} draggable={false} aria-label={`فتح الفرصة: ${opportunityDisplayName(c)}`} className="absolute inset-0 z-0 rounded-[22px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50" />
                   <div className="flex items-start gap-1.5 ps-1.5">
                     <GripVertical aria-hidden className="size-4 mt-0.5 shrink-0 text-muted-foreground" />
                     <div className="min-w-0 flex-1">
@@ -180,14 +180,14 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
                         );
                       })() : <p className="pointer-events-none mt-0.5 text-[13px] font-semibold text-amber-800 dark:text-amber-300">ما فيه موعد متابعة</p>}
                       <details className="relative z-10 mt-2" onClick={(e) => e.stopPropagation()}>
-                        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-[10px] bg-secondary px-3 text-xs font-bold text-secondary-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden">حدّث الخطوة الجاية والموعد<span aria-hidden className="text-muted-foreground">▾</span></summary>
+                        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-[16px] bg-secondary px-3 text-xs font-bold text-secondary-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden">حدّث الخطوة الجاية والموعد<span aria-hidden className="text-muted-foreground">▾</span></summary>
                         <NextStepForm card={c} status={col.key} />
                       </details>
                       <label className="relative z-10 mt-2 block">
                         <span className="sr-only">نقل «{opportunityDisplayName(c)}» إلى حالة أخرى</span>
                         <select
                           aria-label={`نقل الفرصة إلى حالة أخرى`}
-                          className="min-h-11 w-full rounded-lg border border-border bg-card px-2 text-xs font-semibold"
+                          className="min-h-11 w-full rounded-[16px] border border-border bg-card px-2 text-xs font-semibold"
                           value={col.key}
                           onChange={(e) => moveCard(c.id, e.target.value)}
                         >
@@ -198,7 +198,7 @@ export function Board({ initial }: { initial: Record<string, Card[]> }) {
                   </div>
                 </div>
               ))}
-              {!items.length ? <div className="flex items-center justify-center rounded-lg border border-dashed border-border/60 text-xs text-muted-foreground py-8">اسحب فرصة هنا</div> : null}
+              {!items.length ? <div className="flex items-center justify-center rounded-[16px] border border-dashed border-border/60 text-xs text-muted-foreground py-8">اسحب فرصة هنا</div> : null}
             </div>
           </div>
         );
@@ -215,14 +215,14 @@ function NextStepForm({ card, status }: { card: Card; status: string }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
   return (
-    <div className="mt-1 space-y-2 rounded-lg border border-border/70 bg-muted/20 p-2">
+    <div className="mt-1 space-y-2 rounded-[16px] border border-border/70 bg-muted/20 p-2">
       <label className="block text-xs font-bold">الخطوة الجاية
         <input value={nextAction} onChange={(e) => setNextAction(e.target.value)} placeholder="مثال: مكالمة عرض قصيرة"
-          className="mt-1 min-h-11 w-full rounded-lg border border-border bg-card px-2 text-sm font-normal" />
+          className="mt-1 min-h-11 w-full rounded-[16px] border border-border bg-card px-2 text-sm font-normal" />
       </label>
       <label className="block text-xs font-bold">موعد المتابعة
         <input type="date" value={followupAt} onChange={(e) => setFollowupAt(e.target.value)}
-          className="mt-1 min-h-11 w-full rounded-lg border border-border bg-card px-2 text-sm font-normal" />
+          className="mt-1 min-h-11 w-full rounded-[16px] border border-border bg-card px-2 text-sm font-normal" />
       </label>
       <button type="button" disabled={pending}
         className="inline-flex min-h-11 items-center rounded-lg bg-primary px-3 text-sm font-bold text-primary-foreground disabled:opacity-60"

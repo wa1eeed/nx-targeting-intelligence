@@ -54,7 +54,7 @@ function StageDots({ status }: { status: string }) {
   return (
     <span className="inline-flex items-center gap-1.5" role="img" aria-label={`المرحلة: ${STAGE_DOTS[current]}`}>
       {STAGE_DOTS.map((label, i) => (
-        <span key={label} title={label} aria-hidden className={`size-2 rounded-full ${i < current ? "bg-primary/50" : i === current ? "bg-primary ring-2 ring-primary/30" : "bg-muted-foreground/25"}`} />
+        <span key={label} title={label} aria-hidden className={`size-2 rounded-full ${i < current ? "bg-[#046077]/50" : i === current ? "bg-[#046077] ring-2 ring-[#046077]/30" : "bg-muted-foreground/25"}`} />
       ))}
       <span className="ms-1 text-xs font-bold text-muted-foreground">{STAGE_DOTS[current]}</span>
     </span>
@@ -89,6 +89,7 @@ export function OpportunityCard({
 
   return (
     <EntityCard
+      className="rounded-[22px] shadow-sm hover:border-primary/30"
       href={`/opportunities/${o.id}`}
       ariaLabel={`فتح الفرصة: ${name}`}
       accentClassName={priorityAccent[o.priority]}

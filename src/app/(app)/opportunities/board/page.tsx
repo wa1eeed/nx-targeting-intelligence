@@ -57,18 +57,18 @@ export default async function BoardPage() {
         }
       />
       <Board initial={grouped} />
-      <details className="mt-4 rounded-xl border border-border bg-card shadow-xs">
+      <details className="mt-4 rounded-[22px] border border-border bg-card shadow-sm">
         <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold">قيمة الفرص التقديرية وحجوزات الاجتماعات</summary>
         <div className="space-y-4 px-4 pb-4">
         {forecast ? (
-          <section aria-label="قيمة الفرص التقديرية" className="rounded-xl border border-border bg-card p-4">
+          <section aria-label="قيمة الفرص التقديرية" className="rounded-[22px] border border-border bg-card p-4">
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div><div className="text-xl font-extrabold tabular-nums">{forecast.openCount}</div><div className="text-xs text-muted-foreground">فرصة مفتوحة</div></div>
-              <div><div className="text-xl font-extrabold tabular-nums">{forecast.pipelineSar.toLocaleString("en")} ر.س</div><div className="text-xs text-muted-foreground">{forecast.pipelineLabel} ({forecast.coveragePercent}%)</div></div>
+              <div className="rounded-[16px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-2 py-3"><div className="text-xl font-extrabold tabular-nums">{forecast.openCount}</div><div className="text-xs text-muted-foreground">فرصة مفتوحة</div></div>
+              <div className="rounded-[16px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-2 py-3"><div className="text-xl font-extrabold tabular-nums">{forecast.pipelineSar.toLocaleString("en")} ر.س</div><div className="text-xs text-muted-foreground">{forecast.pipelineLabel} ({forecast.coveragePercent}%)</div></div>
               {forecast.showWeighted ? (
-                <div><div className="text-xl font-extrabold tabular-nums text-primary">{forecast.weightedSar.toLocaleString("en")} ر.س</div><div className="text-xs text-muted-foreground">مرجح بمرحلة كل فرصة — للترتيب بس، مو توقع</div></div>
+                <div className="rounded-[16px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-2 py-3"><div className="text-xl font-extrabold tabular-nums text-[#046077]">{forecast.weightedSar.toLocaleString("en")} ر.س</div><div className="text-xs text-muted-foreground">مرجح بمرحلة كل فرصة — للترتيب بس، مو توقع</div></div>
               ) : (
-                <div><div className="text-xl font-extrabold tabular-nums text-muted-foreground">مخفي</div><div className="text-xs text-muted-foreground">المرجح مخفي: تغطية القيم أقل من 50%</div></div>
+                <div className="rounded-[16px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-2 py-3"><div className="text-xl font-extrabold tabular-nums text-muted-foreground">مخفي</div><div className="text-xs text-muted-foreground">المرجح مخفي: تغطية القيم أقل من 50%</div></div>
               )}
             </div>
             <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground" role="status">{forecast.note}</p>
@@ -99,7 +99,7 @@ export default async function BoardPage() {
                 </table>
               </div>
             ) : (
-              <p className="mt-2 rounded-xl bg-muted/40 px-4 py-3 text-sm leading-relaxed">ما فيه قيم تقديرية مدخلة على الفرص المفتوحة — القيمة تظهر أول ما تضيف تقديراً لفرصة من صفحتها، وتبقى ناقصة بقدر ما لم يدخل.</p>
+              <p className="mt-2 rounded-[22px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-4 py-3 text-sm leading-relaxed">ما فيه قيم تقديرية مدخلة على الفرص المفتوحة — القيمة تظهر أول ما تضيف تقديراً لفرصة من صفحتها، وتبقى ناقصة بقدر ما لم يدخل.</p>
             )}
           </section>
         ) : null}
