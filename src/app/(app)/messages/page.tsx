@@ -289,14 +289,14 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
       <PageHeader icon={<Mail className="size-5" />} title="الرسائل" />
 
       {!providerReady ? (
-        <p role="alert" className="mb-4 rounded-[10px] border border-amber-500/40 bg-amber-500/[0.08] px-3.5 py-2.5 text-sm leading-relaxed text-amber-900 dark:text-amber-200">
+        <p role="alert" className="mb-4 rounded-[18px] border border-amber-500/40 bg-gradient-to-l from-amber-500/[0.12] to-transparent px-4 py-3 shadow-xs text-sm leading-relaxed text-amber-900 dark:text-amber-200">
           الإرسال معطل: مزود البريد ما انضبط للحين. جهّز المسودات واعتمدها، والإرسال يشتغل بعد ضبطه من الإعدادات.
         </p>
       ) : null}
 
       {view === "campaigns" ? (
         <div className="mb-4 flex">
-          <Link scroll={false} href="/messages" className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3.5 text-sm font-bold text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+          <Link scroll={false} href="/messages" className="inline-flex min-h-11 items-center gap-1.5 rounded-[16px] border border-border bg-card px-4 text-sm font-bold text-muted-foreground shadow-xs transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
             <FileEdit className="size-4" />رجوع للطابور
           </Link>
         </div>
@@ -306,26 +306,26 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         groups.length ? (
           <div className="space-y-3">
             {groups.map((g) => (
-              <div key={g.campaignId ?? "none"} className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-xs lg:flex-row lg:items-center">
+              <div key={g.campaignId ?? "none"} className="flex flex-col gap-4 rounded-[22px] border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/30 lg:flex-row lg:items-center">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <Megaphone className="size-4 text-primary shrink-0" />
+                      <Megaphone className="size-5 shrink-0 text-[#046077]" strokeWidth={1.7} aria-hidden />
                       <span className="text-sm font-semibold truncate">{g.name}</span>
                     </div>
                     <div className="text-xs text-muted-foreground mt-0.5">{g.total} رسالة · {g.sent} مُرسلة</div>
                   </div>
                 </div>
-                <div className="grid flex-1 grid-cols-3 gap-px overflow-hidden rounded-[10px] border border-border bg-border text-center lg:max-w-md">
-                  <div className="bg-[hsl(var(--surface-2))] px-2 py-2.5">
+                <div className="grid flex-1 grid-cols-3 gap-2 text-center lg:max-w-md">
+                  <div className="rounded-[16px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-2 py-3">
                     <div className="text-sm font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1"><MailOpen className="size-3" />{g.opened}</div>
                     <div className="text-xs text-muted-foreground">فُتحت</div>
                   </div>
-                  <div className="bg-[hsl(var(--surface-2))] px-2 py-2.5">
+                  <div className="rounded-[16px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-2 py-3">
                     <div className="text-sm font-extrabold tabular-nums text-primary flex items-center justify-center gap-1"><MousePointerClick className="size-3" />{g.clicked}</div>
                     <div className="text-xs text-muted-foreground">نُقر</div>
                   </div>
-                  <div className="bg-[hsl(var(--surface-2))] px-2 py-2.5">
+                  <div className="rounded-[16px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-2 py-3">
                     <div className="text-sm font-extrabold tabular-nums text-amber-800 dark:text-amber-300 flex items-center justify-center gap-1"><FileEdit className="size-3" />{g.drafts}</div>
                     <div className="text-xs text-muted-foreground">مسودات</div>
                   </div>
@@ -359,7 +359,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           each tab's messages under the current campaign/search filters,
           from the one tab-count definition; zero shows muted. */}
       <p className="sr-only">كل رسالة تلقاها في قسم واحد بس، فلا تجمع أعداد الأقسام.</p>
-      <nav aria-label="أقسام الرسائل" className="mb-4 flex gap-1.5 overflow-x-auto pb-1">
+      <nav aria-label="أقسام الرسائل" className="mb-4 flex gap-2 overflow-x-auto pb-1">
         {MESSAGE_TABS.map((t) => {
           const params = new URLSearchParams();
           if (campaignId) params.set("campaignId", campaignId);
@@ -372,10 +372,10 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
               href={`/messages?${params.toString()}`}
               aria-current={on ? "page" : undefined}
               title={t.hint}
-              className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[10px] border px-3.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
+              className={`inline-flex min-h-12 shrink-0 items-center gap-2.5 rounded-[16px] border px-4 text-sm font-bold shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${on ? "border-transparent bg-gradient-to-l from-[#046077] to-[#0b3556] text-white" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
             >
               <span className="leading-tight">{t.label}</span>
-              <span aria-label={`${tabCounts[t.key] ?? 0} رسالة`} className={`inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-1.5 text-[13px] font-extrabold tabular-nums ${(tabCounts[t.key] ?? 0) === 0 ? (on ? "bg-primary-foreground/20 text-primary-foreground/70" : "bg-muted text-muted-foreground/70") : on ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground"}`}>{tabCounts[t.key] ?? 0}</span>
+              <span aria-label={`${tabCounts[t.key] ?? 0} رسالة`} className={`inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-1.5 text-[13px] font-extrabold tabular-nums ${(tabCounts[t.key] ?? 0) === 0 ? (on ? "bg-white/20 text-white/70" : "bg-muted text-muted-foreground/70") : on ? "bg-white text-[#046077]" : "bg-[#046077] text-white"}`}>{tabCounts[t.key] ?? 0}</span>
             </Link>
           );
         })}
@@ -391,7 +391,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
             const on = sentFilter === f.key;
             return (
               <Link scroll={false} key={f.key} href={`/messages?${params.toString()}`} aria-current={on ? "page" : undefined}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${on ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}>
+                className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[13px] font-bold shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${on ? "border-transparent bg-gradient-to-l from-[#046077] to-[#0b3556] text-white" : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}>
                 {f.label}
                 <span className="tabular-nums text-xs font-extrabold">{sentFilterCounts[f.key] ?? 0}</span>
               </Link>
@@ -400,32 +400,32 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
         </nav>
       ) : null}
       {tab === "outgoing" && (tabCounts.outgoing ?? 0) > 0 ? (
-        <p className="mb-3 text-[13px] font-bold text-muted-foreground">
+        <p className="mb-3 rounded-[16px] border border-border bg-gradient-to-l from-[#046077]/[0.07] to-transparent px-4 py-2.5 text-[13px] font-bold text-muted-foreground">
           <span className="tabular-nums text-foreground">{Math.max(0, (tabCounts.outgoing ?? 0) - (laneCounts.scheduled_later ?? 0) - (readySplit?.tomorrow ?? 0))}</span> بتطلع اليوم
           {((laneCounts.scheduled_later ?? 0) + (readySplit?.tomorrow ?? 0)) > 0 ? <> · <span className="tabular-nums text-amber-800 dark:text-amber-300">{(laneCounts.scheduled_later ?? 0) + (readySplit?.tomorrow ?? 0)}</span> لاحقاً بموعدها، مجدولة لحالها والأقدم أولاً</> : null}
           {" "}· ما عليك شيء
         </p>
       ) : null}
       {tab === "outgoing" && (heroCountdown || goal) ? (
-        <div className="mb-4 flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-          {heroCountdown ? <CountdownTimer target={heroCountdown.target} label={heroCountdown.label} size="lg" /> : (
-            <p className="text-sm font-bold text-muted-foreground">نافذة الإرسال مفتوحة، والرسائل تطلع لحالها بالتباعد والحدود.</p>
+        <div className="mb-4 flex flex-col gap-4 rounded-[22px] bg-gradient-to-l from-[#046077] via-[#075a72] to-[#0b3556] p-5 text-white shadow-md sm:flex-row sm:items-center sm:justify-between">
+          {heroCountdown ? <div className="rounded-[18px] bg-white/95 px-4 py-3 shadow-xs"><CountdownTimer target={heroCountdown.target} label={heroCountdown.label} size="lg" /></div> : (
+            <p className="text-sm font-bold text-white/90">نافذة الإرسال مفتوحة، والرسائل تطلع لحالها بالتباعد والحدود.</p>
           )}
           {goal ? (
             <div className="min-w-52 flex-1 sm:max-w-xs" role="status" aria-label={`هدف اليوم ${goal.goal}: طلع ${goal.sent} وباقي ${goal.remaining}`}>
               <div className="flex items-center justify-between text-[13px] font-bold">
                 <span>هدف اليوم {goal.goal}</span>
-                <span className="tabular-nums text-muted-foreground">طلع {goal.sent} · باقي {goal.remaining}</span>
+                <span className="tabular-nums text-white/80">طلع {goal.sent} · باقي {goal.remaining}</span>
               </div>
-              <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-                <div className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-700" style={{ width: `${goal.pct}%` }} />
+              <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-white/20" aria-hidden>
+                <div className="h-full rounded-full bg-gradient-to-l from-[#7fe3d4] to-white motion-safe:transition-[width] motion-safe:duration-700" style={{ width: `${goal.pct}%` }} />
               </div>
             </div>
           ) : null}
         </div>
       ) : null}
       {tab === "unwritten" && (tabCounts.unwritten ?? 0) > 0 ? (
-        <div className="mb-4 rounded-xl border border-border bg-card p-4 shadow-xs">
+        <div className="mb-4 rounded-[22px] border border-border bg-gradient-to-l from-[#046077]/[0.07] to-transparent p-5 shadow-sm">
           <p className="mb-2 text-[13px] font-bold text-muted-foreground">قوالب متابعة، النظام يولد محتواها لكل عميل محتمل قبل موعدها بـ12 ساعة، وبعدها تنتقل للاعتماد أو الإرسال. ما عليك شيء.</p>
           {earliestGeneration ? (
             <CountdownTimer target={earliestGeneration.generationAt.toISOString()} label="سيتم توليد المحتوى خلال" kind="generation" size="lg" />
@@ -487,17 +487,17 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                 : messageDateRows(e).find((r) => r.primary) ?? messageDateRows(e)[0] ?? null;
               const showMenu = editable || (!frozen && canReleaseHold(e) && laneOf !== "scheduled_later");
               return (
-                <div key={e.id} className="group relative animate-in rounded-xl border border-border bg-card p-4 transition-colors focus-within:ring-2 focus-within:ring-primary/40 hover:border-primary/30 sm:p-5">
+                <div key={e.id} className="group relative animate-in rounded-[22px] border border-border bg-card p-4 shadow-sm transition-colors focus-within:ring-2 focus-within:ring-primary/40 hover:border-primary/30 sm:p-5">
                   {e.opportunityId ? (
-                    <Link href={`/opportunities/${e.opportunityId}`} aria-label={`فتح الفرصة: ${subject}`} className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50" />
+                    <Link href={`/opportunities/${e.opportunityId}`} aria-label={`فتح الفرصة: ${subject}`} className="absolute inset-0 z-0 rounded-[22px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50" />
                   ) : null}
                   <div className="flex items-start gap-3">
                     {e.companyId ? (
-                      <Link href={`/targeting/${e.companyId}`} aria-label={`ملف العميل المحتمل: ${companyName}`} className="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-accent text-[15px] font-extrabold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                      <Link href={`/targeting/${e.companyId}`} aria-label={`ملف العميل المحتمل: ${companyName}`} className="relative z-10 flex size-11 shrink-0 items-center justify-center text-xl font-extrabold text-[#046077] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
                         {(companyName || "؟").replace(/[^\p{L}\p{N}]/u, "").charAt(0) || "؟"}
                       </Link>
                     ) : (
-                      <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-accent text-[15px] font-extrabold text-primary">
+                      <span aria-hidden className="flex size-11 shrink-0 items-center justify-center text-xl font-extrabold text-[#046077]">
                         {(companyName || "؟").replace(/[^\p{L}\p{N}]/u, "").charAt(0) || "؟"}
                       </span>
                     )}
@@ -533,7 +533,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                   </div>
 
                   {stateSentence ? (
-                    <p className={`pointer-events-none relative mt-3 w-full whitespace-normal break-words text-[13px] font-bold leading-relaxed ${stateSentence.cls}`}>{stateSentence.text}</p>
+                    <p className={`pointer-events-none relative mt-3 w-full whitespace-normal break-words rounded-[14px] bg-muted/50 px-3.5 py-2.5 text-[13px] font-bold leading-relaxed ${stateSentence.cls}`}>{stateSentence.text}</p>
                   ) : null}
                   {tab === "unwritten" && generationById.has(e.id) ? (
                     <div className="pointer-events-none relative mt-2 space-y-1.5">
@@ -624,9 +624,9 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                           {media.map((m, i) =>
                             m.type === "image" ? (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img key={i} src={m.url} alt={m.caption ?? ""} className="h-16 w-16 rounded-md border border-border object-cover" />
+                              <img key={i} src={m.url} alt={m.caption ?? ""} className="h-16 w-16 rounded-[14px] border border-border object-cover" />
                             ) : (
-                              <a key={i} href={m.url} target="_blank" rel="noreferrer" className="flex h-16 items-center gap-1.5 rounded-md border border-border px-3 text-xs hover:bg-accent">
+                              <a key={i} href={m.url} target="_blank" rel="noreferrer" className="flex h-16 items-center gap-1.5 rounded-[14px] border border-border px-3 text-xs hover:bg-accent">
                                 ▶ {m.caption || "فيديو"}
                               </a>
                             ),
@@ -636,14 +636,14 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
                       {attachments.length ? (
                         <div className="flex flex-wrap gap-2">
                           {attachments.map((a, i) => (
-                            <a key={i} href={a.url} target="_blank" rel="noreferrer" dir="ltr" className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border px-3 text-xs hover:bg-accent">
+                            <a key={i} href={a.url} target="_blank" rel="noreferrer" dir="ltr" className="inline-flex min-h-11 items-center gap-1.5 rounded-[14px] border border-border px-3 text-xs hover:bg-accent">
                               <Paperclip className="size-3.5 text-primary" />{a.filename}
                             </a>
                           ))}
                         </div>
                       ) : null}
                       {hasAnalysis ? (
-                        <div className="space-y-2 rounded-lg bg-muted/40 p-3">
+                        <div className="space-y-2 rounded-[16px] bg-gradient-to-l from-[#046077]/[0.06] to-transparent p-4">
                           <p className="text-xs font-bold text-primary">ليش اخترنا هالرسالة؟</p>
                           <Rationale icon={<Languages className="size-3.5" />} label="ليش هاللغة؟" value={e.languageReason} />
                           <Rationale icon={<Building2 className="size-3.5" />} label="وضع العميل المحتمل" value={e.companyAnalysis} />
@@ -658,7 +658,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
             })}
           </div>
         ) : (
-          <div className="rounded-xl border border-border bg-card p-2">
+          <div className="rounded-[22px] border border-border bg-card p-2 shadow-sm">
             <EmptyState
               icon={<Mail className="size-6" />}
               title={`لا شيء في «${MESSAGE_TABS.find((t) => t.key === tab)!.label}»`}
@@ -673,7 +673,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           basePath="/messages"
           params={{ view: searchParams.view, campaignId, q, tab, filter: sentFilter !== "all" ? sentFilter : undefined }}
         />
-        <details className="rounded-xl border border-border bg-card px-4 py-1 shadow-xs">
+        <details className="rounded-[22px] border border-border bg-card px-5 py-1 shadow-sm">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">
             صحة الإرسال والممنوعين من المراسلة
             <span aria-hidden className="text-muted-foreground">▾</span>
@@ -683,13 +683,13 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
           {/* Sending health */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />كيف الإرسال ماشي؟ <span className="text-xs font-medium text-muted-foreground">كل الوقت</span></CardTitle>
+              <CardTitle className="flex items-center gap-2"><Activity className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />كيف الإرسال ماشي؟ <span className="text-xs font-medium text-muted-foreground">كل الوقت</span></CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="grid flex-1 grid-cols-3 gap-px overflow-hidden rounded-[10px] border border-border bg-border text-center lg:max-w-md">
-                <div className="bg-card px-2 py-2.5"><div className="text-lg font-extrabold tabular-nums">{health.sent}</div><div className="text-xs text-muted-foreground">مُرسلة</div></div>
-                <div className="bg-card px-2 py-2.5"><div className="text-lg font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">{health.deliveryRate}%</div><div className="text-xs text-muted-foreground">تسليم</div></div>
-                <div className="bg-card px-2 py-2.5"><div className="text-lg font-extrabold tabular-nums text-primary">{health.openRate}%</div><div className="text-xs text-muted-foreground">فتح</div></div>
+              <div className="grid flex-1 grid-cols-3 gap-2 text-center lg:max-w-md">
+                <div className="rounded-[16px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-2 py-3"><div className="text-lg font-extrabold tabular-nums">{health.sent}</div><div className="text-xs text-muted-foreground">مُرسلة</div></div>
+                <div className="rounded-[16px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-2 py-3"><div className="text-lg font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">{health.deliveryRate}%</div><div className="text-xs text-muted-foreground">تسليم</div></div>
+                <div className="rounded-[16px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-2 py-3"><div className="text-lg font-extrabold tabular-nums text-primary">{health.openRate}%</div><div className="text-xs text-muted-foreground">فتح</div></div>
               </div>
               <div className="space-y-1.5 pt-1">
                 {[
@@ -714,13 +714,13 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><ShieldOff className="size-4 text-primary" />الممنوعين من المراسلة <span className="text-xs font-medium text-muted-foreground">({health.suppressions})</span></CardTitle>
+              <CardTitle className="flex items-center gap-2"><ShieldOff className="size-5 text-[#046077]" strokeWidth={1.7} aria-hidden />الممنوعين من المراسلة <span className="text-xs font-medium text-muted-foreground">({health.suppressions})</span></CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="mb-3 grid grid-cols-3 gap-px overflow-hidden rounded-[10px] border border-border bg-border text-center" aria-label="ملخص أسباب المنع">
-                <div className="bg-card px-2 py-2.5"><div className="text-lg font-extrabold tabular-nums">{suppressionCounts.bounced}</div><div className="text-xs text-muted-foreground">ارتدت رسائلهم</div></div>
-                <div className="bg-card px-2 py-2.5"><div className="text-lg font-extrabold tabular-nums">{suppressionCounts.complained}</div><div className="text-xs text-muted-foreground">اشتكوا</div></div>
-                <div className="bg-card px-2 py-2.5"><div className="text-lg font-extrabold tabular-nums">{suppressionCounts.unsubscribed}</div><div className="text-xs text-muted-foreground">ألغوا اشتراكهم</div></div>
+              <div className="mb-3 grid grid-cols-3 gap-2 text-center" aria-label="ملخص أسباب المنع">
+                <div className="rounded-[16px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-2 py-3"><div className="text-lg font-extrabold tabular-nums">{suppressionCounts.bounced}</div><div className="text-xs text-muted-foreground">ارتدت رسائلهم</div></div>
+                <div className="rounded-[16px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-2 py-3"><div className="text-lg font-extrabold tabular-nums">{suppressionCounts.complained}</div><div className="text-xs text-muted-foreground">اشتكوا</div></div>
+                <div className="rounded-[16px] bg-gradient-to-b from-[#046077]/[0.06] to-transparent px-2 py-3"><div className="text-lg font-extrabold tabular-nums">{suppressionCounts.unsubscribed}</div><div className="text-xs text-muted-foreground">ألغوا اشتراكهم</div></div>
               </div>
               {(suppressionCounts.manual + suppressionCounts.other) > 0 ? (
                 <p className="mb-3 text-xs text-muted-foreground">منع يدوي أو سبب آخر: {suppressionCounts.manual + suppressionCounts.other}</p>
@@ -728,7 +728,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: { v
               {suppressions.length ? (
                 <ul className="space-y-1.5">
                   {suppressions.map((s) => (
-                    <li key={s.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-2.5 py-1.5 text-sm">
+                    <li key={s.id} className="flex items-center justify-between gap-2 rounded-[14px] bg-muted/40 px-3 py-1.5 text-sm">
                       <span dir="ltr" className="truncate font-medium">{s.email}</span>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span className="rounded-full bg-destructive/10 text-destructive px-2 py-0.5 text-xs font-semibold">{SUPPRESSION_REASON_AR[suppressionKind(s.reason)]}</span>
