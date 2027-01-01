@@ -60,7 +60,7 @@ export async function getCampaignKpis(now = new Date()) {
       genericEmailPercent: (queued as any[]).length
         ? Math.round((queuedGeneric / (queued as any[]).length) * 1000) / 10 : 0,
       expectedBouncePercent: kpis.expectedBouncePercent,
-      note: "قبل الإرسال: نسبة البريد العام في الطابور + الارتداد المتوقع من تاريخ الإرسال الفعلي. بريد عام فوق 50% يعني الاستهداف يحتاج صاحب قرار، مو رسالة أجمل.",
+      note: "قبل الإرسال: تركيبة الطابور (بريد عام/محدد، وصفية فقط بلا بوابة) + الارتداد المتوقع من تاريخ الإرسال الفعلي.",
     },
   };
 }
