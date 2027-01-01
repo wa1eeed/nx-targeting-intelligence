@@ -16,17 +16,17 @@ export async function HotContactSection({ showTest }: { showTest: boolean }) {
   const partial = hot.filter((h) => !h.contact.needsNumberSearch && h.contact.missing.length > 0);
   if (!hot.length && !showTest) return null;
   return (
-    <section aria-label="طريق التواصل مع الساخنين" className="mb-5 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+    <section aria-label="طريق التواصل مع الساخنين" className="mb-5 rounded-[22px] border border-border bg-card p-4 shadow-sm transition-colors hover:border-primary/30 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-base font-extrabold">
-          <Flame className="size-5 text-primary" aria-hidden />
+          <Flame className="size-6 shrink-0 text-[#046077]" strokeWidth={1.7} aria-hidden />
           الساخنون: عندنا رقمهم؟
         </h2>
         <Link
           href={showTest ? "/followups" : "/followups?showTest=1"}
           scroll={false}
           aria-pressed={showTest}
-          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-[13px] font-bold transition-colors ${showTest ? "bg-accent text-primary ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`}
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-[16px] px-3.5 text-[13px] font-bold transition-colors ${showTest ? "bg-accent text-primary ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`}
         >
           <FlaskConical className="size-4" aria-hidden />
           عرض بيانات الاختبار {showTest ? "(ظاهرة الحين)" : ""}
@@ -38,11 +38,11 @@ export async function HotContactSection({ showTest }: { showTest: boolean }) {
           : "بيانات الاختبار مخفية افتراضياً من الساخنين والإحصائيات والطوابير."}
       </p>
       {hot.length === 0 ? (
-        <p className="mt-3 rounded-xl bg-muted/40 px-4 py-4 text-[13px] text-muted-foreground">
+        <p className="mt-3 rounded-[18px] bg-gradient-to-l from-[#046077]/[0.06] to-transparent px-4 py-4 text-[13px] text-muted-foreground">
           ما فيه عملاء محتملون مهتمون الحين{showTest ? " حتى مع بيانات الاختبار" : ""}. الخطوة التالية: تابع طابور الإرسال تحت — أول نقر أو رد يرفع العميل المحتمل هنا.
         </p>
       ) : needSearch.length === 0 && partial.length === 0 ? (
-        <p className="mt-3 rounded-xl bg-muted/40 px-4 py-4 text-[13px] text-muted-foreground">
+        <p className="mt-3 rounded-[18px] bg-gradient-to-l from-[#046077]/[0.06] to-transparent px-4 py-4 text-[13px] text-muted-foreground">
           كل الساخنين عندهم هاتف وواتساب موثق — اتصل أو راسل اليوم واعرض مكالمة عرض قصيرة.
         </p>
       ) : (
