@@ -4,6 +4,14 @@ All notable changes to NX Targeting Intelligence. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). The project is not yet versioned with
 semver tags, so entries are grouped by date.
 
+## 2027-01-01 — Campaign detail: stage + run-log cards moved to bottom
+
+### Changed
+- Owner order: «فرص الحملة حسب المرحلة» and «سجل التشغيل» cards in
+  campaign detail (performance tab) moved below all remaining content
+  (after journey-step results, won deals, campaign opportunities and
+  linked leads). Pure reorder, every element kept, no logic change.
+
 ## 2027-01-01 — Deploy build fix (duplicate JSX attribute)
 
 ### Fixed
