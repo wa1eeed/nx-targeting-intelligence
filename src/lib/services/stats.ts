@@ -4,6 +4,14 @@ import { pipelineCoverage } from "@/lib/campaign-metrics";
 import { NOT_TEST_COMPANY, NOT_TEST_OPPORTUNITY, NOT_TEST_EMAIL } from "./test-data";
 import { COUNTER_DEFINITIONS } from "@/lib/counter-definitions";
 import { TASK_NEEDS_ACTION_STATUSES } from "@/lib/task-lanes";
+import { pendingLessonCount } from "@/lib/lessons";
+
+/** Pending «تعليمات معتمدة» proposals awaiting owner decision (2027-01-01:
+ *  they lived only inside Settings, so the owner never knew). */
+export async function getPendingLessonsCount(): Promise<number> {
+  const row = await prisma.setting.findUnique({ where: { id: "singleton" }, select: { learnings: true } }).catch(() => null);
+  return pendingLessonCount(row?.learnings);
+}
 
 /** Test-data exclusion (2026-12-29): every stat/counter/report in this
  *  module counts real companies only. Explicit test views go through the
@@ -30,7 +38,7 @@ function startOfToday() {
 /** Small actionable counts for nav badges: drafts awaiting approval and
  *  follow-ups that are due now. */
 export async function getNavBadges() {
-  const [drafts, dueFollowups, inbound, tasksNeedingAction] = await Promise.all([
+  const [drafts, dueFollowups, inbound, tasksNeedingAction, pendingLessons] = await Promise.all([
     // Badge = decision needed NOW (owner-approval awaiting + held lanes,
     // single-source definitions). Drafts in an AI approve+send campaign
     // (RestrictedAutoSend) need no owner decision and never inflate it
@@ -47,8 +55,9 @@ export async function getNavBadges() {
     // Tasks badge = needing action (pending + failed), one definition in
     // task-lanes.ts shared with the tab count circles (owner 2026-12-31).
     prisma.task.count({ where: { status: { in: [...TASK_NEEDS_ACTION_STATUSES] } } }),
+    getPendingLessonsCount(),
   ]);
-  return { "/messages": drafts, "/inbox": inbound, "/followups": dueFollowups, "/tasks": tasksNeedingAction } as Record<string, number>;
+  return { "/messages": drafts, "/inbox": inbound, "/followups": dueFollowups, "/tasks": tasksNeedingAction, "/settings": pendingLessons } as Record<string, number>;
 }
 
 export async function getDashboardStats() {
@@ -65,6 +74,7 @@ export async function getDashboardStats() {
     repliesInboxTotal,
     pendingTasks,
     followupsDue,
+    pendingLessons,
   ] = await Promise.all([
     prisma.company.count({ where: NT_C }),
     prisma.opportunity.count({ where: { ...NT_O, status: { in: [...QUALIFIED_ACTIVE_STATUSES] as any } } }),
@@ -81,6 +91,7 @@ export async function getDashboardStats() {
     prisma.emailMessage.count({ where: { direction: "Inbound" } }),
     prisma.task.count({ where: { status: "Pending" } }),
     prisma.opportunity.count({ where: { ...NT_O, followupAt: { lte: new Date() }, status: { in: [...ACTIVE_STATUSES] as any }, AND: [EXECUTABLE_CAMPAIGN] } as any }),
+    getPendingLessonsCount(),
   ]);
 
   return {
@@ -102,6 +113,7 @@ export async function getDashboardStats() {
     },
     pendingTasks,
     followupsDue,
+    pendingLessons,
   };
 }
 
