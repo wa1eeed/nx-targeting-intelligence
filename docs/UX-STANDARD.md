@@ -169,7 +169,7 @@ Screenshots: `~/workspace/isales-qa-shots/ux-page-by-page-2026-12-29/`
 
 | Page | One job | Deleted / merged / hidden | Primary action |
 |---|---|---|---|
-| الرئيسية `/` | وش يحتاج قراري اليوم؟ | Repeated pipeline value ×3, revenue strip + 5 KPI cards, competing buttons; charts/funnel/dictionary folded | First «وش يحتاجك الحين» item |
+| الرئيسية `/` | وش يحتاج اعتمادي، ووش حالة المنصة؟ | «قيمة فرص 0» headline, all-inbound reply count, no campaign/sending-health truth (2027-01-01) | First urgent decision summary; six خلاصات always visible incl. zero muted |
 | الرسائل `/messages` | اعتماد/تعديل/رفض | Lane counters, duplicate campaign banner, delivery chips, per-card filler; health folded | اعتماد (only primary in card) |
 | ردود العملاء `/inbox` | أقرأ الرد وأقرر | Intent chip wall folded, classifier-source badges | Numbered action steps (unchanged) |
 | المتابعة `/followups` | وش حان ووش بيطلع | 6 stacked sections → priority line, tabs, then contact-needed; counters/KPI boxes removed; diagnostics folded | Priority-line action |

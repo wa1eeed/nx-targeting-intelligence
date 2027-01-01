@@ -7,9 +7,9 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "u
 
 test("weekly result card: decision first, outcomes right after on dashboard", () => {
   const page = read("src/app/(app)/page.tsx");
-  assert.match(page, /نتيجة آخر 7 أيام/);
+  assert.match(page, /آخر 7 أيام/);
   assert.match(page, /ردود مهتمة/);
-  assert.ok(page.indexOf("وش يحتاجك الحين") < page.indexOf("نتيجة آخر 7 أيام"));
+  assert.ok(page.indexOf('aria-label="وش يحتاج اعتمادك"') < page.indexOf('aria-label="مؤشرات الجدوى"'));
   const stats = read("src/lib/services/stats.ts");
   assert.match(stats, /getWeeklyResult/);
   assert.match(stats, /_classification.*interested/);
@@ -42,7 +42,8 @@ test("CI builds and tests before merge", () => {
 });
 
 test("counter scope fixes: global links, held excluded, bell total, schedule split", () => {
-  assert.match(read("src/app/(app)/page.tsx"), /campaignId=__all__/);
+  // Home decision links live in home-summary since the 2027-01-01 redesign.
+  assert.match(read("src/lib/home-summary.ts"), /campaignId=__all__/);
   const uq = read("src/lib/services/unified-queue.ts");
   assert.ok((uq.match(/sendHoldReason: null/g) ?? []).length >= 2); // queue + count (+ frozen counter)
   assert.match(read("src/lib/services/notifications.ts"), /followupCount \+ scheduledSoon/);
