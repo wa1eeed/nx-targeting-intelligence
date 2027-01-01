@@ -81,9 +81,9 @@ export function EntityCard({
   return (
     <div
       className={cn(
-        "group relative flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 overflow-hidden rounded-xl border border-border bg-card px-4 py-3 shadow-xs [container-type:inline-size]",
+        "group relative flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 overflow-hidden rounded-[22px] border border-border bg-card px-4 py-3 shadow-sm [container-type:inline-size]",
         interactive &&
-          "transition-colors hover:border-primary/40 hover:bg-accent/40 focus-within:ring-2 focus-within:ring-primary/50",
+          "transition-colors hover:border-[#046077]/40 hover:bg-accent/40 focus-within:ring-2 focus-within:ring-[#046077]/40",
         className,
       )}
     >
@@ -94,7 +94,7 @@ export function EntityCard({
         <Link
           href={href}
           aria-label={ariaLabel}
-          className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none"
+          className="absolute inset-0 z-0 rounded-[22px] focus-visible:outline-none"
         />
       ) : null}
       {leading ? <span className="pointer-events-none relative order-1 shrink-0">{leading}</span> : null}

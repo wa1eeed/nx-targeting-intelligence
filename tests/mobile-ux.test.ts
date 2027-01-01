@@ -35,10 +35,10 @@ test("queue lane tabs are one scrollable row on mobile, never cut chips", () => 
   const s = read("src/app/(app)/messages/page.tsx");
   // Owner declutter 2026-12-29: tabs are one horizontal scroll row with
   // count circles (was a 2-column grid eating half the mobile screen).
-  assert.match(s, /aria-label="أقسام الرسائل" className="mb-4 flex gap-1\.5 overflow-x-auto/);
-  assert.match(s, /shrink-0 items-center gap-2 rounded-\[10px\] border px-3\.5/); // tab never cut
+  assert.match(s, /aria-label="أقسام الرسائل" className="mb-4 flex gap-2 overflow-x-auto/);
+  assert.match(s, /min-h-12 shrink-0 items-center gap-2\.5 rounded-\[16px\] border px-4/); // tab never cut
   assert.match(s, /relative z-10 flex min-w-0 flex-wrap items-center gap-2/); // card actions wrap on mobile
-  assert.match(s, /w-full whitespace-normal break-words text-\[13px\] font-bold/); // state sentence wraps
+  assert.match(s, /w-full whitespace-normal break-words rounded-\[14px\][^`]*text-\[13px\] font-bold/); // state sentence wraps
 });
 
 test("company page: opportunities are unified cards, no duplicate mini funnel", () => {
@@ -50,7 +50,7 @@ test("company page: opportunities are unified cards, no duplicate mini funnel", 
 test("global mobile safeguards: wrap anywhere, 16px inputs, card min-w-0", () => {
   assert.match(read("src/app/globals.css"), /overflow-wrap: anywhere/);
   assert.match(read("src/app/globals.css"), /input, select, textarea \{ font-size: 16px; \}/);
-  assert.match(read("src/components/ui/card.tsx"), /min-w-0 rounded-xl/);
+  assert.match(read("src/components/ui/card.tsx"), /min-w-0 rounded-\[22px\]/);
 });
 
 // Owner 2026-12-29: ordinal numbers on message tabs mean nothing — each

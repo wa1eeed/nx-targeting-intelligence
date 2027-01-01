@@ -18,7 +18,7 @@ export function PageHeader({
     <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-center gap-3">
         {icon ? (
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-accent text-primary [&_svg]:size-5">
+          <div className="flex shrink-0 items-center justify-center text-[#046077] dark:text-teal-300 [&_svg]:size-6">
             {icon}
           </div>
         ) : null}

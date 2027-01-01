@@ -25,7 +25,7 @@ export function UrlTabs({
   param?: string;
 }) {
   return (
-    <nav aria-label="تبويبات" className="mb-4 flex w-full max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-[10px] border border-border bg-muted/70 p-1 sm:w-fit">
+    <nav aria-label="تبويبات" className="mb-4 flex w-full max-w-full items-center gap-1.5 overflow-x-auto no-scrollbar rounded-[22px] border border-border bg-muted/70 p-1.5 shadow-sm sm:w-fit">
       {tabs.map((t) => {
         const on = active === t.key;
         return (
@@ -34,16 +34,16 @@ export function UrlTabs({
             href={`${basePath}?${param}=${t.key}`}
             aria-current={on ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-center text-[13px] font-bold leading-tight transition-colors sm:flex-none sm:px-3.5 sm:text-sm",
+              "inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-[16px] px-2.5 text-center text-[13px] font-bold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#046077]/40 sm:flex-none sm:px-3.5 sm:text-sm",
               on
-                ? "bg-card text-primary shadow-xs ring-1 ring-border"
-                : "text-muted-foreground hover:text-foreground",
+                ? "border border-transparent bg-gradient-to-l from-[#046077] to-[#0b3556] text-white shadow-sm"
+                : "border border-transparent text-muted-foreground hover:border-[#046077]/40 hover:text-foreground",
             )}
           >
-            {t.icon ? <span className={cn(on && "text-primary")}>{t.icon}</span> : null}
+            {t.icon ? <span className={cn(on ? "text-white" : "text-[#046077] dark:text-teal-300")}>{t.icon}</span> : null}
             {t.label}
             {typeof t.count === "number" ? (
-              <span aria-label={`${t.count} عنصر`} className={cn("inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[13px] font-extrabold tabular-nums", t.count === 0 ? "bg-muted text-muted-foreground/70" : on ? "bg-primary text-primary-foreground" : "bg-primary/15 text-primary")}>
+              <span aria-label={`${t.count} عنصر`} className={cn("inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[13px] font-extrabold tabular-nums", t.count === 0 ? (on ? "bg-white/20 text-white/70" : "bg-muted text-muted-foreground/70") : on ? "bg-white text-[#046077]" : "bg-[#046077] text-white")}>
                 {t.count}
               </span>
             ) : null}
